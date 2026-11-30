@@ -6776,6 +6776,26 @@
         }
       }
     },
+    "%@ is due tomorrow." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ jest na jutro."
+          }
+        }
+      }
+    },
+    "Recurring expense tomorrow" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cykliczny wydatek jutro"
+          }
+        }
+      }
+    },
     "Recurring expenses" : {
       "localizations" : {
         "pl" : {

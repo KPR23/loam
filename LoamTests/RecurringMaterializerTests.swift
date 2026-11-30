@@ -53,6 +53,31 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
         ])
     }
 
+    func testNextReminderIsDayBeforeUpcomingCharge() {
+        let today = date(2026, 9, 14)
+        let rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))
+        let schedule = RecurringMaterializer.nextReminder(for: rule, from: today, calendar: calendar)
+        XCTAssertEqual(schedule?.reminderDay, date(2026, 9, 30))
+        XCTAssertEqual(schedule?.chargeDay, date(2026, 10, 1))
+    }
+
+    func testNextReminderSkipsWhenDayBeforeAlreadyPassed() {
+        let today = date(2026, 10, 1)
+        var rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))
+        rule.nextOccurrence = date(2026, 10, 1)
+        let schedule = RecurringMaterializer.nextReminder(for: rule, from: today, calendar: calendar)
+        XCTAssertEqual(schedule?.reminderDay, date(2026, 10, 31))
+        XCTAssertEqual(schedule?.chargeDay, date(2026, 11, 1))
+    }
+
+    func testNextReminderRespectsSkippedOccurrence() {
+        var rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))
+        rule.skipOccurrence(on: date(2026, 10, 1))
+        let schedule = RecurringMaterializer.nextReminder(for: rule, from: date(2026, 9, 14), calendar: calendar)
+        XCTAssertEqual(schedule?.chargeDay, date(2026, 11, 1))
+        XCTAssertEqual(schedule?.reminderDay, date(2026, 10, 31))
+    }
+
     func testSkippedDatesAreNotMaterialized() {
         var rule = makeRule(unit: .day, count: 1, next: date(2026, 9, 1))
         rule.skipOccurrence(on: date(2026, 9, 2))
