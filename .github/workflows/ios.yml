@@ -80,7 +80,10 @@ jobs:
 
       - name: Show Xcode version
         if: env.APP_CHANGED == 'true'
-        run: xcodebuild -version
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
 
       # Package checkouts are the slow, network-bound part of a cold run. Package.resolved pins
       # them, so the cache only changes when a dependency does.
@@ -149,6 +152,26 @@ jobs:
           # Booting takes minutes on a cold runner, so it runs while the app builds.
           xcrun simctl boot "$DEVICE_ID"
 
+      # Build products saved by main, so a PR doesn't compile the Swift packages again. Only an exact
+      # match is restored: products from other package versions or another project layout could leave
+      # stale build oddities, and without a match the build starts clean as before.
+      - name: Restore build products
+        if: env.APP_CHANGED == 'true'
+        id: derived-data
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/DerivedData
+          key: ios-derived-data-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}
+
+      # A fresh checkout gives every app file a new time, so the app target rebuilds anyway. Dropping
+      # its old intermediates costs nothing and keeps .stringsdata of deleted files out of the
+      # localization check. Restored files get new inodes, which would otherwise rebuild the packages.
+      - name: Prepare restored build products
+        if: steps.derived-data.outputs.cache-hit == 'true'
+        run: |
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+          rm -rf "$RUNNER_TEMP/DerivedData/Build/Intermediates.noindex/Loam.build"
+
       # Nothing reads the index on CI, so writing it only slows the compile.
       - name: Build
         id: build
@@ -165,6 +188,15 @@ jobs:
             -disableAutomaticPackageResolution \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             COMPILER_INDEX_STORE_ENABLE=NO
+
+      # Saved before the tests, so a flaky test doesn't keep main from warming the cache. A key is
+      # written once, so later main runs with the same packages and project reuse it.
+      - name: Save build products
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build.outcome == 'success' && steps.derived-data.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/DerivedData
+          key: ${{ steps.derived-data.outputs.cache-primary-key }}
 
       - name: Wait for the simulator
         if: env.APP_CHANGED == 'true'
