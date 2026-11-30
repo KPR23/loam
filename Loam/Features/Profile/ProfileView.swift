@@ -729,11 +729,8 @@ private struct AppSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     AppLockFooter()
-                    if Telemetry.isCrashReportingAvailable {
-                        Text("Crash reports are not linked to your account. They hold your device model, iOS and app version and technical details, never your expenses.")
-                    }
-                    if analyticsUserId(authSession) != nil {
-                        Text("Usage analytics are tied to a random account ID, never your email or name, and never include amounts or descriptions.")
+                    if analyticsUserId(authSession) != nil || Telemetry.isCrashReportingAvailable {
+                        Text("Analytics and crash reports never include amounts, descriptions or names.")
                     }
                 }
             }
