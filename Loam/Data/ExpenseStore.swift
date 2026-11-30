@@ -181,9 +181,10 @@ final class ExpenseStore: ObservableObject {
         await ExchangeRateStore.shared.ensureRates(for: period)
         recomputeSummary()
 
-        let rules = (try? await primaryRepository.fetchActiveRecurringRules(for: userId)) ?? []
-        failingRecurringRules = rules.filter { $0.generationFailure != nil }
-        await rescheduleRecurringReminders(userId: userId, rules: rules)
+        if let rules = try? await primaryRepository.fetchActiveRecurringRules(for: userId) {
+            failingRecurringRules = rules.filter { $0.generationFailure != nil }
+            await rescheduleRecurringReminders(userId: userId, rules: rules)
+        }
 
         let proposals = (try? await primaryRepository.fetchPendingProposals(for: userId)) ?? []
         pendingProposals = proposals
@@ -1279,7 +1280,7 @@ final class ExpenseStore: ObservableObject {
     }
 
     func rescheduleRecurringReminders(userId: UUID) async {
-        let active = (try? await primaryRepository.fetchActiveRecurringRules(for: userId)) ?? []
+        guard let active = try? await primaryRepository.fetchActiveRecurringRules(for: userId) else { return }
         await RecurringExpenseNotifier.shared.reschedule(rules: active, userId: userId)
     }
 

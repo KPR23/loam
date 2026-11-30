@@ -20,9 +20,13 @@ final class RecurringExpenseNotifier {
 
     private static let defaultHour = 9
     private static let defaultMinute = 0
+    /// iOS keeps at most 64 pending local notifications.
+    private static let systemPendingLimit = 64
+    private static let maxPerRule = 24
 
     private var center: UNUserNotificationCenter { .current() }
     private var isEnabled: Bool { !LaunchEnvironment.isAutomatedTest }
+    private var rescheduleToken: UUID?
 
     private init() {}
 
@@ -31,6 +35,7 @@ final class RecurringExpenseNotifier {
     }
 
     func clearAll() async {
+        rescheduleToken = nil
         guard isEnabled else { return }
         let pending = await center.pendingNotificationRequests()
         let ids = pending.map(\.identifier).filter { $0.hasPrefix(Self.identifierPrefix) }
@@ -40,17 +45,37 @@ final class RecurringExpenseNotifier {
 
     func reschedule(rules: [RecurringRuleRecord], userId: UUID) async {
         guard isEnabled else { return }
-        await clearAll()
+        let token = UUID()
+        rescheduleToken = token
+        await removePendingRecurringRequests()
+        guard rescheduleToken == token else { return }
         guard await canNotify() else { return }
+        guard rescheduleToken == token else { return }
 
         let calendar = AppPreferences.calendar
-        for rule in rules where rule.isActive {
-            guard let schedule = RecurringMaterializer.nextReminder(for: rule, calendar: calendar) else { continue }
-            let content = makeContent(rule: rule, chargeDay: schedule.chargeDay, userId: userId)
-            let trigger = calendarTrigger(on: schedule.reminderDay, calendar: calendar)
-            let identifier = Self.identifierPrefix + rule.id.uuidString
-            try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        let activeRules = rules.filter(\.isActive)
+        guard !activeRules.isEmpty else { return }
+        let perRule = min(Self.maxPerRule, max(1, Self.systemPendingLimit / activeRules.count))
+
+        for rule in activeRules {
+            guard rescheduleToken == token else { return }
+            let schedules = RecurringMaterializer.upcomingReminders(for: rule, limit: perRule, calendar: calendar)
+            for schedule in schedules {
+                guard rescheduleToken == token else { return }
+                let content = makeContent(rule: rule, chargeDay: schedule.chargeDay, userId: userId)
+                let trigger = calendarTrigger(on: schedule.reminderDay, calendar: calendar)
+                let dayKey = CalendarDateCodec.string(from: schedule.chargeDay)
+                let identifier = Self.identifierPrefix + rule.id.uuidString + "." + dayKey
+                try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+            }
         }
+    }
+
+    private func removePendingRecurringRequests() async {
+        let pending = await center.pendingNotificationRequests()
+        let ids = pending.map(\.identifier).filter { $0.hasPrefix(Self.identifierPrefix) }
+        guard !ids.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
     private func makeContent(rule: RecurringRuleRecord, chargeDay: Date, userId: UUID) -> UNMutableNotificationContent {
@@ -71,6 +96,7 @@ final class RecurringExpenseNotifier {
         var components = calendar.dateComponents([.year, .month, .day], from: day)
         components.hour = Self.defaultHour
         components.minute = Self.defaultMinute
+        components.timeZone = calendar.timeZone
         return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
     }
 
