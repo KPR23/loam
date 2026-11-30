@@ -69,6 +69,7 @@ struct HomeView: View {
             .homeTranslucentNavigationBar(collapseProgress: collapseProgress)
             // Search takes the whole screen, so the top bar steps aside while it's open.
             .toolbar(isSearchPresented ? .hidden : .visible, for: .navigationBar)
+            .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HomeCollapsingTopBar(
@@ -199,8 +200,11 @@ struct HomeView: View {
             HStack(spacing: 12) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
+                        .font(.body.weight(.medium))
                         .foregroundStyle(HomeTheme.secondary)
                     TextField("Search expenses", text: $searchText)
+                        .font(.body)
+                        .tint(HomeTheme.accent)
                         .focused($isSearchFieldFocused)
                         // Tapping the search button means "I want to type", so the keyboard comes up straight away.
                         .task {
@@ -222,14 +226,17 @@ struct HomeView: View {
                         .accessibilityLabel("Clear search")
                     }
                 }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 40)
-                .background(HomeTheme.surface, in: Capsule())
+                .padding(.horizontal, 14)
+                .frame(minHeight: 52)
+                .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: HomeTheme.rowRadius + 2, style: .continuous))
 
                 Button("Cancel", action: closeSearch)
+                    .font(.body)
+                    .foregroundStyle(HomeTheme.accent)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
         }
     }
 
