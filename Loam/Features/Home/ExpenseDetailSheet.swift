@@ -601,6 +601,30 @@ struct ExpenseDetailSheet: View {
     .environmentObject(ActivityStore())
 }
 
+/// An expense whose detail screen was closed to open an action sheet, so
+/// cancelling the sheet can bring the detail screen back.
+struct ExpenseDetailToRestore {
+    let expense: ExpenseRecord
+    /// Whether the store had the expense loaded when the action started. Only
+    /// then does its absence later mean it was removed; search results from
+    /// other months may never be loaded into the store.
+    let wasLoaded: Bool
+
+    @MainActor
+    init(_ expense: ExpenseRecord, store: ExpenseStore) {
+        let loaded = store.knownExpense(id: expense.id)
+        self.expense = loaded ?? expense
+        wasLoaded = loaded != nil
+    }
+
+    /// The version to show again, or nil when the expense was removed meanwhile.
+    @MainActor
+    func current(in store: ExpenseStore) -> ExpenseRecord? {
+        if let loaded = store.knownExpense(id: expense.id) { return loaded }
+        return wasLoaded ? nil : expense
+    }
+}
+
 /// An action on an expense started outside its detail screen (swipe actions,
 /// context menus). Handled by `expenseActionsHost`.
 enum ExpenseActionRequest: Equatable {
@@ -648,7 +672,7 @@ private struct ExpenseActionsHost: ViewModifier {
     @State private var expensePendingDelete: ExpenseRecord?
     /// The expense whose detail screen was closed to open an action sheet, so
     /// cancelling the sheet can bring the detail screen back.
-    @State private var detailToRestore: ExpenseRecord?
+    @State private var detailToRestore: ExpenseDetailToRestore?
 
     init(selectedExpense: Binding<ExpenseRecord?>, request: Binding<ExpenseActionRequest?>) {
         _selectedExpense = selectedExpense
@@ -734,7 +758,7 @@ private struct ExpenseActionsHost: ViewModifier {
     private func dismissDetail(then action: ExpenseActionRequest) {
         switch action {
         case let .edit(expense), let .split(expense), let .proposeEdit(expense):
-            detailToRestore = expenseStore.knownExpense(id: expense.id) ?? expense
+            detailToRestore = ExpenseDetailToRestore(expense, store: expenseStore)
         case .delete: detailToRestore = nil
         }
         selectedExpense = nil
@@ -744,11 +768,9 @@ private struct ExpenseActionsHost: ViewModifier {
     /// Cancelling an action started from the detail screen returns to it. The
     /// sheets clear `detailToRestore` when they save, which closes the flow.
     private func restoreDetailIfCancelled() {
-        guard let expense = detailToRestore else { return }
+        guard let restore = detailToRestore else { return }
         detailToRestore = nil
-        // Skip it if the expense was removed (for example deleted by its owner) meanwhile.
-        guard let latest = expenseStore.knownExpense(id: expense.id) else { return }
-        selectedExpense = latest
+        selectedExpense = restore.current(in: expenseStore)
     }
 
     private func handle(_ action: ExpenseActionRequest) {
