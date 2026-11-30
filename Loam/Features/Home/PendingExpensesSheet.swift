@@ -144,8 +144,12 @@ struct PendingExpensesSheet: View {
                 pendingActions: detailActions(for: expense)
             )
         }
-        .sheet(item: $expensePendingProposeEdit, onDismiss: restoreDetailIfUnchanged) { presentation in
-            ProposeEditSheet(expense: presentation.expense, myUserId: presentation.myUserId)
+        .sheet(item: $expensePendingProposeEdit, onDismiss: restoreDetailIfCancelled) { presentation in
+            ProposeEditSheet(
+                expense: presentation.expense,
+                myUserId: presentation.myUserId,
+                onSaved: { detailToRestore = nil }
+            )
         }
         .alert(
             declineAlertTitle,
@@ -276,13 +280,12 @@ struct PendingExpensesSheet: View {
         }
     }
 
-    /// Cancelling the proposal returns to the expense's detail screen; a sent
-    /// proposal (the expense changed) closes the flow.
-    private func restoreDetailIfUnchanged() {
+    /// Cancelling the proposal returns to the expense's detail screen; the
+    /// sheet clears `detailToRestore` when the proposal is sent.
+    private func restoreDetailIfCancelled() {
         guard let expense = detailToRestore else { return }
         detailToRestore = nil
-        guard let latest = expenseStore.knownExpense(id: expense.id), latest == expense else { return }
-        selectedExpense = latest
+        selectedExpense = expenseStore.knownExpense(id: expense.id) ?? expense
     }
 
     private func detailActions(for expense: ExpenseRecord) -> ExpenseDetailPendingActions? {
