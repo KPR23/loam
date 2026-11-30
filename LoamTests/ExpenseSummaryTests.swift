@@ -151,6 +151,72 @@ final class ExpenseSummaryTests: XCTestCase {
         XCTAssertNil(gap.convert(100, from: "EUR", to: "PLN", on: calendar.date(from: DateComponents(year: 2026, month: 10, day: 10))!, calendar: calendar))
     }
 
+    func testPaidForOthersStaysOutOfTheTotal() {
+        // Alice pays 90 zł for three; each of the others owes her 30 zł.
+        let expense = sharedExpense(9000, createdBy: user, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 3000),
+            ExpenseShareRecord(userId: other, amountMinor: 3000),
+            ExpenseShareRecord(userId: third, amountMinor: 3000),
+        ])
+        let payer = ExpenseStore.makeSummary(expenses: [expense], userId: user)
+        XCTAssertEqual(payer.totalMine.amountMinor, 3000)
+        XCTAssertEqual(payer.frontedForOthers.amountMinor, 6000)
+
+        let participant = ExpenseStore.makeSummary(expenses: [expense], userId: other)
+        XCTAssertEqual(participant.totalMine.amountMinor, 3000, "A borrowed share is real spending")
+        XCTAssertEqual(participant.frontedForOthers.amountMinor, 0)
+    }
+
+    func testPaidEntirelyForSomeoneElseCountsOnlyAsFronted() {
+        let expense = sharedExpense(5000, createdBy: user, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 0),
+            ExpenseShareRecord(userId: other, amountMinor: 5000),
+        ])
+        let summary = ExpenseStore.makeSummary(expenses: [expense], userId: user)
+        XCTAssertEqual(summary.totalMine.amountMinor, 0)
+        XCTAssertEqual(summary.frontedForOthers.amountMinor, 5000)
+        XCTAssertTrue(summary.categoryBreakdown.isEmpty)
+    }
+
+    func testFrontedLeavesOutPendingAndDeclinedShares() {
+        let expense = sharedExpense(9000, createdBy: user, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 3000),
+            ExpenseShareRecord(userId: other, amountMinor: 3000, status: .pending),
+            ExpenseShareRecord(userId: third, amountMinor: 3000, status: .rejected),
+        ])
+        XCTAssertEqual(ExpenseStore.makeSummary(expenses: [expense], userId: user).frontedForOthers.amountMinor, 0)
+    }
+
+    func testFrontedWaitsForThePayerToAccept() {
+        // Bob added it saying Alice paid; until Alice accepts, nobody owes her anything.
+        let expense = sharedExpense(4000, createdBy: other, paidBy: user, shares: [
+            ExpenseShareRecord(userId: other, amountMinor: 2000),
+            ExpenseShareRecord(userId: user, amountMinor: 2000, status: .pending),
+        ])
+        let summary = ExpenseStore.makeSummary(expenses: [expense], userId: user)
+        XCTAssertEqual(summary.totalMine.amountMinor, 0)
+        XCTAssertEqual(summary.frontedForOthers.amountMinor, 0)
+    }
+
+    func testFrontedConvertsAtTheDaysRate() {
+        let calendar = AppPreferences.calendar
+        let day = calendar.date(from: DateComponents(year: 2026, month: 10, day: 1))!
+        let rates = ExchangeRates(days: ["2026-10-01": ["PLN": 4.0]], fetchedAt: ["2026-10": Date()])
+        var expense = sharedExpense(2000, createdBy: user, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 0),
+            ExpenseShareRecord(userId: other, amountMinor: 2000),
+        ], spentAt: day)
+        expense.currency = "EUR"
+
+        let summary = ExpenseStore.makeSummary(expenses: [expense], userId: user, currency: "PLN", rates: rates, calendar: calendar)
+        XCTAssertEqual(summary.frontedForOthers.amountMinor, 8000)
+        XCTAssertEqual(summary.convertedCount, 1)
+
+        let missingRate = ExpenseStore.makeSummary(expenses: [expense], userId: user, currency: "PLN", calendar: calendar)
+        XCTAssertEqual(missingRate.frontedForOthers.amountMinor, 0)
+        XCTAssertEqual(missingRate.unconvertedCount, 1)
+    }
+
     func testPendingAcceptanceIsPerUser() {
         let expense = ExpenseRecord(
             amountMinor: 3000,

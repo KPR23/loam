@@ -1411,17 +1411,23 @@ final class ExpenseStore: ObservableObject {
     ) -> MonthSpendSummary {
         var total = 0
         var shared = 0
+        var fronted = 0
         var converted = 0
         var unconverted = 0
         var byCategory: [SpendCategory: Int] = [:]
         for expense in expenses {
             let original = expense.acceptedShareMinor(for: userId)
-            guard original != 0 else { continue }
-            guard let mine = rates.convert(original, from: expense.currency, to: currency, on: expense.spentAt, calendar: calendar) else {
+            let frontedOriginal = expense.frontedForOthersMinor(by: userId)
+            guard original != 0 || frontedOriginal != 0 else { continue }
+            func convert(_ amount: Int) -> Int? {
+                amount == 0 ? 0 : rates.convert(amount, from: expense.currency, to: currency, on: expense.spentAt, calendar: calendar)
+            }
+            guard let mine = convert(original), let frontedHere = convert(frontedOriginal) else {
                 unconverted += 1
                 continue
             }
             if expense.currency.uppercased() != currency.uppercased() { converted += 1 }
+            fronted += frontedHere
             total += mine
             if mine > 0 {
                 byCategory[expense.spendCategory, default: 0] += mine
@@ -1441,6 +1447,7 @@ final class ExpenseStore: ObservableObject {
         return MonthSpendSummary(
             totalMine: Money(amountMinor: total, currencyCode: currency),
             sharedShare: Money(amountMinor: shared, currencyCode: currency),
+            frontedForOthers: Money(amountMinor: fronted, currencyCode: currency),
             categoryBreakdown: categoryBreakdown,
             convertedCount: converted,
             unconvertedCount: unconverted

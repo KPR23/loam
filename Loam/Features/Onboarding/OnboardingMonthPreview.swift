@@ -22,7 +22,7 @@ struct OnboardingMonthPreview: View {
         MonthlySpendHero(
             amount: Money(amountMinor: isCurrent ? Self.total : 0, currencyCode: AppPreferences.defaultCurrencyCode),
             categoryBreakdown: isCurrent ? Self.example : [],
-            sharedShare: Money(amountMinor: isCurrent ? 312_00 : 0, currencyCode: AppPreferences.defaultCurrencyCode),
+            frontedForOthers: Money(amountMinor: isCurrent ? 312_00 : 0, currencyCode: AppPreferences.defaultCurrencyCode),
             displayedReveal: $reveal
         )
         // Example numbers; the page header says what they show.

@@ -3,7 +3,8 @@ import SwiftUI
 struct MonthlySpendHero: View {
     var amount: Money
     var categoryBreakdown: [CategorySpendSlice] = []
-    var sharedShare: Money
+    /// What the viewer paid for others that they owe back; shown under the total, not part of it.
+    var frontedForOthers: Money
     /// Bump when Expenses becomes visible again; only used to recover a stuck arc.
     var reloadToken: Int = 0
     var collapseProgress: CGFloat = 0
@@ -45,11 +46,11 @@ struct MonthlySpendHero: View {
 
                     // One stack whose size follows the hidden probes, so a new amount rolls its digits
                     // like typing does instead of `ViewThatFits` swapping in a different view.
-                    // The shared line rides under the currency so it reads as part of the amount.
+                    // The fronted line rides under the currency, as a separate amount next to the total.
                     VStack(spacing: 14) {
                         amountStack(amount: amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
-                        if let sharedLabel {
-                            sharedLine(sharedLabel)
+                        if let frontedLabel {
+                            frontedLine(frontedLabel)
                         }
                     }
                     .frame(width: maxLabelWidth)
@@ -78,28 +79,17 @@ struct MonthlySpendHero: View {
         }
     }
 
-    /// Nil when nothing is shared or the amounts are in different currencies.
-    private var sharedCaption: String? {
-        guard sharedShare.amountMinor > 0,
-              amount.amountMinor > 0,
-              sharedShare.currencyCode == amount.currencyCode else { return nil }
-        if sharedShare.amountMinor >= amount.amountMinor {
-            return String(localized: "all of it from splits")
-        }
-        return String(localized: "including \(MoneyFormatter.string(from: sharedShare)) from splits")
+    /// What the viewer paid for others that they owe back. It sits outside the total, so the line
+    /// reads as a separate amount: "Paid for others: 90 zł". Nil when there's none or the currency differs.
+    private var frontedLabel: String? {
+        guard frontedForOthers.amountMinor > 0,
+              frontedForOthers.currencyCode == amount.currencyCode else { return nil }
+        return String(localized: "Paid for others: \(MoneyFormatter.string(from: frontedForOthers))")
     }
 
-    /// Short form for the hero: "incl. 90 zł from splits" or "All from splits". It is the viewer's
-    /// share of split expenses, already counted in the total. Nil in the same cases as the caption.
-    private var sharedLabel: String? {
-        guard sharedCaption != nil else { return nil }
-        if sharedShare.amountMinor >= amount.amountMinor { return String(localized: "All from splits") }
-        return String(localized: "incl. \(MoneyFormatter.string(from: sharedShare)) from splits")
-    }
-
-    private func sharedLine(_ label: String) -> some View {
+    private func frontedLine(_ label: String) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "person.2.fill")
+            Image(systemName: "arrow.trianglehead.branch")
                 .imageScale(.small)
             Text(label)
         }
@@ -111,8 +101,8 @@ struct MonthlySpendHero: View {
 
     private var accessibilityTitle: String {
         let spent = String(localized: "You spent \(MoneyFormatter.string(from: amount)) this month")
-        guard let sharedCaption else { return spent }
-        return "\(spent), \(sharedCaption)"
+        guard let frontedLabel else { return spent }
+        return "\(spent). \(frontedLabel)"
     }
 
     private var accessibilityBreakdownValue: String {
@@ -218,7 +208,7 @@ private struct HeroAmountSizeKey: PreferenceKey {
             CategorySpendSlice(category: .groceries, amountMinor: 120_000),
             CategorySpendSlice(category: .entertainment, amountMinor: 68_406),
         ],
-        sharedShare: Money(amountMinor: 0, currencyCode: "PLN"),
+        frontedForOthers: Money(amountMinor: 0, currencyCode: "PLN"),
         displayedReveal: .constant(1)
     )
     .padding(20)
@@ -233,7 +223,7 @@ private struct HeroAmountSizeKey: PreferenceKey {
             CategorySpendSlice(category: .dining, amountMinor: 75_00),
             CategorySpendSlice(category: .transport, amountMinor: 50_00),
         ],
-        sharedShare: Money(amountMinor: 40_00, currencyCode: "PLN"),
+        frontedForOthers: Money(amountMinor: 40_00, currencyCode: "PLN"),
         displayedReveal: .constant(1)
     )
     .padding(20)
