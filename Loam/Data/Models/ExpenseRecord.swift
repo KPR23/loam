@@ -172,6 +172,15 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         guard countsTowardSummary(for: userId) else { return 0 }
         return shareRecord(for: userId)?.amountMinor ?? 0
     }
+
+    /// What `userId` paid that others owe back: their accepted shares of an expense `userId` paid.
+    /// Matches what balances count as owed, so pending and declined shares are left out.
+    func frontedForOthersMinor(by userId: UUID) -> Int {
+        guard paidBy == userId, shareRecord(for: userId)?.status == .accepted else { return 0 }
+        return shares
+            .filter { $0.userId != userId && $0.status == .accepted && $0.amountMinor > 0 }
+            .reduce(0) { $0 + $1.amountMinor }
+    }
 }
 
 struct CategorySpendSlice: Equatable, Sendable {
@@ -190,7 +199,10 @@ struct CategorySpendSlice: Equatable, Sendable {
 
 struct MonthSpendSummary: Sendable {
     var totalMine: Money
+    /// The viewer's own share of expenses split with others; already part of `totalMine`.
     var sharedShare: Money
+    /// What the viewer paid for others that they owe back; never part of `totalMine`.
+    var frontedForOthers: Money
     var categoryBreakdown: [CategorySpendSlice]
     /// Expenses in another currency included at their day's rate.
     var convertedCount = 0
@@ -201,6 +213,7 @@ struct MonthSpendSummary: Sendable {
         MonthSpendSummary(
             totalMine: Money(amountMinor: 0, currencyCode: currency),
             sharedShare: Money(amountMinor: 0, currencyCode: currency),
+            frontedForOthers: Money(amountMinor: 0, currencyCode: currency),
             categoryBreakdown: []
         )
     }

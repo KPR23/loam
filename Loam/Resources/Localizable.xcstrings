@@ -1892,26 +1892,6 @@
         }
       }
     },
-    "All from splits" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wszystko z podziałów"
-          }
-        }
-      }
-    },
-    "all of it from splits" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "całość z podziałów"
-          }
-        }
-      }
-    },
     "All settled up" : {
       "localizations" : {
         "pl" : {
@@ -5032,26 +5012,6 @@
         }
       }
     },
-    "incl. %@ from splits" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ z podziałów"
-          }
-        }
-      }
-    },
-    "including %@ from splits" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "w tym %@ z podziałów"
-          }
-        }
-      }
-    },
     "Indigo" : {
       "localizations" : {
         "pl" : {
@@ -6308,6 +6268,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapłacone przez"
+          }
+        }
+      }
+    },
+    "Paid for others: %@" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyłożone za innych: %@"
           }
         }
       }
