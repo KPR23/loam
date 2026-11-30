@@ -8,6 +8,11 @@ struct SkeletonRows: View {
         case icon
         /// A person's avatar of the given diameter.
         case avatar(CGFloat)
+
+        var isIcon: Bool {
+            if case .icon = self { return true }
+            return false
+        }
     }
 
     var count = 5
@@ -22,6 +27,7 @@ struct SkeletonRows: View {
     var body: some View {
         ForEach(0..<count, id: \.self) { index in
             row(index)
+                .listRowInsets(leading.isIcon ? HomeTheme.rowInsets : nil)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Loading")
                 .accessibilityHidden(index > 0)
@@ -33,7 +39,7 @@ struct SkeletonRows: View {
             switch leading {
             case .icon:
                 // Matches CategoryIconTile, so rows don't shift when they load.
-                RoundedRectangle(cornerRadius: 36 * 0.3, style: .continuous)
+                RoundedRectangle(cornerRadius: HomeTheme.rowTileRadius, style: .continuous)
                     .frame(width: 36, height: 36)
             case .avatar(let size):
                 Circle()
@@ -52,7 +58,7 @@ struct SkeletonRows: View {
             }
         }
         .foregroundStyle(HomeTheme.tileEmpty)
-        .padding(.vertical, 4)
+        .padding(.vertical, leading.isIcon ? 0 : 4)
         .skeletonPulse()
     }
 
