@@ -15,10 +15,11 @@ permissions:
   contents: read
 
 concurrency:
-  # A group keeps one running and one pending run and drops older pending ones, so every push gets
-  # its own group to make sure each merge is tested.
-  group: ios-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer run cancels the older one on PRs and on main: the newest main run tests every earlier merge
+  # too, so older main runs only hold up the macOS runners. Release branches keep one group per push, so
+  # each cherry-picked fix is tested.
+  group: ios-${{ github.workflow }}-${{ startsWith(github.ref, 'refs/heads/release/') && github.run_id || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
 
 jobs:
   # Only these paths feed the app build, so other changes skip the macOS work.
