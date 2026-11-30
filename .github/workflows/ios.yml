@@ -178,7 +178,9 @@ jobs:
         # A failed test launch otherwise waits 10 minutes for simulator diagnostics.
         # Without the package directory the test command resolves every package again from
         # GitHub into a fresh location, which took about 4 minutes before any test ran.
-        # Failing tests are re-run up to twice; the result bundle still records each retry.
+        # Failing tests are re-run up to twice. A test that passed only on a retry still failed
+        # once, so `retried` makes the result bundle upload for that flake too.
+        id: test
         run: |
           set -o pipefail
           xcodebuild test-without-building \
@@ -191,7 +193,11 @@ jobs:
             -collect-test-diagnostics never \
             -retry-tests-on-failure \
             -test-iterations 3 \
-            -resultBundlePath "$RUNNER_TEMP/Loam.xcresult"
+            -resultBundlePath "$RUNNER_TEMP/Loam.xcresult" \
+            | tee "$RUNNER_TEMP/test.log"
+          if grep -qE "^Test Case '.*' failed" "$RUNNER_TEMP/test.log"; then
+            echo "retried=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # The build extracts every localizable string into .stringsdata files, so this lists any
       # sentence the code uses that the String Catalog doesn't have, or that isn't translated yet.
@@ -202,7 +208,7 @@ jobs:
 
       # Diagnostics are off, so the result bundle is what shows why a CI-only failure happened.
       - name: Upload test results
-        if: failure()
+        if: failure() || steps.test.outputs.retried == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-${{ github.run_attempt }}
