@@ -305,9 +305,8 @@ struct SplitExpenseSection: View {
     }
 
     private var partnerSearchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            CategoryIconTile(systemImage: "magnifyingglass", color: .gray, size: 30)
 
             TextField("Search people", text: $partnerSearchText)
                 .textInputAutocapitalization(.words)
