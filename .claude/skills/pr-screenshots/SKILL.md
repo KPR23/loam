@@ -5,6 +5,12 @@ description: Gets simulator screenshots for a Loam UI PR from CI. Use when a PR 
 
 # PR screenshots
 
+Two ways to get them: the CI label below, or `scripts/screenshots/capture.sh` on a Mac (faster, no tunnel).
+
+## Locally (macOS)
+
+`scripts/screenshots/capture.sh [screen ...]` starts the local Supabase stack if it isn't running, loads the sample data, builds once into `build/screenshots` (later runs are incremental), and runs the same `LoamUITests` flows in light and dark on a dedicated "Loam Screenshots" simulator. PNGs land in `build/screenshots/out/<name>-light.png` and `-dark.png`. With no arguments it takes the standard set; naming screens captures just those (`--list` shows them). `--reseed` resets the database. Then `scripts/screenshots/upload.sh <pr>` posts them as the PR's screenshots comment (`--print` shows the markdown instead). Needs Xcode, Docker and the Supabase CLI.
+
 Add the `screenshots` label to a same-repo PR. The **Screenshots** workflow then builds the app on a macOS runner, runs the screenshot flows against a throwaway local Supabase stack (the PR's own migrations plus `scripts/screenshots/seed.sql`), and posts one comment on the PR with every screen in light and dark. Each push to the PR refreshes the comment while the label stays; remove the label to stop. The images are uploaded with `gh pr comment --attach`, so no branch holds them.
 
 ## Merging does not wait
