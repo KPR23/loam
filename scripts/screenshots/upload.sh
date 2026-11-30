@@ -46,7 +46,7 @@ gh pr comment --help | grep -q -- '--attach' || { echo "This gh can't attach ima
 # Same as the Screenshots workflow: update the marker comment in place (or post the first one), then copy
 # its table into the marked block of the PR description.
 existing="$(gh api --paginate "repos/{owner}/{repo}/issues/$PR/comments?per_page=100" \
-  --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | max_by(.id).id // empty')"
+  --jq '([.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | sort_by(.id) | last | .id) // empty')"
 url="$(gh pr comment "$PR" --body-file "$body" "${attach[@]}")"
 staging_id="${url##*#issuecomment-}"
 [[ $staging_id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
