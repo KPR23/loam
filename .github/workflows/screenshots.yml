@@ -1,7 +1,9 @@
 name: Screenshots
 
-# Add the "screenshots" label to a pull request to get simulator screenshots of its screens, light and
-# dark, in a comment. Nothing here is a required check, so merging never waits for it.
+# Simulator screenshots of a pull request's screens, light and dark, in the PR description (and a comment
+# that hosts the images). It runs on its own for same-repo PRs that change the app (Loam/, LoamUITests/ or
+# scripts/screenshots/); the `screenshots` label forces a run on any PR and `no-screenshots` skips it.
+# Nothing here is a required check, so merging never waits for it.
 #
 # The simulator needs a macOS runner and the backend needs Docker, which macOS runners lack, so the
 # backend runs on Linux and reaches the simulator through a temporary Cloudflare quick tunnel. It is
@@ -10,7 +12,7 @@ name: Screenshots
 # the contributor's code and get no write token anyway.
 on:
   pull_request:
-    types: [labeled, synchronize, reopened]
+    types: [opened, labeled, synchronize, reopened, ready_for_review]
     branches: [main, "release/**"]
 
 permissions:
@@ -34,20 +36,41 @@ jobs:
   gate:
     name: Gate
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
     outputs:
       run: ${{ steps.decide.outputs.run }}
       screens: ${{ steps.decide.outputs.screens }}
     steps:
       - id: decide
         env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
           HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'screenshots') }}
-          # Other labels being added must not start a run.
-          RELEVANT: ${{ github.event.action != 'labeled' || github.event.label.name == 'screenshots' }}
+          SKIP_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no-screenshots') }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          echo "run=$([[ $SAME_REPO == true && $HAS_LABEL == true && $RELEVANT == true ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          run=false
+          if [[ $SAME_REPO == true && $SKIP_LABEL != true ]]; then
+            if [[ $ACTION == labeled ]]; then
+              # Other labels being added must not start a run.
+              [[ $LABEL == screenshots ]] && run=true
+            elif [[ $HAS_LABEL == true ]]; then
+              run=true
+            elif [[ $IS_DRAFT != true ]]; then
+              # Without the label, only PRs that change the app or its screenshot flows.
+              changed="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=1" --jq '.[].filename'
+                         gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=2" --jq '.[].filename'
+                         gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=3" --jq '.[].filename')"
+              grep -qE '^(Loam/|LoamUITests/|scripts/screenshots/)' <<< "$changed" && run=true
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
           # Extra screens come from a `Screenshots: a, b` line in the PR description. The body is
           # untrusted text, so only lowercase names, digits, dashes and commas get through.
           screens="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^[Ss]creenshots:[[:space:]]*//p' | head -1 | tr 'A-Z ' 'a-z,' | tr -cd 'a-z0-9,-')"
@@ -275,7 +298,7 @@ jobs:
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name screenshots --dir shots
 
       # `gh --attach` uploads each image to GitHub and swaps the local path in the body for the hosted URL,
-      # so no branch holds the images.
+      # so no branch holds the images. The comment hosts them; the same table then goes into the description.
       # The built-in token is rejected for attachments ("unsupported authentication type"), so this step
       # uses a personal access token stored as the SCREENSHOTS_TOKEN secret. The comment posts as its owner.
       - name: Comment on the pull request
@@ -297,4 +320,31 @@ jobs:
               attach+=(--attach "shots/${name}-light.png" --attach "shots/${name}-dark.png")
             done
           } > comment.md
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body-file comment.md "${attach[@]}"
+          # A fresh comment each run, replacing the previous screenshots comment. `--edit-last` would edit the
+          # token owner's latest comment, which may be an unrelated one.
+          old="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '.[] | select(.body | startswith("<!-- loam-screenshots -->")) | .id')"
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md "${attach[@]}"
+          for id in $old; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id" >/dev/null || true; done
+
+      # Copies the hosted table from the comment into a marked block of the PR description, replacing the
+      # previous block or appending one. Text outside the markers is left as it is.
+      - name: Update the pull request description
+        env:
+          GH_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | last | .body' > hosted.md
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""' > body.md
+          python3 - <<'PY'
+          import re
+          hosted = open("hosted.md").read().replace("\r", "")
+          table = "\n".join(l for l in hosted.splitlines() if not l.startswith("<!-- loam-screenshots -->")).strip()
+          block = f"<!-- loam-screenshots:start -->\n## Screenshots\n\n{table}\n<!-- loam-screenshots:end -->"
+          body = open("body.md").read().replace("\r", "")
+          pattern = re.compile(r"<!-- loam-screenshots:start -->.*?<!-- loam-screenshots:end -->", re.S)
+          body = pattern.sub(lambda _: block, body, count=1) if pattern.search(body) else body.rstrip() + "\n\n" + block + "\n"
+          open("body.md", "w").write(body)
+          PY
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" -F body=@body.md >/dev/null
