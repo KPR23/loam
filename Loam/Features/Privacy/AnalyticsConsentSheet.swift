@@ -6,9 +6,36 @@ struct AnalyticsConsentSheet: View {
     let onAnswer: (Bool) -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer(minLength: 0)
+        VStack(spacing: 16) {
+            // The explanation scrolls at large text sizes, so both answers stay in reach below it.
+            GeometryReader { geometry in
+                ScrollView {
+                    explanation
+                        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
 
+            VStack(spacing: 12) {
+                Button { onAnswer(true) } label: {
+                    Text("Share usage data")
+                }
+                .buttonStyle(LoamPrimaryButtonStyle())
+
+                Button { onAnswer(false) } label: {
+                    Text("Don’t share")
+                }
+                .buttonStyle(LoamSecondaryButtonStyle())
+            }
+        }
+        .padding(24)
+        .background(HomeTheme.background)
+        .interactiveDismissDisabled()
+        .presentationDetents([.large])
+    }
+
+    private var explanation: some View {
+        VStack(spacing: 24) {
             Image(systemName: "chart.bar.doc.horizontal")
                 .font(.system(size: 44, weight: .light))
                 .foregroundStyle(Color.accentColor)
@@ -32,25 +59,7 @@ struct AnalyticsConsentSheet: View {
 
             Link("Read the privacy policy", destination: LegalPages.privacyPolicy)
                 .font(.subheadline)
-
-            Spacer(minLength: 0)
-
-            VStack(spacing: 12) {
-                Button { onAnswer(true) } label: {
-                    Text("Share usage data")
-                }
-                .buttonStyle(LoamPrimaryButtonStyle())
-
-                Button { onAnswer(false) } label: {
-                    Text("Don’t share")
-                }
-                .buttonStyle(LoamSecondaryButtonStyle())
-            }
         }
-        .padding(24)
-        .background(HomeTheme.background)
-        .interactiveDismissDisabled()
-        .presentationDetents([.large])
     }
 
     private func point(_ symbol: String, _ color: Color, _ text: LocalizedStringKey) -> some View {
