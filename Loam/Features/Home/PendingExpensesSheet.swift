@@ -285,7 +285,9 @@ struct PendingExpensesSheet: View {
     private func restoreDetailIfCancelled() {
         guard let expense = detailToRestore else { return }
         detailToRestore = nil
-        selectedExpense = expenseStore.knownExpense(id: expense.id) ?? expense
+        // Skip it if the expense was removed (for example deleted by its owner) meanwhile.
+        guard let latest = expenseStore.knownExpense(id: expense.id) else { return }
+        selectedExpense = latest
     }
 
     private func detailActions(for expense: ExpenseRecord) -> ExpenseDetailPendingActions? {
