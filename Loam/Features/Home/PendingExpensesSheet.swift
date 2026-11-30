@@ -28,6 +28,7 @@ struct PendingExpensesSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedExpense: ExpenseRecord?
+    @State private var detailToRestore: ExpenseRecord?
     @State private var expensePendingProposeEdit: PendingProposeEditPresentation?
     @State private var bulkDeclineTarget: PendingBulkDeclineTarget?
     @State private var isProcessingBulk = false
@@ -143,7 +144,7 @@ struct PendingExpensesSheet: View {
                 pendingActions: detailActions(for: expense)
             )
         }
-        .sheet(item: $expensePendingProposeEdit) { presentation in
+        .sheet(item: $expensePendingProposeEdit, onDismiss: restoreDetailIfUnchanged) { presentation in
             ProposeEditSheet(expense: presentation.expense, myUserId: presentation.myUserId)
         }
         .alert(
@@ -275,6 +276,15 @@ struct PendingExpensesSheet: View {
         }
     }
 
+    /// Cancelling the proposal returns to the expense's detail screen; a sent
+    /// proposal (the expense changed) closes the flow.
+    private func restoreDetailIfUnchanged() {
+        guard let expense = detailToRestore else { return }
+        detailToRestore = nil
+        guard let latest = expenseStore.knownExpense(id: expense.id), latest == expense else { return }
+        selectedExpense = latest
+    }
+
     private func detailActions(for expense: ExpenseRecord) -> ExpenseDetailPendingActions? {
         guard expense.isPendingAcceptance(for: myUserId) else { return nil }
         let creatorName = SplitPartnerOption.displayName(for: expense.createdBy)
@@ -311,6 +321,7 @@ struct PendingExpensesSheet: View {
                 }
             },
             onProposeEdit: {
+                detailToRestore = expenseStore.knownExpense(id: expense.id) ?? expense
                 selectedExpense = nil
                 expensePendingProposeEdit = PendingProposeEditPresentation(
                     expense: expense,
