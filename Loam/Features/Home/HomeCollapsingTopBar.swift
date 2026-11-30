@@ -6,12 +6,16 @@ struct HomeCollapsingTopBar: View {
     let period: DatePeriod
     let amount: Money
     let isCollapsed: Bool
+    /// The horizontal center of the screen, in the global coordinate space. The bar centers the title on it.
+    var screenCenterX: CGFloat?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// About the widest a principal item can be and stay centered between the edge and the
-    /// two trailing buttons on a 393pt-wide iPhone.
-    static let maxCenteredWidth: CGFloat = 130
+    /// The space the navigation bar gives this item, between the leading edge and the trailing buttons.
+    @State private var slot: CGRect = .zero
+
+    /// Below this, centering on the screen would squeeze the title too much, so it centers in its slot instead.
+    private static let minCenteredWidth: CGFloat = 80
 
     var body: some View {
         ZStack {
@@ -27,12 +31,22 @@ struct HomeCollapsingTopBar: View {
                 .offset(y: isCollapsed ? 0 : 6)
                 .accessibilityHidden(!isCollapsed)
         }
-        // The bar centers this only while it clears the calendar and search buttons on both sides;
-        // anything wider gets pushed left. Its width is the wider of the title and the (hidden)
-        // amount, so cap it, and both scale down to fit. "November 2026" plus a large amount
-        // overflowed on a 393pt iPhone without this, while "Listopad 2026" still fit.
-        .frame(maxWidth: Self.maxCenteredWidth)
+        // The navigation bar only centers a principal item that clears the trailing buttons; a wider one
+        // ("November 2026") gets pushed to the leading edge while a narrower one ("Listopad 2026") stays
+        // centered. So take the whole slot and center the content on the screen ourselves, narrowing it to
+        // what fits on both sides of that center; the title and amount scale down to fit.
+        .frame(maxWidth: centering?.width)
+        .offset(x: centering?.offset ?? 0)
+        .frame(maxWidth: .infinity)
         .frame(height: 44)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
+    }
+
+    private var centering: (width: CGFloat, offset: CGFloat)? {
+        guard let screenCenterX, slot.width > 0 else { return nil }
+        let halfWidth = min(screenCenterX - slot.minX, slot.maxX - screenCenterX)
+        guard halfWidth * 2 >= Self.minCenteredWidth else { return nil }
+        return (halfWidth * 2, screenCenterX - slot.midX)
     }
 
     private var monthTitle: some View {
