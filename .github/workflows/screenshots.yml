@@ -392,7 +392,7 @@ jobs:
           # gh can attach files only when posting a comment, so new runs upload once, then patch the existing
           # marker comment (or post the first one). A short-lived staging comment holds the upload when updating.
           existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | max_by(.id).id // empty')"
+            --jq '([.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | sort_by(.id) | last | .id) // empty')"
           url="$(gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md "${attach[@]}")"
           staging_id="${url##*#issuecomment-}"
           [[ $staging_id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
