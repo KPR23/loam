@@ -9,10 +9,6 @@ struct HomeCollapsingTopBar: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// About the widest a principal item can be and stay centered between the edge and the
-    /// two trailing buttons on a 393pt-wide iPhone.
-    static let maxCenteredWidth: CGFloat = 130
-
     var body: some View {
         ZStack {
             monthTitle
@@ -27,11 +23,12 @@ struct HomeCollapsingTopBar: View {
                 .offset(y: isCollapsed ? 0 : 6)
                 .accessibilityHidden(!isCollapsed)
         }
-        // The bar centers this only while it clears the calendar and search buttons on both sides;
-        // anything wider gets pushed left. Its width is the wider of the title and the (hidden)
-        // amount, so cap it, and both scale down to fit. "November 2026" plus a large amount
-        // overflowed on a 393pt iPhone without this, while "Listopad 2026" still fit.
-        .frame(maxWidth: Self.maxCenteredWidth)
+        // Fill the navigation bar's principal slot so SwiftUI centers the month and amount in the
+        // space between the leading edge and the trailing calendar and search buttons. Don't drive
+        // layout from onGeometryChange and offset: that measured this view, then moved it, which
+        // retriggered layout and hung launch (see APPLE-IOS-M). Screen-centering with trailing-only
+        // buttons isn't a toolbar placement; UIKit gives .principal only the remaining title rect.
+        .frame(maxWidth: .infinity)
         .frame(height: 44)
     }
 
