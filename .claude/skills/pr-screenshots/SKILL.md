@@ -5,7 +5,7 @@ description: Gets simulator screenshots for a Loam UI PR from CI. Use when a PR 
 
 # PR screenshots
 
-CI takes them by default (below). `scripts/screenshots/capture.sh` on a Mac is the fallback when CI can't (it loads the Mac heavily).
+CI runs only when someone adds the `screenshots` label to a same-repo PR (below). `scripts/screenshots/capture.sh` on a Mac is the fallback when CI can't (it loads the Mac heavily).
 
 ## Locally (macOS)
 
@@ -13,7 +13,7 @@ CI takes them by default (below). `scripts/screenshots/capture.sh` on a Mac is t
 
 ## In CI
 
-The **Screenshots** workflow runs on its own once for every same-repo PR that changes `Loam/`, `LoamUITests/` or `scripts/screenshots/`: when it is opened, or marked ready for review if it was opened as a draft. Later pushes don't run it, so the screenshots can trail the branch (the comment names the commit). Adding the `screenshots` label forces a run on any PR (drafts included), and while the label stays on, every push runs again; remove and re-add it for a one-off refresh. `no-screenshots` skips it. It builds the app on a macOS runner, runs the screenshot flows against a throwaway local Supabase stack (the PR's own migrations plus `scripts/screenshots/seed.sql`), and puts every screen, light and dark, in a `## Screenshots` block of the PR description between `<!-- loam-screenshots:start -->` and `<!-- loam-screenshots:end -->`. Text outside the markers is untouched; don't hand-edit inside them. A comment from the workflow hosts the images (uploaded with `gh pr comment --attach`, so no branch holds them) and is replaced on each run.
+The **Screenshots** workflow runs for same-repo pull requests only when the `screenshots` label is present: adding the label kicks off a run (drafts included), and while the label stays on, every push runs again. Remove and re-add the label for a one-off refresh without a new push. `no-screenshots` skips it. It builds the app on a macOS runner, runs the screenshot flows against a throwaway local Supabase stack (the PR's own migrations plus `scripts/screenshots/seed.sql`), and puts every screen, light and dark, in a `## Screenshots` block of the PR description between `<!-- loam-screenshots:start -->` and `<!-- loam-screenshots:end -->`. Text outside the markers is untouched; don't hand-edit inside them. A single bot comment hosts the images (uploaded with `gh pr comment --attach`, so no branch holds them) and is updated in place on each run (the marked block in the description is updated the same way).
 
 To stay fast, one test run captures both appearances (`capture` flips the simulator's appearance in place), the build is incremental from the last run's saved DerivedData, and the simulator boots while the app builds.
 
@@ -29,8 +29,8 @@ The workflow is not a required check. Small PRs can merge without it, and a red 
 
 ## Which screens get captured
 
-- **By default, from the changed files:** the gate maps each changed file to the screens it affects (the `SCREEN_MAP` rules in `.github/workflows/screenshots.yml`), for example `Loam/Features/Balances/` to `balances` and `Loam/Features/Profile/FriendConnectionViews` to `friends`. A changed app file no rule covers (shared code, resources, the flows themselves) adds the standard set in `StandardScreenshots.swift` (Expenses, Add expense, Balances, Activity, Profile). Changes only to screens the flows can't reach (Auth, Onboarding) skip the run. Files other tabs reuse (`HomeTheme`, `SkeletonRows`, `ProfileView`, `FriendConnectionViews`) map to the standard set. When you add a screen, add a rule for the files behind it, and when a feature file starts being used by another tab, move it to the standard set.
-- **By name, overriding the mapping:** put a line in the PR description, for example `Screenshots: profile-bottom, expense-menu`. The workflow reads the first `Screenshots:` line (lowercase names, comma or space separated) and `RequestedScreenshots` runs each name. An unknown name fails the run and lists the known ones.
+- **By default:** with the `screenshots` label but no `Screenshots:` line, the workflow captures the standard set in `StandardScreenshots.swift` (Expenses, Add expense, Balances, Activity, Profile).
+- **By name:** put a line in the PR description, for example `Screenshots: profile-bottom, expense-menu`. The workflow reads the first `Screenshots:` line (lowercase names, comma or space separated) and `RequestedScreenshots` runs each name. An unknown name fails the run and lists the known ones. Add `standard` on the same line to include the standard set as well.
 - **A screen that needs setup** (open sheet, pull-down search, long-press menu, scrolling): add an entry to `RequestedScreens.steps` in `LoamUITests/RequestedScreenshots.swift` in the same PR. The closure starts on the Expenses tab, does the taps and gestures the screen needs, and calls `try test.capture("name")`. `expense-menu` (long-press) and `profile-bottom` (scrolling) are examples. For a whole new flow, subclass `ScreenshotTestCase` instead.
 - Each capture saves `<name>-light.png` and `<name>-dark.png` in one pass. `home`, `add-expense`, `balances`, `activity` and `profile` capture the standard screens one at a time. Screenshot classes skip themselves outside the workflow, so normal `Build & Test` runs are unaffected. New files must be added to `Loam.xcodeproj` (run `xcodegen generate`).
 
