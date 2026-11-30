@@ -82,6 +82,14 @@ enum HomeTheme {
     static let tileEmpty = Color(.quaternaryLabel).opacity(0.45)
 
     static let rowRadius: CGFloat = 14
+
+    /// Corner radius of the grouped-list card an expense row sits in.
+    static let listCardRadius: CGFloat = 26
+    /// Equal inset from the card's top, bottom and leading edges to the category tile.
+    static let rowPadding: CGFloat = 14
+    /// Concentric with the card: outer radius minus the padding.
+    static let rowTileRadius: CGFloat = listCardRadius - rowPadding
+    static let rowInsets = EdgeInsets(top: rowPadding, leading: rowPadding, bottom: rowPadding, trailing: rowPadding)
 }
 
 /// Trailing close control for browse/list sheets (X top-right).
@@ -277,6 +285,8 @@ struct CategoryIconTile: View {
     let systemImage: String
     let color: Color
     var size: CGFloat = 36
+    /// Overrides the default proportional radius, e.g. to stay concentric with a card.
+    var cornerRadius: CGFloat? = nil
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -296,7 +306,7 @@ struct CategoryIconTile: View {
             .frame(width: size, height: size)
             .background(
                 color.opacity(colorScheme == .dark ? 0.22 : 0.14),
-                in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+                in: RoundedRectangle(cornerRadius: cornerRadius ?? size * 0.3, style: .continuous)
             )
             .accessibilityHidden(true)
     }

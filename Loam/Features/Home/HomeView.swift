@@ -545,6 +545,7 @@ struct HomeView: View {
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        .listRowInsets(HomeTheme.rowInsets)
         .onTapGesture {
             selectedExpense = expense
         }

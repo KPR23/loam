@@ -136,7 +136,11 @@ struct HomeExpenseRow: View {
     }
 
     private var categoryIcon: some View {
-        CategoryIconTile(systemImage: expense.spendCategory.systemImage, color: expense.spendCategory.color)
+        CategoryIconTile(
+            systemImage: expense.spendCategory.systemImage,
+            color: expense.spendCategory.color,
+            cornerRadius: HomeTheme.rowTileRadius
+        )
     }
 
     /// Shared size/weight/spacing chrome for every glyph beside the amount.
