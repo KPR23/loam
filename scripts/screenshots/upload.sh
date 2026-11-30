@@ -1,7 +1,7 @@
 #!/bin/bash
-# Posts the screenshots from capture.sh to a pull request as one comment (light and dark side by side).
-# It writes the same comment the Screenshots workflow does and edits it in place on later runs, so the PR
-# keeps a single screenshots comment. Use --print to get the markdown without posting.
+# Puts the screenshots from capture.sh into a pull request's description (light and dark side by side),
+# the same way the Screenshots workflow does: a comment hosts the images and the table goes into a marked
+# block of the description. Use --print to get the markdown without posting.
 #
 # Usage: scripts/screenshots/upload.sh [--dir DIR] [--print] <pr-number>
 
@@ -40,7 +40,27 @@ body="$(mktemp)"
 } > "$body"
 
 if $PRINT; then cat "$body"; exit 0; fi
-# Edit only the comment this script or the workflow posted before, never the last unrelated one.
-existing="$(gh api "repos/{owner}/{repo}/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | length')"
-if [ "$existing" -gt 0 ]; then edit=(--edit-last); else edit=(); fi
-gh pr comment "$PR" "${edit[@]}" --body-file "$body" "${attach[@]}"
+gh pr comment --help | grep -q -- '--attach' || { echo "This gh can't attach images; update it (brew upgrade gh)." >&2; exit 1; }
+# Same as the Screenshots workflow: a fresh comment hosts the images (replacing the previous one), then
+# its table goes into the marked block of the PR description.
+old="$(gh api "repos/{owner}/{repo}/issues/$PR/comments?per_page=100" --jq '.[] | select(.body | startswith("<!-- loam-screenshots -->")) | .id')"
+gh pr comment "$PR" --body-file "$body" "${attach[@]}"
+for id in $old; do gh api -X DELETE "repos/{owner}/{repo}/issues/comments/$id" >/dev/null || true; done
+
+tmp="$(mktemp -d)"
+gh api "repos/{owner}/{repo}/issues/$PR/comments?per_page=100" \
+  --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | last | .body' > "$tmp/hosted.md"
+gh api "repos/{owner}/{repo}/pulls/$PR" --jq '.body // ""' > "$tmp/body.md"
+python3 - "$tmp" <<'PY'
+import re, sys
+d = sys.argv[1]
+hosted = open(f"{d}/hosted.md").read().replace("\r", "")
+table = "\n".join(l for l in hosted.splitlines() if not l.startswith("<!-- loam-screenshots -->")).strip()
+block = f"<!-- loam-screenshots:start -->\n## Screenshots\n\n{table}\n<!-- loam-screenshots:end -->"
+body = open(f"{d}/body.md").read().replace("\r", "")
+pattern = re.compile(r"<!-- loam-screenshots:start -->.*?<!-- loam-screenshots:end -->", re.S)
+body = pattern.sub(lambda _: block, body, count=1) if pattern.search(body) else body.rstrip() + "\n\n" + block + "\n"
+open(f"{d}/body.md", "w").write(body)
+PY
+gh api -X PATCH "repos/{owner}/{repo}/pulls/$PR" -F body=@"$tmp/body.md" >/dev/null
+echo "Updated the screenshots in PR #$PR's description."
