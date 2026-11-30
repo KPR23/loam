@@ -147,7 +147,7 @@ jobs:
         run: scripts/screenshots/seed-backend.sh
       - name: Open a tunnel
         run: |
-          docker run -d --name tunnel --network host cloudflare/cloudflared:2025.8.1 tunnel --no-autoupdate --url http://127.0.0.1:54321
+          docker run -d --name tunnel --network host cloudflare/cloudflared:2025.8.1@sha256:b77d84e8704db38db22c22661cf7e56468c526e3a6a5fe9c8b7c151452fa1472 tunnel --no-autoupdate --url http://127.0.0.1:54321
           for _ in $(seq 60); do
             url="$(docker logs tunnel 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | head -1 || true)"
             [[ -n $url ]] && break
