@@ -7011,7 +7011,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zastąp kod"
+            "value" : "Wygeneruj nowy kod"
           }
         }
       }
