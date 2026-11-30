@@ -135,7 +135,7 @@ struct ActivityView: View {
         Section {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 12) {
-                    CategoryIconTile(systemImage: "bell.badge.fill", color: HomeTheme.accent, size: 40)
+                    CategoryIconTile(systemImage: "bell.badge.fill", color: HomeTheme.accent)
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Get notified")
@@ -400,15 +400,15 @@ private struct ActivityAvatar: View {
     let event: ActivityEvent
 
     var body: some View {
-        AvatarView(userId: event.actorId, size: 40, name: event.actorName)
+        AvatarView(userId: event.actorId, size: 36, name: event.actorName)
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: event.kind.badgeSymbol)
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 16, height: 16)
                     .background(event.kind.tint, in: Circle())
-                    .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 2))
-                    .offset(x: 4, y: 4)
+                    .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 1.5))
+                    .offset(x: 3, y: 3)
             }
             .padding(.trailing, 2)
             .accessibilityHidden(true)
