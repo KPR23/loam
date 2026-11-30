@@ -141,6 +141,7 @@ final class ExpenseStore: ObservableObject {
             recurringStartDatesById = [:]
             summary = .zero(currency: AppPreferences.defaultCurrencyCode)
             hasLoadedPeriod = false
+            await RecurringExpenseNotifier.shared.clearAll()
             return
         }
 
@@ -182,6 +183,7 @@ final class ExpenseStore: ObservableObject {
 
         let rules = (try? await primaryRepository.fetchActiveRecurringRules(for: userId)) ?? []
         failingRecurringRules = rules.filter { $0.generationFailure != nil }
+        await rescheduleRecurringReminders(userId: userId, rules: rules)
 
         let proposals = (try? await primaryRepository.fetchPendingProposals(for: userId)) ?? []
         pendingProposals = proposals
@@ -544,10 +546,10 @@ final class ExpenseStore: ObservableObject {
         }
         Telemetry.capture(.expenseCreated(shared: false, recurring: recurringRule != nil, participantCount: 1))
         if !reloads { changedInBackground = true }
-        guard outcome == .sent, reloads else { return expense.id }
-        if recurringRule != nil {
+        if recurringRule != nil, outcome == .sent {
             try await materializeDueRecurring(userId: userId, repository: activeRepository)
         }
+        guard outcome == .sent, reloads else { return expense.id }
         await refresh(userId: userId)
         return expense.id
     }
@@ -768,6 +770,7 @@ final class ExpenseStore: ObservableObject {
                     mode: mode,
                     repository: activeRepository
                 )
+                await rescheduleRecurringReminders(userId: userId)
             }
         } else {
             try await primaryRepository.delete(id: id)
@@ -1273,6 +1276,15 @@ final class ExpenseStore: ObservableObject {
     /// Adds recurring expenses that came due, without reloading the month on screen.
     func materializeDueRecurring(userId: UUID) async throws {
         try await materializeDueRecurring(userId: userId, repository: primaryRepository)
+    }
+
+    func rescheduleRecurringReminders(userId: UUID) async {
+        let active = (try? await primaryRepository.fetchActiveRecurringRules(for: userId)) ?? []
+        await RecurringExpenseNotifier.shared.reschedule(rules: active, userId: userId)
+    }
+
+    private func rescheduleRecurringReminders(userId: UUID, rules: [RecurringRuleRecord]) async {
+        await RecurringExpenseNotifier.shared.reschedule(rules: rules, userId: userId)
     }
 
     private func materializeDueRecurring(userId: UUID, repository: ExpenseRepository) async throws {

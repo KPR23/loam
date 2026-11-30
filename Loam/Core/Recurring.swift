@@ -317,6 +317,35 @@ enum RecurringMaterializer {
         return dates
     }
 
+    /// The next day-before reminder still in the future, and the charge date it warns about.
+    static func nextReminder(
+        for rule: RecurringRuleRecord,
+        from now: Date = Date(),
+        calendar: Calendar = AppPreferences.calendar
+    ) -> (reminderDay: Date, chargeDay: Date)? {
+        guard rule.isActive else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let endDay = rule.endDate.map { calendar.startOfDay(for: $0) }
+        var cursor = rule.occurrence(onOrAfter: today, calendar: calendar)
+
+        for _ in 0..<maxOccurrencesPerPass {
+            if let endDay, cursor > endDay { return nil }
+            if rule.isSkipped(cursor, calendar: calendar) {
+                let next = rule.nextOccurrence(after: cursor, calendar: calendar)
+                guard next > cursor else { return nil }
+                cursor = next
+                continue
+            }
+            guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: cursor) else { return nil }
+            let reminderDay = calendar.startOfDay(for: dayBefore)
+            if reminderDay >= today { return (reminderDay, cursor) }
+            let next = rule.nextOccurrence(after: cursor, calendar: calendar)
+            guard next > cursor else { return nil }
+            cursor = next
+        }
+        return nil
+    }
+
     /// Builds an occurrence using the authoritative rule, including its payer and split.
     static func occurrenceExpense(
         rule: RecurringRuleRecord,
