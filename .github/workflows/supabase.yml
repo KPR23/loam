@@ -8,6 +8,8 @@ on:
   # every PR. The changes job skips them instead, and a skipped job counts as passing.
   pull_request:
     branches: [main, "release/**"]
+  # Redeploys a branch's environment without a backend change, e.g. after rotating a secret.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,8 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Only these paths feed the backend, so other pull requests skip the Docker stack.
-  # Pushes always verify, since they deploy.
+  # Only these paths feed the backend, so other pull requests and main pushes skip the Docker
+  # stack and the staging deploy. Release pushes and manual runs always verify and deploy.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -27,15 +29,15 @@ jobs:
       backend: ${{ steps.diff.outputs.backend }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
       - id: diff
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.event_name == 'push' && github.ref_name == 'main') && github.event.before || '' }}
         run: |
-          if [[ $GITHUB_EVENT_NAME != pull_request ]] \
-            || git diff --name-only "origin/$BASE_REF"...HEAD \
+          # A new branch or a force push has no usable base, so it counts as changed.
+          if [[ -z $BASE ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
+            || git diff --name-only "$BASE"...HEAD \
               | grep -qE '^(supabase/|\.github/workflows/supabase\.yml$|\.github/actions/setup-supabase/)'; then
             echo backend=true >> "$GITHUB_OUTPUT"
           else
@@ -113,7 +115,8 @@ jobs:
   # goes to review, so the reviewed build already talks to the migrated backend.
   deploy:
     needs: [verify-database, test-functions]
-    if: github.event_name == 'push'
+    # A manual run from any other branch would otherwise fall through to production.
+    if: github.event_name != 'pull_request' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release/'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ github.ref_name == 'main' && 'staging' || 'production' }}
