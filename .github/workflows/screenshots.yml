@@ -200,6 +200,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      taken: ${{ steps.screenshots.outputs.taken }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -302,6 +304,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/backend"
           for _ in $(seq 120); do
             gh run download "$GITHUB_RUN_ID" --name backend --dir "$RUNNER_TEMP/backend" 2>/dev/null && break
+            # The backend only finishes after this job does, so a finished one without its address has failed.
+            backend="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Backend")][0].conclusion // ""' || true)"
+            [[ -n $backend ]] && { echo "The Backend job ended ($backend) without sharing its address" >&2; exit 1; }
             sleep 5
           done
           test -f "$RUNNER_TEMP/backend/backend.json" || { echo "The backend never came up" >&2; exit 1; }
@@ -320,6 +325,7 @@ jobs:
       # The .xctestrun file skips loading the project and resolving packages again.
       - name: Take screenshots
         if: github.event_name == 'pull_request'
+        id: screenshots
         env:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
           TEST_RUNNER_SCREENSHOT_SCREENS: ${{ needs.gate.outputs.screens }}
@@ -338,6 +344,7 @@ jobs:
           grep -E "Test Case|error|\*\* TEST|Testing failed" "$RUNNER_TEMP/test.log" || true
           [[ $status == 0 ]] || tail -60 "$RUNNER_TEMP/test.log"
           ls -l "$RUNNER_TEMP/screenshots" || true
+          compgen -G "$RUNNER_TEMP/screenshots/*-light.png" > /dev/null && echo "taken=true" >> "$GITHUB_OUTPUT"
           exit "$status"
 
       - name: Upload screenshots
@@ -361,8 +368,9 @@ jobs:
   publish:
     name: Publish
     needs: [gate, capture]
-    # Also after a failed capture, so the screens taken before the failure show what went wrong.
-    if: always() && needs.gate.outputs.run == 'true' && (needs.capture.result == 'success' || needs.capture.result == 'failure')
+    # Also after a failed capture, so the screens taken before the failure show what went wrong. Not when it
+    # took none: there is nothing to show.
+    if: always() && needs.gate.outputs.run == 'true' && (needs.capture.result == 'success' || needs.capture.result == 'failure') && needs.capture.outputs.taken == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
