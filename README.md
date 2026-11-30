@@ -158,6 +158,8 @@ Patch releases (1.1.1 on top of 1.1.0 while `main` moves on to 1.2): `scripts/re
 
 Every push to a release branch migrates production at once. GitHub only offers required reviewers on environments with a paid plan for private repos, so there is no approval gate: push to release branches through the script. Production migrates before Apple approves the build, while the App Store version still runs against it, so migrations must be backward compatible. Add columns, tables and functions in one release and remove the old ones in a later release.
 
+Once a month, check dependencies Dependabot doesn't cover (it only updates GitHub Actions): the Swift packages in `Loam.xcodeproj` (`Package.resolved`), the `npm:` imports in `supabase/functions`, and the Deno and `cloudflared` versions pinned in `.github/workflows`. Update them in a PR to `main`, not on a release branch.
+
 `main` accepts changes through pull requests that pass `verify-database` and `test-functions`. Merges rebase or squash, so history stays linear, and merged branches are deleted. Release branches reject force pushes.
 
 **Export compliance:** `Info.plist` sets `ITSAppUsesNonExemptEncryption = false` (HTTPS/Supabase only — no custom crypto). That skips the manual “App Encryption Documentation” step in App Store Connect and prevents TestFlight post-actions from hanging while waiting for compliance.
