@@ -126,10 +126,10 @@ jobs:
           # so only lowercase names, digits, dashes and commas get through.
           screens="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^[Ss]creenshots:[[:space:]]*//p' | head -1 | tr 'A-Z ' 'a-z,' | tr -cd 'a-z0-9,-')"
           # Otherwise the changed files pick the screens; anything not tied to one screen takes the standard set.
-          if [[ -z $screens ]]; then
+          # The `screenshots` label without a `Screenshots:` line keeps screens empty so capture runs the full standard set.
+          if [[ -z $screens && $HAS_LABEL != true ]]; then
             screens="$(python3 -c "$SCREEN_MAP" <<< "$changed")"
-            # An automatic run whose changes touch no capturable screen has nothing to show. (An empty list
-            # otherwise means the standard set, which is what the label asks for.)
+            # An automatic run whose changes touch no capturable screen has nothing to show.
             [[ -z $screens && $auto == true ]] && run=false
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
@@ -332,7 +332,8 @@ jobs:
           xcrun simctl bootstatus "$device_id" -b
 
       # One test run covers light and dark: each capture switches the simulator's appearance in place.
-      # The .xctestrun file skips loading the project and resolving packages again.
+      # The .xctestrun file skips loading the project and resolving packages again. Only the test classes that
+      # cover the selected screens run; an empty list is the full standard set (StandardScreenshots).
       - name: Take screenshots
         if: github.event_name == 'pull_request'
         id: screenshots
@@ -342,12 +343,32 @@ jobs:
           TEST_RUNNER_SCREENSHOT_BACKEND_URL: ${{ steps.backend.outputs.url }}
           TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY: ${{ steps.backend.outputs.anon_key }}
         run: |
+          screens="${TEST_RUNNER_SCREENSHOT_SCREENS:-}"
+          only=()
+          if [[ -z $screens ]]; then
+            only=(-only-testing:LoamUITests/StandardScreenshots/testMainScreens)
+          else
+            has_standard=false has_polish=false has_requested=false
+            IFS=, read -ra parts <<< "$screens"
+            for name in "${parts[@]}"; do
+              [[ -z $name ]] && continue
+              case "$name" in
+                standard) has_standard=true ;;
+                polish) has_polish=true ;;
+                *) has_requested=true ;;
+              esac
+            done
+            [[ $has_standard == true ]] && only+=(-only-testing:LoamUITests/StandardScreenshots/testMainScreens)
+            [[ $has_polish == true ]] && only+=(-only-testing:LoamUITests/PolishScreenshots/testPolishScreens)
+            [[ $has_requested == true ]] && only+=(-only-testing:LoamUITests/RequestedScreenshots/testRequestedScreens)
+          fi
+          echo "Selected tests: ${only[*]}"
           status=0
           xcodebuild test-without-building \
             -xctestrun "$(ls "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun | head -1)" \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
             -collect-test-diagnostics never \
-            -only-testing:LoamUITests \
+            "${only[@]}" \
             -skip-testing:LoamUITests/LoamUITests \
             -resultBundlePath "$RUNNER_TEMP/Screenshots.xcresult" \
             > "$RUNNER_TEMP/test.log" 2>&1 || status=$?
