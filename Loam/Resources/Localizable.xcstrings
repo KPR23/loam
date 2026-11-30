@@ -7466,16 +7466,6 @@
         }
       }
     },
-    "Share this code with a friend you want to connect with. They’ll enter it in Loam." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Udostępnij ten kod znajomemu, z którym chcesz się połączyć. Wpisze go w Loam."
-          }
-        }
-      }
-    },
     "Share usage analytics" : {
       "localizations" : {
         "pl" : {

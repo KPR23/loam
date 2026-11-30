@@ -237,8 +237,6 @@ struct ShareConnectionCodeView: View {
                     }
                 } header: {
                     Text("Your active code")
-                } footer: {
-                    Text("Share this code with a friend you want to connect with. They’ll enter it in Loam.")
                 }
                 .listRowBackground(HomeTheme.surface)
             }
