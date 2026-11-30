@@ -64,9 +64,7 @@ jobs:
               run=true
             elif [[ $IS_DRAFT != true ]]; then
               # Without the label, only PRs that change the app or its screenshot flows.
-              changed="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=1" --jq '.[].filename'
-                         gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=2" --jq '.[].filename'
-                         gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100&page=3" --jq '.[].filename')"
+              changed="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
               grep -qE '^(Loam/|LoamUITests/|scripts/screenshots/)' <<< "$changed" && run=true
             fi
           fi
@@ -322,10 +320,13 @@ jobs:
           } > comment.md
           # A fresh comment each run, replacing the previous screenshots comment. `--edit-last` would edit the
           # token owner's latest comment, which may be an unrelated one.
-          old="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+          old="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
             --jq '.[] | select(.body | startswith("<!-- loam-screenshots -->")) | .id')"
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md "${attach[@]}"
-          for id in $old; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id" >/dev/null || true; done
+          url="$(gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md "${attach[@]}")"
+          id="${url##*#issuecomment-}"
+          [[ $id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
+          echo "COMMENT_ID=$id" >> "$GITHUB_ENV"
+          for old_id in $old; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$old_id" >/dev/null || true; done
 
       # Copies the hosted table from the comment into a marked block of the PR description, replacing the
       # previous block or appending one. Text outside the markers is left as it is.
@@ -334,8 +335,8 @@ jobs:
           GH_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | last | .body' > hosted.md
+          gh api "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" --jq .body > hosted.md
+          grep -q 'loam-screenshots' hosted.md || { echo "The screenshots comment came back empty" >&2; exit 1; }
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""' > body.md
           python3 - <<'PY'
           import re
