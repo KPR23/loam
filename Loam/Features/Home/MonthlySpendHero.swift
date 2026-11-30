@@ -46,7 +46,7 @@ struct MonthlySpendHero: View {
                     // One stack whose size follows the hidden probes, so a new amount rolls its digits
                     // like typing does instead of `ViewThatFits` swapping in a different view.
                     // The shared line rides under the currency so it reads as part of the amount.
-                    VStack(spacing: 8) {
+                    VStack(spacing: 14) {
                         amountStack(amount: amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
                         if let sharedLabel {
                             sharedLine(sharedLabel)
@@ -155,7 +155,7 @@ struct MonthlySpendHero: View {
         let heroAmount = MoneyFormatter.heroAmount(from: money)
         let amountValue = Double(money.amountMinor) / 100.0
 
-        return VStack(spacing: 4) {
+        return VStack(spacing: -2) {
             Text(heroAmount)
                 .font(.system(size: size, weight: .bold, design: .rounded))
                 .monospacedDigit()
