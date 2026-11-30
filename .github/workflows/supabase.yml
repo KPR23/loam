@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   # Every release branch deploys to production, so they share one queue.
@@ -33,10 +34,20 @@ jobs:
           fetch-depth: 0
       - id: diff
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || (github.event_name == 'push' && github.ref_name == 'main') && github.event.before || '' }}
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          # A new branch or a force push has no usable base, so it counts as changed.
-          if [[ -z $BASE ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
+          BASE=
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            BASE="origin/$BASE_REF"
+          elif [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF_NAME == main ]]; then
+            # The last successful main run, not the previous push: the queue drops pending runs,
+            # and a failed deploy has to be retried.
+            BASE="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/supabase.yml/runs?branch=main&status=success&per_page=20" \
+              --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0].head_sha // empty' || true)"
+          fi
+          # No base, or one that isn't an ancestor (a force push), counts as changed.
+          if [[ -z $BASE ]] || ! git merge-base --is-ancestor "$BASE" HEAD 2>/dev/null \
             || git diff --name-only "$BASE"...HEAD \
               | grep -qE '^(supabase/|\.github/workflows/supabase\.yml$|\.github/actions/setup-supabase/)'; then
             echo backend=true >> "$GITHUB_OUTPUT"
