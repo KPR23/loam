@@ -8,8 +8,17 @@ on:
   # Release branches test again, since a cherry-picked fix lands there without a PR.
   # main does too: a pull request can only restore caches saved on the base branch, so these
   # runs are what give every PR a warm Swift package cache.
+  # Path-filtered so non-app pushes don't cancel an in-progress app build on main.
   push:
     branches: [main, "release/**"]
+    paths:
+      - Loam/**
+      - LoamTests/**
+      - LoamUITests/**
+      - Loam.xcodeproj/**
+      - project.yml
+      - scripts/check-localizations.py
+      - .github/workflows/ios.yml
 
 permissions:
   contents: read
@@ -22,7 +31,8 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
 
 jobs:
-  # Only these paths feed the app build, so other changes skip the macOS work.
+  # Only these paths feed the app build, so other pull requests skip the macOS work.
+  # Pushes are already filtered by on.push.paths, so they always build.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -30,15 +40,17 @@ jobs:
       app: ${{ steps.diff.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
       - id: diff
         env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          # A new branch or a force push has no usable base, so it builds.
-          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
-            || git diff --name-only "$BASE"...HEAD \
+          # Keep this regex in sync with on.push.paths above.
+          if [[ $GITHUB_EVENT_NAME != pull_request ]] \
+            || ! git cat-file -e "origin/${BASE_REF}^{commit}" 2>/dev/null \
+            || git diff --name-only "origin/${BASE_REF}"...HEAD \
               | grep -qE '^(Loam/|LoamTests/|LoamUITests/|Loam\.xcodeproj/|project\.yml$|scripts/check-localizations\.py$|\.github/workflows/ios\.yml$)'; then
             echo app=true >> "$GITHUB_OUTPUT"
           else
