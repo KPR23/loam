@@ -27,7 +27,6 @@ RESEED=false
 STOP_BACKEND=false
 SCREENS=()
 DERIVED="build/screenshots/DerivedData"
-SIM_NAME="Loam Screenshots"
 
 JULIA_ID=00000000-0000-4000-8000-0000000000a1
 JULIA_EMAIL=julia@screenshots.invalid
@@ -55,6 +54,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 SCREENS_CSV="$(IFS=,; echo "${SCREENS[*]-}")"
+# One simulator per device type, so --device never reuses a phone of another size.
+SIM_NAME="Loam Screenshots ($DEVICE)"
 
 for tool in xcodebuild xcrun supabase docker curl jq psql; do
   command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
@@ -69,6 +70,9 @@ if ! supabase status >/dev/null 2>&1; then
   supabase start -x studio,logflare,vector,imgproxy,mailpit,edge-runtime,realtime,postgres-meta
   STARTED_BACKEND=true
 fi
+# Stops the backend on any exit, failures included, but only one this script started.
+cleanup() { if $STOP_BACKEND && $STARTED_BACKEND; then supabase stop --no-backup || true; fi; }
+trap cleanup EXIT
 eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
 
 signed_in() {
@@ -142,7 +146,6 @@ for appearance in "${APPEARANCES[@]}"; do
     || { tail -40 "build/screenshots/test-$appearance.log"; echo "Capture failed; result bundle: build/screenshots/Screenshots-$appearance.xcresult" >&2; exit 1; }
 done
 
-if $STOP_BACKEND && $STARTED_BACKEND; then supabase stop --no-backup; fi
 echo "== Done =="
 ls -1 "$OUT"
 echo "Next: scripts/screenshots/upload.sh <pr-number>"
