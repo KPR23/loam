@@ -61,6 +61,31 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
         XCTAssertEqual(schedule?.chargeDay, date(2026, 10, 1))
     }
 
+    func testNextReminderSkipsWhenDefaultTimeAlreadyPassedToday() {
+        let todayMorning = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: date(2026, 9, 14))!
+        var rule = makeRule(unit: .day, count: 1, next: date(2026, 9, 1))
+        rule.nextOccurrence = date(2026, 9, 15)
+        let schedule = RecurringMaterializer.nextReminder(for: rule, from: todayMorning, calendar: calendar)
+        XCTAssertEqual(schedule?.reminderDay, date(2026, 9, 15))
+        XCTAssertEqual(schedule?.chargeDay, date(2026, 9, 16))
+    }
+
+    func testUpcomingRemindersReturnsMultipleFutureCharges() {
+        let rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))
+        let schedules = RecurringMaterializer.upcomingReminders(
+            for: rule,
+            from: date(2026, 9, 14),
+            limit: 3,
+            calendar: calendar
+        )
+        XCTAssertEqual(schedules.count, 3)
+        XCTAssertEqual(schedules.map(\.chargeDay), [
+            date(2026, 10, 1),
+            date(2026, 11, 1),
+            date(2026, 12, 1),
+        ])
+    }
+
     func testNextReminderSkipsWhenDayBeforeAlreadyPassed() {
         let today = date(2026, 10, 1)
         var rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))

@@ -525,6 +525,7 @@ final class AuthSession: ObservableObject {
         // stay and are sent the next time this account signs in.
         if let userId, !usesDemoMode { OfflineCache.removeSnapshots(for: userId) }
         OfflineSync.shared.reset()
+        await RecurringExpenseNotifier.shared.clearAll()
         clearSession()
     }
 
