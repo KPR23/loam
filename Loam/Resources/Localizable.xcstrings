@@ -1972,6 +1972,16 @@
         }
       }
     },
+    "Analytics and crash reports never include amounts, descriptions or names." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dane analityczne i raporty o awariach nigdy nie zawierają kwot, opisów ani imion."
+          }
+        }
+      }
+    },
     "Another %@ is waiting for %@ to accept." : {
       "localizations" : {
         "pl" : {
@@ -3234,16 +3244,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się wczytać znajomych."
-          }
-        }
-      }
-    },
-    "Crash reports are not linked to your account. They hold your device model, iOS and app version and technical details, never your expenses." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raporty o awariach nie są powiązane z Twoim kontem. Zawierają model urządzenia, wersję iOS i aplikacji oraz dane techniczne, nigdy Twoje wydatki."
           }
         }
       }
@@ -9255,16 +9255,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wysyłanie…"
-          }
-        }
-      }
-    },
-    "Usage analytics are tied to a random account ID, never your email or name, and never include amounts or descriptions." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dane analityczne są powiązane z losowym identyfikatorem konta, nigdy z adresem e-mail ani imieniem, i nie zawierają kwot ani opisów."
           }
         }
       }
