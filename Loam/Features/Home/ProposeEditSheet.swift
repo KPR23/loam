@@ -41,6 +41,8 @@ private struct ProposeEditFormState: Equatable {
 struct ProposeEditSheet: View {
     let expense: ExpenseRecord
     let myUserId: UUID
+    /// Called after the proposal is sent, before the sheet closes.
+    private let onSaved: (() -> Void)?
 
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -73,8 +75,9 @@ struct ProposeEditSheet: View {
         )
     }
 
-    init(expense: ExpenseRecord, myUserId: UUID) {
+    init(expense: ExpenseRecord, myUserId: UUID, onSaved: (() -> Void)? = nil) {
         self.expense = expense
+        self.onSaved = onSaved
         self.myUserId = myUserId
         _formState = State(initialValue: ProposeEditFormState.from(expense: expense, myUserId: myUserId))
     }
@@ -229,6 +232,7 @@ struct ProposeEditSheet: View {
                 clearsCustomCategory: expense.customCategory != nil && formState.category == .builtIn(.other)
             )
             LoamFeedback.success()
+            onSaved?()
             dismiss()
         } catch {
             errorMessage = UserFacingError.message(for: error)

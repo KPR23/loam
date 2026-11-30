@@ -667,14 +667,14 @@ private struct ExpenseActionsHost: ViewModifier {
                     pendingActions: pendingActions(for: expense)
                 )
             }
-            .sheet(item: $sheet, onDismiss: restoreDetailIfUnchanged) { sheet in
+            .sheet(item: $sheet, onDismiss: restoreDetailIfCancelled) { sheet in
                 switch sheet {
                 case let .edit(expense):
-                    AddExpenseView(existingExpense: expense)
+                    AddExpenseView(existingExpense: expense, onSaved: { detailToRestore = nil })
                 case let .split(expense, myUserId):
-                    SplitExpenseSheet(expense: expense, myUserId: myUserId)
+                    SplitExpenseSheet(expense: expense, myUserId: myUserId, onSaved: { detailToRestore = nil })
                 case let .proposeEdit(expense, myUserId):
-                    ProposeEditSheet(expense: expense, myUserId: myUserId)
+                    ProposeEditSheet(expense: expense, myUserId: myUserId, onSaved: { detailToRestore = nil })
                 }
             }
             .onChange(of: request) { _, newValue in
@@ -741,13 +741,12 @@ private struct ExpenseActionsHost: ViewModifier {
         handle(action)
     }
 
-    /// Cancelling an action started from the detail screen returns to it. A
-    /// saved action (the expense changed) closes the flow as before.
-    private func restoreDetailIfUnchanged() {
+    /// Cancelling an action started from the detail screen returns to it. The
+    /// sheets clear `detailToRestore` when they save, which closes the flow.
+    private func restoreDetailIfCancelled() {
         guard let expense = detailToRestore else { return }
         detailToRestore = nil
-        guard let latest = expenseStore.knownExpense(id: expense.id), latest == expense else { return }
-        selectedExpense = latest
+        selectedExpense = expenseStore.knownExpense(id: expense.id) ?? expense
     }
 
     private func handle(_ action: ExpenseActionRequest) {

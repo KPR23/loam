@@ -18,6 +18,8 @@ struct AddExpenseView: View {
     /// Set when the form is a tab rather than a sheet: Cancel and Save call it with whether the expense was saved,
     /// instead of dismissing.
     private let onClose: ((_ saved: Bool) -> Void)?
+    /// Called after an existing expense is saved, before the sheet closes.
+    private let onSaved: (() -> Void)?
     private var isTab: Bool { onClose != nil }
 
     @State private var step: AddExpenseStep = .amount
@@ -59,8 +61,13 @@ struct AddExpenseView: View {
     private var isSplit: Bool { !selectedPartnerUserIds.isEmpty }
     private var currencyCode: String { existingExpense?.currency ?? AppPreferences.defaultCurrencyCode }
 
-    init(existingExpense: ExpenseRecord? = nil, onClose: ((_ saved: Bool) -> Void)? = nil) {
+    init(
+        existingExpense: ExpenseRecord? = nil,
+        onSaved: (() -> Void)? = nil,
+        onClose: ((_ saved: Bool) -> Void)? = nil
+    ) {
         self.existingExpense = existingExpense
+        self.onSaved = onSaved
         self.onClose = onClose
         _isShown = State(initialValue: onClose == nil)
         guard let expense = existingExpense else {
@@ -474,6 +481,7 @@ struct AddExpenseView: View {
     }
 
     private func close(saved: Bool) {
+        if saved { onSaved?() }
         if let onClose {
             onClose(saved)
         } else {
