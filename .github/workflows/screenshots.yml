@@ -1,8 +1,10 @@
 name: Screenshots
 
 # Simulator screenshots of a pull request's screens, light and dark, in the PR description (and a comment
-# that hosts the images). It runs on its own for same-repo PRs that change the app (Loam/, LoamUITests/ or
-# scripts/screenshots/); the `screenshots` label forces a run on any PR and `no-screenshots` skips it.
+# that hosts the images). It runs on its own once for same-repo PRs that change the app (Loam/, LoamUITests/
+# or scripts/screenshots/): when the PR is opened, or marked ready for review. Later pushes run it only while
+# the PR has the `screenshots` label, since each run takes a macOS runner out of a pool of five. Adding the
+# label forces a run on any PR (re-add it to refresh); `no-screenshots` skips it.
 # Nothing here is a required check, so merging never waits for it.
 #
 # The simulator needs a macOS runner and the backend needs Docker, which macOS runners lack, so the
@@ -23,10 +25,17 @@ on:
 permissions:
   contents: read
 
-# One run per PR: a new push cancels the PR's older run. Each run gets its own throwaway backend, since
-# every PR may carry its own migrations.
+# One run per PR: a new run cancels the PR's older run. Each run gets its own throwaway backend, since
+# every PR may carry its own migrations. Events the gate always turns down (another label, or a push or
+# reopen without the `screenshots` label) get a group of their own, so they don't cancel a run in progress.
 concurrency:
-  group: screenshots-${{ github.event.pull_request.number || github.ref }}
+  group: >-
+    screenshots-${{ github.event.pull_request.number || github.ref }}${{
+    github.event_name == 'pull_request'
+    && ((github.event.action == 'labeled' && github.event.label.name != 'screenshots')
+    || (github.event.action != 'labeled' && github.event.action != 'opened' && github.event.action != 'ready_for_review'
+    && !contains(github.event.pull_request.labels.*.name, 'screenshots')))
+    && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -107,8 +116,9 @@ jobs:
               [[ $LABEL == screenshots ]] && run=true
             elif [[ $HAS_LABEL == true ]]; then
               run=true
-            elif [[ $IS_DRAFT != true ]]; then
-              # Without the label, only PRs that change the app or its screenshot flows.
+            elif [[ $IS_DRAFT != true && ($ACTION == opened || $ACTION == ready_for_review) ]]; then
+              # Without the label, only once per PR (not on every push), and only for PRs that change the app
+              # or its screenshot flows.
               grep -qE '^(Loam/|LoamUITests/|scripts/screenshots/)' <<< "$changed" && run=true && auto=true
             fi
           fi
