@@ -646,6 +646,9 @@ private struct ExpenseActionsHost: ViewModifier {
 
     @State private var sheet: ExpenseActionSheet?
     @State private var expensePendingDelete: ExpenseRecord?
+    /// The expense whose detail screen was closed to open an action sheet, so
+    /// cancelling the sheet can bring the detail screen back.
+    @State private var detailToRestore: ExpenseRecord?
 
     init(selectedExpense: Binding<ExpenseRecord?>, request: Binding<ExpenseActionRequest?>) {
         _selectedExpense = selectedExpense
@@ -664,7 +667,7 @@ private struct ExpenseActionsHost: ViewModifier {
                     pendingActions: pendingActions(for: expense)
                 )
             }
-            .sheet(item: $sheet) { sheet in
+            .sheet(item: $sheet, onDismiss: restoreDetailIfUnchanged) { sheet in
                 switch sheet {
                 case let .edit(expense):
                     AddExpenseView(existingExpense: expense)
@@ -729,8 +732,22 @@ private struct ExpenseActionsHost: ViewModifier {
     }
 
     private func dismissDetail(then action: ExpenseActionRequest) {
+        switch action {
+        case let .edit(expense), let .split(expense), let .proposeEdit(expense):
+            detailToRestore = expenseStore.knownExpense(id: expense.id) ?? expense
+        case .delete: detailToRestore = nil
+        }
         selectedExpense = nil
         handle(action)
+    }
+
+    /// Cancelling an action started from the detail screen returns to it. A
+    /// saved action (the expense changed) closes the flow as before.
+    private func restoreDetailIfUnchanged() {
+        guard let expense = detailToRestore else { return }
+        detailToRestore = nil
+        guard let latest = expenseStore.knownExpense(id: expense.id), latest == expense else { return }
+        selectedExpense = latest
     }
 
     private func handle(_ action: ExpenseActionRequest) {
