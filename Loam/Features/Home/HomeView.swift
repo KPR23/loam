@@ -14,7 +14,6 @@ struct HomeView: View {
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
     @State private var isTopBarCollapsed = false
-    @State private var screenCenterX: CGFloat?
     @State private var arcReveal: Double = 0
     @State private var actionRequest: ExpenseActionRequest?
     @State private var selectedExpense: ExpenseRecord?
@@ -63,7 +62,6 @@ struct HomeView: View {
             .listStyle(.insetGrouped)
             .coordinateSpace(name: "homeScroll")
             .trackHomeScrollCollapse($collapseProgress)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { screenCenterX = $0 }
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
@@ -77,8 +75,7 @@ struct HomeView: View {
                     HomeCollapsingTopBar(
                         period: expenseStore.period,
                         amount: expenseStore.summary.totalMine,
-                        isCollapsed: isTopBarCollapsed,
-                        screenCenterX: screenCenterX
+                        isCollapsed: isTopBarCollapsed
                     )
                 }
                 // Adjacent trailing items share one glass capsule on iOS 26, so calendar and search read as a group.
