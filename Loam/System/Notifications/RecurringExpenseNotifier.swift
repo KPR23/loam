@@ -44,29 +44,41 @@ final class RecurringExpenseNotifier {
     }
 
     func reschedule(rules: [RecurringRuleRecord], userId: UUID) async {
-        guard isEnabled else { return }
+        guard isEnabled, isSignedIn(as: userId) else { return }
         let token = UUID()
         rescheduleToken = token
+        let pending = await center.pendingNotificationRequests()
+        guard isSignedIn(as: userId), rescheduleToken == token else { return }
+        let otherPending = pending.filter { !$0.identifier.hasPrefix(Self.identifierPrefix) }.count
+        let reminderBudget = max(0, Self.systemPendingLimit - otherPending)
         await removePendingRecurringRequests()
-        guard rescheduleToken == token else { return }
+        guard isSignedIn(as: userId), rescheduleToken == token else { return }
         guard await canNotify() else { return }
-        guard rescheduleToken == token else { return }
+        guard isSignedIn(as: userId), rescheduleToken == token else { return }
 
         let calendar = AppPreferences.calendar
         let activeRules = rules.filter(\.isActive)
-        guard !activeRules.isEmpty else { return }
-        let perRule = min(Self.maxPerRule, max(1, Self.systemPendingLimit / activeRules.count))
+        guard !activeRules.isEmpty, reminderBudget > 0 else { return }
 
-        for rule in activeRules {
-            guard rescheduleToken == token else { return }
+        var scheduled = 0
+        let ruleCount = activeRules.count
+        for (index, rule) in activeRules.enumerated() {
+            guard isSignedIn(as: userId), rescheduleToken == token else { return }
+            let rulesLeft = ruleCount - index
+            let remaining = reminderBudget - scheduled
+            guard remaining > 0 else { break }
+            let perRule = min(Self.maxPerRule, max(1, remaining / rulesLeft))
             let schedules = RecurringMaterializer.upcomingReminders(for: rule, limit: perRule, calendar: calendar)
             for schedule in schedules {
-                guard rescheduleToken == token else { return }
+                guard isSignedIn(as: userId), rescheduleToken == token else { return }
+                guard scheduled < reminderBudget else { return }
                 let content = makeContent(rule: rule, chargeDay: schedule.chargeDay, userId: userId)
                 let trigger = calendarTrigger(on: schedule.reminderDay, calendar: calendar)
                 let dayKey = CalendarDateCodec.string(from: schedule.chargeDay)
                 let identifier = Self.identifierPrefix + rule.id.uuidString + "." + dayKey
                 try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+                guard isSignedIn(as: userId), rescheduleToken == token else { return }
+                scheduled += 1
             }
         }
     }
@@ -76,6 +88,10 @@ final class RecurringExpenseNotifier {
         let ids = pending.map(\.identifier).filter { $0.hasPrefix(Self.identifierPrefix) }
         guard !ids.isEmpty else { return }
         center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    private func isSignedIn(as userId: UUID) -> Bool {
+        AppServices.shared.authSession.userId == userId
     }
 
     private func makeContent(rule: RecurringRuleRecord, chargeDay: Date, userId: UUID) -> UNMutableNotificationContent {
