@@ -12,12 +12,22 @@ enum OnboardingProgress {
 
     private static var defaults: UserDefaults { .standard }
 
+    /// A fresh run, such as the next person to sign up after an account deletion, starts clean.
+    static func begin() {
+        for key in [furthestKey, skippedKey, finishedKey, notificationsKey, reportedKey] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     static func reached(_ page: OnboardingPage) {
+        // Skip jumps to the last page, which says nothing about how far the person read.
+        guard !defaults.bool(forKey: skippedKey) else { return }
         let furthest = defaults.object(forKey: furthestKey) as? Int ?? -1
         if page.rawValue > furthest { defaults.set(page.rawValue, forKey: furthestKey) }
     }
 
-    static func skipped() {
+    static func skipped(from page: OnboardingPage) {
+        reached(page)
         defaults.set(true, forKey: skippedKey)
     }
 

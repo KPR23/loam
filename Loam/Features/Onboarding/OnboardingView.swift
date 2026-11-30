@@ -49,7 +49,10 @@ struct OnboardingView: View {
         }
         .background(HomeTheme.background)
         .animation(reduceMotion ? nil : .snappy, value: page)
-        .task { await permissions.refresh() }
+        .task {
+            OnboardingProgress.begin()
+            await permissions.refresh()
+        }
         .onChange(of: page) { _, newPage in OnboardingProgress.reached(newPage) }
         .onChange(of: scenePhase) { _, phase in
             // People who turned notifications on in Settings come back to a checkmark.
@@ -70,7 +73,7 @@ struct OnboardingView: View {
     /// Skipping the story still lands on permissions, which people can then decline in one tap.
     private func skip() {
         LoamFeedback.tap()
-        OnboardingProgress.skipped()
+        OnboardingProgress.skipped(from: page)
         page = .permissions
     }
 }
