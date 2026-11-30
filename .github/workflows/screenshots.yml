@@ -1,10 +1,9 @@
 name: Screenshots
 
 # Simulator screenshots of a pull request's screens, light and dark, in the PR description (and a comment
-# that hosts the images). It runs on its own once for same-repo PRs that change the app (Loam/, LoamUITests/
-# or scripts/screenshots/): when the PR is opened, or marked ready for review. Later pushes run it only while
-# the PR has the `screenshots` label, since each run takes a macOS runner out of a pool of five. Adding the
-# label forces a run on any PR (re-add it to refresh); `no-screenshots` skips it.
+# that hosts the images). Same-repo PRs run only when someone adds the `screenshots` label (or on each push
+# while the label stays on). Each run takes a macOS runner out of a pool of five; remove and re-add the label
+# to refresh without a new push. `no-screenshots` skips the run.
 # Nothing here is a required check, so merging never waits for it.
 #
 # The simulator needs a macOS runner and the backend needs Docker, which macOS runners lack, so the
@@ -14,7 +13,7 @@ name: Screenshots
 # the contributor's code and get no write token anyway.
 on:
   pull_request:
-    types: [opened, labeled, synchronize, reopened, ready_for_review]
+    types: [labeled, synchronize, reopened]
     branches: [main, "release/**"]
   # Pushes to main only build, to save build products every PR can start from (a PR can restore caches
   # saved on its base branch, but not another PR's).
@@ -26,15 +25,14 @@ permissions:
   contents: read
 
 # One run per PR: a new run cancels the PR's older run. Each run gets its own throwaway backend, since
-# every PR may carry its own migrations. Events the gate always turns down (another label, or a push or
-# reopen without the `screenshots` label) get a group of their own, so they don't cancel a run in progress.
+# every PR may carry its own migrations. Events the gate always turns down get a group of their own, so they
+# don't cancel a run in progress.
 concurrency:
   group: >-
     screenshots-${{ github.event.pull_request.number || github.ref }}${{
     github.event_name == 'pull_request'
     && ((github.event.action == 'labeled' && github.event.label.name != 'screenshots')
-    || (github.event.action != 'labeled' && github.event.action != 'opened' && github.event.action != 'ready_for_review'
-    && !contains(github.event.pull_request.labels.*.name, 'screenshots')))
+    || (github.event.action != 'labeled' && !contains(github.event.pull_request.labels.*.name, 'screenshots')))
     && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
@@ -65,73 +63,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-          IS_DRAFT: ${{ github.event.pull_request.draft }}
           HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'screenshots') }}
           SKIP_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no-screenshots') }}
           ACTION: ${{ github.event.action }}
           LABEL: ${{ github.event.label.name }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          # Changed file -> screens in RequestedScreenshots.swift. First matching prefix wins. A changed app file
-          # that matches none (shared code, resources, the screenshot flows themselves) takes the standard set.
-          SCREEN_MAP: |
-            import sys
-            rules = [
-                # Files other tabs use too (shared styles, avatars, rows) take the standard set.
-                ("Loam/Features/Home/HomeTheme", ["standard"]),
-                ("Loam/Features/Home/SkeletonRows", ["standard"]),
-                ("Loam/Features/Profile/ProfileView", ["standard"]),
-                ("Loam/Features/Profile/FriendConnectionViews", ["friends", "standard"]),
-                ("Loam/Features/Home/HomeCollapsingTopBar", ["home", "home-scrolled"]),
-                ("Loam/Features/Home/", ["home"]),
-                ("Loam/Features/AddExpense/", ["add-expense"]),
-                ("Loam/Features/Balances/", ["balances"]),
-                ("Loam/Features/Activity/", ["activity"]),
-                ("Loam/Features/Profile/NotificationSettingsView", ["notification-settings"]),
-                ("Loam/Features/Profile/CategorySettingsView", ["profile-settings"]),
-                ("Loam/Features/Profile/AutoAcceptExpensesToggle", ["profile-settings"]),
-                ("Loam/Features/Profile/SplitwiseImport", ["splitwise-import"]),
-                ("Loam/Features/Profile/", ["profile"]),
-                # Screens these flows can't reach yet; nothing to capture.
-                ("Loam/Features/Auth/", []),
-                ("Loam/Features/Onboarding/", []),
-            ]
-            screens = []
-            for path in filter(None, sys.stdin.read().split()):
-                if not path.startswith(("Loam/", "LoamUITests/", "scripts/screenshots/")):
-                    continue
-                for prefix, names in rules:
-                    if path.startswith(prefix):
-                        break
-                else:
-                    names = ["standard"]
-                screens += [n for n in names if n not in screens]
-            print(",".join(screens))
         run: |
           run=false
-          auto=false
-          changed="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
           if [[ $SAME_REPO == true && $SKIP_LABEL != true ]]; then
             if [[ $ACTION == labeled ]]; then
               # Other labels being added must not start a run.
               [[ $LABEL == screenshots ]] && run=true
             elif [[ $HAS_LABEL == true ]]; then
               run=true
-            elif [[ $IS_DRAFT != true && ($ACTION == opened || $ACTION == ready_for_review) ]]; then
-              # Without the label, only once per PR (not on every push), and only for PRs that change the app
-              # or its screenshot flows.
-              grep -qE '^(Loam/|LoamUITests/|scripts/screenshots/)' <<< "$changed" && run=true && auto=true
             fi
           fi
           # Screens named in a `Screenshots: a, b` line of the PR description win. The body is untrusted text,
           # so only lowercase names, digits, dashes and commas get through.
           screens="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^[Ss]creenshots:[[:space:]]*//p' | head -1 | tr 'A-Z ' 'a-z,' | tr -cd 'a-z0-9,-')"
-          # Otherwise the changed files pick the screens; anything not tied to one screen takes the standard set.
           # The `screenshots` label without a `Screenshots:` line keeps screens empty so capture runs the full standard set.
-          if [[ -z $screens && $HAS_LABEL != true ]]; then
-            screens="$(python3 -c "$SCREEN_MAP" <<< "$changed")"
-            # An automatic run whose changes touch no capturable screen has nothing to show.
-            [[ -z $screens && $auto == true ]] && run=false
-          fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "Screens: $screens"
           echo "screens=$screens" >> "$GITHUB_OUTPUT"
@@ -439,15 +389,25 @@ jobs:
               attach+=(--attach "shots/${name}-light.png" --attach "shots/${name}-dark.png")
             done
           } > comment.md
-          # A fresh comment each run, replacing the previous screenshots comment. `--edit-last` would edit the
-          # token owner's latest comment, which may be an unrelated one.
-          old="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq '.[] | select(.body | startswith("<!-- loam-screenshots -->")) | .id')"
+          # gh can attach files only when posting a comment, so new runs upload once, then patch the existing
+          # marker comment (or post the first one). A short-lived staging comment holds the upload when updating.
+          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | max_by(.id).id // empty')"
           url="$(gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md "${attach[@]}")"
-          id="${url##*#issuecomment-}"
-          [[ $id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
+          staging_id="${url##*#issuecomment-}"
+          [[ $staging_id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/issues/comments/$staging_id" --jq .body > hosted-comment.md
+          if [[ -n $existing ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@hosted-comment.md >/dev/null
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$staging_id" >/dev/null
+            id="$existing"
+            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+              --jq ".[] | select(.body | startswith(\"<!-- loam-screenshots -->\")) | select(.id != $existing) | .id" \
+              | while read -r dup; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$dup" >/dev/null || true; done
+          else
+            id="$staging_id"
+          fi
           echo "COMMENT_ID=$id" >> "$GITHUB_ENV"
-          for old_id in $old; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$old_id" >/dev/null || true; done
 
       # Copies the hosted table from the comment into a marked block of the PR description, replacing the
       # previous block or appending one. Text outside the markers is left as it is.

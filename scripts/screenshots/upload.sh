@@ -43,16 +43,28 @@ body="$(mktemp)"
 
 if $PRINT; then cat "$body"; exit 0; fi
 gh pr comment --help | grep -q -- '--attach' || { echo "This gh can't attach images; update it (brew upgrade gh)." >&2; exit 1; }
-# Same as the Screenshots workflow: a fresh comment hosts the images (replacing the previous one), then
-# its table goes into the marked block of the PR description.
-old="$(gh api --paginate "repos/{owner}/{repo}/issues/$PR/comments?per_page=100" --jq '.[] | select(.body | startswith("<!-- loam-screenshots -->")) | .id')"
+# Same as the Screenshots workflow: update the marker comment in place (or post the first one), then copy
+# its table into the marked block of the PR description.
+existing="$(gh api --paginate "repos/{owner}/{repo}/issues/$PR/comments?per_page=100" \
+  --jq '[.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | max_by(.id).id // empty')"
 url="$(gh pr comment "$PR" --body-file "$body" "${attach[@]}")"
-id="${url##*#issuecomment-}"
-[[ $id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
-for old_id in $old; do gh api -X DELETE "repos/{owner}/{repo}/issues/comments/$old_id" >/dev/null || true; done
+staging_id="${url##*#issuecomment-}"
+[[ $staging_id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
+hosted="$(mktemp)"
+gh api "repos/{owner}/{repo}/issues/comments/$staging_id" --jq .body > "$hosted"
+if [ -n "$existing" ]; then
+  gh api -X PATCH "repos/{owner}/{repo}/issues/comments/$existing" -F body=@"$hosted" >/dev/null
+  gh api -X DELETE "repos/{owner}/{repo}/issues/comments/$staging_id" >/dev/null
+  id="$existing"
+  gh api --paginate "repos/{owner}/{repo}/issues/$PR/comments?per_page=100" \
+    --jq ".[] | select(.body | startswith(\"<!-- loam-screenshots -->\")) | select(.id != $existing) | .id" \
+    | while read -r dup; do gh api -X DELETE "repos/{owner}/{repo}/issues/comments/$dup" >/dev/null || true; done
+else
+  id="$staging_id"
+fi
 
 tmp="$(mktemp -d)"
-gh api "repos/{owner}/{repo}/issues/comments/$id" --jq .body > "$tmp/hosted.md"
+cp "$hosted" "$tmp/hosted.md"
 gh api "repos/{owner}/{repo}/pulls/$PR" --jq '.body // ""' > "$tmp/body.md"
 python3 - "$tmp" <<'PY'
 import re, sys
