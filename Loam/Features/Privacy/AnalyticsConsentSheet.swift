@@ -35,22 +35,16 @@ struct AnalyticsConsentSheet: View {
 
             Spacer(minLength: 0)
 
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
                 Button { onAnswer(true) } label: {
                     Text("Share usage data")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 28)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(LoamPrimaryButtonStyle())
 
                 Button { onAnswer(false) } label: {
                     Text("Don’t share")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 28)
                 }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(LoamSecondaryButtonStyle())
             }
         }
         .padding(24)

@@ -171,6 +171,25 @@ struct LoamPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// The quieter twin of `LoamPrimaryButtonStyle`: the same size and shape on a tinted surface,
+/// for the option next to a screen's main action.
+struct LoamSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(.headline, design: .rounded))
+            .foregroundStyle(Color.primary)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(Color.primary.opacity(0.1), in: Capsule())
+            .contentShape(Capsule())
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
+            .opacity(configuration.isPressed ? 0.72 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.8),
+                       value: configuration.isPressed)
+    }
+}
+
 /// Keep the action's width stable while communicating an in-flight save.
 struct SavingActionLabel: View {
     let title: LocalizedStringKey
