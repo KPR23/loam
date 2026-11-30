@@ -163,17 +163,38 @@ struct HomeView: View {
 
     private func openSearch() {
         guard !isSearchPresented else { return }
-        withAnimation(reduceMotion ? nil : .snappy) { isSearchPresented = true }
+        withAnimation(searchAnimation) { isSearchPresented = true }
     }
 
     private func closeSearch() {
         isSearchFieldFocused = false
-        isSearchPresented = false
-        searchText = ""
-        searchResults = []
+        withAnimation(searchAnimation) { isSearchPresented = false }
+        // Clear after the fade-out so the results don't flash to the empty state while leaving.
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !isSearchPresented else { return }
+            searchText = ""
+            searchResults = []
+        }
+    }
+
+    /// One curve for both directions, so closing feels like the reverse of opening.
+    private var searchAnimation: Animation? {
+        reduceMotion ? nil : .smooth(duration: 0.3)
     }
 
     private var searchOverlay: some View {
+        VStack(spacing: 0) {
+            searchBar
+                // Grows out of the top bar's search button (top trailing) instead of sliding in from off-screen.
+                .transition(.scale(scale: 0.85, anchor: .topTrailing).combined(with: .opacity))
+            searchResultsView
+        }
+        .background(HomeTheme.background.ignoresSafeArea())
+        .transition(.opacity)
+    }
+
+    private var searchBar: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 HStack(spacing: 8) {
@@ -182,7 +203,11 @@ struct HomeView: View {
                     TextField("Search expenses", text: $searchText)
                         .focused($isSearchFieldFocused)
                         // Tapping the search button means "I want to type", so the keyboard comes up straight away.
-                        .onAppear { isSearchFieldFocused = true }
+                        .task {
+                            // Let the open animation start before the keyboard takes over the frame.
+                            try? await Task.sleep(for: .milliseconds(120))
+                            isSearchFieldFocused = true
+                        }
                         .submitLabel(.search)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -205,11 +230,7 @@ struct HomeView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-
-            searchResultsView
         }
-        .background(HomeTheme.background.ignoresSafeArea())
-        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     @ViewBuilder
