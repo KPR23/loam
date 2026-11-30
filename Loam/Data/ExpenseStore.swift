@@ -150,7 +150,7 @@ final class ExpenseStore: ObservableObject {
         // Marked loaded only once everything below has finished; leaving Expenses mid-load cancels the
         // later requests (proposals, say), which would otherwise be skipped for good.
         var succeeded = false
-        defer { if succeeded, !Task.isCancelled, period == loadedPeriod { hasLoadedPeriod = true } }
+        defer { if succeeded, !Task.isCancelled, currentUserId == userId, period == loadedPeriod { hasLoadedPeriod = true } }
 
         // Changes made offline go first, so the fetch below already includes them.
         await sync.flush(userId: userId)
