@@ -10,6 +10,33 @@ enum RequestedScreens {
     static let flows = ["polish"]
 
     static let steps: [String: (ScreenshotTestCase) throws -> Void] = [
+        // The standard screens one by one, for PRs that change just one of them.
+        "home": { test in
+            test.settle(1)
+            try test.capture("home")
+        },
+        "add-expense": { test in
+            let addExpense = test.app.buttons["Add expense"].firstMatch
+            XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "Add expense button is missing")
+            addExpense.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("42")
+            try test.capture("add-expense")
+            // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
+            test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+            test.settle(1)
+        },
+        "balances": { test in
+            test.tab("Balances").tap()
+            test.settle(2.5)
+            try test.capture("balances")
+        },
+        "profile": { test in
+            test.tab("Profile").tap()
+            test.settle(1.5)
+            try test.capture("profile")
+        },
         "activity": { test in
             test.tab("Activity").tap()
             test.settle(2)
