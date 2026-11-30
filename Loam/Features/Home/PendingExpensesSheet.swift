@@ -28,7 +28,7 @@ struct PendingExpensesSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedExpense: ExpenseRecord?
-    @State private var detailToRestore: ExpenseRecord?
+    @State private var detailToRestore: ExpenseDetailToRestore?
     @State private var expensePendingProposeEdit: PendingProposeEditPresentation?
     @State private var bulkDeclineTarget: PendingBulkDeclineTarget?
     @State private var isProcessingBulk = false
@@ -283,11 +283,9 @@ struct PendingExpensesSheet: View {
     /// Cancelling the proposal returns to the expense's detail screen; the
     /// sheet clears `detailToRestore` when the proposal is sent.
     private func restoreDetailIfCancelled() {
-        guard let expense = detailToRestore else { return }
+        guard let restore = detailToRestore else { return }
         detailToRestore = nil
-        // Skip it if the expense was removed (for example deleted by its owner) meanwhile.
-        guard let latest = expenseStore.knownExpense(id: expense.id) else { return }
-        selectedExpense = latest
+        selectedExpense = restore.current(in: expenseStore)
     }
 
     private func detailActions(for expense: ExpenseRecord) -> ExpenseDetailPendingActions? {
@@ -326,7 +324,7 @@ struct PendingExpensesSheet: View {
                 }
             },
             onProposeEdit: {
-                detailToRestore = expenseStore.knownExpense(id: expense.id) ?? expense
+                detailToRestore = ExpenseDetailToRestore(expense, store: expenseStore)
                 selectedExpense = nil
                 expensePendingProposeEdit = PendingProposeEditPresentation(
                     expense: expense,
