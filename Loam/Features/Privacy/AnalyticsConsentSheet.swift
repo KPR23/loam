@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Asked once per account after sign-in, before anything reaches PostHog. Both answers are
-/// equally easy to give, nothing is pre-selected, and Profile > Privacy changes it later.
+/// one tap and the same size, nothing is pre-selected, and Profile > Settings changes it later.
 struct AnalyticsConsentSheet: View {
     let onAnswer: (Bool) -> Void
 
