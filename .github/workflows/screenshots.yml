@@ -67,12 +67,16 @@ jobs:
           SCREEN_MAP: |
             import sys
             rules = [
+                # Files other tabs use too (shared styles, avatars, rows) take the standard set.
+                ("Loam/Features/Home/HomeTheme", ["standard"]),
+                ("Loam/Features/Home/SkeletonRows", ["standard"]),
+                ("Loam/Features/Profile/ProfileView", ["standard"]),
+                ("Loam/Features/Profile/FriendConnectionViews", ["friends", "standard"]),
                 ("Loam/Features/Home/HomeCollapsingTopBar", ["home", "home-scrolled"]),
                 ("Loam/Features/Home/", ["home"]),
                 ("Loam/Features/AddExpense/", ["add-expense"]),
                 ("Loam/Features/Balances/", ["balances"]),
                 ("Loam/Features/Activity/", ["activity"]),
-                ("Loam/Features/Profile/FriendConnectionViews", ["friends"]),
                 ("Loam/Features/Profile/NotificationSettingsView", ["notification-settings"]),
                 ("Loam/Features/Profile/CategorySettingsView", ["profile-settings"]),
                 ("Loam/Features/Profile/AutoAcceptExpensesToggle", ["profile-settings"]),
