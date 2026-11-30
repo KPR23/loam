@@ -8,7 +8,7 @@ on:
   # Release branches test again, since a cherry-picked fix lands there without a PR.
   # main does too: a pull request can only restore caches saved on the base branch, so these
   # runs are what give every PR a warm Swift package cache.
-  # Path-filtered so non-app pushes don't cancel an in-progress app build on main.
+  # Path-filtered so non-app pushes don't supersede a pending app build on main.
   push:
     branches: [main, "release/**"]
     paths:
@@ -24,11 +24,12 @@ permissions:
   contents: read
 
 concurrency:
-  # A newer run cancels the older one on PRs and on main: the newest main run tests every earlier merge
-  # too, so older main runs only hold up the macOS runners. Release branches keep one group per push, so
-  # each cherry-picked fix is tested.
+  # PRs cancel older runs in progress. main shares one group without cancelling in-progress runs:
+  # GitHub keeps one running and one pending run (newer pending replaces older), so bursts coalesce
+  # without killing nearly-finished builds or starving main. Release branches keep one group per push,
+  # so each cherry-picked fix is tested.
   group: ios-${{ github.workflow }}-${{ startsWith(github.ref, 'refs/heads/release/') && github.run_id || github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Only these paths feed the app build, so other pull requests skip the macOS work.
