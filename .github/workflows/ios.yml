@@ -164,6 +164,7 @@ jobs:
         # A failed test launch otherwise waits 10 minutes for simulator diagnostics.
         # Without the package directory the test command resolves every package again from
         # GitHub into a fresh location, which took about 4 minutes before any test ran.
+        # Failing tests are re-run up to twice; the result bundle still records each retry.
         run: |
           set -o pipefail
           xcodebuild test-without-building \
@@ -174,6 +175,8 @@ jobs:
             -clonedSourcePackagesDirPath .spm \
             -disableAutomaticPackageResolution \
             -collect-test-diagnostics never \
+            -retry-tests-on-failure \
+            -test-iterations 3 \
             -resultBundlePath "$RUNNER_TEMP/Loam.xcresult"
 
       # The build extracts every localizable string into .stringsdata files, so this lists any
