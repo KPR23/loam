@@ -22,7 +22,7 @@ cd "$(dirname "$0")/../.."
 
 OUT="build/screenshots/out"
 DEVICE="${SCREENSHOT_DEVICE:-iPhone 17 Pro}"
-APPEARANCES=(light dark)
+APPEARANCE=both
 RESEED=false
 STOP_BACKEND=false
 SCREENS=()
@@ -40,7 +40,7 @@ while [ $# -gt 0 ]; do
     --out) OUT="$2"; shift 2 ;;
     --device) DEVICE="$2"; shift 2 ;;
     --appearance)
-      case "$2" in light|dark) APPEARANCES=("$2") ;; both) ;; *) echo "--appearance takes light, dark or both" >&2; exit 2 ;; esac
+      case "$2" in light|dark|both) APPEARANCE="$2" ;; *) echo "--appearance takes light, dark or both" >&2; exit 2 ;; esac
       shift 2 ;;
     --reseed) RESEED=true; shift ;;
     --stop-backend) STOP_BACKEND=true; shift ;;
@@ -116,35 +116,34 @@ build() {
   xcodebuild build-for-testing \
     -project Loam.xcodeproj -scheme Loam -configuration Debug \
     -destination "platform=iOS Simulator,id=$UDID" \
+    -only-testing:LoamUITests \
     -derivedDataPath "$DERIVED" \
     -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO \
     "LOAM_TEST_JULIA_USER_ID=$JULIA_ID" "LOAM_TEST_JULIA_EMAIL=$JULIA_EMAIL" "LOAM_TEST_JULIA_PASSWORD=$JULIA_PASSWORD" \
     "LOAM_TEST_PHILIP_USER_ID=$PHILIP_ID" "LOAM_TEST_PHILIP_EMAIL=$PHILIP_EMAIL" "LOAM_TEST_PHILIP_PASSWORD=$PHILIP_PASSWORD"
 }
 mkdir -p build/screenshots
+rm -f "$DERIVED"/Build/Products/*.xctestrun
 if command -v xcpretty >/dev/null 2>&1; then build | xcpretty; else build >build/screenshots/build.log 2>&1 || { tail -40 build/screenshots/build.log; exit 1; }; fi
 
 # --- Capture --------------------------------------------------------------------------------------------
 rm -rf "$OUT" build/screenshots/*.xcresult
 mkdir -p "$OUT"
 ABS_OUT="$(cd "$OUT" && pwd)"
-for appearance in "${APPEARANCES[@]}"; do
-  echo "== Capturing $appearance =="
-  xcrun simctl ui "$UDID" appearance "$appearance"
-  TEST_RUNNER_SCREENSHOT_DIR="$ABS_OUT" \
-  TEST_RUNNER_SCREENSHOT_SCREENS="$SCREENS_CSV" \
-  TEST_RUNNER_SCREENSHOT_BACKEND_URL="$API_URL" \
-  TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY="$ANON_KEY" \
-  TEST_RUNNER_SCREENSHOT_APPEARANCE="$appearance" \
-  xcodebuild test-without-building \
-    -project Loam.xcodeproj -scheme Loam \
-    -destination "platform=iOS Simulator,id=$UDID" \
-    -derivedDataPath "$DERIVED" \
-    -collect-test-diagnostics never \
-    -only-testing:LoamUITests -skip-testing:LoamUITests/LoamUITests \
-    -resultBundlePath "build/screenshots/Screenshots-$appearance.xcresult" >"build/screenshots/test-$appearance.log" 2>&1 \
-    || { tail -40 "build/screenshots/test-$appearance.log"; echo "Capture failed; result bundle: build/screenshots/Screenshots-$appearance.xcresult" >&2; exit 1; }
-done
+# One run covers both appearances: each capture switches the simulator's appearance in place.
+echo "== Capturing =="
+TEST_RUNNER_SCREENSHOT_DIR="$ABS_OUT" \
+TEST_RUNNER_SCREENSHOT_SCREENS="$SCREENS_CSV" \
+TEST_RUNNER_SCREENSHOT_BACKEND_URL="$API_URL" \
+TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY="$ANON_KEY" \
+TEST_RUNNER_SCREENSHOT_APPEARANCE="$APPEARANCE" \
+xcodebuild test-without-building \
+  -xctestrun "$(ls "$DERIVED"/Build/Products/*.xctestrun | head -1)" \
+  -destination "platform=iOS Simulator,id=$UDID" \
+  -collect-test-diagnostics never \
+  -only-testing:LoamUITests -skip-testing:LoamUITests/LoamUITests \
+  -resultBundlePath build/screenshots/Screenshots.xcresult >build/screenshots/test.log 2>&1 \
+  || { tail -40 build/screenshots/test.log; echo "Capture failed; result bundle: build/screenshots/Screenshots.xcresult" >&2; exit 1; }
 
 echo "== Done =="
 ls -1 "$OUT"

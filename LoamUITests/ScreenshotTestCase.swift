@@ -13,6 +13,7 @@ class ScreenshotTestCase: XCTestCase {
         try super.setUpWithError()
         try XCTSkipUnless(Self.outputDirectory != nil, "Screenshot flows only run in the screenshots workflow")
         continueAfterFailure = false
+        XCUIDevice.shared.appearance = .light
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-resetLocalData"] + Self.languageArguments
         // The backend's address is only known once the workflow's tunnel is up, which is after the app is
@@ -56,14 +57,29 @@ class ScreenshotTestCase: XCTestCase {
         Thread.sleep(forTimeInterval: seconds)
     }
 
-    /// Saves the current screen as `<name>-<appearance>.png`; the workflow sets the simulator's appearance
-    /// before each run and passes its name through TEST_RUNNER_SCREENSHOT_APPEARANCE.
+    /// Saves the current screen as `<name>-light.png` and `<name>-dark.png`, switching the simulator's appearance
+    /// in place so one run covers both. SCREENSHOT_APPEARANCE (`light` or `dark`) limits it to one.
     func capture(_ name: String) throws {
         let directory = try XCTUnwrap(Self.outputDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let appearance = ProcessInfo.processInfo.environment["SCREENSHOT_APPEARANCE"] ?? "light"
-        settle(0.8)
-        let data = XCUIScreen.main.screenshot().pngRepresentation
-        try data.write(to: directory.appending(path: "\(name)-\(appearance).png"))
+        for appearance in Self.appearances {
+            XCUIDevice.shared.appearance = appearance == "dark" ? .dark : .light
+            settle(0.8)
+            let data = XCUIScreen.main.screenshot().pngRepresentation
+            try data.write(to: directory.appending(path: "\(name)-\(appearance).png"))
+        }
+        // Back to light, so the next screen's setup always starts from the same state.
+        if XCUIDevice.shared.appearance != .light {
+            XCUIDevice.shared.appearance = .light
+            settle(0.5)
+        }
+    }
+
+    private static var appearances: [String] {
+        switch ProcessInfo.processInfo.environment["SCREENSHOT_APPEARANCE"] {
+        case "light": ["light"]
+        case "dark": ["dark"]
+        default: ["light", "dark"]
+        }
     }
 }
