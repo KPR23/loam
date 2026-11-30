@@ -205,11 +205,12 @@ struct MonthPickerSheet: View {
                     .disabled(isCurrentMonthSelected)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        onSelect(selectedPeriod)
-                        dismiss()
+                    if #available(iOS 26, *) {
+                        Button("Done", role: .confirm, action: confirm)
+                    } else {
+                        Button("Done", action: confirm)
+                            .fontWeight(.semibold)
                     }
-                    .fontWeight(.semibold)
                 }
             }
         }
@@ -217,6 +218,11 @@ struct MonthPickerSheet: View {
         .sensoryFeedback(.selection, trigger: selectedYear)
         .presentationDetents([.height(320)])
         .presentationDragIndicator(.visible)
+    }
+
+    private func confirm() {
+        onSelect(selectedPeriod)
+        dismiss()
     }
 }
 
