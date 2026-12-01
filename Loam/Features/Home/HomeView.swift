@@ -67,8 +67,6 @@ struct HomeView: View {
             .background(HomeTheme.background.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .homeTranslucentNavigationBar(collapseProgress: collapseProgress)
-            // Search takes the whole screen, so the top bar steps aside while it's open.
-            .toolbar(isSearchPresented ? .hidden : .visible, for: .navigationBar)
             .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -96,10 +94,6 @@ struct HomeView: View {
                     isTopBarCollapsed = collapsed
                 }
             }
-            // The top bar's search button opens this; pulling the list down only refreshes.
-            .overlay {
-                if isSearchPresented { searchOverlay }
-            }
             .task(id: SearchTrigger(text: searchText, revision: expenseStore.searchRevision)) {
                 await runSearch()
             }
@@ -109,6 +103,12 @@ struct HomeView: View {
             .refreshable {
                 await expenseStore.refresh(userId: authSession.userId)
             }
+        }
+        // The top bar's search button opens this; pulling the list down only refreshes.
+        // It covers the whole stack, top bar included, instead of hiding the bar: hiding it
+        // shrinks the list's top inset, which pulls the list past its top and shows the refresh spinner.
+        .overlay {
+            if isSearchPresented { searchOverlay }
         }
         .sheet(isPresented: $showMonthPicker) {
             MonthPickerSheet(period: expenseStore.period) { newPeriod in

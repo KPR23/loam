@@ -99,6 +99,16 @@ enum RequestedScreens {
             test.app.swipeDown()
             test.settle(1)
         },
+        "home-search": { test in
+            // Typing gives results to show; the overlay should cover the top bar with no refresh spinner above it.
+            test.app.buttons["Search expenses"].firstMatch.tap()
+            test.settle(1)
+            test.app.typeText("co")
+            test.settle(1.5)
+            try test.capture("home-search")
+            test.app.buttons["Cancel"].firstMatch.tap()
+            test.settle(1)
+        },
         "about-app": { test in
             test.tab("Profile").tap()
             test.settle(1.5)
