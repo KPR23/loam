@@ -90,6 +90,16 @@ enum RequestedScreens {
             try test.capture("profile-about")
             test.swipeBack()
         },
+        "month-picker": { test in
+            let title = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Selected month")).firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "Month title button is missing")
+            title.tap()
+            test.settle(1.5)
+            try test.capture("month-picker")
+            // Drag the sheet by its bar so the swipe doesn't land on the wheel pickers.
+            test.app.navigationBars.firstMatch.swipeDown()
+            test.settle(1)
+        },
         "home-scrolled": { test in
             // A slow drag with no fling, far enough past the point where the amount moves into the top bar.
             let start = test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
