@@ -285,7 +285,6 @@ private extension ScreenshotTestCase {
         settle(1.5)
     }
 
-    /// Edge swipe back: the navigation bar's back button isn't reliably exposed to queries.
     /// Opens Weekly shop's details, then one of its actions, which stacks over the details.
     func openActionOverDetails(_ labels: [String]) throws {
         let row = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Weekly shop'")).firstMatch
@@ -309,6 +308,7 @@ private extension ScreenshotTestCase {
         settle(1)
     }
 
+    /// Edge swipe back: the navigation bar's back button isn't reliably exposed to queries.
     func swipeBack() {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
         edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
