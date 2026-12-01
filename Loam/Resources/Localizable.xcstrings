@@ -5942,16 +5942,6 @@
         }
       }
     },
-    "One-time purchase." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zakup jednorazowy."
-          }
-        }
-      }
-    },
     "Only the person who added this expense can answer." : {
       "localizations" : {
         "pl" : {

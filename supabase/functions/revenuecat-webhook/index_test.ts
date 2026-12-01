@@ -9,7 +9,7 @@ function assertEquals(actual: unknown, expected: unknown): void {
   }
 }
 
-Deno.test("a lifetime purchase is active with no expiry", () => {
+Deno.test("a non-expiring grant is active with no expiry", () => {
   assertEquals(proStateFrom({ entitlements: { loam_pro: { expires_date: null } } }, now), { active: true, expiresAt: null });
 });
 
@@ -41,14 +41,14 @@ Deno.test("Test Store purchases grant Pro only where the Test Store is allowed",
     entitlements: { loam_pro: { expires_date: "2026-10-30T12:00:00Z", product_identifier: "monthly" } },
     subscriptions: { monthly: { store: "test_store" } },
   };
-  const lifetime = {
-    entitlements: { loam_pro: { expires_date: null, product_identifier: "lifetime" } },
-    non_subscriptions: { lifetime: [{ store: "test_store" }] },
+  const oneTime = {
+    entitlements: { loam_pro: { expires_date: null, product_identifier: "one_time" } },
+    non_subscriptions: { one_time: [{ store: "test_store" }] },
   };
   assertEquals(proStateFrom(subscription, now), { active: false, expiresAt: null });
-  assertEquals(proStateFrom(lifetime, now), { active: false, expiresAt: null });
+  assertEquals(proStateFrom(oneTime, now), { active: false, expiresAt: null });
   assertEquals(proStateFrom(subscription, now, true), { active: true, expiresAt: "2026-10-30T12:00:00.000Z" });
-  assertEquals(proStateFrom(lifetime, now, true), { active: true, expiresAt: null });
+  assertEquals(proStateFrom(oneTime, now, true), { active: true, expiresAt: null });
 });
 
 Deno.test("App Store purchases, sandbox included, always grant Pro", () => {

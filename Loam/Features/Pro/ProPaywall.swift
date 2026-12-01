@@ -286,9 +286,7 @@ private struct ProPaywallView: View {
             return String(localized: "Renews yearly until cancelled.")
         default:
             if let period = package.billingPeriod { return String(localized: "Renews every \(period) until cancelled.") }
-            return product.productType == .autoRenewableSubscription
-                ? String(localized: "Renews until cancelled.")
-                : String(localized: "One-time purchase.")
+            return String(localized: "Renews until cancelled.")
         }
     }
 
@@ -310,9 +308,9 @@ private struct ProPaywallView: View {
         defer { isLoading = false }
         do {
             let offerings = try await Purchases.shared.offerings()
-            // Lifetime stays in the offering but isn't sold for now.
+            // Pro is sold only as a subscription: a one-time package left in the offering never shows.
             packages = (offerings.current?.availablePackages ?? [])
-                .filter { $0.packageType != .lifetime }
+                .filter { $0.storeProduct.productType == .autoRenewableSubscription }
                 .sorted { $0.packageType.paywallOrder < $1.packageType.paywallOrder }
             // Yearly is the best value, so it leads when the offering has one.
             selectedId = (packages.first { $0.packageType == .annual } ?? packages.first)?.identifier
