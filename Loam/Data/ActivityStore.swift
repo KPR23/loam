@@ -108,12 +108,6 @@ final class ActivityStore: ObservableObject {
         }
     }
 
-    func recordLocal(_ event: ActivityEvent, audience: [UUID]) async {
-        guard ExpenseRepositoryFactory.usesLocalStorage else { return }
-        try? await ActivityRepositoryFactory.make().record(event, audience: audience)
-        if let accountId, audience.contains(accountId) { await refresh(userId: accountId) }
-    }
-
     /// History for one expense's detail screen, oldest first.
     func history(forExpense expenseId: UUID, userId: UUID) async throws -> [ActivityEvent] {
         let events = try await ActivityRepositoryFactory.make().fetchExpenseEvents(expenseId: expenseId, userId: userId)

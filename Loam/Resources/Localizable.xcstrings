@@ -1362,16 +1362,6 @@
     "0,00" : {
       "shouldTranslate" : false
     },
-    "A calmer place for your expenses, shared moments, and everything in between.\n\n%@" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spokojniejsze miejsce na Twoje wydatki, wspólne chwile i wszystko pomiędzy.\n\n%@"
-          }
-        }
-      }
-    },
     "A change couldn't sync" : {
       "localizations" : {
         "pl" : {
@@ -1418,16 +1408,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Znajomy dzieli z Tobą wydatek lub proponuje w nim zmiany."
-          }
-        }
-      }
-    },
-    "A little clarity. Every day." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odrobina jasności. Każdego dnia."
           }
         }
       }
@@ -2706,16 +2686,6 @@
         }
       }
     },
-    "Choose Splitwise CSV" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wybierz plik CSV ze Splitwise"
-          }
-        }
-      }
-    },
     "Choose the day of the repayment" : {
       "localizations" : {
         "pl" : {
@@ -2908,16 +2878,6 @@
         }
       }
     },
-    "Connect to share expenses. Personal expenses stay private, and every split still needs approval." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Połącz się, aby dzielić wydatki. Wydatki osobiste pozostają prywatne, a każdy podział nadal wymaga akceptacji."
-          }
-        }
-      }
-    },
     "Connect with %@?" : {
       "localizations" : {
         "pl" : {
@@ -2954,16 +2914,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Połączenie pozwala na wspólne wydatki. Nie ujawnia wydatków osobistych i nie akceptuje podziałów automatycznie."
-          }
-        }
-      }
-    },
-    "Connecting lets you share expenses. It does not reveal personal expenses or automatically approve a split. People without an account are only tracked by you." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Połączenie pozwala dzielić wydatki. Nie ujawnia wydatków osobistych i nie akceptuje podziałów automatycznie. Osoby bez konta śledzisz tylko Ty."
           }
         }
       }
@@ -4992,16 +4942,6 @@
         }
       }
     },
-    "In Splitwise, open your friend, tap Export as spreadsheet and save the CSV. Everyone in the file is added as a person without an account, so nobody gets notifications." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W Splitwise otwórz znajomego, stuknij Eksportuj jako arkusz i zapisz plik CSV. Wszyscy z pliku zostaną dodani jako osoby bez konta, więc nikt nie dostanie powiadomień."
-          }
-        }
-      }
-    },
     "Inactive" : {
       "localizations" : {
         "pl" : {
@@ -5872,16 +5812,6 @@
         }
       }
     },
-    "Note (optional)" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notatka (opcjonalnie)"
-          }
-        }
-      }
-    },
     "Notes on expenses" : {
       "localizations" : {
         "pl" : {
@@ -6008,16 +5938,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "dnia"
-          }
-        }
-      }
-    },
-    "One shared pot — no balances between people." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jedna wspólna pula – bez sald między osobami."
           }
         }
       }
@@ -7346,16 +7266,6 @@
         }
       }
     },
-    "Separate wallets — track who owes whom." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Osobne portfele – śledź, kto komu ile jest winien."
-          }
-        }
-      }
-    },
     "Set a passcode in iOS Settings to lock Loam." : {
       "localizations" : {
         "pl" : {
@@ -7382,16 +7292,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rozlicz się"
-          }
-        }
-      }
-    },
-    "Settle up" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rozliczenia"
           }
         }
       }
@@ -7472,16 +7372,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Udostępniaj dane o użyciu"
-          }
-        }
-      }
-    },
-    "Shared pot" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wspólna pula"
           }
         }
       }
@@ -8743,16 +8633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tytuł"
-          }
-        }
-      }
-    },
-    "Title (optional)" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tytuł (opcjonalnie)"
           }
         }
       }
