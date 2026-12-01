@@ -160,6 +160,18 @@ enum RequestedScreens {
             test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
             test.settle(1)
         },
+        "edit-over-details": { test in
+            try test.openActionOverDetails(["Edit"])
+            try test.capture("edit-over-details")
+            test.closeSheet(titled: ["Edit expense"])
+            test.closeSheet(titled: ["Expense"])
+        },
+        "split-over-details": { test in
+            try test.openActionOverDetails(["Edit split", "Split expense"])
+            try test.capture("split-over-details")
+            test.closeSheet(titled: ["Edit split", "Split expense"])
+            test.closeSheet(titled: ["Expense"])
+        },
         "friend-remove": { test in
             test.tab("Profile").tap()
             test.settle(1.5)
@@ -253,6 +265,29 @@ private extension ScreenshotTestCase {
     }
 
     /// Edge swipe back: the navigation bar's back button isn't reliably exposed to queries.
+    /// Opens Weekly shop's details, then one of its actions, which stacks over the details.
+    func openActionOverDetails(_ labels: [String]) throws {
+        let row = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Weekly shop'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense 'Weekly shop' is missing")
+        row.tap()
+        let menu = app.buttons["Expense actions"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Expense actions menu is missing")
+        menu.tap()
+        let action = app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5), "None of \(labels) is in the expense actions menu")
+        action.tap()
+        settle(1.5)
+    }
+
+    /// Taps Cancel or Close in the sheet whose navigation bar has one of these titles. Stacked sheets each have a
+    /// bar, so the title picks the right one.
+    func closeSheet(titled titles: [String]) {
+        let bar = app.navigationBars.matching(NSPredicate(format: "identifier IN %@", titles)).firstMatch
+        // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
+        bar.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+        settle(1)
+    }
+
     func swipeBack() {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
         edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))

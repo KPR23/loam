@@ -26,6 +26,9 @@ struct ExpenseDetailSheet: View {
     @State private var history: [ActivityEvent] = []
     @State private var historyState: HistoryState = .loading
     @State private var respondingProposalId: UUID?
+    /// The last version the store had, kept for when an edit moves the expense
+    /// out of the loaded month while this screen is still open.
+    @State private var lastKnownExpense: ExpenseRecord?
 
     private enum HistoryState: Equatable {
         case loading, loaded, failed
@@ -49,7 +52,7 @@ struct ExpenseDetailSheet: View {
 
     /// Reflects accepted proposals, responses and edits while the sheet is open.
     private var expense: ExpenseRecord {
-        expenseStore.knownExpense(id: initialExpense.id) ?? initialExpense
+        expenseStore.knownExpense(id: initialExpense.id) ?? lastKnownExpense ?? initialExpense
     }
 
     private var myUserId: UUID? { authSession.userId }
@@ -284,6 +287,9 @@ struct ExpenseDetailSheet: View {
                 if let pendingActions {
                     pendingActionsBar(pendingActions)
                 }
+            }
+            .onChange(of: expenseStore.knownExpense(id: initialExpense.id)) { _, latest in
+                if let latest { lastKnownExpense = latest }
             }
             .task(id: expense.recurringId) {
                 guard expense.isRecurring else {
@@ -601,30 +607,6 @@ struct ExpenseDetailSheet: View {
     .environmentObject(ActivityStore())
 }
 
-/// An expense whose detail screen was closed to open an action sheet, so
-/// cancelling the sheet can bring the detail screen back.
-struct ExpenseDetailToRestore {
-    let expense: ExpenseRecord
-    /// Whether the store had the expense loaded when the action started. Only
-    /// then does its absence later mean it was removed; search results from
-    /// other months may never be loaded into the store.
-    let wasLoaded: Bool
-
-    @MainActor
-    init(_ expense: ExpenseRecord, store: ExpenseStore) {
-        let loaded = store.knownExpense(id: expense.id)
-        self.expense = loaded ?? expense
-        wasLoaded = loaded != nil
-    }
-
-    /// The version to show again, or nil when the expense was removed meanwhile.
-    @MainActor
-    func current(in store: ExpenseStore) -> ExpenseRecord? {
-        if let loaded = store.knownExpense(id: expense.id) { return loaded }
-        return wasLoaded ? nil : expense
-    }
-}
-
 /// An action on an expense started outside its detail screen (swipe actions,
 /// context menus). Handled by `expenseActionsHost`.
 enum ExpenseActionRequest: Equatable {
@@ -644,6 +626,24 @@ private enum ExpenseActionSheet: Identifiable {
         case let .edit(expense): "edit-\(expense.id)"
         case let .split(expense, _): "split-\(expense.id)"
         case let .proposeEdit(expense, _): "propose-\(expense.id)"
+        }
+    }
+}
+
+/// The form for an `ExpenseActionSheet`. Closing it, saved or not, returns to
+/// whatever presented it, so one opened over the detail screen goes back to
+/// that screen, which shows the saved changes.
+private struct ExpenseActionSheetContent: View {
+    let sheet: ExpenseActionSheet
+
+    var body: some View {
+        switch sheet {
+        case let .edit(expense):
+            AddExpenseView(existingExpense: expense)
+        case let .split(expense, myUserId):
+            SplitExpenseSheet(expense: expense, myUserId: myUserId)
+        case let .proposeEdit(expense, myUserId):
+            ProposeEditSheet(expense: expense, myUserId: myUserId)
         }
     }
 }
@@ -668,11 +668,12 @@ private struct ExpenseActionsHost: ViewModifier {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
 
+    /// An action sheet started outside the detail screen (swipe actions,
+    /// context menus).
     @State private var sheet: ExpenseActionSheet?
+    /// An action sheet stacked over the detail screen, which stays underneath.
+    @State private var detailSheet: ExpenseActionSheet?
     @State private var expensePendingDelete: ExpenseRecord?
-    /// The expense whose detail screen was closed to open an action sheet, so
-    /// cancelling the sheet can bring the detail screen back.
-    @State private var detailToRestore: ExpenseDetailToRestore?
 
     init(selectedExpense: Binding<ExpenseRecord?>, request: Binding<ExpenseActionRequest?>) {
         _selectedExpense = selectedExpense
@@ -681,26 +682,18 @@ private struct ExpenseActionsHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $selectedExpense) { expense in
+            .sheet(item: $selectedExpense, onDismiss: { detailSheet = nil }) { expense in
                 ExpenseDetailSheet(
                     expense: expense,
-                    onEdit: isOwner(of: expense) ? { dismissDetail(then: .edit(expense)) } : nil,
-                    onSplit: isOwner(of: expense) ? { dismissDetail(then: .split(expense)) } : nil,
-                    onDelete: isOwner(of: expense) ? { dismissDetail(then: .delete(expense)) } : nil,
-                    onProposeEdit: canPropose(expense) ? { dismissDetail(then: .proposeEdit(expense)) } : nil,
+                    onEdit: isOwner(of: expense) ? { presentOverDetail(.edit(expense)) } : nil,
+                    onSplit: isOwner(of: expense) ? { presentOverDetail(.split(expense)) } : nil,
+                    onDelete: isOwner(of: expense) ? { deleteFromDetail(expense) } : nil,
+                    onProposeEdit: canPropose(expense) ? { presentOverDetail(.proposeEdit(expense)) } : nil,
                     pendingActions: pendingActions(for: expense)
                 )
+                .sheet(item: $detailSheet) { ExpenseActionSheetContent(sheet: $0) }
             }
-            .sheet(item: $sheet, onDismiss: restoreDetailIfCancelled) { sheet in
-                switch sheet {
-                case let .edit(expense):
-                    AddExpenseView(existingExpense: expense, onSaved: { detailToRestore = nil })
-                case let .split(expense, myUserId):
-                    SplitExpenseSheet(expense: expense, myUserId: myUserId, onSaved: { detailToRestore = nil })
-                case let .proposeEdit(expense, myUserId):
-                    ProposeEditSheet(expense: expense, myUserId: myUserId, onSaved: { detailToRestore = nil })
-                }
-            }
+            .sheet(item: $sheet) { ExpenseActionSheetContent(sheet: $0) }
             .onChange(of: request) { _, newValue in
                 guard let newValue else { return }
                 request = nil
@@ -755,35 +748,35 @@ private struct ExpenseActionsHost: ViewModifier {
             }
     }
 
-    private func dismissDetail(then action: ExpenseActionRequest) {
-        switch action {
-        case let .edit(expense), let .split(expense), let .proposeEdit(expense):
-            detailToRestore = ExpenseDetailToRestore(expense, store: expenseStore)
-        case .delete: detailToRestore = nil
-        }
+    /// Stacks the action's sheet over the detail screen, so closing it, saved
+    /// or not, lands back on the details.
+    private func presentOverDetail(_ action: ExpenseActionRequest) {
+        detailSheet = actionSheet(for: action)
+    }
+
+    /// Deleting closes the detail screen first; the confirmation then asks
+    /// from the list.
+    private func deleteFromDetail(_ expense: ExpenseRecord) {
         selectedExpense = nil
-        handle(action)
+        handle(.delete(expense))
     }
 
-    /// Cancelling an action started from the detail screen returns to it. The
-    /// sheets clear `detailToRestore` when they save, which closes the flow.
-    private func restoreDetailIfCancelled() {
-        guard let restore = detailToRestore else { return }
-        detailToRestore = nil
-        selectedExpense = restore.current(in: expenseStore)
-    }
-
-    private func handle(_ action: ExpenseActionRequest) {
-        guard let userId = authSession.userId else { return }
+    private func actionSheet(for action: ExpenseActionRequest) -> ExpenseActionSheet? {
+        guard let userId = authSession.userId else { return nil }
         // Forms start from the latest loaded version so saving doesn't conflict.
         let latest: (ExpenseRecord) -> ExpenseRecord = { expenseStore.knownExpense(id: $0.id) ?? $0 }
         switch action {
-        case let .edit(expense):
-            sheet = .edit(latest(expense))
-        case let .split(expense):
-            sheet = .split(latest(expense), myUserId: userId)
-        case let .proposeEdit(expense):
-            sheet = .proposeEdit(latest(expense), myUserId: userId)
+        case let .edit(expense): return .edit(latest(expense))
+        case let .split(expense): return .split(latest(expense), myUserId: userId)
+        case let .proposeEdit(expense): return .proposeEdit(latest(expense), myUserId: userId)
+        case .delete: return nil
+        }
+    }
+
+    private func handle(_ action: ExpenseActionRequest) {
+        switch action {
+        case .edit, .split, .proposeEdit:
+            sheet = actionSheet(for: action)
         case let .delete(expense):
             // Defer until swipe actions and sheets finish dismissing so the row
             // stays put until confirmed.
@@ -826,7 +819,7 @@ private struct ExpenseActionsHost: ViewModifier {
                 Task { await expenseStore.respondToShare(expenseId: expense.id, userId: userId, action: .reject) }
             },
             onProposeEdit: {
-                dismissDetail(then: .proposeEdit(expense))
+                presentOverDetail(.proposeEdit(expense))
             }
         )
     }
