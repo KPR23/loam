@@ -71,7 +71,7 @@ Keep this away from production with a separate Supabase project:
 1. Create a dedicated staging/test Supabase project and apply the same ordered migrations.
 2. Create confirmed email/password users for Julia and Philip in that project's Auth dashboard. Never create these users in production.
 3. Add accepted `user_connection` rows between the identities that should split expenses. `ensure_split_household` rejects unknown or unconnected UUIDs.
-4. Copy `Loam/Config/Secrets.example.xcconfig` to gitignored `Loam/Config/Secrets.xcconfig`, then put only the local persona credentials there:
+4. Copy `Loam/Config/Secrets.example.xcconfig` to gitignored `Loam/Config/Secrets.xcconfig`, then put the local persona credentials there (it also holds the RevenueCat Test Store key, see Loam Pro below):
 
    ```text
    LOAM_TEST_JULIA_USER_ID=<Julia auth.users UUID>
@@ -90,9 +90,9 @@ Only publishable keys belong in the app. Use a secret/service-role key only in a
 
 Apple processes payments; RevenueCat validates receipts and owns the `loam_pro` entitlement. Loam Free covers personal tracking and one connection. Pro unlocks inviting more connections, recurring expenses and notes. Only the person creating an invite needs Pro: redeeming a code is always free.
 
-- `REVENUECAT_API_KEY`: Debug uses the RevenueCat Test Store key. `Production.xcconfig` needs the public Apple key (`appl_…`). `Staging.xcconfig` (TestFlight) leaves it empty: TestFlight is its own app (`app.loam.Loam.rc`), so it needs its own RevenueCat app and products before it can sell anything. The SDK crashes Release builds that use a `test_` key. With no key, purchases are off and everyone stays on Free.
+- `REVENUECAT_API_KEY`: Debug uses the RevenueCat Test Store key (`test_…`), which goes in gitignored `Secrets.xcconfig`, never a committed file. `Production.xcconfig` needs the public Apple key (`appl_…`). `Staging.xcconfig` (TestFlight) leaves it empty: TestFlight is its own app (`app.loam.Loam.rc`), so it needs its own RevenueCat app and products before it can sell anything. The SDK crashes Release builds that use a `test_` key. With no key, purchases are off and everyone stays on Free.
 - Dashboard: products `monthly`, `yearly` (two-week trial) and `lifetime`, all attached to `loam_pro`, in the current offering as the monthly, annual and lifetime packages. Customer Center is designed there too; the paywall is built in `ProPaywall.swift` and reads prices and trials from the offering. It hides the lifetime package for now.
-- Backend: the app logs customers in with the lowercase Supabase user ID. `create_connection_invitation` checks `private.pro_entitlement`, which the `revenuecat-webhook` and `sync-pro-entitlement` functions fill from RevenueCat's REST API. Set the GitHub secrets `REVENUECAT_SECRET_API_KEY` (a v1 secret key) and `REVENUECAT_WEBHOOK_AUTH`. Point the RevenueCat webhook at `<project>/functions/v1/revenuecat-webhook` and set its Authorization header to the exact `REVENUECAT_WEBHOOK_AUTH` value.
+- Backend: the app logs customers in with the lowercase Supabase user ID. `create_connection_invitation` checks `private.pro_entitlement`, which the `revenuecat-webhook` and `sync-pro-entitlement` functions fill from RevenueCat's REST API. Set the GitHub secrets `REVENUECAT_SECRET_API_KEY` (a v1 secret key) and `REVENUECAT_WEBHOOK_AUTH`. Point the RevenueCat webhook at `<project>/functions/v1/revenuecat-webhook` and set its Authorization header to the exact `REVENUECAT_WEBHOOK_AUTH` value. Test Store purchases grant Pro only where the GitHub environment variable `REVENUECAT_ALLOW_TEST_STORE` is `true` (staging only); production ignores them, while sandbox (TestFlight) purchases count everywhere.
 
 ### 5. Xcode Cloud / TestFlight
 

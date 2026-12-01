@@ -1,4 +1,4 @@
-import { accountIdsInWebhook, fetchProState, matchesSecret, proStateFrom } from "../_shared/revenuecat.ts";
+import { accountIdsInWebhook, fetchProState, matchesSecret, proStateFrom, testStoreAllowed } from "../_shared/revenuecat.ts";
 
 const now = new Date("2026-09-30T12:00:00Z");
 const account = "5481122e-1e46-4b1c-8453-a55a4cf21189";
@@ -36,6 +36,36 @@ Deno.test("other entitlements never grant Pro", () => {
   assertEquals(proStateFrom(undefined, now), { active: false, expiresAt: null });
 });
 
+Deno.test("Test Store purchases grant Pro only where the Test Store is allowed", () => {
+  const subscription = {
+    entitlements: { loam_pro: { expires_date: "2026-10-30T12:00:00Z", product_identifier: "monthly" } },
+    subscriptions: { monthly: { store: "test_store" } },
+  };
+  const lifetime = {
+    entitlements: { loam_pro: { expires_date: null, product_identifier: "lifetime" } },
+    non_subscriptions: { lifetime: [{ store: "test_store" }] },
+  };
+  assertEquals(proStateFrom(subscription, now), { active: false, expiresAt: null });
+  assertEquals(proStateFrom(lifetime, now), { active: false, expiresAt: null });
+  assertEquals(proStateFrom(subscription, now, true), { active: true, expiresAt: "2026-10-30T12:00:00.000Z" });
+  assertEquals(proStateFrom(lifetime, now, true), { active: true, expiresAt: null });
+});
+
+Deno.test("App Store purchases, sandbox included, always grant Pro", () => {
+  const sandbox = {
+    entitlements: { loam_pro: { expires_date: "2026-10-30T12:00:00Z", product_identifier: "monthly" } },
+    subscriptions: { monthly: { store: "app_store", is_sandbox: true } },
+  };
+  assertEquals(proStateFrom(sandbox, now), { active: true, expiresAt: "2026-10-30T12:00:00.000Z" });
+});
+
+Deno.test("the Test Store is allowed only by an explicit true", () => {
+  assertEquals(testStoreAllowed("true"), true);
+  assertEquals(testStoreAllowed(undefined), false);
+  assertEquals(testStoreAllowed(""), false);
+  assertEquals(testStoreAllowed("TRUE"), false);
+});
+
 Deno.test("webhooks sync every account they name, skipping anonymous IDs", () => {
   const other = "8b8f3c6a-f7f1-4691-a9ae-d9ada30d6796";
   assertEquals(accountIdsInWebhook({ event: { app_user_id: account, original_app_user_id: "$RCAnonymousID:abc", aliases: [account, "$RCAnonymousID:abc"] } }), [account]);
@@ -53,7 +83,7 @@ Deno.test("the webhook secret must match exactly and cannot be empty", () => {
 Deno.test("a RevenueCat failure throws so the caller retries", async () => {
   const failing = (() => Promise.resolve(new Response("{}", { status: 500 }))) as typeof fetch;
   try {
-    await fetchProState(account, "sk_test", failing);
+    await fetchProState(account, "sk_test", false, failing);
   } catch (error) {
     if (error instanceof Error && error.message === "revenuecat_subscriber_http_500") return;
     throw error;

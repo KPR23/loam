@@ -55,6 +55,9 @@ if [ -z "$JULIA_ID" ] || [ -z "$PHILIP_ID" ]; then
   exit 1
 fi
 
+# The file also holds the RevenueCat Test Store key; keep it across rewrites.
+REVENUECAT_LINE="$(grep '^REVENUECAT_API_KEY' "$SECRETS_FILE" 2>/dev/null || true)"
+
 cat > "$SECRETS_FILE" <<EOF
 // Development-only test personas. This file is gitignored and included only by
 // Debug.xcconfig. Never copy these values into a production project or scheme.
@@ -65,6 +68,7 @@ LOAM_TEST_PHILIP_USER_ID = $PHILIP_ID
 LOAM_TEST_PHILIP_EMAIL = $PHILIP_EMAIL
 LOAM_TEST_PHILIP_PASSWORD = $PHILIP_PASSWORD
 EOF
+if [ -n "$REVENUECAT_LINE" ]; then printf '%s\n' "$REVENUECAT_LINE" >> "$SECRETS_FILE"; fi
 
 echo "Wrote $SECRETS_FILE"
 echo "Julia user id:  $JULIA_ID"
