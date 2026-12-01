@@ -27,8 +27,6 @@ private struct SplitFormState: Equatable {
 struct SplitExpenseSheet: View {
     let expense: ExpenseRecord
     let myUserId: UUID
-    /// Called after the split is saved, before the sheet closes.
-    private let onSaved: (() -> Void)?
 
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -65,8 +63,7 @@ struct SplitExpenseSheet: View {
         )
     }
 
-    init(expense: ExpenseRecord, myUserId: UUID, onSaved: (() -> Void)? = nil) {
-        self.onSaved = onSaved
+    init(expense: ExpenseRecord, myUserId: UUID) {
         self.expense = expense
         self.myUserId = myUserId
         _formState = State(initialValue: SplitFormState.from(expense: expense, myUserId: myUserId))
@@ -156,7 +153,6 @@ struct SplitExpenseSheet: View {
                 undoable: true
             )
             LoamFeedback.success()
-            onSaved?()
             dismiss()
         } catch {
             errorMessage = UserFacingError.message(for: error)

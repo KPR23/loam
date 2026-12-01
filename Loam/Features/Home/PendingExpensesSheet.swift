@@ -28,8 +28,9 @@ struct PendingExpensesSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedExpense: ExpenseRecord?
-    @State private var detailToRestore: ExpenseDetailToRestore?
     @State private var expensePendingProposeEdit: PendingProposeEditPresentation?
+    /// A proposal stacked over the detail screen, which stays underneath.
+    @State private var detailProposeEdit: PendingProposeEditPresentation?
     @State private var bulkDeclineTarget: PendingBulkDeclineTarget?
     @State private var isProcessingBulk = false
 
@@ -138,18 +139,17 @@ struct PendingExpensesSheet: View {
                 }
             }
         }
-        .sheet(item: $selectedExpense) { expense in
+        .sheet(item: $selectedExpense, onDismiss: { detailProposeEdit = nil }) { expense in
             ExpenseDetailSheet(
                 expense: expense,
                 pendingActions: detailActions(for: expense)
             )
+            .sheet(item: $detailProposeEdit) { presentation in
+                ProposeEditSheet(expense: presentation.expense, myUserId: presentation.myUserId)
+            }
         }
-        .sheet(item: $expensePendingProposeEdit, onDismiss: restoreDetailIfCancelled) { presentation in
-            ProposeEditSheet(
-                expense: presentation.expense,
-                myUserId: presentation.myUserId,
-                onSaved: { detailToRestore = nil }
-            )
+        .sheet(item: $expensePendingProposeEdit) { presentation in
+            ProposeEditSheet(expense: presentation.expense, myUserId: presentation.myUserId)
         }
         .alert(
             declineAlertTitle,
@@ -280,14 +280,6 @@ struct PendingExpensesSheet: View {
         }
     }
 
-    /// Cancelling the proposal returns to the expense's detail screen; the
-    /// sheet clears `detailToRestore` when the proposal is sent.
-    private func restoreDetailIfCancelled() {
-        guard let restore = detailToRestore else { return }
-        detailToRestore = nil
-        selectedExpense = restore.current(in: expenseStore)
-    }
-
     private func detailActions(for expense: ExpenseRecord) -> ExpenseDetailPendingActions? {
         guard expense.isPendingAcceptance(for: myUserId) else { return nil }
         let creatorName = SplitPartnerOption.displayName(for: expense.createdBy)
@@ -324,9 +316,7 @@ struct PendingExpensesSheet: View {
                 }
             },
             onProposeEdit: {
-                detailToRestore = ExpenseDetailToRestore(expense, store: expenseStore)
-                selectedExpense = nil
-                expensePendingProposeEdit = PendingProposeEditPresentation(
+                detailProposeEdit = PendingProposeEditPresentation(
                     expense: expense,
                     myUserId: myUserId
                 )
