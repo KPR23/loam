@@ -46,8 +46,8 @@ select 'ok 3 - only policy helpers in private are executable by clients' as resu
 do $$ declare bad text; begin
  select string_agg(p.oid::regprocedure::text,', ') into bad
  from pg_proc p where p.pronamespace='public'::regnamespace
-   and has_function_privilege('anon',p.oid,'EXECUTE') and p.proname<>'join_waitlist';
+   and has_function_privilege('anon',p.oid,'EXECUTE');
  assert bad is null,'Public functions executable without signing in: '||bad;
 end $$;
-select 'ok 4 - only the waitlist is callable without signing in' as result;
+select 'ok 4 - no public function is callable without signing in' as result;
 rollback;
