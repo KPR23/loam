@@ -28,7 +28,7 @@ The MCP tools available in this session do not expose all hosted management sett
 
    **Fix:** the Swift app has no reference to this view, so remove it if it is unused. If retained, set `security_invoker = true`, revoke anonymous access, and explicitly restrict `s.user_id = (select auth.uid())` for a personal-only summary. Invoker security alone still allows aggregation of other participants' shares on expenses the caller is allowed to read. Prefer bigint totals and `COALESCE` for empty filtered sums.
 
-   Source: [view definition](/Users/kacperzabludowski/Developer/loam/supabase/migrations/20260910000000_expense_acceptance.sql:530). [Supabase view-security advisor](https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view).
+   Source: [view definition](../../supabase/migrations/20260910000000_expense_acceptance.sql#L530). [Supabase view-security advisor](https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view).
 
 2. **P1 — Users can promote themselves to household owner.**
 
@@ -38,7 +38,7 @@ The MCP tools available in this session do not expose all hosted management sett
 
    **Fix:** remove direct self-join and client-controlled role assignment. If households remain temporarily, use an authorized RPC for membership creation and role changes. Existing `ensure_split_household` connection validation is bypassable while direct writes remain available.
 
-   Source: [membership policy](/Users/kacperzabludowski/Developer/loam/supabase/migrations/20260909000001_household_member_rls.sql:5).
+   Source: [membership policy](../../supabase/migrations/20260909000001_household_member_rls.sql#L5).
 
 3. **P1 — Expense creators can accept someone else's debt.**
 
@@ -48,7 +48,7 @@ The MCP tools available in this session do not expose all hosted management sett
 
    **Fix:** enforce the acceptance state machine at the database boundary. Separate structural expense edits from participant consent. Restrict direct DML/column access and use narrowly authorized transactional operations or comprehensive triggers. Revoking table writes requires adapting the current security-invoker RPCs as well; a grant change alone would break them.
 
-   Source: [share update policies](/Users/kacperzabludowski/Developer/loam/supabase/migrations/20260910000002_per_user_share_acceptance.sql:8).
+   Source: [share update policies](../../supabase/migrations/20260910000002_per_user_share_acceptance.sql#L8).
 
 4. **P1 — A “personal” expense can impose accepted debt on another user.**
 
@@ -58,7 +58,7 @@ The MCP tools available in this session do not expose all hosted management sett
 
    **Fix:** create expense and shares in one authorized transaction; validate payer, participants, allowed connections, personal/shared semantics, totals, and server-assigned acceptance fields. Checks inside the Swift app or update RPC do not protect the direct insert endpoint.
 
-   Source: [expense creation path](/Users/kacperzabludowski/Developer/loam/Loam/Data/SupabaseExpenseRepository.swift:121), live `share_insert_via_expense`, `share_status_for_insert`.
+   Source: [expense creation path](../../Loam/Data/SupabaseExpenseRepository.swift#L121), live `share_insert_via_expense`, `share_status_for_insert`.
 
 5. **P1 — Expense totals can diverge from their shares.**
 
@@ -70,7 +70,7 @@ The MCP tools available in this session do not expose all hosted management sett
 
    **Fix:** transactional create/update operations and an invariant covering both expense totals and share changes. Add parent-row locking/concurrency handling and reject empty or invalid share collections. Cover old and new parents if share reparenting is ever allowed.
 
-   Source: [sum trigger](/Users/kacperzabludowski/Developer/loam/supabase/migrations/20260907000000_init.sql:173), [two-request creation](/Users/kacperzabludowski/Developer/loam/Loam/Data/SupabaseExpenseRepository.swift:124).
+   Source: [sum trigger](../../supabase/migrations/20260907000000_init.sql#L173), [two-request creation](../../Loam/Data/SupabaseExpenseRepository.swift#L124).
 
 6. **P2 — Proposal status can be forged; proposal application lacks version checks.**
 
@@ -82,7 +82,7 @@ The MCP tools available in this session do not expose all hosted management sett
 
    **Fix:** make proposal identity and payload immutable after submission, expose explicit withdraw/accept/reject operations, validate the full payload, lock affected rows, and require an `expense_version` matching the proposal's `base_version`. Store proposed currency or explicitly reject acceptance after currency changes.
 
-   Sources: [proposal update policy](/Users/kacperzabludowski/Developer/loam/supabase/migrations/20260910000003_fix_proposal_retargeting.sql:6), [proposal RPCs](/Users/kacperzabludowski/Developer/loam/supabase/migrations/20260913173417_expense_location.sql:98).
+   Sources: [proposal update policy](../../supabase/migrations/20260910000003_fix_proposal_retargeting.sql#L6), [proposal RPCs](../../supabase/migrations/20260913173417_expense_location.sql#L98).
 
 7. **P2 — Failed connection-code attempts escape rate limiting.**
 
@@ -92,7 +92,7 @@ The MCP tools available in this session do not expose all hosted management sett
 
    **Fix:** persist attempts outside the failing transaction, or return a structured failure result that commits the attempt and map it to an application error outside PostgreSQL. Add cleanup/retention for attempt rows. Use endpoint/IP throttling as an additional layer.
 
-   Source: [rate helper and preview RPC](/Users/kacperzabludowski/Developer/loam/supabase/migrations/20260922100000_connection_codes.sql:49).
+   Source: [rate helper and preview RPC](../../supabase/migrations/20260922100000_connection_codes.sql#L49).
 
 **Answers to the seven schema questions**
 
@@ -108,14 +108,14 @@ The MCP tools available in this session do not expose all hosted management sett
 
 The live `activity_event` table does not have a `household_id` column.
 
-Recurring detail: [generation](/Users/kacperzabludowski/Developer/loam/Loam/Data/ExpenseStore.swift:655) fetches the latest expense; [template selection](/Users/kacperzabludowski/Developer/loam/Loam/Core/Recurring.swift:272) gives it precedence for amount, currency, category and other fields. Deleting the last available occurrence loses the split template and falls back to an owner-only share. Generation runs when the app refreshes, not from a scheduled server worker. That is acceptable if intentional, but balances will not gain missed occurrences until the owner's app runs.
+Recurring detail: [generation](../../Loam/Data/ExpenseStore.swift#L655) fetches the latest expense; [template selection](../../Loam/Core/Recurring.swift#L272) gives it precedence for amount, currency, category and other fields. Deleting the last available occurrence loses the split template and falls back to an owner-only share. Generation runs when the app refreshes, not from a scheduled server worker. That is acceptable if intentional, but balances will not gain missed occurrences until the owner's app runs.
 
 [Supabase documentation on views and RLS](https://supabase.com/docs/guides/database/postgres/row-level-security#views).
 
 **Other correctness and efficiency findings**
 
 - **Activity snapshots can mix old shares with new totals.** The expense UPDATE trigger logs before `update_expense_with_shares` deletes/reinserts shares. Log the completed logical operation after the final share state is known. Suppress meaningless “edited” events when only bookkeeping fields change.
-- **Activity pagination can skip rows.** The query orders by timestamp and ID but the next page filters only `occurred_at < cursor`. Events sharing the boundary timestamp are lost; `now()` gives all events in one transaction the same timestamp. Use a composite timestamp/ID cursor, preserving timestamp precision. [Current query](/Users/kacperzabludowski/Developer/loam/Loam/Data/SupabaseActivityRepository.swift:8).
+- **Activity pagination can skip rows.** The query orders by timestamp and ID but the next page filters only `occurred_at < cursor`. Events sharing the boundary timestamp are lost; `now()` gives all events in one transaction the same timestamp. Use a composite timestamp/ID cursor, preserving timestamp precision. [Current query](../../Loam/Data/SupabaseActivityRepository.swift#L8).
 - **Strengthen structural constraints.** Expenses/rules accept arbitrary currency text while repayment creation only permits PLN/EUR/USD. Use one currency definition. Validate recurring date bounds, JSONB shape and size, payer membership, and ownership of referenced recurring rules. Use bigint for aggregates; several sums cast back to integer and can overflow even when individual rows fit.
 - **Privileged helper exposure needs cleanup.** Nine security-definer functions are executable by `anon`, and 25 by `authenticated`. These counts are not 34 confirmed vulnerabilities: intended RPCs need execution grants, and trigger-returning functions cannot simply be called as ordinary RPCs. However, `share_status_for_insert(expense_id,user_id)` is an ordinary callable helper that bypasses RLS and lacks a caller authorization check; it reveals acceptance/trust-derived status for supplied IDs. Remove its public execution path. Remove the obsolete `ensure_test_household` endpoint and placeholder helpers if their callers are gone.
 - **Three functions lack a pinned search path:** `enforce_expense_share_sum`, `is_placeholder_partner`, `auth_is_placeholder_partner`. Pin paths/qualify objects. This is hardening, not proof of a currently exploitable code-execution path. [Advisor guidance](https://supabase.com/docs/guides/database/database-linter?lint=0011_function_search_path_mutable).
@@ -150,5 +150,5 @@ Because all data is pre-production, resetting staging and clearing old trust/pro
 
 **Reproductions**
 
-[Rollback-only SQL proof](/Users/kacperzabludowski/Developer/loam/docs/database-audit-2026-09-23-repro.sql) contains the synthetic tests used for the confirmed authorization/integrity issues and failed-attempt rate limiter. These are diagnostic reproductions of the current bugs, not passing regression tests. Run only in a disposable development database with an administrator SQL session; the file intentionally exercises operations ordinary clients should eventually be denied.
+[Rollback-only SQL proof](database-audit-2026-09-23-repro.sql) contains the synthetic tests used for the confirmed authorization/integrity issues and failed-attempt rate limiter. These are diagnostic reproductions of the current bugs, not passing regression tests. Run only in a disposable development database with an administrator SQL session; the file intentionally exercises operations ordinary clients should eventually be denied.
 

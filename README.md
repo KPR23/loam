@@ -192,11 +192,11 @@ The deploy installs them as function secrets and stores the key in Vault with `c
 
 ```
 Loam/
-├─ Core/       Money, Category, Formatters, SettlementMode
+├─ Core/       Money, Category, Formatters, Recurring
 ├─ Data/       Models, ExpenseStore, LocalExpenseRepository, Supabase client
 ├─ Domain/     SplitCalculator, BalanceSimplifier
 ├─ Features/   Auth, Home, AddExpense, Balances, Root (+ Profile)
-└─ System/     Auth, DeepLinks, Subscriptions, Telemetry
+└─ System/     Auth, Notifications, Security, Siri, Subscriptions, Telemetry, Toasts
 
 Design/        App icon source (.icon bundle + exports → AppIcon.appiconset)
 supabase/      SQL migrations + local config
