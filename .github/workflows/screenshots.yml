@@ -107,13 +107,26 @@ jobs:
         run: scripts/screenshots/seed-backend.sh
       - name: Open a tunnel
         run: |
-          docker run -d --name tunnel --network host cloudflare/cloudflared:2025.8.1@sha256:b77d84e8704db38db22c22661cf7e56468c526e3a6a5fe9c8b7c151452fa1472 tunnel --no-autoupdate --url http://127.0.0.1:54321
-          for _ in $(seq 60); do
-            url="$(docker logs tunnel 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | head -1 || true)"
+          # trycloudflare.com rate-limits quick tunnels per IP (429, error 1015), and runners share IPs, so
+          # several runs starting together can be turned away. cloudflared then exits, so retry with a backoff.
+          url=""
+          for attempt in 1 2 3 4 5 6; do
+            docker rm -f tunnel > /dev/null 2>&1 || true
+            docker run -d --name tunnel --network host cloudflare/cloudflared:2025.8.1@sha256:b77d84e8704db38db22c22661cf7e56468c526e3a6a5fe9c8b7c151452fa1472 tunnel --no-autoupdate --url http://127.0.0.1:54321 > /dev/null
+            for _ in $(seq 60); do
+              url="$(docker logs tunnel 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | head -1 || true)"
+              [[ -n $url ]] && break
+              [[ "$(docker inspect -f '{{.State.Running}}' tunnel)" == true ]] || break
+              sleep 2
+            done
             [[ -n $url ]] && break
-            sleep 2
+            docker logs tunnel 2>&1 | tail -5
+            [[ $attempt == 6 ]] && break
+            delay=$((attempt * 20 + RANDOM % 20))
+            echo "No tunnel URL on attempt $attempt, retrying in ${delay}s" >&2
+            sleep "$delay"
           done
-          test -n "$url" || { docker logs tunnel; echo "No tunnel URL" >&2; exit 1; }
+          test -n "$url" || { echo "No tunnel URL" >&2; exit 1; }
           eval "$(supabase status -o env | grep -E '^ANON_KEY=')"
           # The tunnel answers 502/404 for a while after it prints the URL.
           for _ in $(seq 60); do
