@@ -4,16 +4,43 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export type ProState = { active: boolean; expiresAt: string | null };
 
-type Entitlement = { expires_date?: string | null; grace_period_expires_date?: string | null };
+type Entitlement = {
+  expires_date?: string | null;
+  grace_period_expires_date?: string | null;
+  product_identifier?: string | null;
+};
+type Purchase = { store?: string | null };
+export type Subscriber = {
+  entitlements?: Record<string, Entitlement>;
+  subscriptions?: Record<string, Purchase>;
+  non_subscriptions?: Record<string, Purchase[]>;
+};
+
+// RevenueCat's simulated Test Store. Its SDK key ships in Debug builds, so
+// anyone holding it could "buy" Pro for free: only staging accepts it.
+const TEST_STORE = "test_store";
+
+function storeOf(subscriber: Subscriber, productId: string | null | undefined): string | null {
+  if (!productId) return null;
+  const subscription = subscriber.subscriptions?.[productId];
+  if (subscription) return subscription.store ?? null;
+  const purchases = subscriber.non_subscriptions?.[productId];
+  return Array.isArray(purchases) && purchases.length > 0 ? purchases[purchases.length - 1].store ?? null : null;
+}
 
 // RevenueCat's v1 subscriber lists expired entitlements too. A null expiry is a
-// lifetime purchase; a billing grace period keeps Pro until it ends.
+// lifetime purchase; a billing grace period keeps Pro until it ends. Sandbox
+// (TestFlight) purchases count; Test Store ones only when allowTestStore is set.
 export function proStateFrom(
-  subscriber: { entitlements?: Record<string, Entitlement> } | undefined,
+  subscriber: Subscriber | undefined,
   now = new Date(),
+  allowTestStore = false,
 ): ProState {
   const entitlement = subscriber?.entitlements?.[PRO_ENTITLEMENT];
-  if (!entitlement) return { active: false, expiresAt: null };
+  if (!subscriber || !entitlement) return { active: false, expiresAt: null };
+  if (!allowTestStore && storeOf(subscriber, entitlement.product_identifier) === TEST_STORE) {
+    return { active: false, expiresAt: null };
+  }
   if (entitlement.expires_date == null) return { active: true, expiresAt: null };
   const ends = [entitlement.expires_date, entitlement.grace_period_expires_date]
     .filter((value): value is string => typeof value === "string")
@@ -46,6 +73,7 @@ export function isAccountId(value: string): boolean {
 export async function fetchProState(
   accountId: string,
   apiKey: string,
+  allowTestStore = false,
   fetcher: typeof fetch = fetch,
   timeoutMs = 10_000,
 ): Promise<ProState> {
@@ -57,8 +85,13 @@ export async function fetchProState(
     await response.body?.cancel();
     throw new Error(`revenuecat_subscriber_http_${response.status}`);
   }
-  const payload = await response.json() as { subscriber?: { entitlements?: Record<string, Entitlement> } };
-  return proStateFrom(payload.subscriber);
+  const payload = await response.json() as { subscriber?: Subscriber };
+  return proStateFrom(payload.subscriber, new Date(), allowTestStore);
+}
+
+// Off unless the deploy sets it, so production never grants Pro for Test Store purchases.
+export function testStoreAllowed(value: string | undefined): boolean {
+  return value === "true";
 }
 
 // Constant-time comparison for the webhook's shared Authorization value.
