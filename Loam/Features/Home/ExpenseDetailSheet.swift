@@ -26,8 +26,8 @@ struct ExpenseDetailSheet: View {
     @State private var history: [ActivityEvent] = []
     @State private var historyState: HistoryState = .loading
     @State private var respondingProposalId: UUID?
-    /// The last version the store had, kept for when an edit moves the expense
-    /// out of the loaded month while this screen is still open.
+    /// The last version the store had, shown while an expense an edit moved out
+    /// of the loaded month is loaded back.
     @State private var lastKnownExpense: ExpenseRecord?
 
     private enum HistoryState: Equatable {
@@ -289,7 +289,13 @@ struct ExpenseDetailSheet: View {
                 }
             }
             .onChange(of: expenseStore.knownExpense(id: initialExpense.id)) { _, latest in
-                if let latest { lastKnownExpense = latest }
+                if let latest {
+                    lastKnownExpense = latest
+                } else if lastKnownExpense != nil, let myUserId {
+                    // An edit moved the expense out of the loaded month. Load it back so
+                    // Edit and Split here keep starting from, and saving, the latest version.
+                    Task { await expenseStore.fetchExpense(id: initialExpense.id, userId: myUserId) }
+                }
             }
             .task(id: expense.recurringId) {
                 guard expense.isRecurring else {
