@@ -305,8 +305,8 @@ struct SplitExpenseSection: View {
     }
 
     private var partnerSearchField: some View {
-        HStack(spacing: 12) {
-            CategoryIconTile(systemImage: "magnifyingglass", color: .gray, size: 30)
+        HStack(spacing: Self.searchIconSpacing) {
+            CategoryIconTile(systemImage: "magnifyingglass", color: .gray, size: Self.searchIconSize)
 
             TextField("Search people", text: $partnerSearchText)
                 .textInputAutocapitalization(.words)
@@ -324,7 +324,13 @@ struct SplitExpenseSection: View {
                 .accessibilityLabel("Clear search")
             }
         }
+        // A TextField doesn't count as the row's text, so the separator would start under the icon.
+        // Start it after the icon and spacing instead, where it starts under Add friend.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Self.searchIconSize + Self.searchIconSpacing }
     }
+
+    private static let searchIconSize: CGFloat = 30
+    private static let searchIconSpacing: CGFloat = 12
 
     private func partnerRow(_ partner: SplitPartnerOption) -> some View {
         let isSelected = selectedPartnerUserIds.contains(partner.userId)
