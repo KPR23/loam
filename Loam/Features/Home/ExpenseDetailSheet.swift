@@ -288,7 +288,7 @@ struct ExpenseDetailSheet: View {
                     pendingActionsBar(pendingActions)
                 }
             }
-            .onChange(of: expenseStore.knownExpense(id: initialExpense.id)) { _, latest in
+            .onChange(of: expenseStore.knownExpense(id: initialExpense.id), initial: true) { _, latest in
                 if let latest {
                     lastKnownExpense = latest
                 } else if lastKnownExpense != nil, let myUserId {
@@ -764,7 +764,8 @@ private struct ExpenseActionsHost: ViewModifier {
     /// from the list.
     private func deleteFromDetail(_ expense: ExpenseRecord) {
         selectedExpense = nil
-        handle(.delete(expense))
+        // The details stay open across edits, so confirm against the latest version.
+        handle(.delete(expenseStore.knownExpense(id: expense.id) ?? expense))
     }
 
     private func actionSheet(for action: ExpenseActionRequest) -> ExpenseActionSheet? {
