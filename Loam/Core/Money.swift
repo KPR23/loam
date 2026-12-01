@@ -106,6 +106,4 @@ struct Money: Hashable, Codable, Sendable, Comparable {
         precondition(lhs.currencyCode == rhs.currencyCode, "Cannot subtract different currencies")
         return Money(amountMinor: lhs.amountMinor - rhs.amountMinor, currencyCode: lhs.currencyCode)
     }
-
-    static let zeroPLN = Money(amountMinor: 0, currencyCode: "PLN")
 }

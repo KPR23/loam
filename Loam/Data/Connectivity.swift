@@ -31,13 +31,6 @@ final class Connectivity: ObservableObject {
         monitor.start(queue: DispatchQueue(label: "app.loam.connectivity"))
     }
 
-    #if DEBUG
-    /// Tests decide when the device is offline.
-    func setOnlineForTesting(_ isOnline: Bool) {
-        self.isOnline = isOnline
-    }
-    #endif
-
     /// True when a request failed because the device couldn't reach the server, so trying
     /// again later can succeed. Server answers (validation, conflicts) are never offline errors.
     nonisolated static func isOfflineError(_ error: Error) -> Bool {

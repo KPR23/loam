@@ -64,22 +64,6 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
         expense.category != category || (clearsCustomCategory == true && expense.customCategory != nil)
     }
 
-    func toExpenseRecord(currency: String, createdBy: UUID) -> ExpenseRecord {
-        ExpenseRecord(
-            id: expenseId,
-            amountMinor: amountMinor,
-            currency: currency,
-            category: category,
-            title: title,
-            note: note,
-            location: location,
-            spentAt: spentAt,
-            paidBy: paidBy,
-            createdBy: createdBy,
-            shares: shares
-        )
-    }
-
     var displayTitle: String {
         let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? category.displayName : trimmed
