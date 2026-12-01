@@ -203,7 +203,9 @@ struct MonthPickerSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if #available(iOS 26, *) {
-                        Button("Done", role: .confirm, action: confirm)
+                        // No title: a titled `.confirm` button renders the text ("Done"/"Gotowe"),
+                        // only the title-less initializer shows the system checkmark.
+                        Button(role: .confirm, action: confirm)
                     } else {
                         Button("Done", action: confirm)
                             .fontWeight(.semibold)
