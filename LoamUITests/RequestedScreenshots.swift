@@ -100,7 +100,8 @@ enum RequestedScreens {
             test.settle(1)
         },
         "home-search": { test in
-            // Typing gives results to show; the overlay should cover the top bar with no refresh spinner above it.
+            // Shows the settled search layout over the top bar. The spinner bug was a brief flicker while
+            // opening, which a still can't catch, so that part is checked on a device.
             test.app.buttons["Search expenses"].firstMatch.tap()
             test.settle(1)
             test.app.typeText("co")
