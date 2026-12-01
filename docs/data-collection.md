@@ -31,7 +31,7 @@ People who leave before sign-in or decline analytics are not counted.
 ## Sentry (crashes and errors)
 
 Every TestFlight and App Store user who has not turned crash reports off. Crash diagnostics (device model, iOS and app version, stack
-traces), not tied to an account (no `setUser`). Settings > "Send crash reports" turns them off (stored as `loam.crashReports.enabled`, on by default). No PII, no session replay.
+traces), not tied to an account (no `setUser`, `sendDefaultPii` off). The SDK only adds its own random per-install ID, so the privacy manifest and the App Store label declare Crash, Performance and Other Diagnostic Data as not linked to the user. Settings > "Send crash reports" turns them off (stored as `loam.crashReports.enabled`, on by default). No PII, no session replay.
 
 ## Dashboard
 
