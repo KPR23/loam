@@ -29,8 +29,9 @@ function storeOf(subscriber: Subscriber, productId: string | null | undefined): 
 }
 
 // RevenueCat's v1 subscriber lists expired entitlements too. A null expiry is a
-// lifetime purchase; a billing grace period keeps Pro until it ends. Sandbox
-// (TestFlight) purchases count; Test Store ones only when allowTestStore is set.
+// non-expiring grant, such as a promotional one from the RevenueCat dashboard;
+// a billing grace period keeps Pro until it ends. Sandbox (TestFlight)
+// purchases count; Test Store ones only when allowTestStore is set.
 export function proStateFrom(
   subscriber: Subscriber | undefined,
   now = new Date(),
