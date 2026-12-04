@@ -218,3 +218,30 @@ struct MonthSpendSummary: Sendable {
         )
     }
 }
+
+/// What the viewer spent so far this month against the same days of the month before.
+struct SpendComparison: Equatable, Sendable {
+    enum Direction: Equatable, Sendable {
+        case up, down, same
+    }
+
+    var current: Money
+    var previous: Money
+
+    /// How much more (positive) or less (negative) than the month before.
+    var difference: Money {
+        Money(amountMinor: current.amountMinor - previous.amountMinor, currencyCode: current.currencyCode)
+    }
+
+    var direction: Direction {
+        let change = difference.amountMinor
+        return change > 0 ? .up : change < 0 ? .down : .same
+    }
+
+    /// The change as a share of the month before, e.g. 0.15 for 15% more and -0.4 for 40% less.
+    /// Nil when nothing was spent by then last month, where any change would be infinite.
+    var fractionChange: Double? {
+        guard previous.amountMinor > 0 else { return nil }
+        return Double(difference.amountMinor) / Double(previous.amountMinor)
+    }
+}
