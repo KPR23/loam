@@ -84,7 +84,7 @@ BOOTED_SIM=false
 cleanup() {
   $KEEP && return
   if $BOOTED_SIM && [ -n "$UDID" ]; then xcrun simctl shutdown "$UDID" 2>/dev/null || true; fi
-  if $STARTED_BACKEND; then supabase stop --no-backup || true; fi
+  if $STARTED_BACKEND; then supabase stop || true; fi  # Keeps the data volumes.
 }
 trap cleanup EXIT
 eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
@@ -143,6 +143,9 @@ rm -f "$DERIVED"/Build/Products/*.xctestrun
 if command -v xcpretty >/dev/null 2>&1; then build | xcpretty; else build >build/screenshots/build.log 2>&1 || { tail -40 build/screenshots/build.log; exit 1; }; fi
 
 # --- Capture --------------------------------------------------------------------------------------------
+case "$(cd "$(dirname "$OUT")" 2>/dev/null && pwd)/$(basename "$OUT")" in
+  "$PWD"|"$PWD/."|/|"$HOME") echo "Refusing to empty --out $OUT" >&2; exit 2 ;;
+esac
 rm -rf "$OUT" build/screenshots/*.xcresult
 mkdir -p "$OUT"
 ABS_OUT="$(cd "$OUT" && pwd)"

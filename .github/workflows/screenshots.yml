@@ -275,8 +275,9 @@ jobs:
           log.kill()
           PY
 
-      - name: Cache Swift packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Swift packages
+        id: spm
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .spm
           key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
@@ -314,6 +315,13 @@ jobs:
             > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
           grep -cE '^SwiftCompile ' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
           sed -n '/Build Timing Summary/,$p' "$RUNNER_TEMP/build.log" | head -25 || true
+
+      - name: Save Swift packages
+        if: steps.spm.outputs.cache-hit != 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .spm
+          key: ${{ steps.spm.outputs.cache-primary-key }}
 
       # Manual runs restore main's caches but don't save their own: they run outside the PR's cache scope, so
       # saving would put a PR's build products in main's.
