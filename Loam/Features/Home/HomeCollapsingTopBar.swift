@@ -6,6 +6,21 @@ struct HomeCollapsingTopBar: View {
     let period: DatePeriod
     let amount: Money
     let isCollapsed: Bool
+    /// The width of the screen Home fills, measured on the list (never on this view, see below).
+    var containerWidth: CGFloat?
+
+    /// What the trailing calendar and search buttons, with the bar's edge margin, take on each side.
+    /// The bar keeps a principal item centered on the screen only while it clears them on both sides.
+    private static let trailingReserve: CGFloat = 132
+    /// Used before the list is measured: what's left on a 393pt-wide iPhone.
+    private static let fallbackWidth: CGFloat = 130
+    private static let minWidth: CGFloat = 80
+
+    /// The widest the item can be and still sit centered on the screen.
+    private var centeredWidth: CGFloat {
+        guard let containerWidth, containerWidth > 0 else { return Self.fallbackWidth }
+        return max(Self.minWidth, containerWidth - 2 * Self.trailingReserve)
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,12 +38,16 @@ struct HomeCollapsingTopBar: View {
                 .offset(y: isCollapsed ? 0 : 6)
                 .accessibilityHidden(!isCollapsed)
         }
-        // Fill the navigation bar's principal slot so SwiftUI centers the month and amount in the
-        // space between the leading edge and the trailing calendar and search buttons. Don't drive
-        // layout from onGeometryChange and offset: that measured this view, then moved it, which
-        // retriggered layout and hung launch (see APPLE-IOS-M). Screen-centering with trailing-only
-        // buttons isn't a toolbar placement; UIKit gives .principal only the remaining title rect.
-        .frame(maxWidth: .infinity)
+        // UIKit centers a principal item on the screen only while it clears the trailing calendar and
+        // search buttons on both sides. A wider one slides toward the leading edge, so long months
+        // ("September 2026", "Październik 2026") and their amounts sat off-center once the list scrolled.
+        // Give it exactly the symmetric width, whatever the text, and let the text scale down to fit.
+        // The width comes from the list, not from measuring this view: measuring the item and then
+        // moving it retriggered layout and hung launch (see APPLE-IOS-M).
+        .frame(width: centeredWidth)
+        // Navigation bar titles stop growing at the largest standard size; long-press shows them bigger.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityShowsLargeContentViewer()
         .frame(height: 44)
     }
 
@@ -38,7 +57,7 @@ struct HomeCollapsingTopBar: View {
             .fontWeight(.semibold)
             .foregroundStyle(HomeTheme.text)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.6)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -52,7 +71,7 @@ struct HomeCollapsingTopBar: View {
                 .foregroundStyle(HomeTheme.text)
                 .contentTransition(.numericText(value: amountValue))
                 .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(0.6)
 
             Text(amount.currencyCode)
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
