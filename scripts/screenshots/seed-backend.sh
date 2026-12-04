@@ -27,7 +27,7 @@ echo "Seeded Julia and Philip."
 while IFS=$'\t' read -r name id _; do
   case "$name" in ''|'#'*) continue ;; esac
   create_user "$id" "$name@screenshots.invalid" "screenshot-$name" Julia
-  psql "$DB_URL" --quiet -v scenario="$name" -v subject="$id" -v partner=00000000-0000-4000-8000-0000000000b2 \
+  psql "$DB_URL" --quiet --single-transaction -v scenario="$name" -v subject="$id" -v partner=00000000-0000-4000-8000-0000000000b2 \
     --file scripts/screenshots/scenarios.sql < /dev/null
 done < scripts/screenshots/scenarios.tsv
 echo "Seeded scenarios: $(grep -v '^#' scripts/screenshots/scenarios.tsv | cut -f1 | tr '\n' ' ')"

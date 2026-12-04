@@ -101,12 +101,17 @@ cleanup() {
 trap cleanup EXIT
 eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
 
-# The last scenario account exists only once seed-backend.sh finished, so it stands for all of the sample data.
+# The last scenario's expenses exist only once seed-backend.sh committed everything, so they stand for all of
+# the sample data: signing in as that account and finding at least one expense of theirs.
 LAST_SCENARIO="$(grep -v '^#' scripts/screenshots/scenarios.tsv | tail -1 | cut -f1)"
 signed_in() {
-  curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
+  local token
+  token="$(curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
     --header 'Content-Type: application/json' \
-    --data "{\"email\":\"$LAST_SCENARIO@screenshots.invalid\",\"password\":\"screenshot-$LAST_SCENARIO\"}" | jq -e '.user.id' >/dev/null 2>&1
+    --data "{\"email\":\"$LAST_SCENARIO@screenshots.invalid\",\"password\":\"screenshot-$LAST_SCENARIO\"}" \
+    | jq -er '.access_token' 2>/dev/null)" || return 1
+  curl --silent --max-time 20 "$API_URL/rest/v1/expense?select=id&limit=1" --header "apikey: $ANON_KEY" \
+    --header "Authorization: Bearer $token" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1
 }
 if $RESEED; then
   echo "== Resetting the database =="
