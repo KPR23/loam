@@ -5,6 +5,7 @@ struct HomeView: View {
     @EnvironmentObject private var expenseStore: ExpenseStore
     @ObservedObject private var offlineSync = OfflineSync.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var arcReloadToken: Int = 0
     /// Off on iOS 26 and later, where Add expense has its own button at the end of the tab bar.
@@ -89,9 +90,11 @@ struct HomeView: View {
                     HomeTopBarSearchButton(onSearch: openSearch)
                 }
             }
-            // At midnight (or on coming back after it) the month-over-month comparison moves on a day.
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-                expenseStore.recomputeSummary()
+            // The month-over-month comparison moves on a day at midnight in Loam's time zone, which can
+            // differ from the device's, and catches up on coming back to Loam after one passed.
+            .task { await recomputeAtEachMidnight() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { expenseStore.recomputeSummary() }
             }
             .onChange(of: collapseProgress) { _, progress in
                 let collapsed = HomeTopBarCollapse.isCollapsed(after: progress, was: isTopBarCollapsed)
@@ -273,6 +276,21 @@ struct HomeView: View {
             } else if searchResults.isEmpty && !isSearching {
                 ContentUnavailableView.search(text: trimmedSearchText)
             }
+        }
+    }
+
+    /// Recomputes the summary just after each midnight in Loam's time zone, while Home is on screen.
+    private func recomputeAtEachMidnight() async {
+        while !Task.isCancelled {
+            let now = Date()
+            guard let midnight = AppPreferences.calendar.nextDate(
+                after: now,
+                matching: DateComponents(hour: 0, minute: 0, second: 0),
+                matchingPolicy: .nextTime
+            ) else { return }
+            try? await Task.sleep(for: .seconds(midnight.timeIntervalSince(now) + 1))
+            guard !Task.isCancelled else { return }
+            expenseStore.recomputeSummary()
         }
     }
 
