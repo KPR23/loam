@@ -15,7 +15,8 @@ name: Screenshots
 # a fresh local Supabase stack with the pull request's own migrations and the fake data in
 # scripts/screenshots/seed.sql, so no secrets are involved. Fork pull requests are skipped: they run
 # the contributor's code and get no write token anyway.
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('Screenshots for #{0}', inputs.pr) || '' }}
+# Quoted: an unquoted " #" would start a YAML comment. ci.sh finds its run by this title.
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('Screenshots for #{0}', inputs.pr) || github.event.pull_request.title || github.event.head_commit.message }}"
 
 on:
   workflow_dispatch:
