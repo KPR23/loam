@@ -232,6 +232,26 @@ jobs:
           # Full history, so every file's time can be set to its last commit (below).
           fetch-depth: 0
 
+      # Creating and booting a simulator takes 5-7 minutes on these runners, longer than everything else before the
+      # capture, so it starts first and runs in the background. It slows the cache restore and build it overlaps
+      # (booting after the build was tried: the build took 1 min, then the capture waited 7 min for the boot).
+      - name: Start the simulator
+        if: github.event_name != 'push'
+        run: |
+          python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
+          runtimes = sorted(r for r in data["devices"] if "SimRuntime.iOS" in r)
+          for name in ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16"]:
+              for runtime in reversed(runtimes):
+                  for device in data["devices"][runtime]:
+                      if device.get("isAvailable") and device["name"] == name:
+                          print(device["udid"])
+                          sys.exit(0)
+          sys.exit("No suitable iPhone simulator found on runner")
+          PY
+          nohup xcrun simctl bootstatus "$(cat "$RUNNER_TEMP/device.txt")" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+
       # A fresh checkout gives every file the current time, so Xcode would rebuild everything the cache
       # holds. Each file gets its last commit's time instead, so only files that changed since rebuild.
       - name: Restore file times
@@ -294,26 +314,6 @@ jobs:
             > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
           grep -cE '^SwiftCompile ' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
           sed -n '/Build Timing Summary/,$p' "$RUNNER_TEMP/build.log" | head -25 || true
-
-      # The simulator boots in the background once the build is done, while the build products are saved and the
-      # backend is awaited. Booting alongside the cache restore or the build slowed those down by about as much as
-      # the boot itself takes (1 GB package cache: ~30s alone, ~4 min while booting; a 2-file build: 6 min).
-      - name: Start the simulator
-        if: github.event_name != 'push'
-        run: |
-          python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
-          import json, subprocess, sys
-          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
-          runtimes = sorted(r for r in data["devices"] if "SimRuntime.iOS" in r)
-          for name in ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16"]:
-              for runtime in reversed(runtimes):
-                  for device in data["devices"][runtime]:
-                      if device.get("isAvailable") and device["name"] == name:
-                          print(device["udid"])
-                          sys.exit(0)
-          sys.exit("No suitable iPhone simulator found on runner")
-          PY
-          nohup xcrun simctl bootstatus "$(cat "$RUNNER_TEMP/device.txt")" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
 
       # Manual runs restore main's caches but don't save their own: they run outside the PR's cache scope, so
       # saving would put a PR's build products in main's.
