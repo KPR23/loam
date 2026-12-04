@@ -20,6 +20,7 @@
 		03F95FD08C3EB115517F9DA2 /* CustomCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56D68BA9EE7A91D6D0BBDA2 /* CustomCategory.swift */; };
 		07F4700B2A2911B8E34B5A68 /* LoamArcMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4090C96B64F2484BBED4C783 /* LoamArcMark.swift */; };
 		094C1BE9805A819C5B7384FE /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31EC9FEA936CD6D772BB91A9 /* ProfileView.swift */; };
+		7C1E5A2B9D4F3E6A8B0C1D30 /* BuildStamp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A2B9D4F3E6A8B0C1D31 /* BuildStamp.swift */; };
 		095A6A39CCEE8E5A13CB9C30 /* ExpenseRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F54A64AD769F2698E87F475 /* ExpenseRepository.swift */; };
 		0C56CD5037B2181ECD76F37E /* BalancesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 311E61CE00D043E5896AF6E2 /* BalancesView.swift */; };
 		0D1113838C34055B6E07D8CF /* NotificationRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D7E51743FCDD76EA3759058 /* NotificationRepository.swift */; };
@@ -237,6 +238,7 @@
 		2FB9AB5930F0CF7A98C86DEC /* ExpenseEditProposal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseEditProposal.swift; sourceTree = "<group>"; };
 		2FBD57F055920C1DB5ACF292 /* OnboardingMonthPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingMonthPreview.swift; sourceTree = "<group>"; };
 		311E61CE00D043E5896AF6E2 /* BalancesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalancesView.swift; sourceTree = "<group>"; };
+		7C1E5A2B9D4F3E6A8B0C1D31 /* BuildStamp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildStamp.swift; sourceTree = "<group>"; };
 		31EC9FEA936CD6D772BB91A9 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		3408CE057B81668CC45F1E68 /* NotificationPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferences.swift; sourceTree = "<group>"; };
 		3503DF18D70C53D65E9FAC9A /* ExpenseCategoryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCategoryPicker.swift; sourceTree = "<group>"; };
@@ -689,6 +691,7 @@
 				2B64F90E60918262EE937518 /* SplitwiseImportBanner.swift */,
 				1FC8C1A14ADFDD76F72527BD /* SplitwiseImportView.swift */,
 				B5DF03684963376A0DF44675 /* NotificationSettingsView.swift */,
+				7C1E5A2B9D4F3E6A8B0C1D31 /* BuildStamp.swift */,
 				31EC9FEA936CD6D772BB91A9 /* ProfileView.swift */,
 			);
 			path = Profile;
@@ -1109,6 +1112,7 @@
 				D4AD144CD2DC5F49AE17B6F2 /* PersonBalanceView.swift in Sources */,
 				8DA69CF70DA4F7B2FA86D3F2 /* PlaceSearchController.swift in Sources */,
 				AB48FC73157D6F0E678978C5 /* ProPaywall.swift in Sources */,
+				7C1E5A2B9D4F3E6A8B0C1D30 /* BuildStamp.swift in Sources */,
 				094C1BE9805A819C5B7384FE /* ProfileView.swift in Sources */,
 				492940B3AEF2AA1E876FFC40 /* ProposeEditSheet.swift in Sources */,
 				B33A3689396BC774061E3F84 /* PushNotificationStore.swift in Sources */,
