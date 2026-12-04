@@ -30,6 +30,16 @@ begin
                              jsonb_build_object('user_id', v_philip, 'amount_minor', p_partner_share)) end));
 end $$;
 
+-- One of Julia's own expenses on a day of last month.
+create function pg_temp.add_last_month(p_day int, p_amount int, p_category text, p_title text)
+returns void language plpgsql as $$
+declare v_julia text := current_setting('seed.julia');
+begin
+  perform public.save_expense(jsonb_build_object(
+    'id', gen_random_uuid(), 'amount_minor', p_amount, 'currency', 'PLN', 'category', p_category, 'title', p_title,
+    'spent_at', (date_trunc('month', current_date) - interval '1 month')::date + (p_day - 1), 'paid_by', v_julia,
+    'shares', jsonb_build_array(jsonb_build_object('user_id', v_julia, 'amount_minor', p_amount))));
+end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', current_setting('seed.julia'), true);
 
@@ -43,6 +53,12 @@ select pg_temp.add_expense(0, 4850,  'groceries',     'Weekly shop',        2425
        pg_temp.add_expense(4, 5600,  'health',        'Pharmacy',           0),
        pg_temp.add_expense(5, 21000, 'travel',        'Weekend trip',       10500),
        pg_temp.add_expense(6, 6400,  'groceries',     'Farmers market',     3200);
+
+-- Julia's own spending last month, on fixed days of it, so Home has something to compare this month with.
+select pg_temp.add_last_month(1,  8000,  'groceries', 'Big shop'),
+       pg_temp.add_last_month(2,  6400,  'transport', 'Monthly ticket'),
+       pg_temp.add_last_month(3,  9300,  'dining',    'Dinner out'),
+       pg_temp.add_last_month(18, 54000, 'housing',   'Rent');
 
 -- Philip accepts the shared ones, so they show up in the balance rather than as waiting.
 select set_config('request.jwt.claim.sub', current_setting('seed.philip'), true);

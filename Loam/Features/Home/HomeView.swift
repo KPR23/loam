@@ -35,7 +35,7 @@ struct HomeView: View {
                     MonthlySpendHero(
                         amount: expenseStore.summary.totalMine,
                         categoryBreakdown: expenseStore.summary.categoryBreakdown,
-                        frontedForOthers: expenseStore.summary.frontedForOthers,
+                        comparison: expenseStore.spendComparison,
                         reloadToken: arcReloadToken,
                         collapseProgress: collapseProgress,
                         isAmountHidden: isTopBarCollapsed,

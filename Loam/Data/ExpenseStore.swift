@@ -12,7 +12,14 @@ final class ExpenseStore: ObservableObject {
     @Published private(set) var detachedExpenses: [ExpenseRecord] = []
     /// The user's rules the server could not generate a due occurrence for.
     @Published private(set) var failingRecurringRules: [RecurringRuleRecord] = []
-    @Published private(set) var summary: MonthSpendSummary = .zero(currency: AppPreferences.defaultCurrencyCode)
+    @Published private(set) var summary: MonthSpendSummary = .zero(currency: AppPreferences.defaultCurrencyCode) {
+        // Every change to the month's expenses comes with a new summary, so the comparison follows it.
+        didSet { updateSpendComparison() }
+    }
+    /// This month so far against the same days of the month before; nil when there's nothing to compare.
+    @Published private(set) var spendComparison: SpendComparison?
+    /// The month before `period`, loaded only to compare against.
+    private var previousMonth: (period: DatePeriod, expenses: [ExpenseRecord])?
     @Published private(set) var isLoading = false
     /// True once the active month has loaded for the signed-in account. Later visits to Expenses
     /// show it as is; only a pull to refresh (or a change of month or account) loads it again.
@@ -139,6 +146,7 @@ final class ExpenseStore: ObservableObject {
             detachedExpenses = []
             failingRecurringRules = []
             recurringStartDatesById = [:]
+            previousMonth = nil
             summary = .zero(currency: AppPreferences.defaultCurrencyCode)
             hasLoadedPeriod = false
             await RecurringExpenseNotifier.shared.clearAll()
@@ -157,6 +165,7 @@ final class ExpenseStore: ObservableObject {
         await sync.flush(userId: userId)
         guard isUsableOnline else {
             showSavedCopy(userId: userId, sameAccount: sameAccount)
+            await loadPreviousMonth(userId: userId, online: false)
             succeeded = true
             return
         }
@@ -171,6 +180,7 @@ final class ExpenseStore: ObservableObject {
             succeeded = true
         } catch where sync.isEnabled() && Connectivity.isOfflineError(error) {
             showSavedCopy(userId: userId, sameAccount: sameAccount)
+            await loadPreviousMonth(userId: userId, online: false)
             succeeded = true
             return
         } catch {
@@ -180,6 +190,7 @@ final class ExpenseStore: ObservableObject {
         // Other currencies convert at their day's rate, which may need downloading first.
         await ExchangeRateStore.shared.ensureRates(for: period)
         recomputeSummary()
+        await loadPreviousMonth(userId: userId, online: true)
 
         if let rules = try? await primaryRepository.fetchActiveRecurringRules(for: userId) {
             failingRecurringRules = rules.filter { $0.generationFailure != nil }
@@ -193,6 +204,77 @@ final class ExpenseStore: ObservableObject {
         let resolvedDetachedExpenses = await refreshDetachedExpenses(userId: userId)
         detachedExpenses = withStagedChanges(withPendingChanges(resolvedDetachedExpenses, userId: userId, addsMissing: false))
         saveCopy(userId: userId)
+    }
+
+    // MARK: Month over month
+
+    /// Loads the month before the active one for `spendComparison`: from the server when online,
+    /// otherwise its saved copy. Fails quietly, since the comparison then just stays hidden.
+    private func loadPreviousMonth(userId: UUID, online: Bool) async {
+        guard let previousPeriod = period.comparisonWindow()?.previousPeriod else {
+            previousMonth = nil
+            updateSpendComparison()
+            return
+        }
+        var loaded: [ExpenseRecord]?
+        if online {
+            loaded = try? await primaryRepository.fetchExpenses(for: userId, in: previousPeriod)
+            await ExchangeRateStore.shared.ensureRates(for: previousPeriod)
+        }
+        if loaded == nil {
+            loaded = OfflineCache.load(OfflineSnapshot.self, key: previousPeriod.offlineCacheKey, userId: userId)?.expenses
+        }
+        // The month or account may have changed while this loaded.
+        guard currentUserId == userId, period.comparisonWindow()?.previousPeriod == previousPeriod else { return }
+        if let loaded {
+            previousMonth = (previousPeriod, withStagedChanges(loaded))
+        } else if previousMonth?.period != previousPeriod {
+            previousMonth = nil
+        }
+        updateSpendComparison()
+    }
+
+    private func updateSpendComparison(now: Date = Date()) {
+        guard let userId = currentUserId,
+              let window = period.comparisonWindow(now: now),
+              let previousMonth,
+              previousMonth.period == window.previousPeriod
+        else {
+            spendComparison = nil
+            return
+        }
+        spendComparison = Self.makeSpendComparison(
+            current: expenses,
+            previous: previousMonth.expenses,
+            window: window,
+            userId: userId,
+            rates: ExchangeRateStore.shared.rates
+        )
+    }
+
+    /// Nil when nothing was spent in the whole month before (a new account, say): "more than nothing" says little.
+    nonisolated static func makeSpendComparison(
+        current: [ExpenseRecord],
+        previous: [ExpenseRecord],
+        window: SpendComparisonWindow,
+        userId: UUID,
+        currency: String = AppPreferences.defaultCurrencyCode,
+        rates: ExchangeRates = .empty,
+        calendar: Calendar = AppPreferences.calendar
+    ) -> SpendComparison? {
+        func total(_ expenses: [ExpenseRecord], in range: Range<Date>) -> Money {
+            makeSummary(
+                expenses: expenses.filter { range.contains($0.spentAt) },
+                userId: userId,
+                currency: currency,
+                rates: rates,
+                calendar: calendar
+            ).totalMine
+        }
+        let previousMonthStart = window.previous.lowerBound
+        let previousMonthEnd = window.current.lowerBound
+        guard total(previous, in: previousMonthStart..<previousMonthEnd).amountMinor > 0 else { return nil }
+        return SpendComparison(current: total(current, in: window.current), previous: total(previous, in: window.previous))
     }
 
     // MARK: Offline
