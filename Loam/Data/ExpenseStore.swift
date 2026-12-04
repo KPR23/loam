@@ -412,6 +412,10 @@ final class ExpenseStore: ObservableObject {
         expenses = PendingChange.apply([change], to: expenses, userId: userId, period: period)
         proposalExpenses = PendingChange.apply([change], to: proposalExpenses, userId: userId, period: nil, addsMissing: false)
         detachedExpenses = PendingChange.apply([change], to: detachedExpenses, userId: userId, period: nil, addsMissing: false)
+        // A change can land in last month too (an expense dated then), which the comparison counts.
+        if let previous = previousMonth {
+            previousMonth = (period: previous.period, expenses: PendingChange.apply([change], to: previous.expenses, userId: userId, period: previous.period))
+        }
         summary = makeSummary(expenses, userId: userId)
         saveCopy(userId: userId)
     }

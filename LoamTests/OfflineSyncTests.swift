@@ -71,6 +71,23 @@ final class OfflineSyncTests: LocalStorageTestCase {
         XCTAssertEqual(store.expenses.map(\.title), ["Bread"])
     }
 
+    func testAnExpenseAddedOfflineForLastMonthCountsInTheComparisonAtOnce() async throws {
+        let calendar = AppPreferences.calendar
+        let lastMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: DatePeriod.currentMonth.anchorDate))
+        let lastMonthFirst = try XCTUnwrap(calendar.date(byAdding: .hour, value: 12, to: lastMonth))
+        let store = makeStore()
+        await store.refresh(userId: me)
+        try await store.addPersonal(amountMinor: 1000, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me)
+        try await store.addPersonal(amountMinor: 2000, category: .groceries, title: "Earlier shop", note: nil, spentAt: lastMonthFirst, userId: me)
+        XCTAssertEqual(store.spendComparison?.previous.amountMinor, 2000)
+
+        online = false
+        try await store.addPersonal(amountMinor: 500, category: .dining, title: "Coffee", note: nil, spentAt: lastMonthFirst, userId: me)
+
+        XCTAssertEqual(store.spendComparison?.previous.amountMinor, 2500, "Counted before any refresh")
+        XCTAssertEqual(store.spendComparison?.current.amountMinor, 1000)
+    }
+
     func testUndoingAnExpenseSavedOfflineInTheBackgroundDropsItFromTheQueue() async throws {
         // A Wallet automation saves without loading the list; Undo comes from a fresh launch.
         let store = makeStore()
