@@ -87,25 +87,33 @@ struct MonthlySpendHero: View {
         return comparison
     }
 
-    /// "↗ 120 zł · 15%": the arrow and tint carry the direction, so the numbers have no sign.
+    /// A small tinted tile with the arrow, then the percent in the text color and the amount after it:
+    /// "[↗] 15%  120 zł". Without a percent (nothing by now last month) the amount takes its place.
     /// More spending is amber rather than red, since spending more isn't an error.
     private func comparisonBadge(_ comparison: SpendComparison) -> some View {
         let tint = Self.tint(for: comparison.direction)
-        // Only the arrow and the capsule take the tint; the numbers stay in the text color to read clearly.
-        return HStack(spacing: 4) {
+        let amount = MoneyFormatter.string(
+            from: Money(amountMinor: abs(comparison.difference.amountMinor), currencyCode: comparison.difference.currencyCode)
+        )
+        let percent = comparison.direction == .same ? nil : Self.percentText(for: comparison)
+        return HStack(spacing: 6) {
             Image(systemName: Self.symbol(for: comparison.direction))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(tint)
-            Text(Self.badgeText(for: comparison))
-                .monospacedDigit()
+                .font(.system(size: 10, weight: .heavy))
+                .foregroundStyle(.white)
+                .frame(width: 18, height: 18)
+                .background(tint, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            Text(percent ?? amount)
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(HomeTheme.text)
+            if percent != nil {
+                Text(amount)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(HomeTheme.secondary)
+            }
         }
-        .font(.footnote.weight(.semibold))
+        .monospacedDigit()
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(tint.opacity(0.16), in: Capsule())
     }
 
     static func symbol(for direction: SpendComparison.Direction) -> String {
