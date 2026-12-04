@@ -91,7 +91,7 @@ struct MonthlySpendHero: View {
     /// then truncates, never the amount.
     private func frontedLine(_ amountText: String) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "arrow.trianglehead.branch")
+            Image(systemName: "person.2")
                 .imageScale(.small)
             Text("For others:", comment: "Label before the amount the viewer paid for others this month, on Home under the total.")
                 .lineLimit(1)
