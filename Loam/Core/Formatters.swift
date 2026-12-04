@@ -107,6 +107,21 @@ enum DatePeriod: Equatable {
         Self.monthTitle(for: anchorDate)
     }
 
+    /// The month alone while it's in the current year ("September", "Październik"), with the year
+    /// otherwise ("September 2025"). Keeps Home's top bar short enough to stay centered.
+    func headerTitle(now: Date = Date()) -> String {
+        switch self {
+        case let .month(year, _):
+            guard year == AppPreferences.calendar.component(.year, from: now) else { return displayTitle }
+            let formatter = DateFormatter()
+            formatter.timeZone = AppPreferences.timeZone
+            // Standalone month name ("Październik", not "października").
+            formatter.dateFormat = "LLLL"
+            let title = formatter.string(from: anchorDate)
+            return title.prefix(1).uppercased(with: .current) + title.dropFirst()
+        }
+    }
+
     /// A month and year as a title, such as "November 2026" or "Listopad 2026".
     static func monthTitle(for date: Date) -> String {
         let formatter = DateFormatter()
