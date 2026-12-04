@@ -311,23 +311,6 @@ extension View {
             }
         }
     }
-
-    func homeTranslucentNavigationBar(collapseProgress: CGFloat) -> some View {
-        modifier(HomeTranslucentNavBarModifier(collapseProgress: collapseProgress))
-    }
-}
-
-private struct HomeTranslucentNavBarModifier: ViewModifier {
-    let collapseProgress: CGFloat
-
-    private var barMaterial: Material {
-        collapseProgress > 0.04 ? .ultraThinMaterial : .bar
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .toolbarBackground(barMaterial, for: .navigationBar)
-    }
 }
 
 #Preview("Expanded") {
