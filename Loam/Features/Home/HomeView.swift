@@ -68,7 +68,6 @@ struct HomeView: View {
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
-            .homeTranslucentNavigationBar(collapseProgress: collapseProgress)
             .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
