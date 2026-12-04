@@ -52,6 +52,13 @@ create function pg_temp.placeholder(p_owner uuid, p_name text) returns uuid lang
 declare v_id uuid; v_had_pro boolean;
 begin
   reset role;
+  -- Reloading a scenario (seed-staging.sh) reuses the friend it added last time instead of adding another.
+  select p.id into v_id from public.profile p
+  where p.managed_by = p_owner and p.display_name = p_name and p.deleted_at is null limit 1;
+  if v_id is not null then
+    set local role authenticated;
+    return v_id;
+  end if;
   v_had_pro := private.has_pro(p_owner);
   if not v_had_pro then perform public.record_pro_entitlement(p_owner, true, null); end if;
   set local role authenticated;

@@ -112,9 +112,18 @@ if $RESEED; then
   echo "== Resetting the database =="
   supabase db reset
 fi
-if ! signed_in; then
-  # Data from before the scenarios existed can't be topped up (seed.sql isn't re-runnable), so start clean.
-  $RESEED || { echo "== Resetting the database for the sample data =="; supabase db reset; }
+# Auth can take a moment after `supabase start`, so a failed check is retried before it counts.
+seeded=false
+for _ in 1 2 3; do signed_in && { seeded=true; break; }; sleep 3; done
+if ! $seeded; then
+  # Julia without the scenario accounts means data from before the scenarios. seed.sql can't top that up,
+  # and resetting someone's local database unasked is not this script's call.
+  if ! $RESEED && curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
+      --header 'Content-Type: application/json' --data "{\"email\":\"$JULIA_EMAIL\",\"password\":\"$JULIA_PASSWORD\"}" \
+      | jq -e '.user.id' >/dev/null 2>&1; then
+    echo "The local database has older sample data without the scenario accounts. Run again with --reseed (resets it)." >&2
+    exit 1
+  fi
   echo "== Loading the sample data =="
   scripts/screenshots/seed-backend.sh
 fi

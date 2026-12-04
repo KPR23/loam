@@ -6,6 +6,8 @@
 # It first deletes the expenses that only Julia, Philip and Julia's friends without an account take part in
 # (created by Julia or by Philip), then loads the scenario. Expenses shared with anyone else, such as your own
 # account, are never touched. Without --yes it only prints what it would delete.
+# Friends stay: Julia keeps Philip and her friends without an account (scenarios reuse those by name), so
+# `empty` here means no expenses rather than a brand-new account.
 #
 # Usage: SUPABASE_DB_URL=... scripts/seed-staging.sh [--yes] <scenario>
 #   SUPABASE_DB_URL is loam-demo's connection string (Dashboard → loam-demo → Connect → Session pooler);
@@ -22,7 +24,7 @@ SCENARIO=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes) APPLY=true; shift ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 2 ;;
     *) SCENARIO="$1"; shift ;;
   esac
@@ -34,7 +36,8 @@ grep -q "^$SCENARIO	" scripts/screenshots/scenarios.tsv || { echo "Unknown scena
 [[ $SUPABASE_DB_URL == *"$STAGING_REF"* ]] || { echo "SUPABASE_DB_URL is not loam-demo ($STAGING_REF); refusing" >&2; exit 2; }
 command -v psql >/dev/null || { echo "Missing psql" >&2; exit 1; }
 
-value() { sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SECRETS" 2>/dev/null | tail -1 | tr -d '[:space:]'; }
+[ -f "$SECRETS" ] || { echo "No $SECRETS; run scripts/create-test-personas.sh first" >&2; exit 1; }
+value() { sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SECRETS" | tail -1 | tr -d '[:space:]' || true; }
 JULIA="$(value LOAM_TEST_JULIA_USER_ID)"
 PHILIP="$(value LOAM_TEST_PHILIP_USER_ID)"
 uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'

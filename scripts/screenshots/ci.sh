@@ -47,7 +47,10 @@ TITLE="Screenshots for #$PR"
 before="$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --event workflow_dispatch --limit 50 --json databaseId --jq '.[].databaseId' | sort)"
 
 echo "== Starting $TITLE${SCREENS_CSV:+ ($SCREENS_CSV)}${SCENARIO:+, scenario $SCENARIO} =="
-gh workflow run "$WORKFLOW" --repo "$REPO" --ref main -f "pr=$PR" -f "screens=$SCREENS_CSV" -f "scenario=$SCENARIO"
+# Inputs main's workflow doesn't declare are rejected, so the scenario goes only when one is asked for.
+inputs=(-f "pr=$PR" -f "screens=$SCREENS_CSV")
+[ -n "$SCENARIO" ] && inputs+=(-f "scenario=$SCENARIO")
+gh workflow run "$WORKFLOW" --repo "$REPO" --ref main "${inputs[@]}"
 
 run_id=""
 for _ in $(seq 30); do
