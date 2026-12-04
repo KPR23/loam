@@ -135,6 +135,47 @@ enum DatePeriod: Equatable {
     }
 }
 
+/// The days of a month compared with the same days of the month before it, for Home's
+/// "spent more or less than last month" line. Both ranges are inclusive start / exclusive end.
+struct SpendComparisonWindow: Equatable {
+    var current: Range<Date>
+    var previous: Range<Date>
+    var previousPeriod: DatePeriod
+}
+
+extension DatePeriod {
+    /// How this month compares with the one before, as of `now`:
+    /// - A month that has ended compares in full with the whole month before it.
+    /// - The month in progress compares its 1st through today with the same days of the month before.
+    ///   Today past the previous month's length (31 March vs 28 February) compares with all of it,
+    ///   and so does the last day of a month (28 February vs all of January): both mean "the whole month".
+    /// - A month that hasn't started has nothing to compare, so nil.
+    func comparisonWindow(now: Date = Date(), calendar: Calendar = AppPreferences.calendar) -> SpendComparisonWindow? {
+        guard case let .month(year, month) = self,
+              let start = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+              let next = calendar.date(byAdding: .month, value: 1, to: start),
+              let previousStart = calendar.date(byAdding: .month, value: -1, to: start),
+              now >= start
+        else { return nil }
+        let previousComponents = calendar.dateComponents([.year, .month], from: previousStart)
+        guard let previousYear = previousComponents.year, let previousMonth = previousComponents.month else { return nil }
+        let previousPeriod = DatePeriod.month(year: previousYear, month: previousMonth)
+
+        guard now < next else {
+            return SpendComparisonWindow(current: start..<next, previous: previousStart..<start, previousPeriod: previousPeriod)
+        }
+
+        let day = calendar.component(.day, from: now)
+        let daysInMonth = calendar.range(of: .day, in: .month, for: start)?.count ?? day
+        let daysInPrevious = calendar.range(of: .day, in: .month, for: previousStart)?.count ?? day
+        let previousDays = day >= daysInMonth ? daysInPrevious : min(day, daysInPrevious)
+        guard let currentEnd = calendar.date(byAdding: .day, value: day, to: start),
+              let previousEnd = calendar.date(byAdding: .day, value: previousDays, to: previousStart)
+        else { return nil }
+        return SpendComparisonWindow(current: start..<currentEnd, previous: previousStart..<previousEnd, previousPeriod: previousPeriod)
+    }
+}
+
 /// Day section titles: "Today, 16 Nov", "Monday, 9 Nov". Lists that can span years add the year
 /// to days outside the current one.
 enum DaySectionTitle {

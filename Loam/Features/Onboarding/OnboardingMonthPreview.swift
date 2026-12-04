@@ -18,11 +18,19 @@ struct OnboardingMonthPreview: View {
         example.reduce(0) { $0 + $1.amountMinor }
     }
 
+    /// About 12% less than by this point last month.
+    private static var comparison: SpendComparison {
+        SpendComparison(
+            current: Money(amountMinor: total, currencyCode: AppPreferences.defaultCurrencyCode),
+            previous: Money(amountMinor: 2_820_00, currencyCode: AppPreferences.defaultCurrencyCode)
+        )
+    }
+
     var body: some View {
         MonthlySpendHero(
             amount: Money(amountMinor: isCurrent ? Self.total : 0, currencyCode: AppPreferences.defaultCurrencyCode),
             categoryBreakdown: isCurrent ? Self.example : [],
-            frontedForOthers: Money(amountMinor: isCurrent ? 312_00 : 0, currencyCode: AppPreferences.defaultCurrencyCode),
+            comparison: isCurrent ? Self.comparison : nil,
             displayedReveal: $reveal
         )
         // Example numbers; the page header says what they show.

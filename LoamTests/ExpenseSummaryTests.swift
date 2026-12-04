@@ -422,3 +422,138 @@ final class ExpenseShareAcceptanceTests: XCTestCase {
         XCTAssertEqual(kept[1].status, .accepted)
     }
 }
+
+final class SpendComparisonTests: XCTestCase {
+    let user = TestUser.alice
+    let calendar = AppPreferences.calendar
+
+    private func day(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    private func expense(_ amountMinor: Int, on date: Date) -> ExpenseRecord {
+        ExpenseRecord(
+            amountMinor: amountMinor,
+            category: .groceries,
+            spentAt: date,
+            paidBy: user,
+            createdBy: user,
+            shares: [ExpenseShareRecord(userId: user, amountMinor: amountMinor)]
+        )
+    }
+
+    // MARK: Window
+
+    func testMidMonthComparesTheSameDaysOfTheMonthBefore() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2027, month: 1).comparisonWindow(now: day(2027, 1, 10), calendar: calendar))
+        XCTAssertEqual(window.previousPeriod, .month(year: 2026, month: 12))
+        XCTAssertEqual(window.current, day(2027, 1, 1, hour: 0)..<day(2027, 1, 11, hour: 0))
+        XCTAssertEqual(window.previous, day(2026, 12, 1, hour: 0)..<day(2026, 12, 11, hour: 0))
+    }
+
+    func testFirstDayComparesWithTheFirstDay() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2026, month: 12).comparisonWindow(now: day(2026, 12, 1, hour: 0), calendar: calendar))
+        XCTAssertEqual(window.previous, day(2026, 11, 1, hour: 0)..<day(2026, 11, 2, hour: 0))
+    }
+
+    func testDaysPastAShorterMonthCompareWithAllOfIt() throws {
+        // 2027 isn't a leap year: February has 28 days.
+        for today in [29, 30, 31] {
+            let window = try XCTUnwrap(DatePeriod.month(year: 2027, month: 3).comparisonWindow(now: day(2027, 3, today), calendar: calendar))
+            XCTAssertEqual(window.previous, day(2027, 2, 1, hour: 0)..<day(2027, 3, 1, hour: 0), "31 March vs February, day \(today)")
+            XCTAssertEqual(window.current.upperBound, day(2027, 3, today + 1, hour: 0))
+        }
+    }
+
+    func testLeapFebruaryHas29Days() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2028, month: 3).comparisonWindow(now: day(2028, 3, 29), calendar: calendar))
+        XCTAssertEqual(window.previous, day(2028, 2, 1, hour: 0)..<day(2028, 3, 1, hour: 0))
+        let earlier = try XCTUnwrap(DatePeriod.month(year: 2028, month: 3).comparisonWindow(now: day(2028, 3, 28), calendar: calendar))
+        XCTAssertEqual(earlier.previous, day(2028, 2, 1, hour: 0)..<day(2028, 2, 29, hour: 0))
+    }
+
+    func testLastDayOfAShorterMonthComparesWithAllOfTheLongerOne() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2027, month: 2).comparisonWindow(now: day(2027, 2, 28), calendar: calendar))
+        XCTAssertEqual(window.previous, day(2027, 1, 1, hour: 0)..<day(2027, 2, 1, hour: 0))
+        let dayBefore = try XCTUnwrap(DatePeriod.month(year: 2027, month: 2).comparisonWindow(now: day(2027, 2, 27), calendar: calendar))
+        XCTAssertEqual(dayBefore.previous, day(2027, 1, 1, hour: 0)..<day(2027, 1, 28, hour: 0))
+    }
+
+    func testThirtiethOfAThirtyDayMonthComparesWithAllOf31() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2026, month: 4).comparisonWindow(now: day(2026, 4, 30), calendar: calendar))
+        XCTAssertEqual(window.previous, day(2026, 3, 1, hour: 0)..<day(2026, 4, 1, hour: 0))
+    }
+
+    func testPastMonthComparesInFull() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2026, month: 3).comparisonWindow(now: day(2026, 12, 4), calendar: calendar))
+        XCTAssertEqual(window.current, day(2026, 3, 1, hour: 0)..<day(2026, 4, 1, hour: 0))
+        XCTAssertEqual(window.previous, day(2026, 2, 1, hour: 0)..<day(2026, 3, 1, hour: 0))
+    }
+
+    func testJanuaryComparesWithDecemberOfTheYearBefore() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2026, month: 1).comparisonWindow(now: day(2026, 6, 1), calendar: calendar))
+        XCTAssertEqual(window.previousPeriod, .month(year: 2025, month: 12))
+    }
+
+    func testFutureMonthHasNoComparison() {
+        XCTAssertNil(DatePeriod.month(year: 2027, month: 1).comparisonWindow(now: day(2026, 12, 31), calendar: calendar))
+    }
+
+    // MARK: Totals
+
+    func testComparesOnlyTheDaysInTheWindow() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2027, month: 1).comparisonWindow(now: day(2027, 1, 10), calendar: calendar))
+        let current = [expense(100_00, on: day(2027, 1, 3)), expense(15_00, on: day(2027, 1, 10)), expense(999_00, on: day(2027, 1, 20))]
+        let previous = [expense(80_00, on: day(2026, 12, 2)), expense(20_00, on: day(2026, 12, 10)), expense(500_00, on: day(2026, 12, 11))]
+        let comparison = try XCTUnwrap(ExpenseStore.makeSpendComparison(current: current, previous: previous, window: window, userId: user, currency: "PLN", calendar: calendar))
+        XCTAssertEqual(comparison.current.amountMinor, 115_00)
+        XCTAssertEqual(comparison.previous.amountMinor, 100_00)
+        XCTAssertEqual(comparison.difference.amountMinor, 15_00)
+        XCTAssertEqual(comparison.direction, .up)
+        XCTAssertEqual(try XCTUnwrap(comparison.fractionChange), 0.15, accuracy: 0.0001)
+    }
+
+    func testNothingLastMonthHidesTheComparison() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2027, month: 1).comparisonWindow(now: day(2027, 1, 10), calendar: calendar))
+        let current = [expense(100_00, on: day(2027, 1, 3))]
+        XCTAssertNil(ExpenseStore.makeSpendComparison(current: current, previous: [], window: window, userId: user, currency: "PLN", calendar: calendar))
+    }
+
+    func testNothingByThisPointLastMonthHasNoPercent() throws {
+        let window = try XCTUnwrap(DatePeriod.month(year: 2027, month: 1).comparisonWindow(now: day(2027, 1, 5), calendar: calendar))
+        let current = [expense(40_00, on: day(2027, 1, 3))]
+        let previous = [expense(300_00, on: day(2026, 12, 20))]
+        let comparison = try XCTUnwrap(ExpenseStore.makeSpendComparison(current: current, previous: previous, window: window, userId: user, currency: "PLN", calendar: calendar))
+        XCTAssertEqual(comparison.previous.amountMinor, 0)
+        XCTAssertEqual(comparison.direction, .up)
+        XCTAssertNil(comparison.fractionChange)
+        XCTAssertEqual(MonthlySpendHero.badgeText(for: comparison, locale: Locale(identifier: "en_US")), "40 zł")
+    }
+
+    // MARK: Text
+
+    private func comparison(_ current: Int, _ previous: Int) -> SpendComparison {
+        SpendComparison(current: Money(amountMinor: current, currencyCode: "PLN"), previous: Money(amountMinor: previous, currencyCode: "PLN"))
+    }
+
+    func testBadgeShowsAmountAndPercentWithoutSigns() {
+        let polish = Locale(identifier: "pl_PL")
+        XCTAssertEqual(MonthlySpendHero.badgeText(for: comparison(115_00, 100_00), locale: polish), "15 zł · 15%")
+        XCTAssertEqual(MonthlySpendHero.badgeText(for: comparison(60_00, 100_00), locale: polish), "40 zł · 40%")
+        XCTAssertEqual(MonthlySpendHero.symbol(for: .up), "arrow.up.right")
+        XCTAssertEqual(MonthlySpendHero.symbol(for: .down), "arrow.down.right")
+    }
+
+    func testSameAmountShowsNoPercent() {
+        let same = comparison(100_00, 100_00)
+        XCTAssertEqual(same.direction, .same)
+        XCTAssertEqual(MonthlySpendHero.badgeText(for: same, locale: Locale(identifier: "pl_PL")), "0 zł")
+    }
+
+    func testTinyAndHugeChangesStayReadable() {
+        let english = Locale(identifier: "en_US")
+        XCTAssertEqual(MonthlySpendHero.percentText(for: comparison(1000_01, 1000_00), locale: english), "<1%")
+        XCTAssertEqual(MonthlySpendHero.percentText(for: comparison(500_00, 1_00), locale: english), ">999%")
+        XCTAssertEqual(MonthlySpendHero.percentText(for: comparison(0, 50_00), locale: english), "100%")
+    }
+}

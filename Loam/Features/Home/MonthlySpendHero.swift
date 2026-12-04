@@ -3,8 +3,8 @@ import SwiftUI
 struct MonthlySpendHero: View {
     var amount: Money
     var categoryBreakdown: [CategorySpendSlice] = []
-    /// What the viewer paid for others that they owe back; shown under the total, not part of it.
-    var frontedForOthers: Money
+    /// This month so far against the same days of last month, shown under the total.
+    var comparison: SpendComparison?
     /// Bump when Expenses becomes visible again; only used to recover a stuck arc.
     var reloadToken: Int = 0
     var collapseProgress: CGFloat = 0
@@ -46,13 +46,15 @@ struct MonthlySpendHero: View {
 
                     // One stack whose size follows the hidden probes, so a new amount rolls its digits
                     // like typing does instead of `ViewThatFits` swapping in a different view.
-                    // The fronted line rides under the currency, as a separate amount next to the total.
-                    VStack(spacing: 14) {
+                    // The comparison rides under the currency, as a change next to the total.
+                    VStack(spacing: 12) {
                         amountStack(amount: amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
-                        if let frontedLabel {
-                            frontedLine(frontedLabel)
+                        if let comparison = shownComparison {
+                            comparisonBadge(comparison)
+                                .transition(.opacity)
                         }
                     }
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: shownComparison)
                     .frame(width: maxLabelWidth)
                     .background { amountSizeProbe(maxWidth: maxLabelWidth) }
                     .position(
@@ -79,30 +81,93 @@ struct MonthlySpendHero: View {
         }
     }
 
-    /// What the viewer paid for others that they owe back. It sits outside the total, so the line
-    /// reads as a separate amount: "Paid for others: 90 zł". Nil when there's none or the currency differs.
-    private var frontedLabel: String? {
-        guard frontedForOthers.amountMinor > 0,
-              frontedForOthers.currencyCode == amount.currencyCode else { return nil }
-        return String(localized: "Paid for others: \(MoneyFormatter.string(from: frontedForOthers))")
+    /// Hidden when its currency isn't the total's (the default currency changed and it hasn't caught up).
+    private var shownComparison: SpendComparison? {
+        guard let comparison, comparison.current.currencyCode == amount.currencyCode else { return nil }
+        return comparison
     }
 
-    private func frontedLine(_ label: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: "arrow.trianglehead.branch")
-                .imageScale(.small)
-            Text(label)
+    /// "↗ 120 zł · 15%": the arrow and tint carry the direction, so the numbers have no sign.
+    /// More spending is amber rather than red, since spending more isn't an error.
+    private func comparisonBadge(_ comparison: SpendComparison) -> some View {
+        let tint = Self.tint(for: comparison.direction)
+        // Only the arrow and the capsule take the tint; the numbers stay in the text color to read clearly.
+        return HStack(spacing: 4) {
+            Image(systemName: Self.symbol(for: comparison.direction))
+                .font(.caption.weight(.bold))
+                .foregroundStyle(tint)
+            Text(Self.badgeText(for: comparison))
+                .monospacedDigit()
+                .foregroundStyle(HomeTheme.text)
         }
-        .font(.footnote.weight(.medium))
-        .foregroundStyle(HomeTheme.secondary)
+        .font(.footnote.weight(.semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(tint.opacity(0.16), in: Capsule())
+    }
+
+    static func symbol(for direction: SpendComparison.Direction) -> String {
+        switch direction {
+        case .up: "arrow.up.right"
+        case .down: "arrow.down.right"
+        case .same: "equal"
+        }
+    }
+
+    private static func tint(for direction: SpendComparison.Direction) -> Color {
+        switch direction {
+        case .up: .orange
+        case .down: .green
+        case .same: HomeTheme.secondary
+        }
+    }
+
+    /// The amount, then the percent when last month had something to compare against.
+    static func badgeText(for comparison: SpendComparison, locale: Locale = .current) -> String {
+        let amount = MoneyFormatter.string(
+            from: Money(amountMinor: abs(comparison.difference.amountMinor), currencyCode: comparison.difference.currencyCode),
+            locale: locale
+        )
+        guard comparison.direction != .same, let percent = percentText(for: comparison, locale: locale) else { return amount }
+        return "\(amount) · \(percent)"
+    }
+
+    /// Whole percent, without a sign. A change that rounds to 0 reads "<1%" so it doesn't look like none,
+    /// and anything past 999% (from a tiny start) is capped so the badge keeps its width.
+    static func percentText(for comparison: SpendComparison, locale: Locale = .current) -> String? {
+        guard let fraction = comparison.fractionChange.map(abs) else { return nil }
+        let style = FloatingPointFormatStyle<Double>.Percent(locale: locale).precision(.fractionLength(0))
+        if fraction < 0.005 { return "<" + 0.01.formatted(style) }
+        if fraction > 9.99 { return ">" + 9.99.formatted(style) }
+        return fraction.formatted(style)
+    }
+
+    private var comparisonAccessibilityText: String? {
+        guard let comparison = shownComparison else { return nil }
+        let amount = MoneyFormatter.string(
+            from: Money(amountMinor: abs(comparison.difference.amountMinor), currencyCode: comparison.difference.currencyCode)
+        )
+        let percent = Self.percentText(for: comparison)
+        switch (comparison.direction, percent) {
+        case (.same, _):
+            return String(localized: "The same as last month")
+        case let (.up, percent?):
+            return String(localized: "\(amount) more than last month, up \(percent)")
+        case (.up, nil):
+            return String(localized: "\(amount) more than last month")
+        case let (.down, percent?):
+            return String(localized: "\(amount) less than last month, down \(percent)")
+        case (.down, nil):
+            return String(localized: "\(amount) less than last month")
+        }
     }
 
     private var accessibilityTitle: String {
         let spent = String(localized: "You spent \(MoneyFormatter.string(from: amount)) this month")
-        guard let frontedLabel else { return spent }
-        return "\(spent). \(frontedLabel)"
+        guard let comparisonAccessibilityText else { return spent }
+        return "\(spent). \(comparisonAccessibilityText)"
     }
 
     private var accessibilityBreakdownValue: String {
@@ -208,7 +273,10 @@ private struct HeroAmountSizeKey: PreferenceKey {
             CategorySpendSlice(category: .groceries, amountMinor: 120_000),
             CategorySpendSlice(category: .entertainment, amountMinor: 68_406),
         ],
-        frontedForOthers: Money(amountMinor: 0, currencyCode: "PLN"),
+        comparison: SpendComparison(
+            current: Money(amountMinor: 488_406, currencyCode: "PLN"),
+            previous: Money(amountMinor: 512_000, currencyCode: "PLN")
+        ),
         displayedReveal: .constant(1)
     )
     .padding(20)
@@ -223,7 +291,10 @@ private struct HeroAmountSizeKey: PreferenceKey {
             CategorySpendSlice(category: .dining, amountMinor: 75_00),
             CategorySpendSlice(category: .transport, amountMinor: 50_00),
         ],
-        frontedForOthers: Money(amountMinor: 40_00, currencyCode: "PLN"),
+        comparison: SpendComparison(
+            current: Money(amountMinor: 250_00, currencyCode: "PLN"),
+            previous: Money(amountMinor: 210_00, currencyCode: "PLN")
+        ),
         displayedReveal: .constant(1)
     )
     .padding(20)
