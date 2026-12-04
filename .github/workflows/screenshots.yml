@@ -271,26 +271,6 @@ jobs:
           key: screenshots-derived-${{ runner.os }}-${{ github.run_id }}
           restore-keys: screenshots-derived-${{ runner.os }}-
 
-      # Creating and booting a simulator takes minutes on these runners, so it happens in the background
-      # while the app builds. The build targets a generic simulator and doesn't need it. It starts only after
-      # the caches are restored: booting during the 1 GB package cache extraction slowed that from ~30s to ~4 min.
-      - name: Start the simulator
-        if: github.event_name != 'push'
-        run: |
-          python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
-          import json, subprocess, sys
-          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
-          runtimes = sorted(r for r in data["devices"] if "SimRuntime.iOS" in r)
-          for name in ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16"]:
-              for runtime in reversed(runtimes):
-                  for device in data["devices"][runtime]:
-                      if device.get("isAvailable") and device["name"] == name:
-                          print(device["udid"])
-                          sys.exit(0)
-          sys.exit("No suitable iPhone simulator found on runner")
-          PY
-          nohup xcrun simctl bootstatus "$(cat "$RUNNER_TEMP/device.txt")" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
-
       # The sample users are build settings. The backend's address is a launch value, so the build does not
       # wait for the backend. Only the UI test target is built, for the simulator's architecture.
       - name: Build
@@ -308,10 +288,32 @@ jobs:
             ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            -showBuildTimingSummary \
             "LOAM_TEST_JULIA_USER_ID=$SAMPLE_JULIA_ID" "LOAM_TEST_JULIA_EMAIL=$SAMPLE_JULIA_EMAIL" "LOAM_TEST_JULIA_PASSWORD=$SAMPLE_JULIA_PASSWORD" \
             "LOAM_TEST_PHILIP_USER_ID=$SAMPLE_PHILIP_ID" "LOAM_TEST_PHILIP_EMAIL=$SAMPLE_PHILIP_EMAIL" "LOAM_TEST_PHILIP_PASSWORD=$SAMPLE_PHILIP_PASSWORD" \
             > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
           grep -cE '^SwiftCompile ' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
+          sed -n '/Build Timing Summary/,$p' "$RUNNER_TEMP/build.log" | head -25 || true
+
+      # The simulator boots in the background once the build is done, while the build products are saved and the
+      # backend is awaited. Booting alongside the cache restore or the build slowed those down by about as much as
+      # the boot itself takes (1 GB package cache: ~30s alone, ~4 min while booting; a 2-file build: 6 min).
+      - name: Start the simulator
+        if: github.event_name != 'push'
+        run: |
+          python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
+          runtimes = sorted(r for r in data["devices"] if "SimRuntime.iOS" in r)
+          for name in ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16"]:
+              for runtime in reversed(runtimes):
+                  for device in data["devices"][runtime]:
+                      if device.get("isAvailable") and device["name"] == name:
+                          print(device["udid"])
+                          sys.exit(0)
+          sys.exit("No suitable iPhone simulator found on runner")
+          PY
+          nohup xcrun simctl bootstatus "$(cat "$RUNNER_TEMP/device.txt")" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
 
       # Manual runs restore main's caches but don't save their own: they run outside the PR's cache scope, so
       # saving would put a PR's build products in main's.
