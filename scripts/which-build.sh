@@ -75,7 +75,7 @@ else
   while IFS=$'\t' read -r udid name; do
     echo "  $name"
     for bundle in "${BUNDLES[@]}"; do
-      app="$(xcrun simctl get_app_container "$udid" "$bundle" 2>/dev/null)" || continue
+      app="$(xcrun simctl get_app_container "$udid" "$bundle" 2>/dev/null </dev/null)" || continue
       echo "    $bundle: $(stamp_from_plist "$app/Info.plist")"
     done
   done <<< "$booted"
@@ -102,7 +102,7 @@ for d in json.load(open(sys.argv[1]))["result"]["devices"]:
     while IFS=$'\t' read -r id name; do
       echo "  $name"
       for bundle in "${BUNDLES[@]}"; do
-        xcrun devicectl device info apps --device "$id" --bundle-id "$bundle" --json-output "$TMP/apps.json" >/dev/null 2>&1 || continue
+        xcrun devicectl device info apps --device "$id" --bundle-id "$bundle" --json-output "$TMP/apps.json" >/dev/null 2>&1 </dev/null || continue
         version="$(python3 -c '
 import json, sys
 apps = json.load(open(sys.argv[1]))["result"].get("apps", [])
@@ -112,7 +112,7 @@ print(apps[0].get("bundleVersion", "") if apps else "")
         if [ "$bundle" = app.loam.Loam.dev ]; then
           echo "    $bundle: $(stamp_from_log "$version")"
         else
-          echo "    $bundle: TestFlight build $version"
+          echo "    $bundle: build $version (TestFlight, or an RC build run from Xcode)"
         fi
       done
     done <<< "$phones"

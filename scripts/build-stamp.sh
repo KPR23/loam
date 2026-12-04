@@ -13,6 +13,11 @@ set -uo pipefail
 if [ "${LOAM_ENVIRONMENT:-production}" = production ]; then
   exit 0
 fi
+# GitHub Actions builds only feed the screenshot and test runs; a stamp there would change every screenshot of
+# Profile's bottom on each run.
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  exit 0
+fi
 
 PLIST="${TARGET_BUILD_DIR}/${INFOPLIST_PATH}"
 [ -f "$PLIST" ] || { echo "warning: build-stamp: no Info.plist at $PLIST"; exit 0; }

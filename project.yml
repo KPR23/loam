@@ -74,6 +74,8 @@ targets:
       # scripts/which-build.sh. Skips App Store builds.
       - name: Stamp build info
         basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
         script: |
           "$SRCROOT/scripts/build-stamp.sh"
       - name: Upload Debug Symbols to Sentry
