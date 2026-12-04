@@ -122,8 +122,8 @@ sys.exit('No suitable iPhone simulator found')
   UDID="$(xcrun simctl create "$SIM_NAME" "$TYPE" "$RUNTIME")"
 fi
 echo "== Simulator $UDID =="
-xcrun simctl list devices -j | jq -e --arg u "$UDID" '[.devices[][] | select(.udid == $u and .state == "Booted")] | length > 0' >/dev/null \
-  || BOOTED_SIM=true
+xcrun simctl list devices -j | jq -e --arg u "$UDID" '[.devices[][] | select(.udid == $u and .state == "Shutdown")] | length > 0' >/dev/null \
+  && BOOTED_SIM=true  # Only a simulator this run boots is this run's to shut down.
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 
 # --- Build (incremental) --------------------------------------------------------------------------------

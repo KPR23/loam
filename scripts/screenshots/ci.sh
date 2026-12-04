@@ -73,11 +73,16 @@ echo "== $conclusion after $(( (SECONDS - start) / 60 )) min =="
 case "$(cd "$(dirname "$OUT")" 2>/dev/null && pwd)/$(basename "$OUT")" in
   "$PWD"|"$PWD/."|/|"$HOME") echo "Refusing to empty --out $OUT" >&2; exit 2 ;;
 esac
-rm -rf "$OUT"
-mkdir -p "$OUT"
-if gh run download "$run_id" --repo "$REPO" --name screenshots --dir "$OUT" 2>/dev/null; then
+# Download next to --out first, so a cancelled or failed run never wipes the previous screenshots.
+mkdir -p "$(dirname "$OUT")"
+tmp="$(mktemp -d "$(dirname "$OUT")/.screenshots.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT
+if gh run download "$run_id" --repo "$REPO" --name screenshots --dir "$tmp" && compgen -G "$tmp/*.png" >/dev/null; then
+  rm -rf "$OUT"
+  mv "$tmp" "$OUT"
   ls -1 "$OUT"
 else
-  echo "No screenshots were uploaded." >&2
+  echo "No screenshots were downloaded; $OUT is unchanged." >&2
+  if [ "$conclusion" = success ]; then conclusion="success, but the download failed"; fi
 fi
-[ "$conclusion" = success ] || { echo "The run did not succeed: $url" >&2; exit 1; }
+[ "$conclusion" = success ] || { echo "The run did not succeed ($conclusion): $url" >&2; exit 1; }
