@@ -145,7 +145,7 @@ struct MonthlySpendHero: View {
         let heroAmount = MoneyFormatter.heroAmount(from: money)
         let amountValue = Double(money.amountMinor) / 100.0
 
-        return VStack(spacing: -2) {
+        return VStack(spacing: 0) {
             Text(heroAmount)
                 .font(.system(size: size, weight: .bold, design: .rounded))
                 .monospacedDigit()
