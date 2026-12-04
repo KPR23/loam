@@ -32,15 +32,30 @@ done
 [ -n "$SCENARIO" ] || { echo "Usage: $0 [--yes] <scenario>" >&2; exit 2; }
 SCENARIO="$SCENARIO" awk -F'\t' '$1 == ENVIRON["SCENARIO"] { found = 1 } END { exit !found }' scripts/screenshots/scenarios.tsv || { echo "Unknown scenario '$SCENARIO' (scripts/screenshots/capture.sh --list)" >&2; exit 2; }
 [ -n "${SUPABASE_DB_URL:-}" ] || { echo "Set SUPABASE_DB_URL to loam-demo's connection string" >&2; exit 2; }
-# Never production: the connection string must point at the staging project itself, either the pooler's
-# user postgres.<ref> or the direct host db.<ref>.supabase.co. The password is ignored.
+# Never production: the connection string must point at the staging project itself, either its direct host
+# db.<ref>.supabase.co or a Supabase pooler host with the user postgres.<ref>. Query parameters other than
+# sslmode could redirect the connection, so they are refused; the password is ignored.
+refuse_url() { echo "SUPABASE_DB_URL: $1; refusing" >&2; exit 2; }
+[[ $SUPABASE_DB_URL == postgres://* || $SUPABASE_DB_URL == postgresql://* ]] \
+  || refuse_url "not a postgresql://user:password@host/... URL"
 url_rest="${SUPABASE_DB_URL#*://}"
-[[ $SUPABASE_DB_URL == postgres://* || $SUPABASE_DB_URL == postgresql://* ]] && [[ $url_rest == *@* ]] \
-  || { echo "SUPABASE_DB_URL must be a postgresql://user:password@host/... URL" >&2; exit 2; }
-url_user="${url_rest%%[:@]*}"
-url_host="${url_rest##*@}"; url_host="${url_host%%[:/?]*}"
-[[ $url_user == "postgres.$STAGING_REF" || $url_host == "db.$STAGING_REF.supabase.co" ]] \
-  || { echo "SUPABASE_DB_URL is not loam-demo ($STAGING_REF); refusing" >&2; exit 2; }
+url_authority="${url_rest%%[/?#]*}"
+url_tail="${url_rest:${#url_authority}}"
+if [[ $url_tail == *\?* ]]; then
+  url_query="${url_tail#*\?}"; url_query="${url_query%%#*}"
+  IFS='&' read -ra url_params <<< "$url_query"
+  for param in "${url_params[@]}"; do
+    [[ -z $param || $param == sslmode=* ]] || refuse_url "only sslmode may follow '?'"
+  done
+fi
+[[ $url_authority == *@* ]] || refuse_url "no user"
+url_user="${url_authority%@*}"; url_user="${url_user%%:*}"
+url_host="${url_authority##*@}"; url_host="${url_host%:*}"
+[[ $url_host =~ ^[a-z0-9.-]+$ ]] || refuse_url "unexpected host '$url_host'"
+[[ $url_host == "db.$STAGING_REF.supabase.co" ]] \
+  || [[ $url_user == "postgres.$STAGING_REF" && $url_host == *.pooler.supabase.com ]] \
+  || refuse_url "not loam-demo ($STAGING_REF)"
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE  # Would otherwise fill in where the URL is silent.
 command -v psql >/dev/null || { echo "Missing psql" >&2; exit 1; }
 
 [ -f "$SECRETS" ] || { echo "No $SECRETS; run scripts/create-test-personas.sh first" >&2; exit 1; }
