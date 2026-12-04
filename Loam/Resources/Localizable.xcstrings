@@ -9199,6 +9199,27 @@
         }
       }
     },
+    "vs %@" : {
+      "comment" : "Under Home's month-over-month change: what it's compared with, such as 1–4 Nov or November",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vs %@"
+          }
+        }
+      }
+    },
+    "vs last month" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vs zeszły miesiąc"
+          }
+        }
+      }
+    },
     "Waiting for %@ to review" : {
       "localizations" : {
         "pl" : {

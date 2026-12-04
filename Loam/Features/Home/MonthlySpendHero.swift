@@ -87,25 +87,53 @@ struct MonthlySpendHero: View {
         return comparison
     }
 
-    /// "↗ 120 zł · 15%": the arrow and tint carry the direction, so the numbers have no sign.
+    /// Two lines: "↗ 120 zł (15%)" in the text color, then what it's compared with ("vs 1–4 Nov",
+    /// or "vs November" for a whole month) in small grey type, so the numbers never need explaining.
     /// More spending is amber rather than red, since spending more isn't an error.
     private func comparisonBadge(_ comparison: SpendComparison) -> some View {
-        let tint = Self.tint(for: comparison.direction)
-        // Only the arrow and the capsule take the tint; the numbers stay in the text color to read clearly.
-        return HStack(spacing: 4) {
-            Image(systemName: Self.symbol(for: comparison.direction))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(tint)
-            Text(Self.badgeText(for: comparison))
-                .monospacedDigit()
-                .foregroundStyle(HomeTheme.text)
+        VStack(spacing: 2) {
+            HStack(spacing: 3) {
+                Image(systemName: Self.symbol(for: comparison.direction))
+                    .font(.caption.weight(.heavy))
+                    .foregroundStyle(Self.tint(for: comparison.direction))
+                Text(Self.headlineText(for: comparison))
+                    .monospacedDigit()
+                    .foregroundStyle(HomeTheme.text)
+            }
+            .font(.footnote.weight(.semibold))
+            Text(Self.contextText(for: comparison))
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(HomeTheme.secondary)
         }
-        .font(.footnote.weight(.semibold))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(tint.opacity(0.16), in: Capsule())
+    }
+
+    /// "120 zł (15%)", or just the amount without a percent.
+    private static func headlineText(for comparison: SpendComparison) -> String {
+        let amount = MoneyFormatter.string(
+            from: Money(amountMinor: abs(comparison.difference.amountMinor), currencyCode: comparison.difference.currencyCode)
+        )
+        guard comparison.direction != .same, let percent = percentText(for: comparison) else { return amount }
+        return "\(amount) (\(percent))"
+    }
+
+    /// "vs 1–4 Nov" while the month is in progress, "vs November" against a whole month.
+    private static func contextText(for comparison: SpendComparison) -> String {
+        let calendar = AppPreferences.calendar
+        guard let range = comparison.comparedWith else { return String(localized: "vs last month") }
+        let compared: String
+        if comparison.comparesWholeMonth {
+            let formatter = DateFormatter()
+            formatter.timeZone = calendar.timeZone
+            formatter.setLocalizedDateFormatFromTemplate("LLLL")
+            compared = formatter.string(from: range.lowerBound)
+        } else {
+            let lastDay = calendar.date(byAdding: .day, value: -1, to: range.upperBound) ?? range.lowerBound
+            let style = Date.IntervalFormatStyle(timeZone: calendar.timeZone).day().month(.abbreviated)
+            compared = (range.lowerBound..<max(lastDay, range.lowerBound)).formatted(style)
+        }
+        return String(localized: "vs \(compared)", comment: "Under Home's month-over-month change: what it's compared with, such as 1–4 Nov or November")
     }
 
     static func symbol(for direction: SpendComparison.Direction) -> String {

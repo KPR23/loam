@@ -227,6 +227,10 @@ struct SpendComparison: Equatable, Sendable {
 
     var current: Money
     var previous: Money
+    /// The days of last month `previous` covers, inclusive start / exclusive end.
+    var comparedWith: Range<Date>?
+    /// Whether `comparedWith` is all of last month (a past month, or today past last month's length).
+    var comparesWholeMonth = false
 
     /// How much more (positive) or less (negative) than the month before.
     var difference: Money {

@@ -274,7 +274,12 @@ final class ExpenseStore: ObservableObject {
         let previousMonthStart = window.previous.lowerBound
         let previousMonthEnd = window.current.lowerBound
         guard total(previous, in: previousMonthStart..<previousMonthEnd).amountMinor > 0 else { return nil }
-        return SpendComparison(current: total(current, in: window.current), previous: total(previous, in: window.previous))
+        return SpendComparison(
+            current: total(current, in: window.current),
+            previous: total(previous, in: window.previous),
+            comparedWith: window.previous,
+            comparesWholeMonth: window.previous == previousMonthStart..<previousMonthEnd
+        )
     }
 
     // MARK: Offline
