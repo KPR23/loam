@@ -23,7 +23,7 @@ PR=""
 SCREENS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --out) OUT="$2"; shift 2 ;;
+    --out) [ $# -ge 2 ] || { echo "--out needs a directory" >&2; exit 2; }; OUT="$2"; shift 2 ;;
     --no-wait) WAIT=false; shift ;;
     -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 2 ;;
@@ -70,6 +70,9 @@ done
 echo
 echo "== $conclusion after $(( (SECONDS - start) / 60 )) min =="
 
+case "$(cd "$(dirname "$OUT")" 2>/dev/null && pwd)/$(basename "$OUT")" in
+  "$PWD"|"$PWD/."|/|"$HOME") echo "Refusing to empty --out $OUT" >&2; exit 2 ;;
+esac
 rm -rf "$OUT"
 mkdir -p "$OUT"
 if gh run download "$run_id" --repo "$REPO" --name screenshots --dir "$OUT" 2>/dev/null; then
