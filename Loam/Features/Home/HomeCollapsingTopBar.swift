@@ -6,17 +6,17 @@ struct HomeCollapsingTopBar: View {
     let period: DatePeriod
     let amount: Money
     let isCollapsed: Bool
-    /// The width of the screen Home fills, measured on the list (never on this view, see below).
+    /// The width of the screen Home fills, measured on the list.
     var containerWidth: CGFloat?
 
-    /// What the trailing calendar and search buttons, with the bar's edge margin, take on each side.
-    /// The bar keeps a principal item centered on the screen only while it clears them on both sides.
+    /// What the trailing calendar and search buttons, with the bar's edge margin, take (about 117pt, and
+    /// 130pt at accessibility text sizes), mirrored on the leading side so the text stays centered.
     private static let trailingReserve: CGFloat = 132
     /// Used before the list is measured: what's left on a 393pt-wide iPhone.
     private static let fallbackWidth: CGFloat = 130
     private static let minWidth: CGFloat = 80
 
-    /// The widest the item can be and still sit centered on the screen.
+    /// The widest the text can be and still sit centered on the screen, clear of the buttons.
     private var centeredWidth: CGFloat {
         guard let containerWidth, containerWidth > 0 else { return Self.fallbackWidth }
         return max(Self.minWidth, containerWidth - 2 * Self.trailingReserve)
@@ -24,7 +24,31 @@ struct HomeCollapsingTopBar: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// How far to move the text so its center meets the screen's. Before iOS 26 the bar centers the
+    /// item on the screen and this stays 0; from iOS 26 the bar starts it at its leading margin.
+    @State private var centeringOffset: CGFloat = 0
+
     var body: some View {
+        // The item is a fixed-width slot the bar places; the text moves inside it. Only the slot is
+        // measured, and moving the text doesn't move the slot, so measuring can't feed back into layout.
+        // (Measuring the item and then moving that same item retriggered layout and hung launch, see
+        // APPLE-IOS-M.)
+        Color.clear
+            .frame(width: centeredWidth, height: 44)
+            .overlay {
+                content
+                    .frame(width: centeredWidth)
+                    .offset(x: centeringOffset)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { slotMidX in
+                guard let containerWidth, containerWidth > 0 else { return }
+                let offset = containerWidth / 2 - slotMidX
+                // Ignore mid-transition frames that would push the text off the bar.
+                centeringOffset = abs(offset) <= containerWidth / 2 ? offset : 0
+            }
+    }
+
+    private var content: some View {
         ZStack {
             monthTitle
                 .opacity(isCollapsed ? 0 : 1)
@@ -38,18 +62,12 @@ struct HomeCollapsingTopBar: View {
                 .offset(y: isCollapsed ? 0 : 6)
                 .accessibilityHidden(!isCollapsed)
         }
-        // UIKit centers a principal item on the screen only while it clears the trailing calendar and
-        // search buttons on both sides. A wider one slides toward the leading edge, so long months
-        // ("September 2026", "Październik 2026") and their amounts sat off-center once the list scrolled.
-        // Give it exactly the symmetric width, whatever the text: the text scales down and, past that,
-        // ends in an ellipsis instead of moving.
-        // The width comes from the list, not from measuring this view: measuring the item and then
-        // moving it retriggered layout and hung launch (see APPLE-IOS-M).
-        .frame(width: centeredWidth)
+        // The slot is exactly as wide as the space between the trailing calendar and search buttons and
+        // its mirror on the leading side, whatever the text, so the text never has to move aside: it
+        // scales down to fit and, past that, ends in an ellipsis in place.
         // Navigation bar titles stop growing at the largest standard size; long-press shows them bigger.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityShowsLargeContentViewer()
-        .frame(height: 44)
     }
 
     private var monthTitle: some View {
