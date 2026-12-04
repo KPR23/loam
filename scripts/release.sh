@@ -122,10 +122,10 @@ case "${1:-}" in
     fi
     echo "Create version $version in App Store Connect if it isn't there. Once the deploy run and Xcode Cloud's build finish, submit the build for review."
 
-    # main's next provisional version. Only open a PR if main doesn't already carry it (e.g. after a patch).
+    # main's next provisional version. Only open a PR if main is below it, so a patch never moves main back.
     next="$(next_minor "$version")"
-    if [[ $next == "$main_version" ]]; then
-      echo "main already carries $next; no version PR needed."
+    if [[ $(printf '%s\n' "$next" "$main_version" | sort -V | tail -n 1) == "$main_version" ]]; then
+      echo "main already carries $main_version (>= $next); no version PR needed."
       exit 0
     fi
     bump="chore/version-$next"
