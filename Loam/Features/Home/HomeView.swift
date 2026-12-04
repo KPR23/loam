@@ -89,6 +89,10 @@ struct HomeView: View {
                     HomeTopBarSearchButton(onSearch: openSearch)
                 }
             }
+            // At midnight (or on coming back after it) the month-over-month comparison moves on a day.
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                expenseStore.recomputeSummary()
+            }
             .onChange(of: collapseProgress) { _, progress in
                 let collapsed = HomeTopBarCollapse.isCollapsed(after: progress, was: isTopBarCollapsed)
                 guard collapsed != isTopBarCollapsed else { return }

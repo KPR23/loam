@@ -137,7 +137,11 @@ final class ExpenseStore: ObservableObject {
         if !sameAccount { hasLoadedPeriod = false }
         let loadedPeriod = period
         // Changes waiting on Undo belong to the account that made them.
-        if userId != currentUserId { stagedChanges = [:] }
+        if userId != currentUserId {
+            stagedChanges = [:]
+            // Another account's last month must never stand in for this one's while it loads.
+            previousMonth = nil
+        }
         currentUserId = userId
         guard let userId else {
             expenses = []
@@ -208,8 +212,8 @@ final class ExpenseStore: ObservableObject {
 
     // MARK: Month over month
 
-    /// Loads the month before the active one for `spendComparison`: from the server when online,
-    /// otherwise its saved copy. Fails quietly, since the comparison then just stays hidden.
+    /// Loads the month before the active one for `spendComparison`: from the server when online (saving
+    /// a copy for offline use), otherwise its saved copy. Fails quietly, since the comparison then just stays hidden.
     private func loadPreviousMonth(userId: UUID, online: Bool) async {
         guard let previousPeriod = period.comparisonWindow()?.previousPeriod else {
             previousMonth = nil
@@ -220,18 +224,35 @@ final class ExpenseStore: ObservableObject {
         if online {
             loaded = try? await primaryRepository.fetchExpenses(for: userId, in: previousPeriod)
             await ExchangeRateStore.shared.ensureRates(for: previousPeriod)
+            if let loaded { savePreviousMonthCopy(loaded, period: previousPeriod, userId: userId) }
         }
         if loaded == nil {
             loaded = OfflineCache.load(OfflineSnapshot.self, key: previousPeriod.offlineCacheKey, userId: userId)?.expenses
         }
         // The month or account may have changed while this loaded.
         guard currentUserId == userId, period.comparisonWindow()?.previousPeriod == previousPeriod else { return }
-        if let loaded {
-            previousMonth = (previousPeriod, withStagedChanges(loaded))
-        } else if previousMonth?.period != previousPeriod {
-            previousMonth = nil
+        previousMonth = loaded.map { expenses in
+            // Changes still waiting to sync can land in last month too, such as an expense added offline with an earlier date.
+            var expenses = expenses
+            if sync.isEnabled() {
+                expenses = PendingChange.apply(sync.pendingChanges(for: userId), to: expenses, userId: userId, period: previousPeriod)
+            }
+            return (period: previousPeriod, expenses: withStagedChanges(expenses))
         }
         updateSpendComparison()
+    }
+
+    /// Keeps last month's expenses for opening Loam offline, without touching the rest of its saved copy.
+    private func savePreviousMonthCopy(_ expenses: [ExpenseRecord], period previousPeriod: DatePeriod, userId: UUID) {
+        guard sync.isEnabled(), currentUserId == userId else { return }
+        let key = previousPeriod.offlineCacheKey
+        let saved = OfflineCache.load(OfflineSnapshot.self, key: key, userId: userId)
+        let snapshot = OfflineSnapshot(
+            expenses: expenses,
+            proposals: saved?.proposals ?? pendingProposals,
+            proposalExpenses: saved?.proposalExpenses ?? proposalExpenses
+        )
+        OfflineCache.save(snapshot, key: key, userId: userId)
     }
 
     private func updateSpendComparison(now: Date = Date()) {
