@@ -836,6 +836,7 @@
 				FDA6410533654FF97E7AB390 /* Sources */,
 				51DF6B0B5AFD8D71F648B7BB /* Resources */,
 				BF5E6CCB46B594886E34150F /* Frameworks */,
+				7C1E5A2B9D4F3E6A8B0C1D2E /* Stamp build info */,
 				53B411A030165E0DD84A5C1B /* Upload Debug Symbols to Sentry */,
 			);
 			buildRules = (
@@ -940,6 +941,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Debug builds don't report to Sentry, and Xcode Cloud uploads from ci_scripts/ci_post_xcodebuild.sh.\nif [ \"$CONFIGURATION\" = \"Debug\" ] || [ -n \"${CI:-}\" ]; then\n  exit 0\nfi\n# This script is responsible for uploading debug symbols and source context for Sentry.\nif which sentry-cli >/dev/null; then\n  export SENTRY_ORG=kprs-lab\n  export SENTRY_PROJECT=apple-ios\n  ERROR=$(sentry-cli debug-files upload --include-sources \"$DWARF_DSYM_FOLDER_PATH\" 2>&1 >/dev/null)\n  if [ ! $? -eq 0 ]; then\n    echo \"warning: sentry-cli - $ERROR\"\n  fi\nelse\n  echo \"warning: sentry-cli not installed, download from https://github.com/getsentry/sentry-cli/releases\"\nfi\n";
+		};
+		7C1E5A2B9D4F3E6A8B0C1D2E /* Stamp build info */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Stamp build info";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/scripts/build-stamp.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

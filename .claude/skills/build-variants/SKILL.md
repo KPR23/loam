@@ -17,6 +17,10 @@ Each build type is its own app, so all three install side by side on one iPhone 
 
 Debug builds register **sandbox** APNs tokens (`PushEnvironment.current` in `Loam/Data/NotificationRepository.swift` keys off `#if DEBUG`); TestFlight and App Store builds register **production** tokens. Only App Store builds send analytics (only `Production.xcconfig` sets the PostHog keys).
 
+## Which build is installed
+
+`scripts/build-stamp.sh` runs as the "Stamp build info" build phase and writes branch, short commit (`*` = uncommitted changes), checkout folder and build time into the Info.plist of Dev and RC builds (`LoamBuild*` keys); App Store builds are skipped. The line shows at the bottom of Profile. Local Debug builds also get a unique `CFBundleVersion` (`<CURRENT_PROJECT_VERSION>.<unix time>`) and a line in `~/Library/Logs/Loam/builds.tsv`, so `scripts/which-build.sh` can name the build on every booted simulator and connected iPhone (`--log N` lists recent builds).
+
 ## Where each value is set
 
 - `Loam/Config/Production.xcconfig` sets `LOAM_BUNDLE_ID`, `LOAM_APP_ICON`, `APP_DISPLAY_NAME`, `LOAM_SIRI_NAME`, `LOAM_SIRI_PRONUNCIATION` for the App Store app. `Release.xcconfig` includes it.

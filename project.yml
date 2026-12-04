@@ -70,6 +70,12 @@ targets:
         # The Sentry upload script reads dSYMs outside the script sandbox.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     postBuildScripts:
+      # Branch, commit and build time for Dev and RC builds, shown at the bottom of Profile and read by
+      # scripts/which-build.sh. Skips App Store builds.
+      - name: Stamp build info
+        basedOnDependencyAnalysis: false
+        script: |
+          "$SRCROOT/scripts/build-stamp.sh"
       - name: Upload Debug Symbols to Sentry
         basedOnDependencyAnalysis: false
         inputFiles:
