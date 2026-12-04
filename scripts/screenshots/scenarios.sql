@@ -1,12 +1,13 @@
 -- One named sample-data scenario (scenarios.tsv) for one account. Everything is fake.
 -- Run with psql after the subject account exists and seed.sql has created Philip:
---   psql "$DB_URL" -v scenario=pending -v subject=<uuid> -v partner=<philip's uuid> -f scenarios.sql
+--   psql "$DB_URL" --single-transaction -v scenario=pending -v subject=<uuid> -v partner=<philip's uuid> -f scenarios.sql
+-- It has no begin/commit of its own, so the caller decides what else commits with it (seed-staging.sh
+-- commits its delete only together with the load).
 -- Dates are relative to today, so "this month" and "last month" always mean the current ones. Every
 -- expense goes through save_expense and respond_to_expense_share like the app does, so the data follows
 -- the current migrations.
 \set ON_ERROR_STOP on
 
-begin;
 select set_config('seed.scenario', :'scenario', true),
        set_config('seed.subject', :'subject', true),
        set_config('seed.partner', :'partner', true);
@@ -175,4 +176,3 @@ select pg_temp.seed();
 reset role;
 update public.profile set display_name = 'Maria Konstantynopolitańczykiewiczówna-Wiśniewska'
 where id = current_setting('seed.subject')::uuid and current_setting('seed.scenario') = 'long-names';
-commit;

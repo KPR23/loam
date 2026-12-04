@@ -30,10 +30,17 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$SCENARIO" ] || { echo "Usage: $0 [--yes] <scenario>" >&2; exit 2; }
-grep -q "^$SCENARIO	" scripts/screenshots/scenarios.tsv || { echo "Unknown scenario '$SCENARIO' (scripts/screenshots/capture.sh --list)" >&2; exit 2; }
+awk -F'\t' -v n="$SCENARIO" '$1 == n { found = 1 } END { exit !found }' scripts/screenshots/scenarios.tsv || { echo "Unknown scenario '$SCENARIO' (scripts/screenshots/capture.sh --list)" >&2; exit 2; }
 [ -n "${SUPABASE_DB_URL:-}" ] || { echo "Set SUPABASE_DB_URL to loam-demo's connection string" >&2; exit 2; }
-# Never production: the connection string must name the staging project.
-[[ $SUPABASE_DB_URL == *"$STAGING_REF"* ]] || { echo "SUPABASE_DB_URL is not loam-demo ($STAGING_REF); refusing" >&2; exit 2; }
+# Never production: the connection string must point at the staging project itself, either the pooler's
+# user postgres.<ref> or the direct host db.<ref>.supabase.co. The password is ignored.
+url_rest="${SUPABASE_DB_URL#*://}"
+[[ $SUPABASE_DB_URL == postgres://* || $SUPABASE_DB_URL == postgresql://* ]] && [[ $url_rest == *@* ]] \
+  || { echo "SUPABASE_DB_URL must be a postgresql://user:password@host/... URL" >&2; exit 2; }
+url_user="${url_rest%%[:@]*}"
+url_host="${url_rest##*@}"; url_host="${url_host%%[:/?]*}"
+[[ $url_user == "postgres.$STAGING_REF" || $url_host == "db.$STAGING_REF.supabase.co" ]] \
+  || { echo "SUPABASE_DB_URL is not loam-demo ($STAGING_REF); refusing" >&2; exit 2; }
 command -v psql >/dev/null || { echo "Missing psql" >&2; exit 1; }
 
 [ -f "$SECRETS" ] || { echo "No $SECRETS; run scripts/create-test-personas.sh first" >&2; exit 1; }
@@ -68,10 +75,12 @@ if ! $APPLY; then
   exit 0
 fi
 
-echo "== Deleting them =="
-# Each creator deletes their own, as the app does, so the usual policies and activity triggers apply.
-"${PSQL[@]}" <<SQL
-begin;
+echo "== Deleting them and loading '$SCENARIO' =="
+# One transaction: if the load fails, the deletes roll back too. Each creator deletes their own, as the app
+# does, so the usual policies and activity triggers apply; a row a policy kept back aborts the whole run.
+DELETE_SQL="$(mktemp)"
+trap 'rm -f "$DELETE_SQL"' EXIT
+cat > "$DELETE_SQL" <<SQL
 select set_config('seed.julia_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x where created_by = :'julia'::uuid;
 select set_config('seed.philip_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x where created_by = :'philip'::uuid;
 set local role authenticated;
@@ -80,10 +89,14 @@ delete from public.expense where id = any(string_to_array(nullif(current_setting
 select set_config('request.jwt.claim.sub', :'philip', true);
 delete from public.expense where id = any(string_to_array(nullif(current_setting('seed.philip_ids'), ''), ',')::uuid[]);
 reset role;
-commit;
+do \$\$ begin
+  if exists (select 1 from public.expense e
+             where e.id = any(string_to_array(nullif(current_setting('seed.julia_ids'), ''), ',')::uuid[])
+                or e.id = any(string_to_array(nullif(current_setting('seed.philip_ids'), ''), ',')::uuid[])) then
+    raise exception 'Some expenses were not deleted; nothing changed';
+  end if;
+end \$\$;
 SQL
-
-echo "== Loading '$SCENARIO' =="
-psql "$SUPABASE_DB_URL" --quiet --no-psqlrc -v scenario="$SCENARIO" -v subject="$JULIA" -v partner="$PHILIP" \
-  --file scripts/screenshots/scenarios.sql
+"${PSQL[@]}" --single-transaction -v scenario="$SCENARIO" -v subject="$JULIA" -v partner="$PHILIP" \
+  --file "$DELETE_SQL" --file scripts/screenshots/scenarios.sql < /dev/null
 echo "Done. Sign in as Julia in Loam Dev to see '$SCENARIO'."
