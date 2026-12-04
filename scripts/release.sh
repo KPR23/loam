@@ -3,6 +3,7 @@
 #
 #   scripts/release.sh rc [ref]        Tag the next rc/x.y.z-N on ref (default origin/main; release/x.y.z works too) for TestFlight
 #   scripts/release.sh cut [x.y.z]     With x.y.z: promote patch/x.y.z to release/x.y.z. Without: branch release/x.y.z from the tested rc tag (default: latest rc of main's version), then open a PR bumping main
+#   scripts/release.sh cut patch|minor|major [ref]   Same, but release main as the next patch/minor/major after the newest vx.y.z tag instead of main's provisional version
 #   scripts/release.sh pick <commit>…  Cherry-pick commits from main onto the open release branch
 #   scripts/release.sh ship [x.y.z]    Tag vx.y.z on the release branch, publish a GitHub release, delete the branch
 #   scripts/release.sh hotfix [ref]    Open patch/x.y.(z+1) from ref (default: the latest vx.y.z tag; x.y means the newest x.y.* tag); nothing deploys until cut
@@ -20,6 +21,7 @@ version_at() {
 
 next_minor() { IFS=. read -r major minor _ <<< "$1"; echo "$major.$((minor + 1)).0"; }
 next_patch() { IFS=. read -r major minor patch <<< "$1"; echo "$major.$minor.$((patch + 1))"; }
+next_major() { IFS=. read -r major _ <<< "$1"; echo "$((major + 1)).0.0"; }
 
 # Commits a MARKETING_VERSION change on top of start_ref as a new branch, without touching the checkout.
 commit_version() {
@@ -83,24 +85,54 @@ case "${1:-}" in
       echo "Pushed $branch from $ref and deleted $patch. $branch deploys production now. Once that run and Xcode Cloud's build finish, submit the build for review."
       exit 0
     fi
-    version="$(version_at origin/main)"
+    # main carries a provisional version (the next minor) so dev and rc builds have one. cut patch|minor|major
+    # picks the real version only now, counted from the newest vx.y.z tag, and releases the tested rc as that.
+    kind=""
+    if [[ ${2:-} =~ ^(patch|minor|major)$ ]]; then kind=$2; shift; fi
+    main_version="$(version_at origin/main)"
+    [[ -n $main_version ]] || die "no MARKETING_VERSION in project.yml at origin/main"
+    # Release exactly what was tested: the latest rc tag for main's version, unless a ref is given.
+    last="$(git tag --list "rc/$main_version-*" | sed "s|^rc/$main_version-||" | sort -n | tail -n 1)"
+    ref="${2:-${last:+rc/$main_version-$last}}"
+    [[ -n $ref ]] || die "no rc/$main_version-N tag; run release.sh rc and test it on TestFlight first (or pass a ref)"
+    git rev-parse --verify --quiet "$ref^{commit}" > /dev/null || die "unknown ref: $ref"
+    [[ $(version_at "$ref") == "$main_version" ]] || die "$ref is not version $main_version"
+    if [[ -z $kind ]]; then
+      version="$main_version"
+    else
+      released="$(git tag --list 'v*' --sort=-version:refname | head -n 1)"
+      [[ -n $released ]] || die "no vx.y.z tag to count a $kind release from; run release.sh cut without $kind"
+      version="$("next_$kind" "${released#v}")"
+    fi
     branch="release/$version"
-    # Release exactly what was tested: the latest rc tag for this version, unless a ref is given.
-    last="$(git tag --list "rc/$version-*" | sed "s|^rc/$version-||" | sort -n | tail -n 1)"
-    ref="${2:-${last:+rc/$version-$last}}"
-    [[ -n $ref ]] || die "no rc/$version-N tag; run release.sh rc and test it on TestFlight first (or pass a ref)"
-    [[ $(version_at "$ref") == "$version" ]] || die "$ref is not version $version"
-    git rev-parse --verify --quiet "origin/$branch" > /dev/null && die "$branch already exists"
-    git tag --list "v$version" | grep -q . && die "v$version is already tagged; bump MARKETING_VERSION on main first"
-    git push --quiet origin "$(git rev-parse "$ref^{commit}"):refs/heads/$branch"
-    echo "Pushed $branch from $ref, which deploys production now. Once that run and Xcode Cloud's build finish, submit the build for review."
+    for existing in "$branch" "patch/$version"; do
+      git rev-parse --verify --quiet "origin/$existing" > /dev/null && die "$existing already exists"
+    done
+    git tag --list "v$version" | grep -q . && die "v$version is already tagged; use release.sh cut patch|minor|major or bump MARKETING_VERSION on main first"
+    if [[ $version == "$main_version" ]]; then
+      git push --quiet origin "$(git rev-parse "$ref^{commit}"):refs/heads/$branch"
+      echo "Pushed $branch from $ref, which deploys production now."
+    else
+      # The tested commit plus only a version change, so the App Store build matches what was on TestFlight.
+      temp="cut-$version-$$"
+      commit_version "$ref^{commit}" "$temp" "$version"
+      git push --quiet origin "$temp:refs/heads/$branch"
+      git branch --quiet --delete --force "$temp"
+      echo "Pushed $branch ($ref with the version set to $version), which deploys production now."
+    fi
+    echo "Create version $version in App Store Connect if it isn't there. Once the deploy run and Xcode Cloud's build finish, submit the build for review."
 
+    # main's next provisional version. Only open a PR if main doesn't already carry it (e.g. after a patch).
     next="$(next_minor "$version")"
+    if [[ $next == "$main_version" ]]; then
+      echo "main already carries $next; no version PR needed."
+      exit 0
+    fi
     bump="chore/version-$next"
     commit_version origin/main "$bump" "$next"
     git push --quiet --set-upstream origin "$bump"
     gh pr create --base main --head "$bump" --title "Set the app version to $next" \
-      --body "Starts $next on main now that \`$branch\` is cut. Create version $next in App Store Connect before tagging an rc."
+      --body "Sets main's provisional version to $next now that \`$branch\` is cut. The final version is chosen at the next cut."
     git branch --quiet --delete --force "$bump"
     ;;
 
@@ -174,7 +206,7 @@ case "${1:-}" in
     ;;
 
   *)
-    sed -n '2,10s/^# \{0,1\}//p' "$0"
+    sed -n '2,11s/^# \{0,1\}//p' "$0"
     exit 1
     ;;
 esac
