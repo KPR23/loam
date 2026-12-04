@@ -412,7 +412,7 @@ private struct LanguageRow: View {
             // Where the other rows show a chevron, this one shows that it leaves for the Settings app.
             HStack(spacing: 8) {
                 ProfileRow("Language", symbol: "character.bubble", color: .orange, detail: Self.currentLanguage)
-                Image(systemName: "arrow.up.forward.app")
+                Image(systemName: "arrow.up.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
                     .accessibilityHidden(true)
