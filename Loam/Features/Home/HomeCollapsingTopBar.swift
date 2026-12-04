@@ -41,7 +41,8 @@ struct HomeCollapsingTopBar: View {
         // UIKit centers a principal item on the screen only while it clears the trailing calendar and
         // search buttons on both sides. A wider one slides toward the leading edge, so long months
         // ("September 2026", "Październik 2026") and their amounts sat off-center once the list scrolled.
-        // Give it exactly the symmetric width, whatever the text, and let the text scale down to fit.
+        // Give it exactly the symmetric width, whatever the text: the text scales down and, past that,
+        // ends in an ellipsis instead of moving.
         // The width comes from the list, not from measuring this view: measuring the item and then
         // moving it retriggered layout and hung launch (see APPLE-IOS-M).
         .frame(width: centeredWidth)
@@ -52,12 +53,13 @@ struct HomeCollapsingTopBar: View {
     }
 
     private var monthTitle: some View {
-        Text(period.displayTitle)
+        Text(period.headerTitle())
             .font(.headline)
             .fontWeight(.semibold)
             .foregroundStyle(HomeTheme.text)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            .accessibilityLabel(period.displayTitle)
             .accessibilityAddTraits(.isHeader)
     }
 
