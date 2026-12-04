@@ -112,7 +112,9 @@ jobs:
             [[ $SAME_REPO == true ]] || { echo "PR #$PR_NUMBER comes from a fork; screenshots run only for branches in this repo" >&2; exit 1; }
             HEAD_SHA="$(jq -r .head.sha <<< "$pr")"
             PR_BODY="$(jq -r '.body // ""' <<< "$pr")"
-            [[ -n $INPUT_SCREENS ]] && PR_BODY="Screenshots: $INPUT_SCREENS"
+            # Inputs override the PR's own lines; an empty input keeps the PR's line.
+            body_scenario="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | grep -iE '^scenario:' | tail -1 || true)"
+            [[ -n $INPUT_SCREENS ]] && PR_BODY="Screenshots: $INPUT_SCREENS"$'\n'"$body_scenario"
             [[ -n $INPUT_SCENARIO ]] && PR_BODY="$PR_BODY"$'\n'"Scenario: $INPUT_SCENARIO"
             ref="$HEAD_SHA"
             run=true
