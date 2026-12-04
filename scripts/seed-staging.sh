@@ -1,0 +1,86 @@
+#!/bin/bash
+# Puts one named scenario (scripts/screenshots/scenarios.tsv) on the Julia test account in the staging
+# Supabase project (loam-demo), which Loam Dev and Loam RC share. Sign in as Julia in Loam Dev afterwards
+# (Profile → Developer, or the sign-in screen's test account button) to see it.
+#
+# It first deletes the expenses that only Julia, Philip and Julia's friends without an account take part in
+# (created by Julia or by Philip), then loads the scenario. Expenses shared with anyone else, such as your own
+# account, are never touched. Without --yes it only prints what it would delete.
+#
+# Usage: SUPABASE_DB_URL=... scripts/seed-staging.sh [--yes] <scenario>
+#   SUPABASE_DB_URL is loam-demo's connection string (Dashboard → loam-demo → Connect → Session pooler);
+#   keep it out of the repo. Julia's and Philip's IDs come from Loam/Config/Secrets.xcconfig.
+#   Scenarios: scripts/screenshots/capture.sh --list
+
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+STAGING_REF=iazyvupjvtuiezugurvo
+SECRETS=Loam/Config/Secrets.xcconfig
+APPLY=false
+SCENARIO=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --yes) APPLY=true; shift ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) echo "Unknown option $1" >&2; exit 2 ;;
+    *) SCENARIO="$1"; shift ;;
+  esac
+done
+[ -n "$SCENARIO" ] || { echo "Usage: $0 [--yes] <scenario>" >&2; exit 2; }
+grep -q "^$SCENARIO	" scripts/screenshots/scenarios.tsv || { echo "Unknown scenario '$SCENARIO' (scripts/screenshots/capture.sh --list)" >&2; exit 2; }
+[ -n "${SUPABASE_DB_URL:-}" ] || { echo "Set SUPABASE_DB_URL to loam-demo's connection string" >&2; exit 2; }
+# Never production: the connection string must name the staging project.
+[[ $SUPABASE_DB_URL == *"$STAGING_REF"* ]] || { echo "SUPABASE_DB_URL is not loam-demo ($STAGING_REF); refusing" >&2; exit 2; }
+command -v psql >/dev/null || { echo "Missing psql" >&2; exit 1; }
+
+value() { sed -n "s/^$1[[:space:]]*=[[:space:]]*//p" "$SECRETS" 2>/dev/null | tail -1 | tr -d '[:space:]'; }
+JULIA="$(value LOAM_TEST_JULIA_USER_ID)"
+PHILIP="$(value LOAM_TEST_PHILIP_USER_ID)"
+uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+[[ $JULIA =~ $uuid && $PHILIP =~ $uuid ]] || { echo "No Julia/Philip user IDs in $SECRETS (scripts/create-test-personas.sh)" >&2; exit 1; }
+
+# Expenses whose every participant is Julia, Philip or one of Julia's friends without an account, by creator.
+SELECT_SQL="
+with allowed(id) as (
+  select :'julia'::uuid union select :'philip'::uuid
+  union select p.id from public.profile p where p.managed_by = :'julia'::uuid
+)
+select e.id, e.created_by from public.expense e
+where e.created_by in (:'julia'::uuid, :'philip'::uuid)
+  and exists (select 1 from public.expense_share s where s.expense_id = e.id and s.user_id = :'julia'::uuid)
+  and not exists (select 1 from public.expense_share s where s.expense_id = e.id and s.user_id not in (select id from allowed))"
+
+PSQL=(psql "$SUPABASE_DB_URL" --quiet --no-psqlrc -v ON_ERROR_STOP=1 -v julia="$JULIA" -v philip="$PHILIP")
+
+echo "== Julia's test data in loam-demo that would be replaced =="
+"${PSQL[@]}" --tuples-only <<SQL
+select count(*) filter (where created_by = :'julia'::uuid) || ' created by Julia, '
+    || count(*) filter (where created_by = :'philip'::uuid) || ' created by Philip'
+from ($SELECT_SQL) x;
+SQL
+
+if ! $APPLY; then
+  echo "Dry run. Add --yes to delete those and load '$SCENARIO'."
+  exit 0
+fi
+
+echo "== Deleting them =="
+# Each creator deletes their own, as the app does, so the usual policies and activity triggers apply.
+"${PSQL[@]}" <<SQL
+begin;
+select set_config('seed.julia_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x where created_by = :'julia'::uuid;
+select set_config('seed.philip_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x where created_by = :'philip'::uuid;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'julia', true);
+delete from public.expense where id = any(string_to_array(nullif(current_setting('seed.julia_ids'), ''), ',')::uuid[]);
+select set_config('request.jwt.claim.sub', :'philip', true);
+delete from public.expense where id = any(string_to_array(nullif(current_setting('seed.philip_ids'), ''), ',')::uuid[]);
+reset role;
+commit;
+SQL
+
+echo "== Loading '$SCENARIO' =="
+psql "$SUPABASE_DB_URL" --quiet --no-psqlrc -v scenario="$SCENARIO" -v subject="$JULIA" -v partner="$PHILIP" \
+  --file scripts/screenshots/scenarios.sql
+echo "Done. Sign in as Julia in Loam Dev to see '$SCENARIO'."

@@ -1,0 +1,11 @@
+# Named sample-data scenarios for screenshots and manual testing: name, user id, what the account shows.
+# Each one is its own account (<name>@screenshots.invalid, password screenshot-<name>) connected to Philip,
+# filled by scenarios.sql. `baseline` is Julia from seed.sql, the default.
+empty	00000000-0000-4000-8000-000000000101	New account: no expenses, no friends
+month-up	00000000-0000-4000-8000-000000000102	Spending this month well above last month
+month-down	00000000-0000-4000-8000-000000000103	Spending this month well below last month
+previous-month-only	00000000-0000-4000-8000-000000000104	Last month's expenses, nothing yet this month
+pending	00000000-0000-4000-8000-000000000105	Splits waiting on you and on Philip, plus one you declined
+paid-for-others	00000000-0000-4000-8000-000000000106	You paid in full for Philip and for Ola (no account); Philip paid once for you
+long-names	00000000-0000-4000-8000-000000000107	Very long names and titles, English and Polish
+large-amounts	00000000-0000-4000-8000-000000000108	Six- and seven-figure amounts in PLN, EUR and USD

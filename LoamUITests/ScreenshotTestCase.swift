@@ -22,6 +22,20 @@ class ScreenshotTestCase: XCTestCase {
         if let url = environment["SCREENSHOT_BACKEND_URL"], let anonKey = environment["SCREENSHOT_BACKEND_ANON_KEY"] {
             app.launchEnvironment = ["SUPABASE_URL": url, "SUPABASE_ANON_KEY": anonKey, "LOAM_TEST_SUPABASE_URL": url]
         }
+        // A named scenario (scripts/screenshots/scenarios.tsv) signs in to its own account in Julia's place,
+        // so every flow captures that scenario's data without knowing about it.
+        if let scenario = Self.scenario, let userId = environment["SCREENSHOT_SCENARIO_USER_ID"] {
+            app.launchEnvironment["LOAM_TEST_JULIA_USER_ID"] = userId
+            app.launchEnvironment["LOAM_TEST_JULIA_EMAIL"] = "\(scenario)@screenshots.invalid"
+            app.launchEnvironment["LOAM_TEST_JULIA_PASSWORD"] = "screenshot-\(scenario)"
+        }
+    }
+
+    /// The sample-data scenario for this run (SCREENSHOT_SCENARIO), or nil for the baseline (Julia).
+    /// Its name is added to every file name, for example `home-pending-light.png`.
+    static var scenario: String? {
+        let name = (ProcessInfo.processInfo.environment["SCREENSHOT_SCENARIO"] ?? "").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty || name == "baseline" ? nil : name
     }
 
     /// The names from the PR's `Screenshots:` line (SCREENSHOT_SCREENS). `standard` is not a screen: it keeps
@@ -66,7 +80,8 @@ class ScreenshotTestCase: XCTestCase {
             setAppearance(appearance == "dark" ? .dark : .light)
             settle(0.8)
             let data = XCUIScreen.main.screenshot().pngRepresentation
-            try data.write(to: directory.appending(path: "\(name)-\(appearance).png"))
+            let fileName = [name, Self.scenario, appearance].compactMap { $0 }.joined(separator: "-")
+            try data.write(to: directory.appending(path: "\(fileName).png"))
         }
         // Back to light, so the next screen's setup always starts from the same state.
         if Self.appearances.last != "light" {

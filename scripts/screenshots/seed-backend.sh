@@ -1,5 +1,6 @@
 #!/bin/bash
-# Creates the two sample users on a running local Supabase stack and loads seed.sql.
+# Creates the two sample users on a running local Supabase stack and loads seed.sql, then one account per
+# named scenario in scenarios.tsv (<name>@screenshots.invalid, password screenshot-<name>) filled by scenarios.sql.
 # Everything here is fake and local; the credentials are the ones the screenshot workflow passes to the app.
 #
 # Usage: scripts/screenshots/seed-backend.sh   (after `supabase start`)
@@ -22,3 +23,11 @@ create_user 00000000-0000-4000-8000-0000000000b2 philip@screenshots.invalid scre
 
 psql "$DB_URL" --quiet --file scripts/screenshots/seed.sql
 echo "Seeded Julia and Philip."
+
+while IFS=$'\t' read -r name id _; do
+  case "$name" in ''|'#'*) continue ;; esac
+  create_user "$id" "$name@screenshots.invalid" "screenshot-$name" Julia
+  psql "$DB_URL" --quiet -v scenario="$name" -v subject="$id" -v partner=00000000-0000-4000-8000-0000000000b2 \
+    --file scripts/screenshots/scenarios.sql < /dev/null
+done < scripts/screenshots/scenarios.tsv
+echo "Seeded scenarios: $(grep -v '^#' scripts/screenshots/scenarios.tsv | cut -f1 | tr '\n' ' ')"
