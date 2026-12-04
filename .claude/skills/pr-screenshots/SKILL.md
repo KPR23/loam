@@ -38,6 +38,12 @@ The workflow is not a required check. Small PRs can merge without it, and a red 
 - **A screen that needs setup** (open sheet, pull-down search, long-press menu, scrolling): add an entry to `RequestedScreens.steps` in `LoamUITests/RequestedScreenshots.swift` in the same PR. The closure starts on the Expenses tab, does the taps and gestures the screen needs, and calls `try test.capture("name")`. `expense-menu` (long-press) and `profile-bottom` (scrolling) are examples. For a whole new flow, subclass `ScreenshotTestCase` instead.
 - Each capture saves `<name>-light.png` and `<name>-dark.png` in one pass. `home`, `add-expense`, `balances`, `activity` and `profile` capture the standard screens one at a time. Screenshot classes skip themselves outside the workflow, so normal `Build & Test` runs are unaffected. New files must be added to `Loam.xcodeproj` (run `xcodegen generate`).
 
+## Scenarios (sample data for a specific state)
+
+The baseline is Julia's everyday data from `scripts/screenshots/seed.sql`. `scripts/screenshots/scenarios.tsv` lists named scenarios, each its own account connected to Philip and filled by `scripts/screenshots/scenarios.sql`: `empty`, `month-up`, `month-down`, `previous-month-only`, `pending`, `paid-for-others`, `long-names`, `large-amounts` (`capture.sh --list` describes them). Pick one per run with a `Scenario: pending` line in the PR description, `ci.sh --scenario pending <pr>` or `capture.sh --scenario pending`; the app signs in to that account in Julia's place and every file name gets the scenario (`home-pending-light.png`). Dates are relative to today, so month comparisons always use the current and previous month. A new state goes into `scenarios.sql` (a `when` branch) and `scenarios.tsv` (name and a new fixed user ID).
+
+The same scenarios work on the shared staging project (loam-demo) for manual testing in Loam Dev and RC: `SUPABASE_DB_URL=… scripts/seed-staging.sh [--yes] <scenario>` replaces the Julia test account's Julia/Philip-only expenses with the scenario (dry run without `--yes`; refuses any project but loam-demo).
+
 Seed data changes go in `scripts/screenshots/seed.sql`. It goes through `save_expense` like the database tests, so it follows the PR's migrations.
 
 ## Debugging a run

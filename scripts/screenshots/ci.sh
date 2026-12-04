@@ -9,6 +9,7 @@
 #
 # Options:
 #   --out DIR    Where the PNGs go (default build/screenshots/out). Emptied first.
+#   --scenario NAME  Sample data from scenarios.tsv (pending, month-up, …) instead of the baseline.
 #   --no-wait    Start the run and print its URL without waiting or downloading.
 #
 # Needs the gh CLI signed in with access to the repository. Screen names follow RequestedScreenshots.swift
@@ -19,13 +20,15 @@ cd "$(dirname "$0")/../.."
 
 OUT="build/screenshots/out"
 WAIT=true
+SCENARIO=""
 PR=""
 SCREENS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) [ $# -ge 2 ] || { echo "--out needs a directory" >&2; exit 2; }; OUT="$2"; shift 2 ;;
     --no-wait) WAIT=false; shift ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --scenario) SCENARIO="$(printf '%s' "$2" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"; shift 2 ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 2 ;;
     *)
       if [ -z "$PR" ]; then PR="${1#\#}"; else SCREENS+=("$(printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"); fi
@@ -43,8 +46,8 @@ TITLE="Screenshots for #$PR"
 # Runs that existed before this one, so the new run can be told apart (workflow_dispatch returns no run id).
 before="$(gh run list --repo "$REPO" --workflow "$WORKFLOW" --event workflow_dispatch --limit 50 --json databaseId --jq '.[].databaseId' | sort)"
 
-echo "== Starting $TITLE${SCREENS_CSV:+ ($SCREENS_CSV)} =="
-gh workflow run "$WORKFLOW" --repo "$REPO" --ref main -f "pr=$PR" -f "screens=$SCREENS_CSV"
+echo "== Starting $TITLE${SCREENS_CSV:+ ($SCREENS_CSV)}${SCENARIO:+, scenario $SCENARIO} =="
+gh workflow run "$WORKFLOW" --repo "$REPO" --ref main -f "pr=$PR" -f "screens=$SCREENS_CSV" -f "scenario=$SCENARIO"
 
 run_id=""
 for _ in $(seq 30); do
