@@ -87,25 +87,20 @@ struct MonthlySpendHero: View {
         return comparison
     }
 
-    /// "↗ 120 zł · 15%": the arrow and tint carry the direction, so the numbers have no sign.
+    /// "↗ 120 zł · 15%" as a quiet line of text, like the line it replaces: only the arrow takes the tint.
     /// More spending is amber rather than red, since spending more isn't an error.
     private func comparisonBadge(_ comparison: SpendComparison) -> some View {
-        let tint = Self.tint(for: comparison.direction)
-        // Only the arrow and the capsule take the tint; the numbers stay in the text color to read clearly.
-        return HStack(spacing: 4) {
+        HStack(spacing: 3) {
             Image(systemName: Self.symbol(for: comparison.direction))
-                .font(.caption.weight(.bold))
-                .foregroundStyle(tint)
+                .font(.caption.weight(.heavy))
+                .foregroundStyle(Self.tint(for: comparison.direction))
             Text(Self.badgeText(for: comparison))
                 .monospacedDigit()
-                .foregroundStyle(HomeTheme.text)
+                .foregroundStyle(HomeTheme.secondary)
         }
-        .font(.footnote.weight(.semibold))
+        .font(.footnote.weight(.medium))
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(tint.opacity(0.16), in: Capsule())
     }
 
     static func symbol(for direction: SpendComparison.Direction) -> String {
