@@ -49,8 +49,8 @@ struct MonthlySpendHero: View {
                     // The fronted line rides under the currency, as a separate amount next to the total.
                     VStack(spacing: 14) {
                         amountStack(amount: amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
-                        if let frontedLabel {
-                            frontedLine(frontedLabel)
+                        if let frontedAmount {
+                            frontedLine(frontedAmount)
                         }
                     }
                     .frame(width: maxLabelWidth)
@@ -80,29 +80,38 @@ struct MonthlySpendHero: View {
     }
 
     /// What the viewer paid for others that they owe back. It sits outside the total, so the line
-    /// reads as a separate amount: "Paid for others: 90 zł". Nil when there's none or the currency differs.
-    private var frontedLabel: String? {
+    /// reads as a separate amount: "For others: 90 zł". Nil when there's none or the currency differs.
+    private var frontedAmount: String? {
         guard frontedForOthers.amountMinor > 0,
               frontedForOthers.currencyCode == amount.currencyCode else { return nil }
-        return String(localized: "Paid for others: \(MoneyFormatter.string(from: frontedForOthers))")
+        return MoneyFormatter.string(from: frontedForOthers)
     }
 
-    private func frontedLine(_ label: String) -> some View {
+    /// The amount always shows in full: when the line runs out of room, the label shrinks and
+    /// then truncates, never the amount.
+    private func frontedLine(_ amountText: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "arrow.trianglehead.branch")
                 .imageScale(.small)
-            Text(label)
+            Text("For others:", comment: "Label before the amount the viewer paid for others this month, on Home under the total.")
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .truncationMode(.tail)
+            Text(amountText)
+                .monospacedDigit()
+                .foregroundStyle(HomeTheme.text)
+                .lineLimit(1)
+                .fixedSize()
+                .layoutPriority(1)
         }
         .font(.footnote.weight(.medium))
         .foregroundStyle(HomeTheme.secondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
     }
 
     private var accessibilityTitle: String {
         let spent = String(localized: "You spent \(MoneyFormatter.string(from: amount)) this month")
-        guard let frontedLabel else { return spent }
-        return "\(spent). \(frontedLabel)"
+        guard let frontedAmount else { return spent }
+        return "\(spent). " + String(localized: "Paid for others: \(frontedAmount)")
     }
 
     private var accessibilityBreakdownValue: String {

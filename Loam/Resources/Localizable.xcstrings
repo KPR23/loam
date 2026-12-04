@@ -4336,6 +4336,17 @@
         }
       }
     },
+    "For others:" : {
+      "comment" : "Label before the amount the viewer paid for others this month, on Home under the total.",
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Za innych:"
+          }
+        }
+      }
+    },
     "Free" : {
       "localizations" : {
         "pl" : {
