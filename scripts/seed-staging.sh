@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$SCENARIO" ] || { echo "Usage: $0 [--yes] <scenario>" >&2; exit 2; }
-awk -F'\t' -v n="$SCENARIO" '$1 == n { found = 1 } END { exit !found }' scripts/screenshots/scenarios.tsv || { echo "Unknown scenario '$SCENARIO' (scripts/screenshots/capture.sh --list)" >&2; exit 2; }
+SCENARIO="$SCENARIO" awk -F'\t' '$1 == ENVIRON["SCENARIO"] { found = 1 } END { exit !found }' scripts/screenshots/scenarios.tsv || { echo "Unknown scenario '$SCENARIO' (scripts/screenshots/capture.sh --list)" >&2; exit 2; }
 [ -n "${SUPABASE_DB_URL:-}" ] || { echo "Set SUPABASE_DB_URL to loam-demo's connection string" >&2; exit 2; }
 # Never production: the connection string must point at the staging project itself, either the pooler's
 # user postgres.<ref> or the direct host db.<ref>.supabase.co. The password is ignored.
