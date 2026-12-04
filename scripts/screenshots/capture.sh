@@ -2,6 +2,10 @@
 # Captures the PR screenshot flows on a local simulator, light and dark, against a local Supabase stack.
 # The same flows as the Screenshots workflow (LoamUITests), without CI's wait: the app is built once into
 # build/screenshots and reused, and the backend is the local stack, so no tunnel is involved.
+# This loads the Mac (Docker, a build and a simulator at once). scripts/screenshots/ci.sh <pr> takes the same
+# screenshots in CI instead; use this one offline or for a branch without a PR.
+# To keep the Mac usable it builds at low priority on half the cores, and afterwards stops the backend and
+# shuts the simulator down if it started them (--keep keeps both for a quick next run).
 #
 # Usage: scripts/screenshots/capture.sh [options] [screen ...]
 #   scripts/screenshots/capture.sh                       # the standard set (Expenses, Add expense, Balances, Activity, Profile)
@@ -13,7 +17,8 @@
 #   --device NAME      Simulator device type to use (default: iPhone 17 Pro, or the first iPhone 1x that exists).
 #   --appearance A     light, dark or both (default both).
 #   --reseed           Reset the local database and load the sample data again.
-#   --stop-backend     Stop the local Supabase stack when done, if this script started it.
+#   --keep             Leave the backend and simulator running for the next run (default: stop what this run started).
+#   --jobs N           Parallel build jobs (default: half the CPU cores).
 #
 # Needs Xcode, Docker and the Supabase CLI. Screen names follow RequestedScreenshots.swift.
 
@@ -24,7 +29,8 @@ OUT="build/screenshots/out"
 DEVICE="${SCREENSHOT_DEVICE:-iPhone 17 Pro}"
 APPEARANCE=both
 RESEED=false
-STOP_BACKEND=false
+KEEP=false
+CPUS="$(sysctl -n hw.ncpu 2>/dev/null || echo 8)"; JOBS=$(( CPUS > 1 ? CPUS / 2 : 1 ))
 SCREENS=()
 DERIVED="build/screenshots/DerivedData"
 
@@ -43,12 +49,14 @@ while [ $# -gt 0 ]; do
       case "$2" in light|dark|both) APPEARANCE="$2" ;; *) echo "--appearance takes light, dark or both" >&2; exit 2 ;; esac
       shift 2 ;;
     --reseed) RESEED=true; shift ;;
-    --stop-backend) STOP_BACKEND=true; shift ;;
+    --keep) KEEP=true; shift ;;
+    --stop-backend) shift ;; # The default now; kept so old commands still work.
+    --jobs) JOBS="$2"; shift 2 ;;
     --list)
       grep -oE '^        "[a-z0-9-]+": \{' LoamUITests/RequestedScreenshots.swift | tr -d ' ":{'
       echo polish; echo standard
       exit 0 ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 2 ;;
     *) SCREENS+=("$(printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"); shift ;;
   esac
@@ -70,8 +78,14 @@ if ! supabase status >/dev/null 2>&1; then
   supabase start -x studio,logflare,vector,imgproxy,mailpit,edge-runtime,realtime,postgres-meta
   STARTED_BACKEND=true
 fi
-# Stops the backend on any exit, failures included, but only one this script started.
-cleanup() { if $STOP_BACKEND && $STARTED_BACKEND; then supabase stop --no-backup || true; fi; }
+# On any exit, failures included, stops the backend and simulator, but only ones this script started.
+UDID=""
+BOOTED_SIM=false
+cleanup() {
+  $KEEP && return
+  if $BOOTED_SIM && [ -n "$UDID" ]; then xcrun simctl shutdown "$UDID" 2>/dev/null || true; fi
+  if $STARTED_BACKEND; then supabase stop --no-backup || true; fi
+}
 trap cleanup EXIT
 eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
 
@@ -108,12 +122,14 @@ sys.exit('No suitable iPhone simulator found')
   UDID="$(xcrun simctl create "$SIM_NAME" "$TYPE" "$RUNTIME")"
 fi
 echo "== Simulator $UDID =="
+xcrun simctl list devices -j | jq -e --arg u "$UDID" '[.devices[][] | select(.udid == $u and .state == "Booted")] | length > 0' >/dev/null \
+  || BOOTED_SIM=true
 xcrun simctl bootstatus "$UDID" -b >/dev/null
 
 # --- Build (incremental) --------------------------------------------------------------------------------
 echo "== Building =="
 build() {
-  xcodebuild build-for-testing \
+  nice -n 15 xcodebuild build-for-testing -jobs "$JOBS" \
     -project Loam.xcodeproj -scheme Loam -configuration Debug \
     -destination "platform=iOS Simulator,id=$UDID" \
     -only-testing:LoamUITests \
