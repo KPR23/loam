@@ -50,12 +50,18 @@ local_time() {
 stamp_from_log() {
   local version="$1"
   [ -f "$BUILD_LOG" ] || { echo "build $version (no build log on this Mac)"; return; }
-  local line
-  line="$(awk -F'\t' -v v="$version" '$1 == v { found = $0 } END { print found }' "$BUILD_LOG")"
-  if [ -z "$line" ]; then
+  local line matches
+  matches="$(awk -F'\t' -v v="$version" '$1 == v' "$BUILD_LOG")"
+  if [ -z "$matches" ]; then
     echo "build $version (not built on this Mac, or before build-stamp.sh)"
     return
   fi
+  # Two worktrees that finish a build in the same second share a version; say so rather than guess.
+  if [ "$(printf '%s\n' "$matches" | wc -l)" -gt 1 ]; then
+    echo "build $version is ambiguous, built in the same second by: $(printf '%s\n' "$matches" | cut -f4,7 | tr '\t' ' ' | paste -sd ';' - | sed 's/;/; /g')"
+    return
+  fi
+  line="$matches"
   IFS=$'\t' read -r _ date _ branch commit dirty toplevel <<< "$line"
   local mark=""; [ "$dirty" = true ] && mark="*"
   echo "$branch @ $commit$mark · $(basename "$toplevel") · $(local_time "$date") (build $version)"

@@ -30,7 +30,8 @@ branch="${CI_BRANCH:-${CI_TAG:-}}"
 commit="${CI_COMMIT:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}"
 commit="${commit:0:7}"
 dirty=false
-if git rev-parse --git-dir >/dev/null 2>&1 && ! git diff --quiet HEAD -- 2>/dev/null; then
+# Uncommitted changes, new files that aren't ignored included.
+if [ -n "$(git status --porcelain --untracked-files=normal 2>/dev/null)" ]; then
   dirty=true
 fi
 toplevel="$(git rev-parse --show-toplevel 2>/dev/null || echo "${SRCROOT:-$PWD}")"
@@ -38,12 +39,13 @@ worktree="$(basename "$toplevel")"
 now="$(date +%s)"
 date="$(date -u -r "$now" +%Y-%m-%dT%H:%M:%SZ)"
 
-set_string() { plutil -replace "$1" -string "$2" "$PLIST"; }
+# A half-written stamp would name the wrong build, so a failed write fails the build.
+set_string() { plutil -replace "$1" -string "$2" "$PLIST" || { echo "error: build-stamp: could not write $1 to $PLIST"; exit 1; }; }
 set_string LoamBuildBranch "$branch"
 set_string LoamBuildCommit "$commit"
 set_string LoamBuildWorktree "$worktree"
 set_string LoamBuildDate "$date"
-plutil -replace LoamBuildDirty -bool "$dirty" "$PLIST"
+plutil -replace LoamBuildDirty -bool "$dirty" "$PLIST" || { echo "error: build-stamp: could not write LoamBuildDirty to $PLIST"; exit 1; }
 
 if [ "${CONFIGURATION:-}" = Debug ] && [ -z "${CI:-}" ]; then
   build_version="${CURRENT_PROJECT_VERSION:-1}.$now"
