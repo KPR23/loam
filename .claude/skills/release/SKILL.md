@@ -23,7 +23,7 @@ TestFlight builds are a separate app (`app.loam.Loam.rc`, "Loam RC") from the Ap
 Always go through the script. Never create rc/v tags, release branches or version bumps by hand.
 
 - `scripts/release.sh rc [ref]`: tags the next `rc/x.y.z-N` on `origin/main` (or `ref`).
-- `scripts/release.sh cut [ref]`: pushes `release/x.y.z` from the latest `rc/x.y.z-N` tag (the tested commit; refuses without one) and opens a PR moving `main` to the next minor version.
+- `scripts/release.sh cut [patch|minor|major] [ref]`: pushes `release/x.y.z` from the latest `rc/x.y.z-N` tag (the tested commit; refuses without one). Without a kind it releases `main`'s provisional version; with one, the next patch/minor/major after the newest `vx.y.z` tag, as the rc commit plus a version commit. Then opens a PR moving `main` to the next provisional minor, unless it already carries it. Ask the user which kind before `cut`.
 - `scripts/release.sh pick <commit>…`: cherry-picks commits that are already on `main` onto the open release branch and pushes.
 - `scripts/release.sh ship [x.y.z]`: tags `vx.y.z` on the release branch, publishes the GitHub release, deletes the branch.
 - `scripts/release.sh hotfix [ref|x.y]`: opens `patch/x.y.(z+1)` from `ref` (default: the latest `vx.y.z` tag) with the version set. Nothing deploys; `main` is untouched. `pick` fixes onto it, `rc patch/x.y.z` to test, `cut x.y.z` to promote it to `release/x.y.z`.
@@ -33,7 +33,7 @@ Always go through the script. Never create rc/v tags, release branches or versio
 - **Confirm with the user before `cut`, `ship`, or `pick` onto a release branch.** `cut` pushes a release branch and `ship` a tag and public release. `hotfix` and `pick` onto a `patch/*` branch don't deploy, but `pick` onto a `release/*` branch migrates production, so confirm that too. A release branch push migrates production immediately, and there is no approval gate.
 - **Fixes land on `main` first**, through a PR, then go onto the release branch with `pick`. Never commit a fix only on a release branch, and never merge a release branch back into `main`.
 - **Migrations must be backward compatible.** Production migrates before Apple approves the build, while the current App Store version still runs against it. Add columns, tables and functions in one release; remove the old ones in a later release. Flag any migration that drops, renames or tightens something the shipped app uses.
-- `MARKETING_VERSION` (in `project.yml` and `Loam.xcodeproj/project.pbxproj`) must match the version in App Store Connect. The user creates that version in App Store Connect; remind them after `cut` and `hotfix`. Xcode Cloud sets the build number.
+- `MARKETING_VERSION` on `main` is provisional (the next minor). The released version is fixed at `cut` and must match the version in App Store Connect. The user creates that version in App Store Connect; remind them after `cut` and `hotfix`. Xcode Cloud sets the build number.
 - `main` only accepts PRs that pass `verify-database` and `test-functions`. Merge with rebase to keep atomic commits.
 
 ## Typical flows
