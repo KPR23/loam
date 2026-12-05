@@ -69,6 +69,7 @@ struct PendingExpenseListRow: View {
             }
         }
         .listRowInsets(HomeTheme.rowInsets)
+        .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button {
                 respond(.accept)
