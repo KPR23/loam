@@ -41,6 +41,8 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LOAM_APPLE_PAY_SHORTCUT_URL</key>
+	<string>$(LOAM_APPLE_PAY_SHORTCUT_URL)</string>
 	<key>LOAM_ENVIRONMENT</key>
 	<string>$(LOAM_ENVIRONMENT)</string>
 	<key>LOAM_TEST_JULIA_EMAIL</key>

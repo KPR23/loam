@@ -6,6 +6,8 @@ LOAM_APP_ICON = AppIcon
 APP_DISPLAY_NAME = Loam
 LOAM_SIRI_NAME = Loam
 LOAM_SIRI_PRONUNCIATION = lohm
+// Ready-made Apple Pay shortcut, built against the App Store app. Its action only reaches this build.
+LOAM_APPLE_PAY_SHORTCUT_URL = https:/$()/www.icloud.com/shortcuts/474771cb8bd34370b5c2e513a051dc98
 LOAM_ENVIRONMENT = production
 POSTHOG_PROJECT_TOKEN = phc_thTfBwYVQzHcQTqCohbDus8de8KDneynKh2kR4JeAiEK
 POSTHOG_HOST = https:/$()/eu.i.posthog.com
