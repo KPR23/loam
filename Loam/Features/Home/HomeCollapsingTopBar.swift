@@ -6,6 +6,7 @@ struct HomeCollapsingTopBar: View {
     let period: DatePeriod
     let amount: Money
     let isCollapsed: Bool
+    var isLoading = false
     /// The width of the screen Home fills, measured on the list.
     var containerWidth: CGFloat?
 
@@ -56,11 +57,21 @@ struct HomeCollapsingTopBar: View {
                 .blur(radius: isCollapsed ? 2 : 0)
                 .accessibilityHidden(isCollapsed)
 
-            collapsedAmount
-                .opacity(isCollapsed ? 1 : 0)
-                .scaleEffect(isCollapsed ? 1 : 0.94)
-                .offset(y: isCollapsed ? 0 : 6)
-                .accessibilityHidden(!isCollapsed)
+            Group {
+                if isLoading {
+                    Capsule()
+                        .fill(HomeTheme.tileEmpty)
+                        .frame(width: 76, height: 14)
+                        .skeletonPulse()
+                        .accessibilityLabel("Loading")
+                } else {
+                    collapsedAmount
+                }
+            }
+            .opacity(isCollapsed ? 1 : 0)
+            .scaleEffect(isCollapsed ? 1 : 0.94)
+            .offset(y: isCollapsed ? 0 : 6)
+            .accessibilityHidden(!isCollapsed)
         }
         // The slot is exactly as wide as the space between the trailing calendar and search buttons and
         // its mirror on the leading side, whatever the text, so the text never has to move aside: it

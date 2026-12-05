@@ -5,6 +5,7 @@ struct MonthlySpendHero: View {
     var categoryBreakdown: [CategorySpendSlice] = []
     /// This month so far against the same days of last month, shown under the total.
     var comparison: SpendComparison?
+    var isLoading = false
     /// Bump when Expenses becomes visible again; only used to recover a stuck arc.
     var reloadToken: Int = 0
     var collapseProgress: CGFloat = 0
@@ -37,7 +38,7 @@ struct MonthlySpendHero: View {
                 ZStack {
                     BudgetArcMosaic(
                         layout: layout,
-                        categoryBreakdown: categoryBreakdown,
+                        categoryBreakdown: isLoading ? [] : categoryBreakdown,
                         reveal: displayedReveal,
                         tileShape: .circle,
                         collapse: reduceMotion ? 0 : easedCollapse
@@ -48,15 +49,22 @@ struct MonthlySpendHero: View {
                     // like typing does instead of `ViewThatFits` swapping in a different view.
                     // The comparison rides under the currency, as a change next to the total.
                     VStack(spacing: 12) {
-                        amountStack(amount: amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
-                        if let comparison = shownComparison {
-                            comparisonBadge(comparison)
-                                .transition(.opacity)
+                        if isLoading {
+                            amountStack(
+                                amount: Money(amountMinor: 123_45, currencyCode: amount.currencyCode),
+                                size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true
+                            )
+                            .redacted(reason: .placeholder)
+                            .skeletonPulse()
+                        } else {
+                            amountStack(amount: amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
                         }
+                        comparisonLine
                     }
-                    .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: shownComparison)
                     .frame(width: maxLabelWidth)
-                    .background { amountSizeProbe(maxWidth: maxLabelWidth) }
+                    .background {
+                        if !isLoading { amountSizeProbe(maxWidth: maxLabelWidth) }
+                    }
                     .position(
                         x: anchor.x,
                         y: anchor.y + collapseYOffset
@@ -70,13 +78,13 @@ struct MonthlySpendHero: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityTitle)
-        .accessibilityValue(accessibilityBreakdownValue)
-        .task(id: categoryBreakdown) {
-            await animateReveal(to: hasCategoryMix ? 1 : 0)
+        .accessibilityLabel(isLoading ? String(localized: "Loading") : accessibilityTitle)
+        .accessibilityValue(isLoading ? "" : accessibilityBreakdownValue)
+        .task(id: isLoading ? [] : categoryBreakdown) {
+            await animateReveal(to: !isLoading && hasCategoryMix ? 1 : 0)
         }
         .onChange(of: reloadToken) { _, _ in
-            guard hasCategoryMix, displayedReveal < 1 else { return }
+            guard !isLoading, hasCategoryMix, displayedReveal < 1 else { return }
             Task { await animateReveal(to: 1) }
         }
     }
@@ -87,16 +95,31 @@ struct MonthlySpendHero: View {
         return comparison
     }
 
-    /// A small tinted tile with the arrow, then the change in the text color and the percent in grey:
-    /// "[↗] 120 zł  15%". The arrow and tint carry the direction, so the numbers have no sign.
-    /// More spending is amber rather than red, since spending more isn't an error.
+    private var comparisonLine: some View {
+        ZStack {
+            // Reserve a line even for months without a comparison, so the amount keeps its anchor.
+            Text(verbatim: "0")
+                .font(.subheadline.weight(.semibold))
+                .hidden()
+
+            if isLoading {
+                Capsule()
+                    .fill(HomeTheme.tileEmpty)
+                    .frame(width: 76, height: 10)
+                    .skeletonPulse()
+            } else if let comparison = shownComparison {
+                comparisonBadge(comparison)
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion || isLoading ? nil : .smooth(duration: 0.3), value: shownComparison)
+    }
+
     private func comparisonBadge(_ comparison: SpendComparison) -> some View {
         HStack(spacing: 6) {
             Image(systemName: Self.symbol(for: comparison.direction))
                 .font(.system(size: 10, weight: .heavy))
-                .foregroundStyle(.white)
-                .frame(width: 18, height: 18)
-                .background(Self.tint(for: comparison.direction), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .foregroundStyle(Self.tint(for: comparison.direction))
             Text(Self.amountText(for: comparison))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(HomeTheme.text)

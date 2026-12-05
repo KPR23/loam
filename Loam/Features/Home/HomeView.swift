@@ -15,6 +15,7 @@ struct HomeView: View {
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
     @State private var isTopBarCollapsed = false
+    @State private var showsAddExpenseButtonDuringMonthLoad = false
     @State private var listWidth: CGFloat?
     @State private var arcReveal: Double = 0
     @State private var actionRequest: ExpenseActionRequest?
@@ -39,6 +40,7 @@ struct HomeView: View {
                         comparison: expenseStore.spendComparison,
                         reloadToken: arcReloadToken,
                         collapseProgress: collapseProgress,
+                        isLoading: isLoadingMonth,
                         isAmountHidden: isTopBarCollapsed,
                         displayedReveal: $arcReveal
                     )
@@ -49,7 +51,7 @@ struct HomeView: View {
 
                     // The hero's top inset (-2) cancels the 2pt content margin, leaving no gap above the graph;
                     // the button adds 14pt below so it doesn't crowd the graph.
-                    if showsAddExpenseButton && !showsCurrentMonthEmptyState {
+                    if showsStandaloneAddExpenseButton {
                         addExpenseButton
                             .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 0, trailing: 0))
                             .listRowSeparator(.hidden)
@@ -76,7 +78,8 @@ struct HomeView: View {
                         period: expenseStore.period,
                         amount: expenseStore.summary.totalMine,
                         isCollapsed: isTopBarCollapsed,
-                        containerWidth: listWidth
+                        containerWidth: listWidth,
+                        isLoading: isLoadingMonth
                     )
                 }
                 // Adjacent trailing items share one glass capsule on iOS 26, so calendar and search read as a group.
@@ -121,7 +124,8 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showMonthPicker) {
             MonthPickerSheet(period: expenseStore.period) { newPeriod in
-                guard let userId = authSession.userId else { return }
+                guard let userId = authSession.userId, newPeriod != expenseStore.period else { return }
+                showsAddExpenseButtonDuringMonthLoad = showsStandaloneAddExpenseButton
                 Task { await expenseStore.setPeriod(newPeriod, userId: userId) }
             }
         }
@@ -312,7 +316,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var pendingAcceptanceSection: some View {
-        if let userId = authSession.userId {
+        if !isLoadingMonth, let userId = authSession.userId {
             let allPending = expenseStore.pendingAcceptanceExpenses
             if !allPending.isEmpty {
                 let preview = Array(allPending.prefix(homePendingPreviewLimit))
@@ -408,7 +412,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var expenseList: some View {
-        if !expenseStore.hasLoadedPeriod && expenseStore.isLoading && expenseStore.expenses.isEmpty {
+        if isLoadingMonth {
             Section {
                 SkeletonRows()
             }
@@ -435,6 +439,11 @@ struct HomeView: View {
                                                 .fontWeight(.semibold)
                                         } icon: {
                                             Image(systemName: "trash")
+            } header: {
+                daySectionHeader(title: Text(verbatim: "0000000000"), total: Text(verbatim: "000000"))
+                    .redacted(reason: .placeholder)
+                    .skeletonPulse()
+                    .accessibilityHidden(true)
                                         }
                                     }
                                     .tint(.red)
@@ -476,7 +485,7 @@ struct HomeView: View {
             }
         }
 
-        if let note = conversionNote {
+        if !isLoadingMonth, let note = conversionNote {
             Section {
                 Label(note, systemImage: "arrow.left.arrow.right")
                     .font(.footnote)
@@ -501,10 +510,14 @@ struct HomeView: View {
         }
     }
 
-    private var showsCurrentMonthEmptyState: Bool {
-        expenseStore.period == .currentMonth
-            && expenseStore.expenses.isEmpty
-            && !expenseStore.isLoading
+    private var isLoadingMonth: Bool {
+        expenseStore.isLoading && !expenseStore.hasLoadedPeriod
+    }
+
+    private var showsStandaloneAddExpenseButton: Bool {
+        guard showsAddExpenseButton else { return false }
+        if isLoadingMonth { return showsAddExpenseButtonDuringMonthLoad }
+        return expenseStore.period != .currentMonth || !expenseStore.expenses.isEmpty
     }
 
     @ViewBuilder
@@ -552,12 +565,12 @@ struct HomeView: View {
 
     private func daySectionHeader(date: Date, expenses: [ExpenseRecord]) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(daySectionTitle(for: date))
+            title
                 .font(.subheadline)
                 .fontWeight(.regular)
                 .foregroundStyle(HomeTheme.secondary)
             Spacer()
-            Text(MoneyFormatter.string(from: dayTotal(for: expenses)))
+            total
                 .font(.system(.subheadline, design: .rounded))
                 .fontWeight(.regular)
                 .foregroundStyle(HomeTheme.secondary)
@@ -575,6 +588,13 @@ struct HomeView: View {
         guard let userId = authSession.userId else {
             return expenses.first?.money ?? Money(amountMinor: 0, currencyCode: AppPreferences.defaultCurrencyCode)
         }
+        daySectionHeader(
+            title: Text(daySectionTitle(for: date)),
+            total: Text(MoneyFormatter.string(from: dayTotal(for: expenses)))
+        )
+    }
+
+    private func daySectionHeader(title: Text, total: Text) -> some View {
         return ExpenseStore.makeSummary(expenses: expenses, userId: userId, rates: ExchangeRateStore.shared.rates).totalMine
     }
 
