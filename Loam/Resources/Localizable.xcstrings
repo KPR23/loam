@@ -1902,16 +1902,6 @@
         }
       }
     },
-    "Added automatically" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodano automatycznie"
-          }
-        }
-      }
-    },
     "Added by %@" : {
       "localizations" : {
         "pl" : {

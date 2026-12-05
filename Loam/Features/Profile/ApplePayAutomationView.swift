@@ -441,13 +441,6 @@ private struct ApplePayFlowIllustration: View {
                     Text(verbatim: ApplePaySample.amount)
                         .font(.body.weight(.semibold).monospacedDigit())
                 }
-                HStack(spacing: 6) {
-                    Image(systemName: "sparkles")
-                    Text("Added automatically")
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(HomeTheme.accentFill)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(16)
             .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
