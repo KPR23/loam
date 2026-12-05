@@ -30,6 +30,9 @@ struct LoamApp: App {
         } else if !LaunchEnvironment.isAutomatedTest {
             UITestStorage.restore()
         }
+        if LaunchEnvironment.isUITesting {
+            UITestAppearance.startListening()
+        }
         #endif
         // Test runs must never report to Sentry or PostHog, or reach RevenueCat.
         if !LaunchEnvironment.isAutomatedTest {
@@ -202,6 +205,27 @@ enum LaunchEnvironment {
 }
 
 #if DEBUG
+/// Lets the PR screenshot flows switch the app between light and dark in place. Setting
+/// `XCUIDevice.shared.appearance` no longer reaches the app when UI tests run through xcodebuild on
+/// recent iOS simulators, so the test runner posts one of these Darwin notifications instead and the
+/// app stores the matching Appearance setting, which every window already follows.
+enum UITestAppearance {
+    static let lightNotification = "app.loam.uitest.appearance.light"
+    static let darkNotification = "app.loam.uitest.appearance.dark"
+
+    static func startListening() {
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        for name in [lightNotification, darkNotification] {
+            CFNotificationCenterAddObserver(center, nil, { _, _, name, _, _ in
+                let appearance: AppAppearance = name?.rawValue as String? == UITestAppearance.darkNotification ? .dark : .light
+                DispatchQueue.main.async {
+                    UserDefaults.standard.set(appearance.rawValue, forKey: "loam.appearance")
+                }
+            }, name as CFString, nil, .deliverImmediately)
+        }
+    }
+}
+
 /// UI tests start from empty demo storage. The simulator's own data is set
 /// aside first and put back on the next normal launch, so running the UI
 /// tests never costs a developer their demo expenses or preferences.
