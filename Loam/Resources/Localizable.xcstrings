@@ -5227,7 +5227,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zainstaluj skrót"
+            "value" : "Dodaj skrót"
           }
         }
       }
@@ -8352,7 +8352,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij **Zainstaluj skrót** poniżej, a potem **Dodaj skrót**. Otwórz raz nowy skrót i włącz **Automatyzację**."
+            "value" : "Stuknij **Dodaj skrót** poniżej i potwierdź w Skrótach. Potem otwórz raz nowy skrót i włącz **Automatyzację**."
           }
         }
       }
