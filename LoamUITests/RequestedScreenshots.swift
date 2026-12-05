@@ -161,16 +161,14 @@ enum RequestedScreens {
             test.swipeBack()
         },
         "expense-menu": { test in
-            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS 'Weekly shop'")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense 'Weekly shop' is missing")
+            let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
             test.settle(1)
             try test.capture("expense-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         },
         "edit-expense": { test in
-            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS 'Weekly shop'")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense 'Weekly shop' is missing")
+            let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
             let edit = test.app.buttons["Edit"].firstMatch
             XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit menu item is missing")
@@ -276,6 +274,11 @@ final class PolishScreenshots: ScreenshotTestCase {
     }
 }
 
+/// A requested screen needs sample data the selected scenario doesn't have.
+private struct MissingSampleData: Error, CustomStringConvertible {
+    let description: String
+}
+
 private extension ScreenshotTestCase {
     /// Taps a Profile row by its title and waits for the screen it opens.
     func openProfileRow(_ title: String) {
@@ -285,10 +288,34 @@ private extension ScreenshotTestCase {
         settle(1.5)
     }
 
-    /// Opens Weekly shop's details, then one of its actions, which stacks over the details.
+    /// A split expense of this month that the signed-in account created, so it can be edited: Weekly shop in the
+    /// baseline, and one picked from each scenario in scripts/screenshots/scenarios.sql.
+    func ownSplitExpenseRow() throws -> XCUIElement {
+        let titles = [
+            "month-up": "Big weekly shop",
+            "month-down": "Groceries",
+            "pending": "Uber home",
+            "paid-for-others": "Groceries",
+            "long-names": "Weekly groceries from the big supermarket",
+            "large-amounts": "Flat deposit",
+        ]
+        let title: String
+        if let scenario = Self.scenario {
+            guard let scenarioTitle = titles[scenario] else {
+                throw MissingSampleData(description: "Scenario '\(scenario)' has no split expense of yours this month for this screen")
+            }
+            title = scenarioTitle
+        } else {
+            title = "Weekly shop"
+        }
+        let row = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense '\(title)' is missing")
+        return row
+    }
+
+    /// Opens the details of ownSplitExpenseRow(), then one of its actions, which stacks over the details.
     func openActionOverDetails(_ labels: [String]) throws {
-        let row = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Weekly shop'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense 'Weekly shop' is missing")
+        let row = try ownSplitExpenseRow()
         row.tap()
         let menu = app.buttons["Expense actions"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "Expense actions menu is missing")

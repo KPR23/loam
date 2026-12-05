@@ -97,8 +97,12 @@ echo "== Deleting them and loading '$SCENARIO' =="
 DELETE_SQL="$(mktemp)"
 trap 'rm -f "$DELETE_SQL"' EXIT
 cat > "$DELETE_SQL" <<SQL
-select set_config('seed.julia_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x where created_by = :'julia'::uuid;
-select set_config('seed.philip_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x where created_by = :'philip'::uuid;
+-- Two runs at once would both find nothing to replace and both load; the second one waits here instead.
+select pg_advisory_xact_lock(hashtext('seed-staging:' || :'julia'));
+-- Locking the rows keeps anyone from adding a share to one of them (a new share's foreign key needs the
+-- row) between choosing it and deleting it.
+select set_config('seed.julia_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL for update of e) x where created_by = :'julia'::uuid;
+select set_config('seed.philip_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL for update of e) x where created_by = :'philip'::uuid;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'julia', true);
 delete from public.expense where id = any(string_to_array(nullif(current_setting('seed.julia_ids'), ''), ',')::uuid[]);
