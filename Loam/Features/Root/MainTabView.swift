@@ -160,6 +160,7 @@ struct MainTabView: View {
                     tabLabel("Add expense", systemImage: "plus")
                 }
             }
+            .tabBarMinimizeBehavior(.onScrollDown)
         } else {
             TabView(selection: $selection) { mainTabs }
         }
