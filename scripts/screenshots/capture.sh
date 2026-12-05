@@ -104,13 +104,17 @@ eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
 # The last scenario's expenses exist only once seed-backend.sh committed everything, so they stand for all of
 # the sample data: signing in as that account and finding at least one expense of theirs.
 LAST_SCENARIO="$(grep -v '^#' scripts/screenshots/scenarios.tsv | tail -1 | cut -f1)"
+# Scenario dates are relative to the day they were loaded, so data from an earlier month would show the wrong
+# months. That account has expenses this month, so a scenario run also needs one dated this month.
+SEEDED_SINCE=""
+[ -n "$SCENARIO" ] && SEEDED_SINCE="&spent_at=gte.$(date +%Y-%m-01)"
 signed_in() {
   local token
   token="$(curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
     --header 'Content-Type: application/json' \
     --data "{\"email\":\"$LAST_SCENARIO@screenshots.invalid\",\"password\":\"screenshot-$LAST_SCENARIO\"}" \
     | jq -er '.access_token' 2>/dev/null)" || return 1
-  curl --silent --max-time 20 "$API_URL/rest/v1/expense?select=id&limit=1" --header "apikey: $ANON_KEY" \
+  curl --silent --max-time 20 "$API_URL/rest/v1/expense?select=id&limit=1$SEEDED_SINCE" --header "apikey: $ANON_KEY" \
     --header "Authorization: Bearer $token" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1
 }
 if $RESEED; then
@@ -121,12 +125,12 @@ fi
 seeded=false
 for _ in 1 2 3; do signed_in && { seeded=true; break; }; sleep 3; done
 if ! $seeded; then
-  # Julia without the scenario accounts means data from before the scenarios. seed.sql can't top that up,
-  # and resetting someone's local database unasked is not this script's call.
+  # Julia without (current) scenario data means data from before the scenarios or from an earlier month.
+  # seed.sql can't top that up, and resetting someone's local database unasked is not this script's call.
   if ! $RESEED && curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
       --header 'Content-Type: application/json' --data "{\"email\":\"$JULIA_EMAIL\",\"password\":\"$JULIA_PASSWORD\"}" \
       | jq -e '.user.id' >/dev/null 2>&1; then
-    echo "The local database has older sample data without the scenario accounts. Run again with --reseed (resets it)." >&2
+    echo "The local database has older sample data (from before the scenarios, or loaded in an earlier month). Run again with --reseed (resets it)." >&2
     exit 1
   fi
   echo "== Loading the sample data =="

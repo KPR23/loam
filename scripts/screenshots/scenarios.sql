@@ -171,8 +171,19 @@ select least(current_setting('seed.subject')::uuid, current_setting('seed.partne
 where current_setting('seed.scenario') <> 'empty'
 on conflict do nothing;
 
+-- Auto-accept would accept a share before the scenario responds to it (a staging account may have it on),
+-- so it is off while loading and restored after.
+select set_config('seed.auto_accept', coalesce(string_agg(id::text || '=' || auto_accept_expenses::text, ','), ''), true)
+from public.profile where id in (current_setting('seed.subject')::uuid, current_setting('seed.partner')::uuid);
+update public.profile set auto_accept_expenses = false
+where id in (current_setting('seed.subject')::uuid, current_setting('seed.partner')::uuid) and auto_accept_expenses;
+
 set local role authenticated;
 select pg_temp.seed();
 reset role;
+
+update public.profile p set auto_accept_expenses = true
+from unnest(string_to_array(nullif(current_setting('seed.auto_accept'), ''), ',')) kv
+where p.id = split_part(kv, '=', 1)::uuid and split_part(kv, '=', 2) = 'true';
 update public.profile set display_name = 'Maria Konstantynopolitańczykiewiczówna-Wiśniewska'
 where id = current_setting('seed.subject')::uuid and current_setting('seed.scenario') = 'long-names';
