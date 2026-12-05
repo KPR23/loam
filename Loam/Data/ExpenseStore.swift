@@ -450,6 +450,29 @@ final class ExpenseStore: ObservableObject {
         return shown
     }
 
+    /// Opens the notified charge if it has been generated, or the latest earlier
+    /// occurrence, whose details also show the recurrence schedule.
+    func fetchRecurringExpense(for reminder: NotificationRoute.RecurringReminder, userId: UUID) async -> ExpenseRecord? {
+        do {
+            guard let fetched = try await primaryRepository.fetchLatestRecurringExpense(
+                recurringId: reminder.ruleId, through: reminder.chargeDay, for: userId
+            ), !Task.isCancelled,
+                  let shown = withStagedChanges([fetched]).first else { return nil }
+            if currentUserId == userId {
+                detachedExpenses.removeAll { $0.id == shown.id }
+                detachedExpenses.append(shown)
+            }
+            return shown
+        } catch {
+            guard currentUserId == userId, !Task.isCancelled else { return nil }
+            let calendar = AppPreferences.calendar
+            return (expenses + detachedExpenses).lazy.filter {
+                $0.recurringId == reminder.ruleId && $0.createdBy == userId
+                    && calendar.startOfDay(for: $0.spentAt) <= reminder.chargeDay
+            }.max { $0.spentAt < $1.spentAt }
+        }
+    }
+
     /// Loads expenses Activity refers to that aren't loaded yet (e.g. outside the
     /// active period), so their pending requests can be answered from there.
     func loadDetachedExpenses(ids: [UUID], userId: UUID) async {

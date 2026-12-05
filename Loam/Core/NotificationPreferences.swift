@@ -84,19 +84,36 @@ struct NotificationPreferences: Equatable, Codable, Sendable {
     }
 }
 
-/// Where tapping a push should land, read from the payload the backend sends.
+/// Where tapping a notification should land.
 struct NotificationRoute: Equatable, Sendable {
+    struct RecurringReminder: Equatable, Sendable {
+        let ruleId: UUID
+        let chargeDay: Date
+    }
+
     let userId: UUID?
     let eventId: UUID?
     let expenseId: UUID?
+    let recurringReminder: RecurringReminder?
 
     init?(userInfo: [AnyHashable: Any]) {
-        guard userInfo["event_id"] != nil else { return nil }
         func uuid(_ key: String) -> UUID? { (userInfo[key] as? String).flatMap(UUID.init(uuidString:)) }
-        self.init(userId: uuid("user_id"), eventId: uuid("event_id"), expenseId: uuid("expense_id"))
+        let userId = uuid("user_id")
+        if userInfo["event_id"] != nil {
+            self.init(userId: userId, eventId: uuid("event_id"), expenseId: uuid("expense_id"))
+        } else {
+            guard let userId, let ruleId = uuid("recurring_id"),
+                  let day = userInfo["charge_day"] as? String,
+                  let chargeDay = CalendarDateCodec.date(from: day) else { return nil }
+            self.init(userId: userId, eventId: nil, expenseId: nil,
+                      recurringReminder: RecurringReminder(ruleId: ruleId, chargeDay: chargeDay))
+        }
     }
 
-    init(userId: UUID?, eventId: UUID?, expenseId: UUID?) {
-        self.userId = userId; self.eventId = eventId; self.expenseId = expenseId
+    init(userId: UUID?, eventId: UUID?, expenseId: UUID?, recurringReminder: RecurringReminder? = nil) {
+        self.userId = userId
+        self.eventId = eventId
+        self.expenseId = expenseId
+        self.recurringReminder = recurringReminder
     }
 }

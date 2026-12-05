@@ -184,7 +184,8 @@ struct ActivityView: View {
 
     /// A tapped push lands here: refresh, then open the expense it was about.
     private func openPendingRoute() async {
-        guard let userId = authSession.userId, let route = pushStore.consumeRoute(for: userId) else { return }
+        guard let userId = authSession.userId, pushStore.pendingRoute?.recurringReminder == nil,
+              let route = pushStore.consumeRoute(for: userId) else { return }
         await reload()
         guard let expenseId = route.expenseId else { return }
         if let fetched = await expenseStore.fetchExpense(id: expenseId, userId: userId) {
