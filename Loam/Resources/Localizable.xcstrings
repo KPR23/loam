@@ -9419,12 +9419,12 @@
         }
       }
     },
-    "Turn it off any time: switch off Automation in Shortcuts, or delete the shortcut." : {
+    "Turn it off any time in Shortcuts: switch off the automation, or delete it." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Możesz to wyłączyć w każdej chwili: wyłącz Automatyzację w Skrótach albo usuń skrót."
+            "value" : "Możesz to wyłączyć w każdej chwili w Skrótach: wyłącz automatyzację albo ją usuń."
           }
         }
       }

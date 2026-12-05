@@ -142,9 +142,10 @@ struct HomeView: View {
             guard !showMonthPicker, !showAllPendingExpenses, let recurringReminderRoute else { return }
             await openRecurringReminder(recurringReminderRoute)
         }
-        .onChange(of: navigator.pendingExpenseId, initial: true) { _, id in
-            // Unstructured, so consuming the id doesn't cancel the lookup it starts.
-            if id != nil { Task { await openPendingExpense() } }
+        // Waits while another sheet is up; a newer id cancels the older lookup.
+        .task(id: showMonthPicker || showAllPendingExpenses ? nil : navigator.pendingExpenseId) {
+            guard !showMonthPicker, !showAllPendingExpenses, let id = navigator.pendingExpenseId else { return }
+            await openPendingExpense(id)
         }
     }
 
@@ -168,12 +169,15 @@ struct HomeView: View {
 
     /// Opens the expense a notification pointed at. One that is gone (undone, or not synced
     /// yet) leaves Expenses as it is.
-    private func openPendingExpense() async {
-        guard let id = navigator.pendingExpenseId else { return }
+    private func openPendingExpense(_ id: UUID) async {
+        guard let userId = authSession.userId else {
+            navigator.pendingExpenseId = nil
+            return
+        }
+        let expense = await expenseStore.fetchExpense(id: id, userId: userId)
+        guard !Task.isCancelled, authSession.userId == userId, navigator.pendingExpenseId == id else { return }
         navigator.pendingExpenseId = nil
-        guard let userId = authSession.userId,
-              let expense = await expenseStore.fetchExpense(id: id, userId: userId) else { return }
-        selectedExpense = expense
+        if let expense { selectedExpense = expense }
     }
 
     private struct SearchTrigger: Equatable {

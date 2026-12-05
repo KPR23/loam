@@ -271,7 +271,7 @@ private struct ApplePayPrivacyCard: View {
             row("creditcard", "Loam gets only the amount and the shop's name. Never your card number.")
             row("iphone", "It runs on your iPhone and goes only to your own Loam account.")
             row("key", "The shortcut has no passwords or keys in it. It works only while you're signed in to Loam.")
-            row("power", "Turn it off any time: switch off Automation in Shortcuts, or delete the shortcut.")
+            row("power", "Turn it off any time in Shortcuts: switch off the automation, or delete it.")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -300,23 +300,30 @@ private struct ApplePayIntroPage<Art: View>: View {
     @ViewBuilder let art: () -> Art
 
     var body: some View {
-        VStack(spacing: 14) {
-            Text(title)
-                .font(.system(.title, design: .rounded).weight(.bold))
-                .foregroundStyle(HomeTheme.text)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 24)
-            Text(subtitle)
-                .font(.body)
-                .foregroundStyle(HomeTheme.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 16)
-            art()
-            Spacer(minLength: 16)
+        // Scrolls only when the text is too large to fit, such as at accessibility sizes.
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 14) {
+                    Text(title)
+                        .font(.system(.title, design: .rounded).weight(.bold))
+                        .foregroundStyle(HomeTheme.text)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 24)
+                    Text(subtitle)
+                        .font(.body)
+                        .foregroundStyle(HomeTheme.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 16)
+                    art()
+                    Spacer(minLength: 16)
+                }
+                .padding(.horizontal, 24)
+                .frame(minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(.horizontal, 24)
     }
 }
 
