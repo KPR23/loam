@@ -103,6 +103,12 @@ select pg_advisory_xact_lock(hashtext('seed-staging:' || :'julia'));
 -- row) between choosing it and deleting it.
 select set_config('seed.julia_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL for update of e) x where created_by = :'julia'::uuid;
 select set_config('seed.philip_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL for update of e) x where created_by = :'philip'::uuid;
+-- An edit that held a row when it was locked may have added a share the locking statement's snapshot
+-- didn't see. Now that the rows are held, a new statement checks them again and keeps only eligible ones.
+select set_config('seed.julia_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x
+where id = any(string_to_array(nullif(current_setting('seed.julia_ids'), ''), ',')::uuid[]);
+select set_config('seed.philip_ids', coalesce(string_agg(id::text, ','), ''), true) from ($SELECT_SQL) x
+where id = any(string_to_array(nullif(current_setting('seed.philip_ids'), ''), ',')::uuid[]);
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'julia', true);
 delete from public.expense where id = any(string_to_array(nullif(current_setting('seed.julia_ids'), ''), ',')::uuid[]);
