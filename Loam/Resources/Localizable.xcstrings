@@ -6452,12 +6452,12 @@
         }
       }
     },
-    "Optional: tap **Any Card** to choose which cards Loam writes down." : {
+    "Optional: tap **Any Card** to choose which cards Loam adds automatically." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opcjonalnie: stuknij **Dowolna karta**, aby wybrać, które karty Loam ma zapisywać."
+            "value" : "Opcjonalnie: stuknij **Dowolna karta**, aby wybrać, z których kart Loam ma automatycznie dodawać płatności."
           }
         }
       }
@@ -6602,12 +6602,12 @@
         }
       }
     },
-    "Pay with Apple Pay.\nLoam writes it down." : {
+    "Pay with Apple Pay.\nLoam adds the expense automatically." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Płać przez Apple Pay.\nLoam sam to zapisze."
+            "value" : "Płać przez Apple Pay.\nLoam automatycznie doda wydatek."
           }
         }
       }
