@@ -1702,6 +1702,36 @@
         }
       }
     },
+    "Didn't work? Set it up by hand" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie zadziałało? Skonfiguruj ręcznie"
+          }
+        }
+      }
+    },
+    "Open **Shortcuts** and tap **+** to start a new shortcut." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz **Skróty** i stuknij **+**, aby utworzyć nowy skrót."
+          }
+        }
+      }
+    },
+    "Open **Shortcuts**, go to the **Automation** tab and tap **+**." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz **Skróty**, przejdź do karty **Automatyzacja** i stuknij **+**."
+          }
+        }
+      }
+    },
     "Pay with Apple Pay and the expense adds itself. Set up in a minute." : {
       "localizations" : {
         "pl" : {
@@ -1818,16 +1848,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodaj od razu"
-          }
-        }
-      }
-    },
-    "Add Shortcut" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj skrót"
           }
         }
       }
@@ -6322,16 +6342,6 @@
         }
       }
     },
-    "Open the new shortcut, tap the card at the top and switch on **Automation**. This lets it run by itself each time you pay." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz nowy skrót, stuknij kartę na górze i włącz **Automatyzację**. Dzięki temu skrót uruchomi się sam przy każdej płatności."
-          }
-        }
-      }
-    },
     "Opens an email addressed to Loam support" : {
       "localizations" : {
         "pl" : {
@@ -6438,16 +6448,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opcjonalna notatka wyjaśniająca zmiany"
-          }
-        }
-      }
-    },
-    "Optional: tap **Any Card** to choose which cards Loam adds automatically." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opcjonalnie: stuknij **Dowolna karta**, aby wybrać, z których kart Loam ma automatycznie dodawać płatności."
           }
         }
       }
@@ -8347,32 +8347,12 @@
         }
       }
     },
-    "Tap **Install shortcut** below. Shortcuts opens: tap **Add Shortcut**." : {
+    "Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut once and switch on **Automation**." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij **Zainstaluj skrót** poniżej. Otworzą się Skróty: stuknij **Dodaj skrót**."
-          }
-        }
-      }
-    },
-    "Tap **Open Shortcuts** below, open the **Automation** tab and tap **+**." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stuknij **Otwórz Skróty** poniżej, przejdź do karty **Automatyzacja** i stuknij **+**."
-          }
-        }
-      }
-    },
-    "Tap **Open Shortcuts** below, then **+** to start a new shortcut." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stuknij **Otwórz Skróty** poniżej, a potem **+**, aby utworzyć nowy skrót."
+            "value" : "Stuknij **Zainstaluj skrót** poniżej, a potem **Dodaj skrót**. Otwórz raz nowy skrót i włącz **Automatyzację**."
           }
         }
       }
@@ -9495,6 +9475,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dwie osoby są dopasowane do tej samej osoby. Wybierz inną."
+          }
+        }
+      }
+    },
+    "Ready in a minute" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gotowe w minutę"
           }
         }
       }
