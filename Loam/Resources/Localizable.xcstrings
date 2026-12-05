@@ -1712,6 +1712,16 @@
         }
       }
     },
+    "In the Shortcuts app, tap **Add Shortcut**." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W aplikacji Skróty stuknij **Dodaj skrót**."
+          }
+        }
+      }
+    },
     "Open **Shortcuts** and tap **+** to start a new shortcut." : {
       "localizations" : {
         "pl" : {
@@ -1728,6 +1738,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otwórz **Skróty**, przejdź do karty **Automatyzacja** i stuknij **+**."
+          }
+        }
+      }
+    },
+    "Open the new shortcut." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz nowy skrót."
           }
         }
       }
@@ -8347,12 +8367,12 @@
         }
       }
     },
-    "Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut, tap **Edit** and switch on **Automation**." : {
+    "Tap **Install shortcut** below." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij **Dodaj skrót** poniżej i potwierdź w Skrótach. Potem otwórz nowy skrót, stuknij **Edytuj** i włącz **Automatyzację**."
+            "value" : "Stuknij **Dodaj skrót** poniżej."
           }
         }
       }
@@ -9465,6 +9485,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Włącz blokadę aplikacji"
+          }
+        }
+      }
+    },
+    "Turn on the automation: type “Turn on automation” in the Apple Intelligence field, or tap **Edit**, tap the first step and switch on **Automation**." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włącz automatyzację: wpisz „Włącz automatyzację” w polu Apple Intelligence albo stuknij **Edytuj**, stuknij pierwszy krok i włącz **Automatyzację**."
           }
         }
       }

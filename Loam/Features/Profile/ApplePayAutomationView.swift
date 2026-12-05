@@ -187,20 +187,21 @@ struct ApplePaySetupView: View {
             if phase == .active { Task { await pushStore.refreshPermission() } }
         }
     }
-    /// One button does it all; the only thing Shortcuts leaves to the user is switching Automation on.
+
+    /// With the ready-made shortcut, the only thing Shortcuts leaves to the user is switching
+    /// Automation on (it's off for every added shortcut).
+    private static var presetSteps: [Step] {
+        [
+            Step(text: "Tap **Install shortcut** below.", illustration: nil),
+            Step(text: "In the Shortcuts app, tap **Add Shortcut**.", illustration: nil),
+            Step(text: "Open the new shortcut.", illustration: nil),
+            Step(text: "Turn on the automation: type \u{201C}Turn on automation\u{201D} in the Apple Intelligence field, or tap **Edit**, tap the first step and switch on **Automation**.", illustration: .trigger),
+        ]
+    }
+
     private var quickSetup: some View {
-        VStack(spacing: 14) {
-            Text("Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut, tap **Edit** and switch on **Automation**.")
-                .font(.body)
-                .foregroundStyle(HomeTheme.text)
-                .fixedSize(horizontal: false, vertical: true)
-            ApplePayStepIllustration(kind: .trigger)
-                .accessibilityHidden(true)
-                .padding(.top, 4)
-        }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
+        stepList(Self.presetSteps)
+            .padding(.top, 8)
     }
 
     private var manualFallback: some View {
