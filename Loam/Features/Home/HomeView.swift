@@ -4,6 +4,7 @@ struct HomeView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var pushStore: PushNotificationStore
+    @EnvironmentObject private var navigator: AppNavigator
     @ObservedObject private var offlineSync = OfflineSync.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -141,6 +142,10 @@ struct HomeView: View {
             guard !showMonthPicker, !showAllPendingExpenses, let recurringReminderRoute else { return }
             await openRecurringReminder(recurringReminderRoute)
         }
+        .onChange(of: navigator.pendingExpenseId, initial: true) { _, id in
+            // Unstructured, so consuming the id doesn't cancel the lookup it starts.
+            if id != nil { Task { await openPendingExpense() } }
+        }
     }
 
     private func openRecurringReminder(_ route: NotificationRoute) async {
@@ -159,6 +164,16 @@ struct HomeView: View {
         } else {
             ToastCenter.shared.show(.warning(String(localized: "This expense was deleted or you no longer have access to it.")))
         }
+    }
+
+    /// Opens the expense a notification pointed at. One that is gone (undone, or not synced
+    /// yet) leaves Expenses as it is.
+    private func openPendingExpense() async {
+        guard let id = navigator.pendingExpenseId else { return }
+        navigator.pendingExpenseId = nil
+        guard let userId = authSession.userId,
+              let expense = await expenseStore.fetchExpense(id: id, userId: userId) else { return }
+        selectedExpense = expense
     }
 
     private struct SearchTrigger: Equatable {
@@ -716,4 +731,5 @@ struct HomeView: View {
         .environmentObject(AuthSession())
         .environmentObject(ExpenseStore())
         .environmentObject(PushNotificationStore.shared)
+        .environmentObject(AppNavigator())
 }
