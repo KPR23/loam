@@ -16,7 +16,7 @@ settings:
     # when it builds, and scripts/check-localizations.py fails CI on any left untranslated.
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
-    MARKETING_VERSION: "1.3.0"
+    MARKETING_VERSION: "1.2.1"
     CURRENT_PROJECT_VERSION: "7"
     DEVELOPMENT_TEAM: XXJA67J9AN
 configs:
