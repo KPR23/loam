@@ -1702,12 +1702,12 @@
         }
       }
     },
-    "Add an expense automatically each time you pay with Apple Pay, through a Shortcuts automation." : {
+    "Each Apple Pay payment becomes an expense by itself. Takes a minute to set up." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wydatek doda się sam przy każdej płatności Apple Pay, dzięki automatyzacji w Skrótach."
+            "value" : "Każda płatność Apple Pay sama staje się wydatkiem. Konfiguracja zajmuje minutę."
           }
         }
       }
@@ -1782,6 +1782,16 @@
         }
       }
     },
+    "Add Loam's **Log Wallet Payment** action. Set **Amount** and **Merchant** to the payment's values and leave **Currency Code** empty." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj czynność Loam **Zapisz płatność z Portfela**. Ustaw **Kwotę** i **Sprzedawcę** na wartości z płatności, a **Kod waluty** zostaw pusty."
+          }
+        }
+      }
+    },
     "Add location" : {
       "localizations" : {
         "pl" : {
@@ -1842,6 +1852,16 @@
         }
       }
     },
+    "Add Wallet's **When card is tapped** step and switch on **Automation**. This lets it run by itself each time you pay." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj krok Portfela **Po zbliżeniu karty** i włącz **Automatyzację**. Dzięki temu skrót uruchomi się sam przy każdej płatności."
+          }
+        }
+      }
+    },
     "Add without an account" : {
       "localizations" : {
         "pl" : {
@@ -1868,6 +1888,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dodano %@ – %@."
+          }
+        }
+      }
+    },
+    "Added %@, %@" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodano: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Added automatically" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodano automatycznie"
           }
         }
       }
@@ -2032,6 +2072,16 @@
         }
       }
     },
+    "Any Card" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dowolna karta"
+          }
+        }
+      }
+    },
     "Anything they owe or are owed is settled, and expenses you already shared stay in your history." : {
       "localizations" : {
         "pl" : {
@@ -2092,6 +2142,16 @@
         }
       }
     },
+    "Apple's Shortcuts app passes each payment to Loam" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacja Skróty od Apple przekazuje każdą płatność do Loam"
+          }
+        }
+      }
+    },
     "Apply changes" : {
       "localizations" : {
         "pl" : {
@@ -2138,6 +2198,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatycznie akceptuj wydatki"
+          }
+        }
+      }
+    },
+    "Automation" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatyzacja"
           }
         }
       }
@@ -2290,16 +2360,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salda"
-          }
-        }
-      }
-    },
-    "Below it, add Loam's Log Wallet Payment action." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pod nim dodaj czynność Loam „Zapisz płatność z Portfela”."
           }
         }
       }
@@ -2616,6 +2676,16 @@
         }
       }
     },
+    "Cards" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karty"
+          }
+        }
+      }
+    },
     "Categories" : {
       "localizations" : {
         "pl" : {
@@ -2726,6 +2796,16 @@
         }
       }
     },
+    "Choose **Transaction**, pick your cards, and select **Run Immediately**." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz **Transakcja**, zaznacz swoje karty i wybierz **Uruchom natychmiast**."
+          }
+        }
+      }
+    },
     "Choose a date." : {
       "localizations" : {
         "pl" : {
@@ -2782,16 +2862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wybierz dzień spłaty"
-          }
-        }
-      }
-    },
-    "Choose Transaction, pick your cards, and select Run Immediately." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wybierz Transakcja, zaznacz swoje karty i wybierz Uruchom natychmiast."
           }
         }
       }
@@ -3098,6 +3168,16 @@
         }
       }
     },
+    "Corner Café" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kawiarnia na rogu"
+          }
+        }
+      }
+    },
     "Could not securely save the deletion receipt. No deletion request was sent." : {
       "localizations" : {
         "pl" : {
@@ -3298,6 +3378,16 @@
         }
       }
     },
+    "Credit card" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karta kredytowa"
+          }
+        }
+      }
+    },
     "Currency Code" : {
       "localizations" : {
         "pl" : {
@@ -3414,6 +3504,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dni"
+          }
+        }
+      }
+    },
+    "Debit card" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karta debetowa"
           }
         }
       }
@@ -3788,6 +3888,16 @@
         }
       }
     },
+    "Each card payment becomes an expense by itself, with the category already picked." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każda płatność kartą sama staje się wydatkiem, z już dobraną kategorią."
+          }
+        }
+      }
+    },
     "Each persona uses its own real Supabase Auth session and backend data, like a separate device." : {
       "localizations" : {
         "pl" : {
@@ -3874,6 +3984,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Każda opcja usuwa to wystąpienie także u: %@."
+          }
+        }
+      }
+    },
+    "Empty" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puste"
           }
         }
       }
@@ -4826,6 +4946,16 @@
         }
       }
     },
+    "How to set it up" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak to skonfigurować"
+          }
+        }
+      }
+    },
     "I paid them" : {
       "localizations" : {
         "pl" : {
@@ -5062,26 +5192,6 @@
         }
       }
     },
-    "In Shortcuts, open the Automation tab and tap +." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W Skrótach otwórz kartę Automatyzacja i stuknij +."
-          }
-        }
-      }
-    },
-    "In Shortcuts, tap + and start with Wallet's “When card is tapped” trigger. Keep Automation on." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W Skrótach stuknij + i zacznij od wyzwalacza Portfela uruchamianego po zbliżeniu karty. Zostaw Automatyzację włączoną."
-          }
-        }
-      }
-    },
     "Inactive" : {
       "localizations" : {
         "pl" : {
@@ -5098,6 +5208,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indygo"
+          }
+        }
+      }
+    },
+    "Install shortcut" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zainstaluj skrót"
           }
         }
       }
@@ -5128,6 +5248,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Został zmieniony na innym urządzeniu."
+          }
+        }
+      }
+    },
+    "It runs on your iPhone and goes only to your own Loam account." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Działa na Twoim iPhonie i trafia tylko na Twoje konto Loam."
           }
         }
       }
@@ -5358,6 +5488,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Loam Free obejmuje jedno połączenie. Przejdź na Pro, aby zaprosić więcej osób. Dołączanie za pomocą otrzymanego kodu jest zawsze bezpłatne."
+          }
+        }
+      }
+    },
+    "Loam gets only the amount and the shop's name. Never your card number." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loam dostaje tylko kwotę i nazwę sklepu. Nigdy numer Twojej karty."
           }
         }
       }
@@ -6042,12 +6182,32 @@
         }
       }
     },
+    "Notify" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiadamiaj"
+          }
+        }
+      }
+    },
     "Notify me about" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Powiadamiaj mnie o"
+          }
+        }
+      }
+    },
+    "now" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "teraz"
           }
         }
       }
@@ -6172,12 +6332,12 @@
         }
       }
     },
-    "Open the new shortcut and turn on Automation. Shortcuts turns it off for every added shortcut." : {
+    "Open the new shortcut, tap the card at the top and switch on **Automation**. This lets it run by itself each time you pay." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz nowy skrót i włącz Automatyzację. Skróty wyłączają ją w każdym dodanym skrócie."
+            "value" : "Otwórz nowy skrót, stuknij kartę na górze i włącz **Automatyzację**. Dzięki temu skrót uruchomi się sam przy każdej płatności."
           }
         }
       }
@@ -6288,6 +6448,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opcjonalna notatka wyjaśniająca zmiany"
+          }
+        }
+      }
+    },
+    "Optional: tap **Any Card** to choose which cards Loam writes down." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcjonalnie: stuknij **Dowolna karta**, aby wybrać, które karty Loam ma zapisywać."
           }
         }
       }
@@ -6432,22 +6602,12 @@
         }
       }
     },
-    "Pay with Apple Pay and the expense lands in Loam on its own, with the category already guessed. Wrong one? Tap Undo on the notification." : {
+    "Pay with Apple Pay.\nLoam writes it down." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zapłać przez Apple Pay, a wydatek sam trafi do Loam z już dobraną kategorią. Pomyłka? Stuknij Cofnij w powiadomieniu."
-          }
-        }
-      }
-    },
-    "Pay with Apple Pay. The expense shows up in Loam right away." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zapłać przez Apple Pay. Wydatek od razu pojawi się w Loam."
+            "value" : "Płać przez Apple Pay.\nLoam sam to zapisze."
           }
         }
       }
@@ -7226,6 +7386,16 @@
         }
       }
     },
+    "Safe and private" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezpiecznie i prywatnie"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "pl" : {
@@ -7456,22 +7626,12 @@
         }
       }
     },
-    "Set Amount and Merchant to the Transaction's values. Leave Currency Code empty." : {
+    "Set it up" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ustaw Kwotę i Sprzedawcę na wartości z Transakcji. Kod waluty zostaw pusty."
-          }
-        }
-      }
-    },
-    "Set it up once" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wystarczy skonfigurować raz"
+            "value" : "Skonfiguruj"
           }
         }
       }
@@ -7616,22 +7776,22 @@
         }
       }
     },
+    "Shortcuts" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skróty"
+          }
+        }
+      }
+    },
     "Shortcuts isn't installed" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aplikacja Skróty nie jest zainstalowana"
-          }
-        }
-      }
-    },
-    "Shortcuts runs it on this iPhone only. Your card details never reach Loam, just the amount and the merchant." : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skróty uruchamiają ją tylko na tym iPhonie. Dane karty nigdy nie trafiają do Loam, tylko kwota i sprzedawca."
           }
         }
       }
@@ -8187,22 +8347,42 @@
         }
       }
     },
-    "Tap Add Shortcut above, then Add Shortcut in Shortcuts." : {
+    "Tap **Create New Shortcut** and add Loam's **Log Wallet Payment** action. Set **Amount** and **Merchant** to the payment's values and leave **Currency Code** empty." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij Dodaj skrót powyżej, a potem Dodaj skrót w Skrótach."
+            "value" : "Stuknij **Utwórz nowy skrót** i dodaj czynność Loam **Zapisz płatność z Portfela**. Ustaw **Kwotę** i **Sprzedawcę** na wartości z płatności, a **Kod waluty** zostaw pusty."
           }
         }
       }
     },
-    "Tap Create New Shortcut and add Loam's Log Wallet Payment action." : {
+    "Tap **Install shortcut** below. Shortcuts opens: tap **Add Shortcut**." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij Utwórz nowy skrót i dodaj czynność Loam „Zapisz płatność z Portfela”."
+            "value" : "Stuknij **Zainstaluj skrót** poniżej. Otworzą się Skróty: stuknij **Dodaj skrót**."
+          }
+        }
+      }
+    },
+    "Tap **Open Shortcuts** below, open the **Automation** tab and tap **+**." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuknij **Otwórz Skróty** poniżej, przejdź do karty **Automatyzacja** i stuknij **+**."
+          }
+        }
+      }
+    },
+    "Tap **Open Shortcuts** below, then **+** to start a new shortcut." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuknij **Otwórz Skróty** poniżej, a potem **+**, aby utworzyć nowy skrót."
           }
         }
       }
@@ -8213,6 +8393,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stuknij osobę bez konta, aby zmienić jej nazwę. Przesuń znajomego, aby go usunąć. Wcześniejsze wspólne wydatki zostaną w historii."
+          }
+        }
+      }
+    },
+    "Tap Undo if it wasn't yours." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuknij Cofnij, jeśli to nie Twoja płatność."
           }
         }
       }
@@ -8367,6 +8557,16 @@
         }
       }
     },
+    "That's it. Pay with Apple Pay and the expense shows up in Loam. Not yours? Tap **Undo** on the notification." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gotowe. Zapłać przez Apple Pay, a wydatek pojawi się w Loam. To nie Twoja płatność? Stuknij **Cofnij** w powiadomieniu."
+          }
+        }
+      }
+    },
     "That's more than the confirmed balance." : {
       "localizations" : {
         "pl" : {
@@ -8493,6 +8693,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tyle samo co w zeszłym miesiącu"
+          }
+        }
+      }
+    },
+    "The shortcut has no passwords or keys in it. It works only while you're signed in to Loam." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrót nie zawiera haseł ani kluczy. Działa tylko, gdy jesteś zalogowany w Loam."
           }
         }
       }
@@ -9219,6 +9429,16 @@
         }
       }
     },
+    "Turn it off any time: switch off Automation in Shortcuts, or delete the shortcut." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Możesz to wyłączyć w każdej chwili: wyłącz Automatyzację w Skrótach albo usuń skrót."
+          }
+        }
+      }
+    },
     "Turn off the app lock" : {
       "localizations" : {
         "pl" : {
@@ -9535,6 +9755,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gdy znajomy podzieli z Tobą wydatek, zaproponuje zmianę lub zapisze spłatę, pojawi się to tutaj do przejrzenia. Przeczytane pozycje zostają w historii każdego wydatku."
+          }
+        }
+      }
+    },
+    "When card is tapped" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po zbliżeniu karty"
           }
         }
       }
@@ -10116,6 +10346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Oszczędzasz %lld%% z planem rocznym"
+          }
+        }
+      }
+    },
+    "You set it up once. Loam only sees the amount and the shop, never your card." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurujesz to raz. Loam widzi tylko kwotę i sklep, nigdy Twojej karty."
           }
         }
       }

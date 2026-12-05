@@ -638,7 +638,7 @@ struct ProfileView: View {
                         ProfileRow("Log Apple Pay payments", symbol: "wave.3.right", color: .blue)
                     }
                 } footer: {
-                    Text("Add an expense automatically each time you pay with Apple Pay, through a Shortcuts automation.")
+                    Text("Each Apple Pay payment becomes an expense by itself. Takes a minute to set up.")
                 }
                 .listRowBackground(HomeTheme.surface)
 
