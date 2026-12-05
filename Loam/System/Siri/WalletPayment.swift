@@ -105,7 +105,7 @@ enum WalletPaymentText {
     }
 
     static func added(_ payment: WalletPayment) -> String {
-        String(localized: "Added to \(payment.category.displayName). Tap Undo if it wasn't yours.")
+        String(localized: "Saved in Loam as \(payment.category.displayName). Tap to see or change it.")
     }
 
     static func askToAdd(_ payment: WalletPayment) -> String {

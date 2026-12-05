@@ -1922,12 +1922,12 @@
         }
       }
     },
-    "Added to %@. Tap Undo if it wasn't yours." : {
+    "Saved in Loam as %@. Tap to see or change it." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodano do kategorii %@. Stuknij Cofnij, jeśli to nie Twój wydatek."
+            "value" : "Zapisano w Loam jako %@. Stuknij, aby zobaczyć lub zmienić."
           }
         }
       }
@@ -8397,12 +8397,12 @@
         }
       }
     },
-    "Tap Undo if it wasn't yours." : {
+    "Tap to see or change it." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij Cofnij, jeśli to nie Twoja płatność."
+            "value" : "Stuknij, aby zobaczyć lub zmienić."
           }
         }
       }
@@ -8557,12 +8557,12 @@
         }
       }
     },
-    "That's it. Pay with Apple Pay and the expense shows up in Loam. Not yours? Tap **Undo** on the notification." : {
+    "That's it. Pay with Apple Pay and the expense shows up in Loam. Tap the notification to see it, change it or delete it." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gotowe. Zapłać przez Apple Pay, a wydatek pojawi się w Loam. To nie Twoja płatność? Stuknij **Cofnij** w powiadomieniu."
+            "value" : "Gotowe. Zapłać przez Apple Pay, a wydatek pojawi się w Loam. Stuknij powiadomienie, aby go zobaczyć, zmienić lub usunąć."
           }
         }
       }
@@ -9479,12 +9479,12 @@
         }
       }
     },
-    "Turn on notifications to see each payment Loam adds, and to undo it." : {
+    "Turn on notifications to see each payment Loam adds and open it with one tap." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Włącz powiadomienia, aby widzieć każdą płatność dodaną przez Loam i móc ją cofnąć."
+            "value" : "Włącz powiadomienia, aby widzieć każdą płatność dodaną przez Loam i otwierać ją jednym stuknięciem."
           }
         }
       }

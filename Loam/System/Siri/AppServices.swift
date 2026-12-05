@@ -95,4 +95,6 @@ final class AppServices {
 @MainActor
 final class AppNavigator: ObservableObject {
     @Published var pendingScreen: LoamScreen?
+    /// An expense to open on Expenses, such as the one an Apple Pay notification is about.
+    @Published var pendingExpenseId: UUID?
 }

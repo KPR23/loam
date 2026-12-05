@@ -95,7 +95,7 @@ struct ApplePaySetupView: View {
 
     private static var steps: [Step] {
         let done = Step(
-            text: "That's it. Pay with Apple Pay and the expense shows up in Loam. Not yours? Tap **Undo** on the notification.",
+            text: "That's it. Pay with Apple Pay and the expense shows up in Loam. Tap the notification to see it, change it or delete it.",
             illustration: .notification
         )
         if presetURL != nil {
@@ -153,7 +153,7 @@ struct ApplePaySetupView: View {
 
                 if pushStore.permission == .notDetermined || pushStore.permission == .denied {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Turn on notifications to see each payment Loam adds, and to undo it.")
+                        Text("Turn on notifications to see each payment Loam adds and open it with one tap.")
                             .font(.subheadline)
                             .foregroundStyle(HomeTheme.secondary)
                         Button(pushStore.permission == .denied ? "Open iOS Settings" : "Allow notifications") {
@@ -345,7 +345,7 @@ private struct ApplePayNotificationMock: View {
                 }
                 Text("Added \(ApplePaySample.merchant), \(ApplePaySample.amount)")
                     .font(.subheadline)
-                Text("Tap Undo if it wasn't yours.")
+                Text("Tap to see or change it.")
                     .font(.subheadline)
                     .foregroundStyle(HomeTheme.secondary)
             }
