@@ -52,10 +52,21 @@ enum RequestedScreens {
             try test.capture("profile-apple-pay")
             row.tap()
             test.settle(1.5)
-            try test.capture("apple-pay-automation")
-            let edge = test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
-            edge.press(forDuration: 0.1, thenDragTo: test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+            try test.capture("apple-pay-intro")
+            test.app.buttons["Next"].firstMatch.tap()
             test.settle(1)
+            try test.capture("apple-pay-intro-2")
+            test.app.buttons["Set it up"].firstMatch.tap()
+            test.settle(1.5)
+            try test.capture("apple-pay-steps")
+            for _ in 0..<3 { test.app.swipeUp() }
+            test.settle(1)
+            try test.capture("apple-pay-steps-bottom")
+            // Back to the intro, then to Profile.
+            for _ in 0..<2 {
+                test.app.navigationBars.buttons.element(boundBy: 0).tap()
+                test.settle(1)
+            }
         },
         "profile-bottom": { test in
             test.tab("Profile").tap()
