@@ -22,6 +22,20 @@ class ScreenshotTestCase: XCTestCase {
         if let url = environment["SCREENSHOT_BACKEND_URL"], let anonKey = environment["SCREENSHOT_BACKEND_ANON_KEY"] {
             app.launchEnvironment = ["SUPABASE_URL": url, "SUPABASE_ANON_KEY": anonKey, "LOAM_TEST_SUPABASE_URL": url]
         }
+        // A named scenario (scripts/screenshots/scenarios.tsv) signs in to its own account in Julia's place,
+        // so every flow captures that scenario's data without knowing about it.
+        if let scenario = Self.scenario, let userId = environment["SCREENSHOT_SCENARIO_USER_ID"] {
+            app.launchEnvironment["LOAM_TEST_JULIA_USER_ID"] = userId
+            app.launchEnvironment["LOAM_TEST_JULIA_EMAIL"] = "\(scenario)@screenshots.invalid"
+            app.launchEnvironment["LOAM_TEST_JULIA_PASSWORD"] = "screenshot-\(scenario)"
+        }
+    }
+
+    /// The sample-data scenario for this run (SCREENSHOT_SCENARIO), or nil for the baseline (Julia).
+    /// Its name is added to every file name, for example `home-pending-light.png`.
+    static var scenario: String? {
+        let name = (ProcessInfo.processInfo.environment["SCREENSHOT_SCENARIO"] ?? "").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty || name == "baseline" ? nil : name
     }
 
     /// The names from the PR's `Screenshots:` line (SCREENSHOT_SCREENS). `standard` is not a screen: it keeps
@@ -57,22 +71,34 @@ class ScreenshotTestCase: XCTestCase {
         Thread.sleep(forTimeInterval: seconds)
     }
 
-    /// Saves the current screen as `<name>-light.png` and `<name>-dark.png`, switching the simulator's appearance
+    /// Saves the current screen as `<name>-light.png` and `<name>-dark.png`, switching the app's appearance
     /// in place so one run covers both. SCREENSHOT_APPEARANCE (`light` or `dark`) limits it to one.
     func capture(_ name: String) throws {
         let directory = try XCTUnwrap(Self.outputDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for appearance in Self.appearances {
-            XCUIDevice.shared.appearance = appearance == "dark" ? .dark : .light
+            setAppearance(appearance == "dark" ? .dark : .light)
             settle(0.8)
             let data = XCUIScreen.main.screenshot().pngRepresentation
-            try data.write(to: directory.appending(path: "\(name)-\(appearance).png"))
+            let fileName = [name, Self.scenario, appearance].compactMap { $0 }.joined(separator: "-")
+            try data.write(to: directory.appending(path: "\(fileName).png"))
         }
         // Back to light, so the next screen's setup always starts from the same state.
-        if XCUIDevice.shared.appearance != .light {
-            XCUIDevice.shared.appearance = .light
+        if Self.appearances.last != "light" {
+            setAppearance(.light)
             settle(0.5)
         }
+    }
+
+    /// `XCUIDevice.shared.appearance` alone no longer reaches the app when tests run through xcodebuild on
+    /// recent iOS simulators, so the app is also told through a Darwin notification (UITestAppearance in
+    /// LoamApp.swift) to switch its own Appearance setting. The device setting stays for the system's own UI.
+    private func setAppearance(_ appearance: XCUIDevice.Appearance) {
+        XCUIDevice.shared.appearance = appearance
+        let name = appearance == .dark ? "app.loam.uitest.appearance.dark" : "app.loam.uitest.appearance.light"
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
+        )
     }
 
     private static var appearances: [String] {

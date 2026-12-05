@@ -93,6 +93,13 @@ actor LocalExpenseRepository: ExpenseRepository {
         try loadRecurring().first { $0.id == id }
     }
 
+    func fetchLatestRecurringExpense(recurringId: UUID, through day: Date, for userId: UUID) async throws -> ExpenseRecord? {
+        let calendar = AppPreferences.calendar
+        return try load().lazy.filter {
+            $0.recurringId == recurringId && $0.createdBy == userId && calendar.startOfDay(for: $0.spentAt) <= day
+        }.max { $0.spentAt < $1.spentAt }
+    }
+
     func hasExpense(recurringId: UUID, spentAt: Date) async throws -> Bool {
         let calendar = AppPreferences.calendar
         let day = calendar.startOfDay(for: spentAt)

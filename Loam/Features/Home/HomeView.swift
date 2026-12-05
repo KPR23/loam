@@ -3,6 +3,8 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
+    @EnvironmentObject private var pushStore: PushNotificationStore
+    @EnvironmentObject private var navigator: AppNavigator
     @ObservedObject private var offlineSync = OfflineSync.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -11,10 +13,12 @@ struct HomeView: View {
     /// Off on iOS 26 and later, where Add expense has its own button at the end of the tab bar.
     var showsAddExpenseButton = true
     var onAddExpense: () -> Void = {}
+    var recurringReminderRoute: NotificationRoute?
 
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
     @State private var isTopBarCollapsed = false
+    @State private var showsAddExpenseButtonDuringMonthLoad = false
     @State private var listWidth: CGFloat?
     @State private var arcReveal: Double = 0
     @State private var actionRequest: ExpenseActionRequest?
@@ -37,6 +41,7 @@ struct HomeView: View {
                         amount: expenseStore.summary.totalMine,
                         categoryBreakdown: expenseStore.summary.categoryBreakdown,
                         comparison: expenseStore.spendComparison,
+                        isLoading: isLoadingMonth,
                         reloadToken: arcReloadToken,
                         collapseProgress: collapseProgress,
                         isAmountHidden: isTopBarCollapsed,
@@ -49,7 +54,7 @@ struct HomeView: View {
 
                     // The hero's top inset (-2) cancels the 2pt content margin, leaving no gap above the graph;
                     // the button adds 14pt below so it doesn't crowd the graph.
-                    if showsAddExpenseButton && !showsCurrentMonthEmptyState {
+                    if showsStandaloneAddExpenseButton {
                         addExpenseButton
                             .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 0, trailing: 0))
                             .listRowSeparator(.hidden)
@@ -76,6 +81,7 @@ struct HomeView: View {
                         period: expenseStore.period,
                         amount: expenseStore.summary.totalMine,
                         isCollapsed: isTopBarCollapsed,
+                        isLoading: isLoadingMonth,
                         containerWidth: listWidth
                     )
                 }
@@ -121,7 +127,8 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showMonthPicker) {
             MonthPickerSheet(period: expenseStore.period) { newPeriod in
-                guard let userId = authSession.userId else { return }
+                guard let userId = authSession.userId, newPeriod != expenseStore.period else { return }
+                showsAddExpenseButtonDuringMonthLoad = showsStandaloneAddExpenseButton
                 Task { await expenseStore.setPeriod(newPeriod, userId: userId) }
             }
         }
@@ -131,6 +138,46 @@ struct HomeView: View {
             }
         }
         .expenseActionsHost(selectedExpense: $selectedExpense, request: $actionRequest)
+        .task(id: showMonthPicker || showAllPendingExpenses ? nil : recurringReminderRoute) {
+            guard !showMonthPicker, !showAllPendingExpenses, let recurringReminderRoute else { return }
+            await openRecurringReminder(recurringReminderRoute)
+        }
+        // Waits while another sheet is up; a newer id cancels the older lookup.
+        .task(id: showMonthPicker || showAllPendingExpenses ? nil : navigator.pendingExpenseId) {
+            guard !showMonthPicker, !showAllPendingExpenses, let id = navigator.pendingExpenseId else { return }
+            await openPendingExpense(id)
+        }
+    }
+
+    private func openRecurringReminder(_ route: NotificationRoute) async {
+        guard let userId = authSession.userId, let reminder = route.recurringReminder,
+              pushStore.pendingRoute == route else { return }
+        guard route.userId == userId else {
+            _ = pushStore.consumeRoute(for: userId)
+            return
+        }
+        let expense = await expenseStore.fetchRecurringExpense(for: reminder, userId: userId)
+        guard !Task.isCancelled, authSession.userId == userId,
+              pushStore.pendingRoute == route else { return }
+        _ = pushStore.consumeRoute(for: userId)
+        if let expense {
+            selectedExpense = expense
+        } else {
+            ToastCenter.shared.show(.warning(String(localized: "This expense was deleted or you no longer have access to it.")))
+        }
+    }
+
+    /// Opens the expense a notification pointed at. One that is gone (undone, or not synced
+    /// yet) leaves Expenses as it is.
+    private func openPendingExpense(_ id: UUID) async {
+        guard let userId = authSession.userId else {
+            navigator.pendingExpenseId = nil
+            return
+        }
+        let expense = await expenseStore.fetchExpense(id: id, userId: userId)
+        guard !Task.isCancelled, authSession.userId == userId, navigator.pendingExpenseId == id else { return }
+        navigator.pendingExpenseId = nil
+        if let expense { selectedExpense = expense }
     }
 
     private struct SearchTrigger: Equatable {
@@ -312,7 +359,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var pendingAcceptanceSection: some View {
-        if let userId = authSession.userId {
+        if !isLoadingMonth, let userId = authSession.userId {
             let allPending = expenseStore.pendingAcceptanceExpenses
             if !allPending.isEmpty {
                 let preview = Array(allPending.prefix(homePendingPreviewLimit))
@@ -408,9 +455,14 @@ struct HomeView: View {
 
     @ViewBuilder
     private var expenseList: some View {
-        if !expenseStore.hasLoadedPeriod && expenseStore.isLoading && expenseStore.expenses.isEmpty {
+        if isLoadingMonth {
             Section {
                 SkeletonRows()
+            } header: {
+                daySectionHeader(title: Text(verbatim: "0000000000"), total: Text(verbatim: "000000"))
+                    .redacted(reason: .placeholder)
+                    .skeletonPulse()
+                    .accessibilityHidden(true)
             }
             .listRowBackground(HomeTheme.surface)
         } else if expenseStore.expenses.isEmpty {
@@ -476,7 +528,7 @@ struct HomeView: View {
             }
         }
 
-        if let note = conversionNote {
+        if !isLoadingMonth, let note = conversionNote {
             Section {
                 Label(note, systemImage: "arrow.left.arrow.right")
                     .font(.footnote)
@@ -501,10 +553,14 @@ struct HomeView: View {
         }
     }
 
-    private var showsCurrentMonthEmptyState: Bool {
-        expenseStore.period == .currentMonth
-            && expenseStore.expenses.isEmpty
-            && !expenseStore.isLoading
+    private var isLoadingMonth: Bool {
+        expenseStore.isLoading && !expenseStore.hasLoadedPeriod
+    }
+
+    private var showsStandaloneAddExpenseButton: Bool {
+        guard showsAddExpenseButton else { return false }
+        if isLoadingMonth { return showsAddExpenseButtonDuringMonthLoad }
+        return expenseStore.period != .currentMonth || !expenseStore.expenses.isEmpty
     }
 
     @ViewBuilder
@@ -551,13 +607,20 @@ struct HomeView: View {
     }
 
     private func daySectionHeader(date: Date, expenses: [ExpenseRecord]) -> some View {
+        daySectionHeader(
+            title: Text(daySectionTitle(for: date)),
+            total: Text(MoneyFormatter.string(from: dayTotal(for: expenses)))
+        )
+    }
+
+    private func daySectionHeader(title: Text, total: Text) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(daySectionTitle(for: date))
+            title
                 .font(.subheadline)
                 .fontWeight(.regular)
                 .foregroundStyle(HomeTheme.secondary)
             Spacer()
-            Text(MoneyFormatter.string(from: dayTotal(for: expenses)))
+            total
                 .font(.system(.subheadline, design: .rounded))
                 .fontWeight(.regular)
                 .foregroundStyle(HomeTheme.secondary)
@@ -598,6 +661,8 @@ struct HomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .listRowInsets(HomeTheme.rowInsets)
+        // End the separator exactly where the amount ends, whatever the device's list margin.
+        .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
         .onTapGesture {
             selectedExpense = expense
         }
@@ -669,4 +734,6 @@ struct HomeView: View {
     HomeView()
         .environmentObject(AuthSession())
         .environmentObject(ExpenseStore())
+        .environmentObject(PushNotificationStore.shared)
+        .environmentObject(AppNavigator())
 }

@@ -183,6 +183,25 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
         XCTAssertEqual(occurrence.shares.map(\.amountMinor).sorted(), [400, 600])
     }
 
+    func testReminderLookupUsesLatestSavedOccurrenceThroughChargeDay() async throws {
+        let repository = LocalExpenseRepository()
+        let chargeDay = try XCTUnwrap(CalendarDateCodec.date(from: "2026-10-01"))
+        let previousChargeDay = try XCTUnwrap(CalendarDateCodec.date(from: "2026-09-01"))
+        let laterChargeDay = try XCTUnwrap(CalendarDateCodec.date(from: "2026-11-01"))
+        let rule = makeRule(unit: .month, count: 1, next: previousChargeDay)
+        let previous = RecurringMaterializer.occurrenceExpense(rule: rule, spentAt: previousChargeDay)
+        let notified = RecurringMaterializer.occurrenceExpense(rule: rule, spentAt: chargeDay)
+        _ = try await repository.create(previous)
+        _ = try await repository.create(RecurringMaterializer.occurrenceExpense(rule: rule, spentAt: laterChargeDay))
+
+        let beforeCharge = try await repository.fetchLatestRecurringExpense(recurringId: rule.id, through: chargeDay, for: owner)
+        XCTAssertEqual(beforeCharge?.id, previous.id)
+
+        _ = try await repository.create(notified)
+        let afterCharge = try await repository.fetchLatestRecurringExpense(recurringId: rule.id, through: chargeDay, for: owner)
+        XCTAssertEqual(afterCharge?.id, notified.id)
+    }
+
     func testEveryTwoWeeksAndEveryThreeMonths() {
         let biweekly = makeRule(unit: .week, count: 2, next: date(2026, 9, 1))
         XCTAssertEqual(RecurringMaterializer.dueDates(for: biweekly, through: date(2026, 9, 30), calendar: calendar), [

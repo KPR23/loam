@@ -251,4 +251,25 @@ final class PushNotificationStoreTests: XCTestCase {
         XCTAssertNil(store.consumeRoute(for: TestUser.bob), "Another account opened someone else's push")
         XCTAssertNil(store.pendingRoute)
     }
+
+    func testScheduledRecurringReminderRoutesOnlyToItsOwnAccount() throws {
+        let store = makeStore()
+        let ruleId = UUID()
+        let payload = [
+            "user_id": TestUser.alice.uuidString,
+            "recurring_id": ruleId.uuidString,
+            "charge_day": "2026-10-01",
+        ]
+
+        store.open(userInfo: payload)
+        let reminder = try XCTUnwrap(store.consumeRoute(for: TestUser.alice)?.recurringReminder)
+        XCTAssertEqual(reminder.ruleId, ruleId)
+        XCTAssertEqual(CalendarDateCodec.string(from: reminder.chargeDay), "2026-10-01")
+        XCTAssertNil(store.pendingRoute)
+
+        store.open(userInfo: payload)
+        XCTAssertNil(store.consumeRoute(for: TestUser.bob))
+        store.open(userInfo: payload.filter { $0.key != "user_id" })
+        XCTAssertNil(store.pendingRoute)
+    }
 }

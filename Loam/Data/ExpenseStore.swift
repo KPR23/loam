@@ -52,6 +52,7 @@ final class ExpenseStore: ObservableObject {
     }
 
     private var currentUserId: UUID?
+    private var refreshID: UUID?
 
     /// Changes shown with Undo, keyed by expense. Nothing reaches the backend until
     /// their toast goes away, so an undone change never notifies anyone.
@@ -132,6 +133,8 @@ final class ExpenseStore: ObservableObject {
     }
 
     func refresh(userId: UUID?) async {
+        let requestID = UUID()
+        refreshID = requestID
         changedInBackground = false
         let sameAccount = currentUserId == userId
         if !sameAccount { hasLoadedPeriod = false }
@@ -153,59 +156,82 @@ final class ExpenseStore: ObservableObject {
             previousMonth = nil
             summary = .zero(currency: AppPreferences.defaultCurrencyCode)
             hasLoadedPeriod = false
+            isLoading = false
             await RecurringExpenseNotifier.shared.clearAll()
             return
         }
 
         isLoading = true
         lastError = nil
-        defer { isLoading = false; onExpensesReloaded?() }
         // Marked loaded only once everything below has finished; leaving Expenses mid-load cancels the
         // later requests (proposals, say), which would otherwise be skipped for good.
         var succeeded = false
-        defer { if succeeded, !Task.isCancelled, currentUserId == userId, period == loadedPeriod { hasLoadedPeriod = true } }
+        defer {
+            if refreshID == requestID {
+                if succeeded, !Task.isCancelled { hasLoadedPeriod = true }
+                isLoading = false
+                onExpensesReloaded?()
+            }
+        }
 
         // Changes made offline go first, so the fetch below already includes them.
         await sync.flush(userId: userId)
+        guard refreshID == requestID else { return }
         guard isUsableOnline else {
             showSavedCopy(userId: userId, sameAccount: sameAccount)
-            await loadPreviousMonth(userId: userId, online: false)
+            await loadPreviousMonth(userId: userId, online: false, requestID: requestID)
             succeeded = true
             return
         }
 
         do {
             try await materializeDueRecurring(userId: userId, repository: primaryRepository)
-            let fetched = try await primaryRepository.fetchExpenses(for: userId, in: period)
+            guard refreshID == requestID else { return }
+            let fetched = try await primaryRepository.fetchExpenses(for: userId, in: loadedPeriod)
+            guard refreshID == requestID else { return }
             expenses = withStagedChanges(withPendingChanges(fetched, userId: userId))
             summary = makeSummary(expenses, userId: userId)
-            recurringStartDatesById = await loadRecurringStartDates(for: fetched)
+            let startDates = await loadRecurringStartDates(for: fetched)
+            guard refreshID == requestID else { return }
+            recurringStartDatesById = startDates
             lastError = nil
             succeeded = true
         } catch where sync.isEnabled() && Connectivity.isOfflineError(error) {
+            guard refreshID == requestID else { return }
             showSavedCopy(userId: userId, sameAccount: sameAccount)
-            await loadPreviousMonth(userId: userId, online: false)
+            await loadPreviousMonth(userId: userId, online: false, requestID: requestID)
             succeeded = true
             return
         } catch {
+            guard refreshID == requestID else { return }
+            if !hasLoadedPeriod {
+                showSavedCopy(userId: userId, sameAccount: sameAccount)
+            }
             lastError = UserFacingError.message(for: error)
         }
 
         // Other currencies convert at their day's rate, which may need downloading first.
-        await ExchangeRateStore.shared.ensureRates(for: period)
+        await ExchangeRateStore.shared.ensureRates(for: loadedPeriod)
+        guard refreshID == requestID else { return }
         recomputeSummary()
-        await loadPreviousMonth(userId: userId, online: true)
+        await loadPreviousMonth(userId: userId, online: true, requestID: requestID)
+        guard refreshID == requestID else { return }
 
         if let rules = try? await primaryRepository.fetchActiveRecurringRules(for: userId) {
+            guard refreshID == requestID else { return }
             failingRecurringRules = rules.filter { $0.generationFailure != nil }
             await rescheduleRecurringReminders(userId: userId, rules: rules)
         }
 
+        guard refreshID == requestID else { return }
         let proposals = (try? await primaryRepository.fetchPendingProposals(for: userId)) ?? []
+        guard refreshID == requestID else { return }
         pendingProposals = proposals
         let resolvedProposalExpenses = await resolveProposalExpenses(proposals: proposals, periodExpenses: expenses)
+        guard refreshID == requestID else { return }
         proposalExpenses = withStagedChanges(withPendingChanges(resolvedProposalExpenses, userId: userId, addsMissing: false))
         let resolvedDetachedExpenses = await refreshDetachedExpenses(userId: userId)
+        guard refreshID == requestID else { return }
         detachedExpenses = withStagedChanges(withPendingChanges(resolvedDetachedExpenses, userId: userId, addsMissing: false))
         saveCopy(userId: userId)
     }
@@ -214,7 +240,7 @@ final class ExpenseStore: ObservableObject {
 
     /// Loads the month before the active one for `spendComparison`: from the server when online (saving
     /// a copy for offline use), otherwise its saved copy. Fails quietly, since the comparison then just stays hidden.
-    private func loadPreviousMonth(userId: UUID, online: Bool) async {
+    private func loadPreviousMonth(userId: UUID, online: Bool, requestID: UUID) async {
         guard let previousPeriod = period.comparisonWindow()?.previousPeriod else {
             previousMonth = nil
             updateSpendComparison()
@@ -224,13 +250,15 @@ final class ExpenseStore: ObservableObject {
         if online {
             loaded = try? await primaryRepository.fetchExpenses(for: userId, in: previousPeriod)
             await ExchangeRateStore.shared.ensureRates(for: previousPeriod)
-            if let loaded { savePreviousMonthCopy(loaded, period: previousPeriod, userId: userId) }
+            if refreshID == requestID, let loaded {
+                savePreviousMonthCopy(loaded, period: previousPeriod, userId: userId)
+            }
         }
         if loaded == nil {
             loaded = OfflineCache.load(OfflineSnapshot.self, key: previousPeriod.offlineCacheKey, userId: userId)?.expenses
         }
         // The month or account may have changed while this loaded.
-        guard currentUserId == userId, period.comparisonWindow()?.previousPeriod == previousPeriod else { return }
+        guard refreshID == requestID, period.comparisonWindow()?.previousPeriod == previousPeriod else { return }
         previousMonth = loaded.map { expenses in
             // Changes still waiting to sync can land in last month too, such as an expense added offline with an earlier date.
             var expenses = expenses
@@ -448,6 +476,29 @@ final class ExpenseStore: ObservableObject {
         guard let shown = withStagedChanges([fetched]).first else { return nil }
         detachedExpenses.append(shown)
         return shown
+    }
+
+    /// Opens the notified charge if it has been generated, or the latest earlier
+    /// occurrence, whose details also show the recurrence schedule.
+    func fetchRecurringExpense(for reminder: NotificationRoute.RecurringReminder, userId: UUID) async -> ExpenseRecord? {
+        do {
+            guard let fetched = try await primaryRepository.fetchLatestRecurringExpense(
+                recurringId: reminder.ruleId, through: reminder.chargeDay, for: userId
+            ), !Task.isCancelled,
+                  let shown = withStagedChanges([fetched]).first else { return nil }
+            if currentUserId == userId {
+                detachedExpenses.removeAll { $0.id == shown.id }
+                detachedExpenses.append(shown)
+            }
+            return shown
+        } catch {
+            guard currentUserId == userId, !Task.isCancelled else { return nil }
+            let calendar = AppPreferences.calendar
+            return (expenses + detachedExpenses).lazy.filter {
+                $0.recurringId == reminder.ruleId && $0.createdBy == userId
+                    && calendar.startOfDay(for: $0.spentAt) <= reminder.chargeDay
+            }.max { $0.spentAt < $1.spentAt }
+        }
     }
 
     /// Loads expenses Activity refers to that aren't loaded yet (e.g. outside the

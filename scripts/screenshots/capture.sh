@@ -16,6 +16,8 @@
 #   --out DIR          Where the PNGs go (default build/screenshots/out). Emptied first.
 #   --device NAME      Simulator device type to use (default: iPhone 17 Pro, or the first iPhone 1x that exists).
 #   --appearance A     light, dark or both (default both).
+#   --scenario NAME    Sample data to show: a name from scenarios.tsv (pending, month-up, …; --list shows
+#                      them) instead of Julia's baseline. Files are named <screen>-<scenario>-light.png.
 #   --reseed           Reset the local database and load the sample data again.
 #   --keep             Leave the backend and simulator running for the next run (default: stop what this run started).
 #   --jobs N           Parallel build jobs (default: half the CPU cores).
@@ -29,6 +31,7 @@ OUT="build/screenshots/out"
 DEVICE="${SCREENSHOT_DEVICE:-iPhone 17 Pro}"
 APPEARANCE=both
 RESEED=false
+SCENARIO=""
 KEEP=false
 CPUS="$(sysctl -n hw.ncpu 2>/dev/null || echo 8)"; JOBS=$(( CPUS > 1 ? CPUS / 2 : 1 ))
 SCREENS=()
@@ -49,19 +52,28 @@ while [ $# -gt 0 ]; do
       case "$2" in light|dark|both) APPEARANCE="$2" ;; *) echo "--appearance takes light, dark or both" >&2; exit 2 ;; esac
       shift 2 ;;
     --reseed) RESEED=true; shift ;;
+    --scenario) SCENARIO="$(printf '%s' "$2" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"; shift 2 ;;
     --keep) KEEP=true; shift ;;
     --stop-backend) shift ;; # The default now; kept so old commands still work.
     --jobs) JOBS="$2"; shift 2 ;;
     --list)
       grep -oE '^        "[a-z0-9-]+": \{' LoamUITests/RequestedScreenshots.swift | tr -d ' ":{'
       echo polish; echo standard
+      echo; echo "Scenarios (--scenario):"; echo "  baseline  Julia's everyday data (default)"
+      grep -v '^#' scripts/screenshots/scenarios.tsv | awk -F'\t' '{ printf "  %-20s %s\n", $1, $3 }'
       exit 0 ;;
-    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 2 ;;
     *) SCREENS+=("$(printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"); shift ;;
   esac
 done
 SCREENS_CSV="$(IFS=,; echo "${SCREENS[*]-}")"
+[ "$SCENARIO" = baseline ] && SCENARIO=""
+SCENARIO_ID=""
+if [ -n "$SCENARIO" ]; then
+  SCENARIO_ID="$(awk -F'\t' -v n="$SCENARIO" '$1 == n { print $2 }' scripts/screenshots/scenarios.tsv)"
+  [ -n "$SCENARIO_ID" ] || { echo "Unknown scenario '$SCENARIO' (see --list)" >&2; exit 2; }
+fi
 # One simulator per device type, so --device never reuses a phone of another size.
 SIM_NAME="Loam Screenshots ($DEVICE)"
 
@@ -89,16 +101,38 @@ cleanup() {
 trap cleanup EXIT
 eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY)=')"
 
+# The last scenario's expenses exist only once seed-backend.sh committed everything, so they stand for all of
+# the sample data: signing in as that account and finding at least one expense of theirs.
+LAST_SCENARIO="$(grep -v '^#' scripts/screenshots/scenarios.tsv | tail -1 | cut -f1)"
+# Scenario dates are relative to the day they were loaded, so data from an earlier month would show the wrong
+# months. That account has expenses this month, so a scenario run also needs one dated this month.
+SEEDED_SINCE=""
+[ -n "$SCENARIO" ] && SEEDED_SINCE="&spent_at=gte.$(date +%Y-%m-01)"
 signed_in() {
-  curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
+  local token
+  token="$(curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
     --header 'Content-Type: application/json' \
-    --data "{\"email\":\"$JULIA_EMAIL\",\"password\":\"$JULIA_PASSWORD\"}" | jq -e '.user.id' >/dev/null 2>&1
+    --data "{\"email\":\"$LAST_SCENARIO@screenshots.invalid\",\"password\":\"screenshot-$LAST_SCENARIO\"}" \
+    | jq -er '.access_token' 2>/dev/null)" || return 1
+  curl --silent --max-time 20 "$API_URL/rest/v1/expense?select=id&limit=1$SEEDED_SINCE" --header "apikey: $ANON_KEY" \
+    --header "Authorization: Bearer $token" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1
 }
 if $RESEED; then
   echo "== Resetting the database =="
   supabase db reset
 fi
-if ! signed_in; then
+# Auth can take a moment after `supabase start`, so a failed check is retried before it counts.
+seeded=false
+for _ in 1 2 3; do signed_in && { seeded=true; break; }; sleep 3; done
+if ! $seeded; then
+  # Julia without (current) scenario data means data from before the scenarios or from an earlier month.
+  # seed.sql can't top that up, and resetting someone's local database unasked is not this script's call.
+  if ! $RESEED && curl --silent --max-time 20 "$API_URL/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" \
+      --header 'Content-Type: application/json' --data "{\"email\":\"$JULIA_EMAIL\",\"password\":\"$JULIA_PASSWORD\"}" \
+      | jq -e '.user.id' >/dev/null 2>&1; then
+    echo "The local database has older sample data (from before the scenarios, or loaded in an earlier month). Run again with --reseed (resets it)." >&2
+    exit 1
+  fi
   echo "== Loading the sample data =="
   scripts/screenshots/seed-backend.sh
 fi
@@ -156,6 +190,8 @@ TEST_RUNNER_SCREENSHOT_SCREENS="$SCREENS_CSV" \
 TEST_RUNNER_SCREENSHOT_BACKEND_URL="$API_URL" \
 TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY="$ANON_KEY" \
 TEST_RUNNER_SCREENSHOT_APPEARANCE="$APPEARANCE" \
+TEST_RUNNER_SCREENSHOT_SCENARIO="$SCENARIO" \
+TEST_RUNNER_SCREENSHOT_SCENARIO_USER_ID="$SCENARIO_ID" \
 xcodebuild test-without-building \
   -xctestrun "$(ls "$DERIVED"/Build/Products/*.xctestrun | head -1)" \
   -destination "platform=iOS Simulator,id=$UDID" \

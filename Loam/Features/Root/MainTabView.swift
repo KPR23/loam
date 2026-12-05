@@ -59,7 +59,8 @@ struct MainTabView: View {
             }
         }
         .onChange(of: pushStore.pendingRoute, initial: true) { _, route in
-            if route != nil { selection = .activity }
+            guard let route else { return }
+            selection = route.recurringReminder == nil ? .activity : .expenses
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await activityStore.refreshBadgeCount(userId: authSession.userId) } }
@@ -88,6 +89,12 @@ struct MainTabView: View {
                 showsAnalyticsPrompt = false
             }
         }
+    }
+
+    private var recurringReminderRoute: NotificationRoute? {
+        guard selection == .expenses, !showAddExpense, !showsAnalyticsPrompt,
+              let route = pushStore.pendingRoute, route.recurringReminder != nil else { return nil }
+        return route
     }
 
     private func openAddExpense() {
@@ -153,6 +160,7 @@ struct MainTabView: View {
                     tabLabel("Add expense", systemImage: "plus")
                 }
             }
+            .tabBarMinimizeBehavior(.onScrollDown)
         } else {
             TabView(selection: $selection) { mainTabs }
         }
@@ -165,7 +173,8 @@ struct MainTabView: View {
             HomeView(
                 arcReloadToken: expensesReloadToken,
                 showsAddExpenseButton: !Self.usesAddExpenseTab,
-                onAddExpense: openAddExpense
+                onAddExpense: openAddExpense,
+                recurringReminderRoute: recurringReminderRoute
             )
         } label: {
             tabLabel("Expenses", systemImage: "creditcard")
@@ -206,7 +215,11 @@ struct MainTabView: View {
 
     private var legacyTabView: some View {
         TabView(selection: $selection) {
-            HomeView(arcReloadToken: expensesReloadToken, onAddExpense: openAddExpense)
+            HomeView(
+                arcReloadToken: expensesReloadToken,
+                onAddExpense: openAddExpense,
+                recurringReminderRoute: recurringReminderRoute
+            )
                 .tabItem {
                     Label("Expenses", systemImage: "creditcard")
                 }

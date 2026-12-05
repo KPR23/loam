@@ -133,13 +133,15 @@ final class WalletPaymentNotifier {
             if action == Action.add {
                 await postAdded(payment, expenseId: id, userId: userId)
             } else {
-                // Tapping the banner adds it too, and opens Expenses to adjust it.
+                // Tapping the banner adds it too, and opens it to adjust.
                 services.navigator.pendingScreen = .expenses
+                services.navigator.pendingExpenseId = id
             }
         case (Category.missingAmount, UNNotificationDefaultActionIdentifier), (Category.info, UNNotificationDefaultActionIdentifier):
             services.navigator.pendingScreen = .newExpense
         case (Category.added, UNNotificationDefaultActionIdentifier):
             services.navigator.pendingScreen = .expenses
+            services.navigator.pendingExpenseId = userInfo[Key.expenseId].flatMap(UUID.init(uuidString:))
         default:
             break
         }

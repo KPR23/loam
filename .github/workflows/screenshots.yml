@@ -29,6 +29,10 @@ on:
         description: Screens to capture, comma separated (empty = the PR's `Screenshots:` line, or the standard set)
         required: false
         type: string
+      scenario:
+        description: Sample-data scenario from scripts/screenshots/scenarios.tsv (empty = the PR's `Scenario:` line, or baseline)
+        required: false
+        type: string
   pull_request:
     types: [labeled, synchronize, reopened]
     branches: [main, "release/**"]
@@ -74,6 +78,7 @@ jobs:
     outputs:
       run: ${{ steps.decide.outputs.run }}
       screens: ${{ steps.decide.outputs.screens }}
+      scenario: ${{ steps.decide.outputs.scenario }}
       pr: ${{ steps.decide.outputs.pr }}
       sha: ${{ steps.decide.outputs.sha }}
       # Empty for pull_request events (checkout's default, the merge commit); the head commit for a manual run.
@@ -93,6 +98,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           INPUT_PR: ${{ inputs.pr }}
           INPUT_SCREENS: ${{ inputs.screens }}
+          INPUT_SCENARIO: ${{ inputs.scenario }}
         run: |
           run=false
           ref=""
@@ -106,7 +112,10 @@ jobs:
             [[ $SAME_REPO == true ]] || { echo "PR #$PR_NUMBER comes from a fork; screenshots run only for branches in this repo" >&2; exit 1; }
             HEAD_SHA="$(jq -r .head.sha <<< "$pr")"
             PR_BODY="$(jq -r '.body // ""' <<< "$pr")"
-            [[ -n $INPUT_SCREENS ]] && PR_BODY="Screenshots: $INPUT_SCREENS"
+            # Inputs override the PR's own lines; an empty input keeps the PR's line.
+            body_scenario="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | grep -iE '^scenario:' | tail -1 || true)"
+            [[ -n $INPUT_SCREENS ]] && PR_BODY="Screenshots: $INPUT_SCREENS"$'\n'"$body_scenario"
+            [[ -n $INPUT_SCENARIO ]] && PR_BODY="$PR_BODY"$'\n'"Scenario: $INPUT_SCENARIO"
             ref="$HEAD_SHA"
             run=true
           elif [[ $SAME_REPO == true && $SKIP_LABEL != true ]]; then
@@ -129,6 +138,11 @@ jobs:
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "Screens: $screens"
+          # A `Scenario: pending` line picks the sample data (scripts/screenshots/scenarios.tsv); the capture job
+          # checks the name. Same filtering as the screens.
+          scenario="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^[Ss]cenario:[[:space:]]*//p' | tail -1 | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"
+          echo "Scenario: ${scenario:-baseline}"
+          echo "scenario=$scenario" >> "$GITHUB_OUTPUT"
           echo "screens=$screens" >> "$GITHUB_OUTPUT"
           echo "pr=$PR_NUMBER" >> "$GITHUB_OUTPUT"
           echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
@@ -367,10 +381,18 @@ jobs:
         env:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
           TEST_RUNNER_SCREENSHOT_SCREENS: ${{ needs.gate.outputs.screens }}
+          TEST_RUNNER_SCREENSHOT_SCENARIO: ${{ needs.gate.outputs.scenario }}
           TEST_RUNNER_SCREENSHOT_BACKEND_URL: ${{ steps.backend.outputs.url }}
           TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY: ${{ steps.backend.outputs.anon_key }}
         run: |
           screens="${TEST_RUNNER_SCREENSHOT_SCREENS:-}"
+          scenario="${TEST_RUNNER_SCREENSHOT_SCENARIO:-}"
+          if [[ -n $scenario && $scenario != baseline ]]; then
+            id="$(awk -F'\t' -v n="$scenario" '$1 == n { print $2 }' scripts/screenshots/scenarios.tsv)"
+            [[ -n $id ]] || { echo "Unknown scenario '$scenario'. Known: baseline $(grep -v '^#' scripts/screenshots/scenarios.tsv | cut -f1 | tr '\n' ' ')" >&2; exit 1; }
+            export TEST_RUNNER_SCREENSHOT_SCENARIO_USER_ID="$id"
+            echo "Scenario: $scenario ($id)"
+          fi
           only=()
           if [[ -z $screens ]]; then
             only=(-only-testing:LoamUITests/StandardScreenshots/testMainScreens)
@@ -439,6 +461,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PR_NUMBER: ${{ needs.gate.outputs.pr }}
       HEAD_SHA: ${{ needs.gate.outputs.sha }}
+      SCENARIO: ${{ needs.gate.outputs.scenario }}
     steps:
       - name: Download screenshots
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name screenshots --dir shots
@@ -456,7 +479,11 @@ jobs:
           attach=()
           {
             echo '<!-- loam-screenshots -->'
-            echo "Simulator screenshots at \`${sha}\`, from the sample data in \`scripts/screenshots/seed.sql\`."
+            if [[ -n $SCENARIO && $SCENARIO != baseline ]]; then
+              echo "Simulator screenshots at \`${sha}\`, scenario \`${SCENARIO}\` from \`scripts/screenshots/scenarios.sql\`."
+            else
+              echo "Simulator screenshots at \`${sha}\`, from the sample data in \`scripts/screenshots/seed.sql\`."
+            fi
             echo
             echo '| Screen | Light | Dark |'
             echo '| --- | --- | --- |'
