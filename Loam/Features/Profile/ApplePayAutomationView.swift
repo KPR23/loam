@@ -190,12 +190,9 @@ struct ApplePaySetupView: View {
     /// One button does it all; the only thing Shortcuts leaves to the user is switching Automation on.
     private var quickSetup: some View {
         VStack(spacing: 14) {
-            Text("Ready in a minute")
-                .font(.system(.title2, design: .rounded).weight(.bold))
-                .foregroundStyle(HomeTheme.text)
-            Text("Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut once and switch on **Automation**.")
+            Text("Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut, tap **Edit** and switch on **Automation**.")
                 .font(.body)
-                .foregroundStyle(HomeTheme.secondary)
+                .foregroundStyle(HomeTheme.text)
                 .fixedSize(horizontal: false, vertical: true)
             ApplePayStepIllustration(kind: .trigger)
                 .accessibilityHidden(true)

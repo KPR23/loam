@@ -8347,12 +8347,12 @@
         }
       }
     },
-    "Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut once and switch on **Automation**." : {
+    "Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut, tap **Edit** and switch on **Automation**." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stuknij **Dodaj skrót** poniżej i potwierdź w Skrótach. Potem otwórz raz nowy skrót i włącz **Automatyzację**."
+            "value" : "Stuknij **Dodaj skrót** poniżej i potwierdź w Skrótach. Potem otwórz nowy skrót, stuknij **Edytuj** i włącz **Automatyzację**."
           }
         }
       }
@@ -9475,16 +9475,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dwie osoby są dopasowane do tej samej osoby. Wybierz inną."
-          }
-        }
-      }
-    },
-    "Ready in a minute" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gotowe w minutę"
           }
         }
       }
