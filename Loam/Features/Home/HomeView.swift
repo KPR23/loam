@@ -598,6 +598,8 @@ struct HomeView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .listRowInsets(HomeTheme.rowInsets)
+        // End the separator exactly where the amount ends, whatever the device's list margin.
+        .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
         .onTapGesture {
             selectedExpense = expense
         }

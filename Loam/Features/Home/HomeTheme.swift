@@ -89,7 +89,10 @@ enum HomeTheme {
     static let rowPadding: CGFloat = 14
     /// Concentric with the card: outer radius minus the padding.
     static let rowTileRadius: CGFloat = listCardRadius - rowPadding
-    static let rowInsets = EdgeInsets(top: rowPadding, leading: rowPadding, bottom: rowPadding, trailing: rowPadding)
+    /// Matches the list's own trailing margin, where row separators and the day header's total end,
+    /// so a row's amount lines up with both.
+    static let rowTrailingPadding: CGFloat = 20
+    static let rowInsets = EdgeInsets(top: rowPadding, leading: rowPadding, bottom: rowPadding, trailing: rowTrailingPadding)
 }
 
 /// Trailing close control for browse/list sheets (X top-right).
