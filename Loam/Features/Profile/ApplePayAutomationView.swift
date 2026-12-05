@@ -12,7 +12,7 @@ struct ApplePayAutomationView: View {
         VStack(spacing: 0) {
             TabView(selection: $page) {
                 ApplePayIntroPage(
-                    title: "Pay with Apple Pay.\nLoam writes it down.",
+                    title: "Pay with Apple Pay.\nLoam adds the expense automatically.",
                     subtitle: "Each card payment becomes an expense by itself, with the category already picked."
                 ) {
                     ApplePayIntroHero()
@@ -102,7 +102,7 @@ struct ApplePaySetupView: View {
             return [
                 Step(text: "Tap **Install shortcut** below. Shortcuts opens: tap **Add Shortcut**.", illustration: .addShortcut),
                 Step(text: "Open the new shortcut, tap the card at the top and switch on **Automation**. This lets it run by itself each time you pay.", illustration: .trigger),
-                Step(text: "Optional: tap **Any Card** to choose which cards Loam writes down.", illustration: .cards),
+                Step(text: "Optional: tap **Any Card** to choose which cards Loam adds automatically.", illustration: .cards),
                 done,
             ]
         }
