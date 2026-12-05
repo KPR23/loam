@@ -38,9 +38,9 @@ struct HomeView: View {
                         amount: expenseStore.summary.totalMine,
                         categoryBreakdown: expenseStore.summary.categoryBreakdown,
                         comparison: expenseStore.spendComparison,
+                        isLoading: isLoadingMonth,
                         reloadToken: arcReloadToken,
                         collapseProgress: collapseProgress,
-                        isLoading: isLoadingMonth,
                         isAmountHidden: isTopBarCollapsed,
                         displayedReveal: $arcReveal
                     )
@@ -78,8 +78,8 @@ struct HomeView: View {
                         period: expenseStore.period,
                         amount: expenseStore.summary.totalMine,
                         isCollapsed: isTopBarCollapsed,
-                        containerWidth: listWidth,
-                        isLoading: isLoadingMonth
+                        isLoading: isLoadingMonth,
+                        containerWidth: listWidth
                     )
                 }
                 // Adjacent trailing items share one glass capsule on iOS 26, so calendar and search read as a group.
@@ -415,6 +415,11 @@ struct HomeView: View {
         if isLoadingMonth {
             Section {
                 SkeletonRows()
+            } header: {
+                daySectionHeader(title: Text(verbatim: "0000000000"), total: Text(verbatim: "000000"))
+                    .redacted(reason: .placeholder)
+                    .skeletonPulse()
+                    .accessibilityHidden(true)
             }
             .listRowBackground(HomeTheme.surface)
         } else if expenseStore.expenses.isEmpty {
@@ -439,11 +444,6 @@ struct HomeView: View {
                                                 .fontWeight(.semibold)
                                         } icon: {
                                             Image(systemName: "trash")
-            } header: {
-                daySectionHeader(title: Text(verbatim: "0000000000"), total: Text(verbatim: "000000"))
-                    .redacted(reason: .placeholder)
-                    .skeletonPulse()
-                    .accessibilityHidden(true)
                                         }
                                     }
                                     .tint(.red)
@@ -564,6 +564,13 @@ struct HomeView: View {
     }
 
     private func daySectionHeader(date: Date, expenses: [ExpenseRecord]) -> some View {
+        daySectionHeader(
+            title: Text(daySectionTitle(for: date)),
+            total: Text(MoneyFormatter.string(from: dayTotal(for: expenses)))
+        )
+    }
+
+    private func daySectionHeader(title: Text, total: Text) -> some View {
         HStack(alignment: .firstTextBaseline) {
             title
                 .font(.subheadline)
@@ -588,13 +595,6 @@ struct HomeView: View {
         guard let userId = authSession.userId else {
             return expenses.first?.money ?? Money(amountMinor: 0, currencyCode: AppPreferences.defaultCurrencyCode)
         }
-        daySectionHeader(
-            title: Text(daySectionTitle(for: date)),
-            total: Text(MoneyFormatter.string(from: dayTotal(for: expenses)))
-        )
-    }
-
-    private func daySectionHeader(title: Text, total: Text) -> some View {
         return ExpenseStore.makeSummary(expenses: expenses, userId: userId, rates: ExchangeRateStore.shared.rates).totalMine
     }
 
