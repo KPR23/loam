@@ -106,6 +106,20 @@ actor SupabaseExpenseRepository: ExpenseRepository {
         return !rows.isEmpty
     }
 
+    func fetchLatestRecurringExpense(recurringId: UUID, through day: Date, for userId: UUID) async throws -> ExpenseRecord? {
+        let rows: [ExpenseDTO] = try await client
+            .from("expense")
+            .select(Self.expenseColumns)
+            .eq("recurring_id", value: recurringId)
+            .eq("created_by", value: userId)
+            .lte("spent_at", value: CalendarDateCodec.string(from: day))
+            .order("spent_at", ascending: false)
+            .limit(1)
+            .execute()
+            .value
+        return rows.first?.toRecord()
+    }
+
     func materializeRecurringRules(through date: Date) async throws -> Bool {
         // The server builds occurrences from the rule and advances it atomically.
         let _: Int = try await client.rpc("materialize_recurring_rules", params: MaterializeRecurringParams(

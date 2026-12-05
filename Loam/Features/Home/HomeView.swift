@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
+    @EnvironmentObject private var pushStore: PushNotificationStore
     @ObservedObject private var offlineSync = OfflineSync.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -11,6 +12,7 @@ struct HomeView: View {
     /// Off on iOS 26 and later, where Add expense has its own button at the end of the tab bar.
     var showsAddExpenseButton = true
     var onAddExpense: () -> Void = {}
+    var recurringReminderRoute: NotificationRoute?
 
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
@@ -131,6 +133,28 @@ struct HomeView: View {
             }
         }
         .expenseActionsHost(selectedExpense: $selectedExpense, request: $actionRequest)
+        .task(id: showMonthPicker || showAllPendingExpenses ? nil : recurringReminderRoute) {
+            guard !showMonthPicker, !showAllPendingExpenses, let recurringReminderRoute else { return }
+            await openRecurringReminder(recurringReminderRoute)
+        }
+    }
+
+    private func openRecurringReminder(_ route: NotificationRoute) async {
+        guard let userId = authSession.userId, let reminder = route.recurringReminder,
+              pushStore.pendingRoute == route else { return }
+        guard route.userId == userId else {
+            _ = pushStore.consumeRoute(for: userId)
+            return
+        }
+        let expense = await expenseStore.fetchRecurringExpense(for: reminder, userId: userId)
+        guard !Task.isCancelled, authSession.userId == userId,
+              pushStore.pendingRoute == route else { return }
+        _ = pushStore.consumeRoute(for: userId)
+        if let expense {
+            selectedExpense = expense
+        } else {
+            ToastCenter.shared.show(.warning(String(localized: "This expense was deleted or you no longer have access to it.")))
+        }
     }
 
     private struct SearchTrigger: Equatable {
@@ -671,4 +695,5 @@ struct HomeView: View {
     HomeView()
         .environmentObject(AuthSession())
         .environmentObject(ExpenseStore())
+        .environmentObject(PushNotificationStore.shared)
 }
