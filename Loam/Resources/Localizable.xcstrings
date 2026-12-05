@@ -1702,12 +1702,12 @@
         }
       }
     },
-    "Each Apple Pay payment becomes an expense by itself. Takes a minute to set up." : {
+    "Pay with Apple Pay and the expense adds itself. Set up in a minute." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Każda płatność Apple Pay sama staje się wydatkiem. Konfiguracja zajmuje minutę."
+            "value" : "Płacisz przez Apple Pay, a wydatek dodaje się sam. Konfiguracja zajmuje minutę."
           }
         }
       }
@@ -5632,12 +5632,12 @@
         }
       }
     },
-    "Log Apple Pay payments" : {
+    "Auto-add Apple Pay" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zapisuj płatności Apple Pay"
+            "value" : "Auto-dodawanie Apple Pay"
           }
         }
       }
