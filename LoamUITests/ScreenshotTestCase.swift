@@ -57,22 +57,33 @@ class ScreenshotTestCase: XCTestCase {
         Thread.sleep(forTimeInterval: seconds)
     }
 
-    /// Saves the current screen as `<name>-light.png` and `<name>-dark.png`, switching the simulator's appearance
+    /// Saves the current screen as `<name>-light.png` and `<name>-dark.png`, switching the app's appearance
     /// in place so one run covers both. SCREENSHOT_APPEARANCE (`light` or `dark`) limits it to one.
     func capture(_ name: String) throws {
         let directory = try XCTUnwrap(Self.outputDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for appearance in Self.appearances {
-            XCUIDevice.shared.appearance = appearance == "dark" ? .dark : .light
+            setAppearance(appearance == "dark" ? .dark : .light)
             settle(0.8)
             let data = XCUIScreen.main.screenshot().pngRepresentation
             try data.write(to: directory.appending(path: "\(name)-\(appearance).png"))
         }
         // Back to light, so the next screen's setup always starts from the same state.
-        if XCUIDevice.shared.appearance != .light {
-            XCUIDevice.shared.appearance = .light
+        if Self.appearances.last != "light" {
+            setAppearance(.light)
             settle(0.5)
         }
+    }
+
+    /// `XCUIDevice.shared.appearance` alone no longer reaches the app when tests run through xcodebuild on
+    /// recent iOS simulators, so the app is also told through a Darwin notification (UITestAppearance in
+    /// LoamApp.swift) to switch its own Appearance setting. The device setting stays for the system's own UI.
+    private func setAppearance(_ appearance: XCUIDevice.Appearance) {
+        XCUIDevice.shared.appearance = appearance
+        let name = appearance == .dark ? "app.loam.uitest.appearance.dark" : "app.loam.uitest.appearance.light"
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
+        )
     }
 
     private static var appearances: [String] {
