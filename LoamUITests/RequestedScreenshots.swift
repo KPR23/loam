@@ -45,7 +45,7 @@ enum RequestedScreens {
         "apple-pay-automation": { test in
             test.tab("Profile").tap()
             test.settle(1.5)
-            let row = test.app.buttons["Auto-add Apple Pay"].firstMatch
+            let row = test.app.buttons["Auto-add Apple Pay payments"].firstMatch
             for _ in 0..<3 where !row.isHittable { test.app.swipeUp() }
             XCTAssertTrue(row.waitForExistence(timeout: 5), "Apple Pay row is missing in Profile")
             test.settle(1)

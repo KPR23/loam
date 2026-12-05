@@ -5642,12 +5642,12 @@
         }
       }
     },
-    "Auto-add Apple Pay" : {
+    "Auto-add Apple Pay payments" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatyczne wydatki z Apple Pay"
+            "value" : "Automatycznie dodawaj płatności Apple Pay"
           }
         }
       }
