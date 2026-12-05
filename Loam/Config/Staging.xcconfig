@@ -6,6 +6,8 @@ LOAM_APP_ICON = AppIcon-RC
 APP_DISPLAY_NAME = Loam RC
 LOAM_SIRI_NAME = Loam RC
 LOAM_SIRI_PRONUNCIATION = lohm R C
+// Ready-made Apple Pay shortcut, built against Loam RC. Its action only reaches this build.
+LOAM_APPLE_PAY_SHORTCUT_URL = https:/$()/www.icloud.com/shortcuts/abf52d245771429eb685664fa0a74bb0
 LOAM_ENVIRONMENT = staging
 // No PostHog keys: only App Store builds send analytics, so the PostHog project holds real users only.
 SENTRY_DSN = https:/$()/0e0e726194a581b5afab7405a491bb15@o4512135437942784.ingest.de.sentry.io/4512135445413968

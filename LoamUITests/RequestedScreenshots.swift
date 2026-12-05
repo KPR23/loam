@@ -42,6 +42,21 @@ enum RequestedScreens {
             test.settle(2)
             try test.capture("activity")
         },
+        "apple-pay-automation": { test in
+            test.tab("Profile").tap()
+            test.settle(1.5)
+            let row = test.app.buttons["Log Apple Pay payments"].firstMatch
+            for _ in 0..<3 where !row.isHittable { test.app.swipeUp() }
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "Apple Pay row is missing in Profile")
+            test.settle(1)
+            try test.capture("profile-apple-pay")
+            row.tap()
+            test.settle(1.5)
+            try test.capture("apple-pay-automation")
+            let edge = test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
+            edge.press(forDuration: 0.1, thenDragTo: test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
+            test.settle(1)
+        },
         "profile-bottom": { test in
             test.tab("Profile").tap()
             test.settle(1.5)

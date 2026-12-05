@@ -6,6 +6,8 @@ LOAM_APP_ICON = AppIcon-Dev
 APP_DISPLAY_NAME = Loam Dev
 LOAM_SIRI_NAME = Loam Dev
 LOAM_SIRI_PRONUNCIATION = lohm dev
+// The RC shortcut's action only reaches Loam RC, so Xcode builds show the manual steps.
+LOAM_APPLE_PAY_SHORTCUT_URL =
 
 // Account switching is available only when all three guards agree:
 // a DEBUG build, testing environment, and this exact allowlisted project URL.
