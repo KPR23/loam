@@ -632,6 +632,16 @@ struct ProfileView: View {
                 }
                 .listRowBackground(HomeTheme.surface)
 
+                // Its own section with a footer, so people learn the automation exists without digging.
+                Section {
+                    NavigationLink { ApplePayAutomationView() } label: {
+                        ProfileRow("Log Apple Pay payments", symbol: "wave.3.right", color: .blue)
+                    }
+                } footer: {
+                    Text("Add an expense automatically each time you pay with Apple Pay, through a Shortcuts automation.")
+                }
+                .listRowBackground(HomeTheme.surface)
+
                 Section {
                     NavigationLink { AppSettingsView() } label: {
                         ProfileRow("Settings", symbol: "gearshape", color: .gray)
