@@ -93,63 +93,42 @@ struct ApplePaySetupView: View {
         let illustration: ApplePayStepIllustration.Kind?
     }
 
-    private static var steps: [Step] {
+    /// The by-hand setup for this iOS version: the main path without a ready-made shortcut, and
+    /// the fallback behind "Didn't work?" with one.
+    private static var manualSteps: [Step] {
         let done = Step(
             text: "That's it. Pay with Apple Pay and the expense shows up in Loam. Tap the notification to see it, change it or delete it.",
             illustration: .notification
         )
-        if presetURL != nil {
-            return [
-                Step(text: "Tap **Install shortcut** below. Shortcuts opens: tap **Add Shortcut**.", illustration: .addShortcut),
-                Step(text: "Open the new shortcut, tap the card at the top and switch on **Automation**. This lets it run by itself each time you pay.", illustration: .trigger),
-                Step(text: "Optional: tap **Any Card** to choose which cards Loam adds automatically.", illustration: .cards),
-                done,
-            ]
-        }
         if usesShortcutTriggers {
             return [
-                Step(text: "Tap **Open Shortcuts** below, then **+** to start a new shortcut.", illustration: nil),
+                Step(text: "Open **Shortcuts** and tap **+** to start a new shortcut.", illustration: nil),
                 Step(text: "Add Wallet's **When card is tapped** step and switch on **Automation**. This lets it run by itself each time you pay.", illustration: .trigger),
                 Step(text: "Add Loam's **Log Wallet Payment** action. Set **Amount** and **Merchant** to the payment's values and leave **Currency Code** empty.", illustration: .action),
                 done,
             ]
         }
         return [
-            Step(text: "Tap **Open Shortcuts** below, open the **Automation** tab and tap **+**.", illustration: nil),
+            Step(text: "Open **Shortcuts**, go to the **Automation** tab and tap **+**.", illustration: nil),
             Step(text: "Choose **Transaction**, pick your cards, and select **Run Immediately**.", illustration: .cards),
             Step(text: "Tap **Create New Shortcut** and add Loam's **Log Wallet Payment** action. Set **Amount** and **Merchant** to the payment's values and leave **Currency Code** empty.", illustration: .action),
             done,
         ]
     }
 
+    @State private var showsManualSteps = false
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, step in
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .top, spacing: 12) {
-                            Text(verbatim: "\(index + 1)")
-                                .font(.subheadline.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(HomeTheme.accentFill)
-                                .frame(width: 26, height: 26)
-                                .background(HomeTheme.accentFill.opacity(0.14), in: Circle())
-                            Text(step.text)
-                                .font(.body)
-                                .foregroundStyle(HomeTheme.text)
-                                .padding(.top, 2)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityElement(children: .combine)
-                        if let kind = step.illustration {
-                            ApplePayStepIllustration(kind: kind)
-                                .frame(maxWidth: .infinity)
-                                .accessibilityHidden(true)
-                        }
-                    }
+                if Self.presetURL != nil {
+                    quickSetup
+                    ApplePayPrivacyCard()
+                    manualFallback
+                } else {
+                    stepList(Self.manualSteps)
+                    ApplePayPrivacyCard()
                 }
-
-                ApplePayPrivacyCard()
 
                 if pushStore.permission == .notDetermined || pushStore.permission == .denied {
                     VStack(alignment: .leading, spacing: 10) {
@@ -206,6 +185,74 @@ struct ApplePaySetupView: View {
         // Coming back from Shortcuts or iOS Settings.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await pushStore.refreshPermission() } }
+        }
+    }
+    /// One button does it all; the only thing Shortcuts leaves to the user is switching Automation on.
+    private var quickSetup: some View {
+        VStack(spacing: 14) {
+            Text("Ready in a minute")
+                .font(.system(.title2, design: .rounded).weight(.bold))
+                .foregroundStyle(HomeTheme.text)
+            Text("Tap **Install shortcut** below, then **Add Shortcut**. Open the new shortcut once and switch on **Automation**.")
+                .font(.body)
+                .foregroundStyle(HomeTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ApplePayStepIllustration(kind: .trigger)
+                .accessibilityHidden(true)
+                .padding(.top, 4)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+
+    private var manualFallback: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Button {
+                withAnimation(.snappy) { showsManualSteps.toggle() }
+            } label: {
+                HStack {
+                    Text("Didn't work? Set it up by hand")
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .rotationEffect(.degrees(showsManualSteps ? 180 : 0))
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(HomeTheme.accentFill)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if showsManualSteps {
+                stepList(Self.manualSteps)
+            }
+        }
+    }
+
+    private func stepList(_ steps: [Step]) -> some View {
+        VStack(alignment: .leading, spacing: 28) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(verbatim: "\(index + 1)")
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(HomeTheme.accentFill)
+                            .frame(width: 26, height: 26)
+                            .background(HomeTheme.accentFill.opacity(0.14), in: Circle())
+                        Text(step.text)
+                            .font(.body)
+                            .foregroundStyle(HomeTheme.text)
+                            .padding(.top, 2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    if let kind = step.illustration {
+                        ApplePayStepIllustration(kind: kind)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
         }
     }
 }
@@ -456,13 +503,12 @@ private struct ApplePayFlowIllustration: View {
 
 /// Simplified drawings of the Shortcuts screens each step refers to.
 private struct ApplePayStepIllustration: View {
-    enum Kind { case addShortcut, trigger, cards, action, notification }
+    enum Kind { case trigger, cards, action, notification }
     let kind: Kind
 
     var body: some View {
         Group {
             switch kind {
-            case .addShortcut: addShortcut
             case .trigger: trigger
             case .cards: cards
             case .action: action
@@ -470,31 +516,6 @@ private struct ApplePayStepIllustration: View {
             }
         }
         .frame(maxWidth: 340)
-    }
-
-    private var addShortcut: some View {
-        VStack(spacing: 16) {
-            VStack(alignment: .leading) {
-                ApplePayLoamGlyph(size: 30)
-                Spacer()
-                Text(verbatim: "Loam · Apple Pay")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-            }
-            .padding(12)
-            .frame(width: 160, height: 100, alignment: .leading)
-            .background(HomeTheme.solidAccent.opacity(0.75), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            HStack(spacing: 6) {
-                Image(systemName: "plus.circle.fill")
-                Text("Add Shortcut")
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(Color.blue, in: Capsule())
-        }
-        .mockPanel()
     }
 
     private var trigger: some View {
