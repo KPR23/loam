@@ -26,15 +26,9 @@ final class SplitValidationTests: XCTestCase {
 
     func testNoPartnerIsOnlyAnErrorWhenSplittingIsRequired() {
         XCTAssertNil(error(partners: 0, mode: .equal))
-        XCTAssertEqual(error(partners: 0, requiresPartner: true, mode: .equal), "Select at least one person to split with.")
-    }
-
-    func testSplitNeedsAPositiveTotal() {
-        XCTAssertEqual(error(total: 0, mode: .equal), "Enter a valid amount.")
-    }
-
-    func testEqualSplitIsAlwaysValid() {
         XCTAssertNil(error(mode: .equal))
+        XCTAssertEqual(error(total: 0, mode: .equal), "Enter a valid amount.")
+        XCTAssertEqual(error(partners: 0, requiresPartner: true, mode: .equal), "Select at least one person to split with.")
     }
 
     func testPercentagesMustCoverEveryoneAndTotal100() {

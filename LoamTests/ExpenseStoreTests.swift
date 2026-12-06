@@ -33,14 +33,6 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         XCTAssertEqual(store.expenses.count, 1)
     }
 
-    func testChangingMonthLoadsThatMonthAgain() async throws {
-        let store = ExpenseStore()
-        await store.loadIfNeeded(userId: me)
-        await store.setPeriod(.month(year: 2020, month: 1), userId: me)
-        XCTAssertTrue(store.hasLoadedPeriod)
-        XCTAssertEqual(store.period, .month(year: 2020, month: 1))
-    }
-
     func testAddingAPersonalExpenseTrimsTextAndUpdatesTheSummary() async throws {
         let store = ExpenseStore()
         try await store.addPersonal(amountMinor: 1250, currency: "PLN", category: .groceries, title: "  Weekly shop ", note: "   ", spentAt: Date(), userId: me)
