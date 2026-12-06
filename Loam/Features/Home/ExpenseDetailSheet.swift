@@ -134,7 +134,11 @@ struct ExpenseDetailSheet: View {
                 Section("Details") {
                     if expense.hasCustomTitle {
                         LabeledContent("Title") {
-                            Text(expense.displayTitle)
+                            ExpenseTitleLabel(
+                                title: expense.displayTitle,
+                                showsAI: expense.titleCorrectedByAI == true,
+                                inDetails: true
+                            )
                                 .font(.system(.body, design: .rounded))
                         }
                     }
@@ -241,7 +245,11 @@ struct ExpenseDetailSheet: View {
                         }
                     }
                     .listRowBackground(HomeTheme.surface)
-
+                }
+                // A personal expense has history only once its Wallet title was corrected, so a failed
+                // load is shown when it has changed since it was saved.
+                if expense.isShared || history.contains(where: { $0.kind == .walletTitleCorrected })
+                    || (historyState == .failed && (expense.version ?? 1) > 1) {
                     historySection
                 }
             }
@@ -509,7 +517,9 @@ struct ExpenseDetailSheet: View {
         guard let myUserId else { return }
         if history.isEmpty { historyState = .loading }
         do {
-            history = try await activityStore.history(forExpense: expense.id, userId: myUserId)
+            let events = try await activityStore.history(forExpense: expense.id, userId: myUserId)
+            guard !Task.isCancelled else { return }
+            history = events
             historyState = .loaded
         } catch {
             // A newer load replaces a cancelled one.

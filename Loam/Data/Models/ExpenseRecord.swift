@@ -53,7 +53,12 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     var category: ExpenseCategory
     /// The creator's own category; `category` is then `.other`.
     var customCategory: CustomCategory?
-    var title: String?
+    var title: String? {
+        didSet {
+            if oldValue != title { titleCorrectedByAI = nil }
+        }
+    }
+    var titleCorrectedByAI: Bool?
     var note: String?
     var location: ExpenseLocation?
     /// Calendar day only — time component ignored for month aggregation.
@@ -65,6 +70,8 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     var shares: [ExpenseShareRecord]
     var createdAt: Date
     var updatedAt: Date
+    /// The on-device repository stores this alongside the title so both are written together.
+    var walletTitleCorrection: WalletTitleCorrection?
 
     init(
         id: UUID = UUID(),
@@ -82,7 +89,8 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         recurringId: UUID? = nil,
         shares: [ExpenseShareRecord],
         createdAt: Date = Date(),
-        updatedAt: Date = Date()
+        updatedAt: Date = Date(),
+        titleCorrectedByAI: Bool? = nil
     ) {
         self.id = id
         self.amountMinor = amountMinor
@@ -100,6 +108,7 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         self.shares = shares
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.titleCorrectedByAI = titleCorrectedByAI
     }
 
     /// Prefer custom title; fall back to category name when blank.
@@ -181,6 +190,13 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
             .filter { $0.userId != userId && $0.status == .accepted && $0.amountMinor > 0 }
             .reduce(0) { $0 + $1.amountMinor }
     }
+}
+
+struct WalletTitleCorrection: Codable, Hashable, Sendable {
+    let previousTitle: String
+    let correctedTitle: String
+    let occurredAt: Date
+    let usedAppleIntelligence: Bool?
 }
 
 struct CategorySpendSlice: Equatable, Sendable {

@@ -60,7 +60,19 @@ private struct ActivityDTO: Decodable {
     let id: UUID; let occurredAt: Date; let kind: String; let actorId: UUID; let actorName: String
     let recipientId: UUID?; let recipientName: String?; let recipientNames: [String]?; let recipientIds: [UUID]?; let expenseId: UUID?; let repaymentId: UUID?; let expenseTitle: String
     let category: ExpenseCategory; let affectedShareMinor: Int; let expenseTotalMinor: Int; let currency: String
-    enum CodingKeys: String, CodingKey { case id, kind, category, currency; case occurredAt = "occurred_at"; case actorId = "actor_id"; case actorName = "actor_name"; case recipientId = "recipient_id"; case recipientName = "recipient_name"; case recipientNames = "recipient_names"; case recipientIds = "recipient_ids"; case expenseId = "expense_id"; case repaymentId = "repayment_id"; case expenseTitle = "expense_title"; case affectedShareMinor = "affected_share_minor"; case expenseTotalMinor = "expense_total_minor" }
+    let previousExpenseTitle: String?
+    let usedAppleIntelligence: Bool?
+    enum CodingKeys: String, CodingKey { case id, kind, category, currency; case occurredAt = "occurred_at"; case actorId = "actor_id"; case actorName = "actor_name"; case recipientId = "recipient_id"; case recipientName = "recipient_name"; case recipientNames = "recipient_names"; case recipientIds = "recipient_ids"; case expenseId = "expense_id"; case repaymentId = "repayment_id"; case expenseTitle = "expense_title"; case previousExpenseTitle = "previous_expense_title"; case usedAppleIntelligence = "used_apple_intelligence"; case affectedShareMinor = "affected_share_minor"; case expenseTotalMinor = "expense_total_minor" }
     /// Kinds added by a newer backend are skipped instead of failing the page.
-    var event: ActivityEvent? { ActivityEventKind(rawValue: kind).map { kind in ActivityEvent(id: id, occurredAt: occurredAt, kind: kind, actorId: actorId, actorName: actorName, recipientId: recipientId, recipientName: recipientName, recipientNames: recipientNames ?? [], recipientIds: recipientIds ?? [], expenseId: expenseId, repaymentId: repaymentId, expenseTitle: expenseTitle, category: category, affectedShareMinor: affectedShareMinor, expenseTotalMinor: expenseTotalMinor, currency: currency) } }
+    var event: ActivityEvent? {
+        guard let kind = ActivityEventKind(rawValue: kind) else { return nil }
+        return ActivityEvent(
+            id: id, occurredAt: occurredAt, kind: kind, actorId: actorId, actorName: actorName,
+            recipientId: recipientId, recipientName: recipientName, recipientNames: recipientNames ?? [],
+            recipientIds: recipientIds ?? [], expenseId: expenseId, repaymentId: repaymentId,
+            expenseTitle: expenseTitle, previousExpenseTitle: previousExpenseTitle,
+            usedAppleIntelligence: usedAppleIntelligence, category: category,
+            affectedShareMinor: affectedShareMinor, expenseTotalMinor: expenseTotalMinor, currency: currency
+        )
+    }
 }

@@ -40,6 +40,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
     /// Embedded `custom_category` row, readable by everyone on the expense.
     var customCategory: CustomCategory?
     var title: String?
+    var titleCorrectedByAI: Bool?
     var note: String?
     var location: ExpenseLocation?
     var spentAt: String
@@ -58,6 +59,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
         case category
         case customCategory = "custom_category"
         case title
+        case titleCorrectedByAI = "title_corrected_by_ai"
         case note
         case location
         case spentAt = "spent_at"
@@ -89,7 +91,8 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
             recurringId: recurringId,
             shares: shares,
             createdAt: createdAt ?? Date(),
-            updatedAt: updatedAt ?? Date()
+            updatedAt: updatedAt ?? Date(),
+            titleCorrectedByAI: titleCorrectedByAI
         )
     }
 
