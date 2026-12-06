@@ -93,12 +93,14 @@ final class ExpenseStore: ObservableObject {
 
     /// Updates `period` synchronously so callers can wrap the change in `withAnimation`.
     /// Sets loading right away so Home doesn't paint the previous month under the new title
-    /// while `refresh` is still queued.
+    /// while `refresh` is still queued. Bumps `refreshID` so an in-flight load for the old
+    /// month can't write expenses/summary under the new title.
     @discardableResult
     func applyPeriod(_ newPeriod: DatePeriod) -> Bool {
         guard period != newPeriod else { return false }
         lastPeriodChangeDirection = Self.periodChangeDirection(from: period, to: newPeriod)
         period = newPeriod
+        refreshID = UUID()
         hasLoadedPeriod = false
         isLoading = true
         return true
