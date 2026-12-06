@@ -57,9 +57,11 @@ final class WalletPaymentNotifier {
         )
     }
 
-    func postAsk(_ payment: WalletPayment, userId: UUID) async {
-        guard let data = try? JSONEncoder().encode(payment), let json = String(data: data, encoding: .utf8) else { return }
-        await post(
+    /// False when the notification couldn't be scheduled, so nothing waits for an answer.
+    @discardableResult
+    func postAsk(_ payment: WalletPayment, userId: UUID) async -> Bool {
+        guard let data = try? JSONEncoder().encode(payment), let json = String(data: data, encoding: .utf8) else { return false }
+        return await post(
             category: Category.ask,
             title: WalletPaymentText.title(payment),
             body: WalletPaymentText.askToAdd(payment),
@@ -82,8 +84,9 @@ final class WalletPaymentNotifier {
         await post(category: Category.info, title: title, body: body, userInfo: [Key.userId: userId.uuidString])
     }
 
-    private func post(category: String, title: String, body: String, userInfo: [String: String]) async {
-        guard await canNotify() else { return }
+    @discardableResult
+    private func post(category: String, title: String, body: String, userInfo: [String: String]) async -> Bool {
+        guard await canNotify() else { return false }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
@@ -94,7 +97,12 @@ final class WalletPaymentNotifier {
         // that waits for an answer shows a banner, or the payment is easily missed.
         content.interruptionLevel = category == Category.added ? .passive : .active
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-        try? await center.add(request)
+        do {
+            try await center.add(request)
+            return true
+        } catch {
+            return false
+        }
     }
 
     // MARK: - Answers
