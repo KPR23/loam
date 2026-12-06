@@ -292,6 +292,138 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         XCTAssertEqual(store.summary.totalMine.amountMinor, 700)
     }
 
+    func testRevealMonthMovesHomeToTheExpenseMonth() async throws {
+        let store = ExpenseStore()
+        let lastMonth = calendar.date(byAdding: .month, value: -1, to: today)!
+        try await store.addPersonal(amountMinor: 700, currency: "PLN", category: .other, note: nil, spentAt: lastMonth, userId: me)
+        XCTAssertEqual(store.period, .currentMonth)
+        XCTAssertTrue(store.expenses.isEmpty)
+
+        await store.revealMonth(containing: lastMonth, userId: me)
+
+        XCTAssertEqual(store.period, DatePeriod(from: lastMonth))
+        XCTAssertEqual(store.expenses.map(\.amountMinor), [700])
+    }
+
+    func testRevealMonthIsANoOpWhenAlreadyThere() async throws {
+        let store = ExpenseStore()
+        await store.loadIfNeeded(userId: me)
+        let period = store.period
+        XCTAssertFalse(store.isLoading)
+
+        await store.revealMonth(containing: today, userId: me)
+
+        XCTAssertEqual(store.period, period)
+        XCTAssertTrue(store.hasLoadedPeriod)
+        XCTAssertFalse(store.isLoading)
+    }
+
+    func testApplyPeriodMarksLoadingBeforeRefresh() async throws {
+        let store = ExpenseStore()
+        await store.loadIfNeeded(userId: me)
+        XCTAssertTrue(store.hasLoadedPeriod)
+        XCTAssertFalse(store.isLoading)
+
+        let changed = store.applyPeriod(.month(year: 2020, month: 1))
+
+        XCTAssertTrue(changed)
+        XCTAssertEqual(store.period, .month(year: 2020, month: 1))
+        XCTAssertFalse(store.hasLoadedPeriod)
+        XCTAssertTrue(store.isLoading)
+        XCTAssertEqual(store.lastPeriodChangeDirection, -1)
+    }
+
+    func testEditingAnExpenseIntoAnotherMonthRevealsThatMonth() async throws {
+        let store = ExpenseStore()
+        try await store.addPersonal(amountMinor: 500, currency: "PLN", category: .other, note: nil, spentAt: today, userId: me)
+        let expense = try XCTUnwrap(store.expenses.first)
+        let lastMonth = calendar.date(byAdding: .month, value: -1, to: today)!
+
+        try await store.update(
+            expenseId: expense.id,
+            amountMinor: 500,
+            category: .other,
+            note: nil,
+            spentAt: lastMonth,
+            userId: me,
+            splitMode: .equal,
+            paidBy: me,
+            partnerUserIds: [],
+            undoable: true
+        )
+
+        XCTAssertEqual(store.period, DatePeriod(from: lastMonth))
+        XCTAssertEqual(store.expenses.map(\.id), [expense.id])
+        XCTAssertEqual(store.expenses.first?.spentAt, calendar.startOfDay(for: lastMonth))
+        XCTAssertFalse(store.hasUnsavedChanges, "Cross-month edits persist immediately instead of staging Undo")
+    }
+
+    func testEditingOutsideTheLoadedMonthWithoutChangingDateKeepsUndoAndPeriod() async throws {
+        let store = ExpenseStore()
+        await store.loadIfNeeded(userId: me)
+        let lastMonth = calendar.date(byAdding: .month, value: -1, to: today)!
+        let created = try await LocalExpenseRepository().create(
+            ExpenseRecord(
+                amountMinor: 400,
+                currency: "PLN",
+                category: .other,
+                note: "Old note",
+                spentAt: lastMonth,
+                paidBy: me,
+                createdBy: me,
+                shares: [ExpenseShareRecord(userId: me, amountMinor: 400)]
+            )
+        )
+        let fetched = await store.fetchExpense(id: created.id, userId: me)
+        let opened = try XCTUnwrap(fetched)
+        XCTAssertEqual(store.period, .currentMonth)
+        XCTAssertTrue(store.expenses.isEmpty)
+
+        try await store.update(
+            expenseId: opened.id,
+            amountMinor: 400,
+            category: .other,
+            note: "New note",
+            spentAt: lastMonth,
+            userId: me,
+            splitMode: .equal,
+            paidBy: me,
+            partnerUserIds: [],
+            undoable: true
+        )
+
+        XCTAssertEqual(store.period, .currentMonth)
+        XCTAssertTrue(store.hasUnsavedChanges)
+        XCTAssertEqual(store.knownExpense(id: opened.id)?.note, "New note")
+        ToastCenter.shared.expireCurrent()
+        await store.settleStagedChanges()
+    }
+
+    func testSameMonthUndoableEditStaysStaged() async throws {
+        let store = ExpenseStore()
+        try await store.addPersonal(amountMinor: 500, currency: "PLN", category: .other, note: "Before", spentAt: today, userId: me)
+        let expense = try XCTUnwrap(store.expenses.first)
+
+        try await store.update(
+            expenseId: expense.id,
+            amountMinor: 500,
+            category: .other,
+            note: "After",
+            spentAt: today,
+            userId: me,
+            splitMode: .equal,
+            paidBy: me,
+            partnerUserIds: [],
+            undoable: true
+        )
+
+        XCTAssertEqual(store.period, .currentMonth)
+        XCTAssertTrue(store.hasUnsavedChanges)
+        XCTAssertEqual(store.expenses.first?.note, "After")
+        ToastCenter.shared.expireCurrent()
+        await store.settleStagedChanges()
+    }
+
     func testChangingTimeZoneKeepsThisMonthSelected() async throws {
         // 20:00 UTC on Sep 30 is still September in Honolulu but October in Kiritimati.
         let now = ISO8601DateFormatter().date(from: "2026-09-30T20:00:00Z")!
