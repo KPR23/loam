@@ -8,19 +8,11 @@ private struct ProposeEditFormState: Equatable {
     var note: String
     var location: ExpenseLocation?
     var spentAt: Date
-    var selectedPartnerUserIds: Set<UUID>
-    var splitMode: SplitExpenseMode
-    var paidByUserId: UUID
-    var myPercentage: Int
-    var myExactAmountText: String
-    var participantPercentages: [UUID: Int]
-    var participantAmountTexts: [UUID: String]
+    var split: ItemSplitDraft
     var message: String
 
     static func from(expense: ExpenseRecord, myUserId: UUID) -> ProposeEditFormState {
-        let partnerUserIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: myUserId)
-        let splitSeed = SplitFormSeed.from(expense: expense, myUserId: myUserId)
-        return ProposeEditFormState(
+        ProposeEditFormState(
             amountText: MoneyFormatter.editableAmount(from: expense.money),
             category: expense.spendCategory,
             title: expense.title ?? "",
@@ -28,13 +20,7 @@ private struct ProposeEditFormState: Equatable {
             note: expense.note ?? "",
             location: expense.location,
             spentAt: expense.spentAt,
-            selectedPartnerUserIds: partnerUserIds,
-            splitMode: splitSeed.splitMode,
-            paidByUserId: expense.paidBy,
-            myPercentage: splitSeed.myPercentage,
-            myExactAmountText: splitSeed.myExactAmountText,
-            participantPercentages: splitSeed.participantPercentages,
-            participantAmountTexts: splitSeed.participantAmountTexts,
+            split: ItemSplitDraft(expense: expense, myUserId: myUserId),
             message: ""
         )
     }
@@ -131,20 +117,31 @@ struct ProposeEditSheet: View {
                 .listRowBackground(HomeTheme.surface)
 
                 SplitExpenseSection(
-                    totalMinor: Money(majorString: formState.amountText, currencyCode: expense.currency)?.amountMinor ?? 0,
                     myUserId: myUserId,
                     myDisplayName: authSession.displayName ?? String(localized: "You"),
                     availablePartners: splitPartners,
-                    currencyCode: expense.currency,
                     recentPartners: recentSplitPartners,
                     requiresPartner: true,
                     onRequiresPro: { showsPaywall = true },
                     showsPlaceholderPrompt: $showsPlaceholderPrompt,
-                    selectedPartnerUserIds: $formState.selectedPartnerUserIds,
-                    splitMode: $formState.splitMode,
-                    paidByUserId: $formState.paidByUserId,
-                    participantPercentages: $formState.participantPercentages,
-                    participantAmountTexts: $formState.participantAmountTexts
+                    selectedPartnerUserIds: $formState.split.partnerIds,
+                    paidByUserId: Binding(
+                        get: { formState.split.payer(myUserId: myUserId) },
+                        set: { formState.split.paidBy = $0 }
+                    )
+                )
+
+                ExpenseItemsSection(
+                    totalMinor: amountMinor,
+                    currencyCode: expense.currency,
+                    myUserId: myUserId,
+                    creatorId: expense.createdBy,
+                    participants: ItemParticipant.list(
+                        formState.split.participants(myUserId: myUserId, creatorId: expense.createdBy),
+                        myUserId: myUserId,
+                        partners: splitPartners
+                    ),
+                    draft: $formState.split
                 )
 
                 Section("Message to owner") {
@@ -157,7 +154,7 @@ struct ProposeEditSheet: View {
             .background(HomeTheme.background.ignoresSafeArea())
             .proPaywall(isPresented: $showsPaywall)
             .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
-                formState.selectedPartnerUserIds.insert(friend.userId)
+                formState.split.partnerIds.insert(friend.userId)
             }
             .task { await connectionStore.refresh(userId: myUserId) }
             .disabled(isSaving)
@@ -202,18 +199,7 @@ struct ProposeEditSheet: View {
             return
         }
 
-        let partnerIds = Array(formState.selectedPartnerUserIds)
-        let shares = SplitCalculator.split(
-            totalMinor: amountMinor,
-            mode: formState.splitMode,
-            myUserId: myUserId,
-            partnerUserIds: partnerIds,
-            paidByUserId: formState.paidByUserId,
-            myPercentage: formState.myPercentage,
-            myExactAmountMinor: Money(majorString: formState.myExactAmountText, currencyCode: expense.currency)?.amountMinor,
-            participantPercentages: formState.participantPercentages,
-            participantExactAmountMinors: participantExactAmountMinors
-        )
+        let shares = formState.split.shares(totalMinor: amountMinor, myUserId: myUserId, creatorId: expense.createdBy)
 
         isSaving = true
         defer { isSaving = false }
@@ -231,8 +217,9 @@ struct ProposeEditSheet: View {
                 note: trimmedNote.isEmpty ? nil : trimmedNote,
                 location: formState.location,
                 spentAt: formState.spentAt,
-                paidBy: formState.paidByUserId,
+                paidBy: formState.split.payer(myUserId: myUserId),
                 shares: shares.map { ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor) },
+                items: formState.split.savedItems(myUserId: myUserId, creatorId: expense.createdBy),
                 message: formState.message.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
                 // Built-in Other on an expense in a custom category moves it out; `.other` alone keeps it.
                 clearsCustomCategory: expense.customCategory != nil && formState.category == .builtIn(.other)
@@ -249,19 +236,11 @@ struct ProposeEditSheet: View {
               amountMinor > 0 else {
             return String(localized: "Enter a valid amount.")
         }
-        return SplitExpenseSection.validationError(
-            totalMinor: amountMinor,
-            selectedPartnerCount: formState.selectedPartnerUserIds.count,
-            requiresPartner: true,
-            splitMode: formState.splitMode,
-            participantUserIds: [myUserId] + Array(formState.selectedPartnerUserIds),
-            participantPercentages: formState.participantPercentages,
-            participantAmountTexts: formState.participantAmountTexts
-        )
+        return formState.split.validationError(totalMinor: amountMinor, requiresPartner: true)
     }
 
-    private var participantExactAmountMinors: [UUID: Int] {
-        formState.participantAmountTexts.compactMapValues { Money(majorString: $0, currencyCode: expense.currency)?.amountMinor }
+    private var amountMinor: Int {
+        Money(majorString: formState.amountText, currencyCode: expense.currency)?.amountMinor ?? 0
     }
 }
 

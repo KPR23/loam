@@ -280,6 +280,10 @@ struct ExpenseDetailSheet: View {
                     .listRowBackground(HomeTheme.surface)
                 }
 
+                if !expense.items.isEmpty {
+                    itemsSection
+                }
+
                 if expense.isShared {
                     Section("Split") {
                         ForEach(sortedShares) { share in
@@ -660,6 +664,61 @@ struct ExpenseDetailSheet: View {
             .padding(.bottom, 10)
         }
         .background(.ultraThinMaterial)
+    }
+
+    // MARK: - Items
+
+    /// What the expense was made of and who had each part. Whatever no item covers shows last, as Unlisted.
+    private var itemsSection: some View {
+        let seed = ItemSplitDraft(expense: expense, myUserId: expense.createdBy)
+        return Section("Items") {
+            ForEach(expense.items) { item in
+                itemRow(name: item.name, amountMinor: item.amountMinor, assignees: item.assigneeIds)
+            }
+            if expense.unlistedMinor > 0 {
+                itemRow(
+                    name: String(localized: "Unlisted"),
+                    amountMinor: expense.unlistedMinor,
+                    assignees: seed.unlistedAssignees,
+                    splitUnevenly: seed.unlistedCustomShares != nil
+                )
+            }
+        }
+        .listRowBackground(HomeTheme.surface)
+    }
+
+    private func itemRow(name: String, amountMinor: Int, assignees: [UUID]?, splitUnevenly: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(name)
+                Spacer()
+                Text(MoneyFormatter.string(from: Money(amountMinor: amountMinor, currencyCode: expense.currency)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            if expense.isShared {
+                if splitUnevenly {
+                    Text("Split unevenly")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else if let assignees {
+                    HStack(spacing: -6) {
+                        ForEach(assignees, id: \.self) { userId in
+                            AvatarView(userId: userId, size: 22, name: shareLabel(for: userId))
+                                .overlay { Circle().strokeBorder(HomeTheme.surface, lineWidth: 2) }
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(assignees.map(shareLabel(for:)).formatted(.list(type: .and)))
+                } else {
+                    Label("Everyone", systemImage: "person.2.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
     private var payerLabel: String {

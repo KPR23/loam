@@ -56,6 +56,19 @@ select pg_temp.add_expense(0, 4850,  'groceries',     'Weekly shop',        2425
        pg_temp.add_expense(5, 21000, 'travel',        'Weekend trip',       10500),
        pg_temp.add_expense(6, 6400,  'groceries',     'Farmers market',     3200);
 
+-- A split with items: Philip had the beer, Julia the salad, and the rest (the unlisted part) is shared.
+-- Shares follow the items: sausages 2400 split two ways, beer 1800 Philip's, salad 1000 Julia's, 1800 shared.
+select public.save_expense(jsonb_build_object(
+  'id', gen_random_uuid(), 'amount_minor', 7000, 'currency', 'PLN', 'category', 'groceries', 'title', 'Sunday barbecue',
+  -- Stay in the currently shown month: on the 1st, yesterday is last month.
+  'spent_at', case when extract(day from current_date) > 1 then current_date - 1 else current_date end, 'paid_by', current_setting('seed.julia'),
+  'shares', jsonb_build_array(jsonb_build_object('user_id', current_setting('seed.julia'), 'amount_minor', 3100),
+                              jsonb_build_object('user_id', current_setting('seed.philip'), 'amount_minor', 3900)),
+  'items', jsonb_build_array(
+    jsonb_build_object('name', 'Sausages', 'amount_minor', 2400),
+    jsonb_build_object('name', 'Beer', 'amount_minor', 1800, 'assignee_ids', jsonb_build_array(current_setting('seed.philip'))),
+    jsonb_build_object('name', 'Salad', 'amount_minor', 1000, 'assignee_ids', jsonb_build_array(current_setting('seed.julia'))))));
+
 -- An Apple Pay payment: no title, and a merchant whose Wallet descriptor Apple Intelligence cleaned
 -- up, for its icon and history entry.
 select pg_temp.add_expense(0, 1250, 'groceries', null, 0, 'ZABKA NKD0342');
