@@ -181,9 +181,10 @@ enum ProductEvent {
     case applePayIntroViewed
     /// The setup steps. `readyMadeShortcut` is true when this build and iOS offer Loam's shortcut.
     case applePaySetupViewed(readyMadeShortcut: Bool)
-    /// Install shortcut / Open Shortcuts. iOS doesn't tell Loam whether the user then added the
-    /// shortcut or automation; `applePayPaymentReceived` is what shows it runs.
-    case applePaySetupButtonTapped(readyMadeShortcut: Bool, shortcutsInstalled: Bool)
+    /// Install shortcut / Open Shortcuts. `linkOpened` is only whether iOS opened the link (an
+    /// iCloud shortcut link can open in Safari too). iOS doesn't tell Loam whether the user then
+    /// added the shortcut or automation; `applePayPaymentReceived` is what shows it runs.
+    case applePaySetupButtonTapped(readyMadeShortcut: Bool, linkOpened: Bool)
     /// "Didn't work? Set it up by hand" expanded.
     case applePayManualStepsOpened
     /// The automation passed a payment to Loam. Never carries the payment itself.
@@ -211,8 +212,8 @@ enum ProductEvent {
             ["furthest_page": furthestPage, "skipped": skipped, "notifications_allowed": notificationsAllowed]
         case let .applePaySetupViewed(readyMadeShortcut):
             ["ready_made_shortcut": readyMadeShortcut]
-        case let .applePaySetupButtonTapped(readyMadeShortcut, shortcutsInstalled):
-            ["ready_made_shortcut": readyMadeShortcut, "shortcuts_installed": shortcutsInstalled]
+        case let .applePaySetupButtonTapped(readyMadeShortcut, linkOpened):
+            ["ready_made_shortcut": readyMadeShortcut, "link_opened": linkOpened]
         case let .applePayPaymentReceived(mode, result):
             ["mode": mode.analyticsValue, "result": result.rawValue]
         case .repaymentRecorded, .friendConnected, .applePayIntroViewed, .applePayManualStepsOpened:
@@ -239,6 +240,7 @@ enum ApplePayPaymentResult: String {
     case refundSkipped = "refund_skipped"
     case missingAmount = "missing_amount"
     case unsupportedCurrency = "unsupported_currency"
+    /// Couldn't be saved, or the notification asking about it couldn't be posted.
     case failed
 }
 

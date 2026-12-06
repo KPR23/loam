@@ -169,7 +169,7 @@ struct ApplePaySetupView: View {
             ) {
                 let readyMade = Self.presetURL != nil
                 openURL(Self.presetURL ?? Self.shortcutsURL) { accepted in
-                    Telemetry.capture(.applePaySetupButtonTapped(readyMadeShortcut: readyMade, shortcutsInstalled: accepted))
+                    Telemetry.capture(.applePaySetupButtonTapped(readyMadeShortcut: readyMade, linkOpened: accepted))
                     if !accepted { shortcutsMissing = true }
                 }
             }

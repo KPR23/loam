@@ -14,7 +14,8 @@ account in our database. Deleting the account erases the PostHog person
 ## PostHog (usage analytics)
 
 Opt-in per account, App Store builds only, nothing sent before consent. No session replay, no
-autocapture, no screen views.
+autocapture, no automatic screen views. The only screen events are the two Apple Pay automation
+setup screens below, sent by hand.
 
 | Event | Properties | Why |
 | --- | --- | --- |
@@ -25,7 +26,7 @@ autocapture, no screen views.
 | `friend connected` | none | Uses the split feature |
 | `apple pay intro viewed` | none | Top of the Apple Pay automation funnel |
 | `apple pay setup viewed` | `ready_made_shortcut` | Reached the setup steps |
-| `apple pay setup button tapped` | `ready_made_shortcut`, `shortcuts_installed` | Went to Shortcuts. iOS doesn't tell Loam whether the shortcut was then added |
+| `apple pay setup button tapped` | `ready_made_shortcut`, `link_opened` | Went to Shortcuts. `link_opened` is only whether iOS opened the link; iOS doesn't tell Loam whether the shortcut was then added |
 | `apple pay manual steps opened` | none | The ready-made shortcut didn't work for them |
 | `apple pay payment received` | `mode` (`add_now`, `ask_first`), `result` (`added`, `asked`, `refund_skipped`, `missing_amount`, `unsupported_currency`, `failed`) | The automation is set up and runs. Never the amount, currency or merchant |
 
