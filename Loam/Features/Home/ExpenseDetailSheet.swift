@@ -143,6 +143,18 @@ struct ExpenseDetailSheet: View {
                         }
                     }
 
+                    if let merchant = ExpenseName.trimmed(expense.merchant) {
+                        LabeledContent("Merchant") {
+                            ExpenseTitleLabel(
+                                title: merchant,
+                                showsAI: expense.merchantCorrectedByAI == true,
+                                aiAccessibilityLabel: ExpenseTitleLabel.merchantAILabel,
+                                inDetails: true
+                            )
+                                .font(.system(.body, design: .rounded))
+                        }
+                    }
+
                     LabeledContent("Category") {
                         HStack(spacing: 6) {
                             Image(systemName: expense.spendCategory.systemImage)
@@ -152,7 +164,7 @@ struct ExpenseDetailSheet: View {
                         .foregroundStyle(expense.spendCategory.color)
                     }
 
-                    if FeatureFlags.merchant, let location = expense.location {
+                    if FeatureFlags.places, let location = expense.location {
                         LabeledContent("Location") {
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(location.name)
@@ -248,7 +260,7 @@ struct ExpenseDetailSheet: View {
                 }
                 // A personal expense has history only once its Wallet title was corrected, so a failed
                 // load is shown when it has changed since it was saved.
-                if expense.isShared || history.contains(where: { $0.kind == .walletTitleCorrected })
+                if expense.isShared || history.contains(where: { $0.kind == .walletTitleCorrected || $0.kind == .walletMerchantCorrected })
                     || (historyState == .failed && (expense.version ?? 1) > 1) {
                     historySection
                 }

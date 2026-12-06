@@ -173,6 +173,7 @@ extension ExpenseRecord {
             && currency.uppercased() == other.currency.uppercased()
             && spendCategory == other.spendCategory
             && (title ?? "") == (other.title ?? "")
+            && (merchant ?? "") == (other.merchant ?? "")
             && (note ?? "") == (other.note ?? "")
             && location == other.location
             && AppPreferences.calendar.isDate(spentAt, inSameDayAs: other.spentAt)

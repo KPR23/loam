@@ -9,6 +9,7 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
     var amountMinor: Int
     var category: ExpenseCategory
     var title: String?
+    var merchant: String?
     var note: String?
     var location: ExpenseLocation?
     var spentAt: Date
@@ -30,6 +31,7 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
         amountMinor: Int,
         category: ExpenseCategory,
         title: String? = nil,
+        merchant: String? = nil,
         note: String? = nil,
         location: ExpenseLocation? = nil,
         spentAt: Date,
@@ -48,6 +50,7 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
         self.amountMinor = amountMinor
         self.category = category
         self.title = title
+        self.merchant = merchant
         self.note = note
         self.location = location
         self.spentAt = AppPreferences.calendar.startOfDay(for: spentAt)
@@ -65,8 +68,7 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
     }
 
     var displayTitle: String {
-        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return trimmed.isEmpty ? category.displayName : trimmed
+        ExpenseName.display(title: title, merchant: merchant, fallback: category.displayName)
     }
 }
 
@@ -79,6 +81,7 @@ struct ExpenseEditProposalDTO: Codable, Sendable {
     var amountMinor: Int
     var category: ExpenseCategory
     var title: String?
+    var merchant: String?
     var note: String?
     var location: ExpenseLocation?
     var spentAt: String
@@ -98,6 +101,7 @@ struct ExpenseEditProposalDTO: Codable, Sendable {
         case amountMinor = "amount_minor"
         case category
         case title
+        case merchant
         case note
         case location
         case spentAt = "spent_at"
@@ -120,6 +124,7 @@ struct ExpenseEditProposalDTO: Codable, Sendable {
             amountMinor: amountMinor,
             category: category,
             title: title,
+            merchant: merchant,
             note: note,
             location: location,
             spentAt: spent,

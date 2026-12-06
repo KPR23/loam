@@ -1,5 +1,6 @@
 /// Features that are built but switched off for every account, Pro included.
 enum FeatureFlags {
-    /// Merchant search on the expense form and places shown on expenses.
-    static let merchant = false
+    /// Apple Maps place search on the expense form and places shown on expenses. Separate from
+    /// the merchant, which is plain text.
+    static let places = false
 }

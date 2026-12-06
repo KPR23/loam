@@ -2152,6 +2152,16 @@
         }
       }
     },
+    "Apple Intelligence corrected the merchant from “%@” to “%@”" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence zmieniło sprzedawcę z „%1$@” na „%2$@”"
+          }
+        }
+      }
+    },
     "Apple Pay" : {
       "localizations" : {
         "pl" : {
@@ -4576,12 +4586,12 @@
         }
       }
     },
-    "Find an expense by its title, note or place." : {
+    "Find an expense by its title, merchant, note or place." : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Znajdź wydatek po tytule, notatce lub miejscu."
+            "value" : "Znajdź wydatek po tytule, sprzedawcy, notatce lub miejscu."
           }
         }
       }
@@ -5738,6 +5748,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sprzedawca"
+          }
+        }
+      }
+    },
+    "Merchant corrected automatically from “%@” to “%@”" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatycznie zmieniono sprzedawcę z „%1$@” na „%2$@”"
+          }
+        }
+      }
+    },
+    "Merchant corrected by Apple Intelligence" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprzedawca poprawiony przez Apple Intelligence"
           }
         }
       }

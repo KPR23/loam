@@ -6,6 +6,8 @@ enum ActivityEventKind: String, Codable, Sendable {
     case rejected = "rejected"
     case edited = "edited"
     case walletTitleCorrected = "wallet_title_corrected"
+    /// Apple Pay's merchant name cleaned up after saving. Older versions corrected the title instead.
+    case walletMerchantCorrected = "wallet_merchant_corrected"
     case participantRemoved = "participant_removed"
     case deleted = "deleted"
     case proposalCreated = "proposal_created"
@@ -134,6 +136,11 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             return usedAppleIntelligence == true
                 ? String(localized: "Apple Intelligence corrected the title from “\(previous)” to “\(expenseTitle)”")
                 : String(localized: "Title corrected automatically from “\(previous)” to “\(expenseTitle)”")
+        case .walletMerchantCorrected:
+            let previous = previousExpenseTitle ?? expenseTitle
+            return usedAppleIntelligence == true
+                ? String(localized: "Apple Intelligence corrected the merchant from “\(previous)” to “\(expenseTitle)”")
+                : String(localized: "Merchant corrected automatically from “\(previous)” to “\(expenseTitle)”")
         case .participantRemoved:
             // Remote rows only reach the removed people; local rows also reach the actor.
             if byViewer {
@@ -214,7 +221,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             }
         case .edited:
             text = byViewer ? String(localized: "You edited \(title)") : String(localized: "\(actor) edited \(title)")
-        case .walletTitleCorrected:
+        case .walletTitleCorrected, .walletMerchantCorrected:
             return AttributedString(sentence(viewerId: viewerId))
         case .participantRemoved:
             if byViewer {
@@ -290,7 +297,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .accepted, .proposalAccepted, .autoAccepted: return "checkmark.circle.fill"
         case .rejected, .proposalRejected: return "xmark.circle.fill"
         case .edited, .proposalCreated: return "pencil.circle.fill"
-        case .walletTitleCorrected: return usedAppleIntelligence == true ? "sparkles" : "pencil.circle.fill"
+        case .walletTitleCorrected, .walletMerchantCorrected: return usedAppleIntelligence == true ? "sparkles" : "pencil.circle.fill"
         case .participantRemoved, .deleted, .proposalSuperseded: return "trash.circle.fill"
         case .repaymentRecorded, .repaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
         case .repaymentReversed: return "arrow.uturn.backward.circle.fill"

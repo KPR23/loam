@@ -65,14 +65,26 @@ struct HomeExpenseRow: View {
             categoryIcon
 
             VStack(alignment: .leading, spacing: 2) {
-                ExpenseTitleLabel(title: expense.displayTitle, showsAI: expense.titleCorrectedByAI == true)
+                ExpenseTitleLabel(
+                    title: expense.displayTitle,
+                    showsAI: expense.displayTitleCorrectedByAI,
+                    aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
+                )
                     .font(.system(.body, design: .rounded).weight(.medium))
                     .foregroundStyle(HomeTheme.text)
                     .multilineTextAlignment(.leading)
 
-                if FeatureFlags.merchant,
+                if let merchant = expense.merchantSubtitle {
+                    Text(merchant)
+                        .font(.caption)
+                        .foregroundStyle(HomeTheme.secondary)
+                        .lineLimit(1)
+                }
+
+                if FeatureFlags.places,
                    let placeName = expense.location?.name,
-                   placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame {
+                   placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame,
+                   placeName.caseInsensitiveCompare(expense.merchantSubtitle ?? "") != .orderedSame {
                     Text(placeName)
                         .font(.caption)
                         .foregroundStyle(HomeTheme.secondary)
@@ -176,8 +188,12 @@ struct HomeExpenseRow: View {
 
 /// Keeps the new title in place while the old one fades out and explains AI changes inline.
 struct ExpenseTitleLabel: View {
+    static var titleAILabel: LocalizedStringKey { "Title corrected by Apple Intelligence" }
+    static var merchantAILabel: LocalizedStringKey { "Merchant corrected by Apple Intelligence" }
+
     let title: String
     let showsAI: Bool
+    var aiAccessibilityLabel: LocalizedStringKey = Self.titleAILabel
     var inDetails = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -219,6 +235,6 @@ struct ExpenseTitleLabel: View {
         Image(systemName: "sparkles")
             .font(.system(.footnote, design: .rounded).weight(.semibold))
             .foregroundStyle(HomeTheme.accent)
-            .accessibilityLabel("Title corrected by Apple Intelligence")
+            .accessibilityLabel(aiAccessibilityLabel)
     }
 }

@@ -37,7 +37,7 @@ actor LocalExpenseRepository: ExpenseRepository {
                 // Same rule as the server: the creator, or a participant who hasn't rejected.
                 guard expense.createdBy == userId || expense.shareRecord(for: userId).map({ $0.status != .rejected }) == true
                 else { return false }
-                return matches(expense.title) || matches(expense.note) || matches(expense.location?.name)
+                return matches(expense.title) || matches(expense.merchant) || matches(expense.note) || matches(expense.location?.name)
             }
             .sorted { $0.spentAt > $1.spentAt || ($0.spentAt == $1.spentAt && $0.createdAt > $1.createdAt) }
         return Array(found.prefix(limit))
@@ -153,14 +153,14 @@ actor LocalExpenseRepository: ExpenseRepository {
         try saveProposals(proposals)
     }
 
-    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
+    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
         var all = try load()
         guard correction.correctedTitle != correction.previousTitle, !correction.correctedTitle.isEmpty,
               let index = all.firstIndex(where: { $0.id == id }),
               all[index].createdBy == userId, !all[index].isShared, !all[index].isRecurring,
-              (all[index].version ?? 1) == 1, all[index].title == correction.previousTitle else { return false }
-        all[index].title = correction.correctedTitle
-        all[index].titleCorrectedByAI = correction.usedAppleIntelligence
+              (all[index].version ?? 1) == 1, all[index].merchant == correction.previousTitle else { return false }
+        all[index].merchant = correction.correctedTitle
+        all[index].merchantCorrectedByAI = correction.usedAppleIntelligence
         all[index].version = 2
         all[index].updatedAt = correction.occurredAt
         all[index].walletTitleCorrection = correction
@@ -297,6 +297,7 @@ actor LocalExpenseRepository: ExpenseRepository {
             if proposal.category != .other || proposal.clearsCustomCategory == true { all[expenseIndex].customCategory = nil }
             all[expenseIndex].category = proposal.category
             all[expenseIndex].title = proposal.title
+            all[expenseIndex].merchant = proposal.merchant
             all[expenseIndex].note = proposal.note
             all[expenseIndex].location = proposal.location
             all[expenseIndex].spentAt = proposal.spentAt

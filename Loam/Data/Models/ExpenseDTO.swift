@@ -41,6 +41,8 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
     var customCategory: CustomCategory?
     var title: String?
     var titleCorrectedByAI: Bool?
+    var merchant: String?
+    var merchantCorrectedByAI: Bool?
     var note: String?
     var location: ExpenseLocation?
     var spentAt: String
@@ -60,6 +62,8 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
         case customCategory = "custom_category"
         case title
         case titleCorrectedByAI = "title_corrected_by_ai"
+        case merchant
+        case merchantCorrectedByAI = "merchant_corrected_by_ai"
         case note
         case location
         case spentAt = "spent_at"
@@ -82,6 +86,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
             category: category,
             customCategory: customCategory,
             title: title,
+            merchant: merchant,
             note: note,
             location: location,
             spentAt: spent,
@@ -92,7 +97,8 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
             shares: shares,
             createdAt: createdAt ?? Date(),
             updatedAt: updatedAt ?? Date(),
-            titleCorrectedByAI: titleCorrectedByAI
+            titleCorrectedByAI: titleCorrectedByAI,
+            merchantCorrectedByAI: merchantCorrectedByAI
         )
     }
 
@@ -105,6 +111,7 @@ struct ExpenseInsertDTO: Encodable, Sendable {
     var currency: String
     var category: ExpenseCategory
     var title: String?
+    var merchant: String?
     var note: String?
     var location: ExpenseLocation?
     var spentAt: String
@@ -113,20 +120,20 @@ struct ExpenseInsertDTO: Encodable, Sendable {
     var customCategoryId: UUID?
     var shares: [ProposalShareDTO]
     enum CodingKeys: String, CodingKey {
-        case id, currency, category, title, note, location, shares
+        case id, currency, category, title, merchant, note, location, shares
         case amountMinor = "amount_minor", spentAt = "spent_at", paidBy = "paid_by", recurringId = "recurring_id"
         case customCategoryId = "custom_category_id"
     }
     init(from record: ExpenseRecord) {
         id = record.id; amountMinor = record.amountMinor; currency = record.currency
         category = record.category; customCategoryId = record.customCategory?.id
-        title = record.title; note = record.note; location = record.location
+        title = record.title; merchant = record.merchant; note = record.note; location = record.location
         spentAt = CalendarDateCodec.string(from: record.spentAt); paidBy = record.paidBy; recurringId = record.recurringId
         shares = record.shares.map { ProposalShareDTO(userId: $0.userId, amountMinor: $0.amountMinor) }
     }
 
-    /// `custom_category_id` is always sent, as null when there is none: the server
-    /// keeps the current custom category only when the key is missing (older builds).
+    /// `custom_category_id` and `merchant` are always sent, as null when there is none: the
+    /// server keeps the current value only when the key is missing (older builds).
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
@@ -134,6 +141,7 @@ struct ExpenseInsertDTO: Encodable, Sendable {
         try container.encode(currency, forKey: .currency)
         try container.encode(category, forKey: .category)
         try container.encodeIfPresent(title, forKey: .title)
+        try container.encode(merchant, forKey: .merchant)
         try container.encodeIfPresent(note, forKey: .note)
         try container.encodeIfPresent(location, forKey: .location)
         try container.encode(spentAt, forKey: .spentAt)

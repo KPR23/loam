@@ -3,7 +3,7 @@ import Foundation
 protocol ExpenseRepository: Sendable {
     func fetchExpenses(for userId: UUID, in period: DatePeriod) async throws -> [ExpenseRecord]
     func fetchExpenses(ids: [UUID]) async throws -> [ExpenseRecord]
-    /// Expenses of `userId` (never anyone else's) whose title, note or place contains `query`, newest first.
+    /// Expenses of `userId` (never anyone else's) whose title, merchant, note or place contains `query`, newest first.
     func searchExpenses(matching query: String, for userId: UUID, limit: Int) async throws -> [ExpenseRecord]
     /// Expenses still waiting for `userId` to answer, whatever month they fall in.
     func fetchPendingAcceptance(for userId: UUID) async throws -> [ExpenseRecord]
@@ -23,8 +23,8 @@ protocol ExpenseRepository: Sendable {
     /// Returns false when the caller must generate them on the device.
     func materializeRecurringRules(through date: Date) async throws -> Bool
     func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord
-    /// Changes only the title of a newly created personal expense and saves its history together with it.
-    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool
+    /// Changes only the merchant of a newly created personal expense and saves its history together with it.
+    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool
     func delete(id: UUID) async throws
     #if DEBUG
     /// Removes expenses (and owned recurring rules) created by `userId` only.
