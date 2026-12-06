@@ -80,7 +80,6 @@ struct LogWalletPaymentIntent: AppIntent {
             await notifier.postMissingAmount(merchant: merchant, userId: userId)
             return .result(dialog: "\(WalletPaymentText.missingAmount)")
         }
-
         // Without notifications there's nobody to ask: a Run Immediately automation can't
         // show a prompt, so the payment is added rather than lost.
         if mode == .askFirst, await notifier.canNotify() {
@@ -102,7 +101,7 @@ struct LogWalletPaymentIntent: AppIntent {
 
     @MainActor
     static func save(_ payment: WalletPayment, userId: UUID) async throws -> UUID {
-        try await AppServices.shared.expenseStore.addPersonal(
+        let id = try await AppServices.shared.expenseStore.addPersonal(
             amountMinor: payment.money.amountMinor,
             currency: payment.money.currencyCode,
             category: payment.category,
@@ -113,5 +112,24 @@ struct LogWalletPaymentIntent: AppIntent {
             reloads: false,
             source: .applePay
         )
+        if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest {
+            BackgroundTime.start("Correct Wallet merchant title") {
+                await correctMerchantTitle(for: payment, expenseId: id, userId: userId)
+            }
+        }
+        return id
+    }
+
+    @MainActor
+    static func correctMerchantTitle(
+        for payment: WalletPayment,
+        expenseId: UUID,
+        userId: UUID,
+        using normalize: (WalletPayment) async -> WalletTitleCorrection? = { await $0.merchantTitleCorrection() }
+    ) async {
+        guard AppServices.shared.authSession.userId == userId else { return }
+        guard let correction = await normalize(payment), !Task.isCancelled,
+              AppServices.shared.authSession.userId == userId else { return }
+        await AppServices.shared.expenseStore.correctWalletTitle(id: expenseId, userId: userId, correction: correction)
     }
 }

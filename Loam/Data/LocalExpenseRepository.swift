@@ -6,10 +6,6 @@ actor LocalExpenseRepository: ExpenseRepository {
     private let recurringDefaultsKey = "loam.local.recurring"
     private let proposalsDefaultsKey = "loam.local.proposals"
     private let trustDefaultsKey = "loam.local.trust.v2"
-    private var cache: [ExpenseRecord]?
-    private var recurringCache: [RecurringRuleRecord]?
-    private var proposalsCache: [ExpenseEditProposal]?
-    private var trustCache: [LocalTrustRecord]?
 
     func fetchExpenses(for userId: UUID, in period: DatePeriod) async throws -> [ExpenseRecord] {
         let all = try load()
@@ -155,6 +151,21 @@ actor LocalExpenseRepository: ExpenseRepository {
         var proposals = try loadProposals()
         proposals.removeAll { $0.expenseId == id }
         try saveProposals(proposals)
+    }
+
+    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
+        var all = try load()
+        guard correction.correctedTitle != correction.previousTitle, !correction.correctedTitle.isEmpty,
+              let index = all.firstIndex(where: { $0.id == id }),
+              all[index].createdBy == userId, !all[index].isShared, !all[index].isRecurring,
+              (all[index].version ?? 1) == 1, all[index].title == correction.previousTitle else { return false }
+        all[index].title = correction.correctedTitle
+        all[index].titleCorrectedByAI = correction.usedAppleIntelligence
+        all[index].version = 2
+        all[index].updatedAt = correction.occurredAt
+        all[index].walletTitleCorrection = correction
+        try save(all)
+        return true
     }
 
     #if DEBUG
@@ -368,18 +379,12 @@ actor LocalExpenseRepository: ExpenseRepository {
     private func load() throws -> [ExpenseRecord] {
         // Always reload from UserDefaults so separate repository instances
         // (e.g. after switching test accounts) see each other's share updates.
-        guard let data = UserDefaults.standard.data(forKey: defaultsKey) else {
-            cache = []
-            return []
-        }
+        guard let data = UserDefaults.standard.data(forKey: defaultsKey) else { return [] }
         do {
-            let decoded = try JSONDecoder().decode([ExpenseRecord].self, from: data)
-            cache = decoded
-            return decoded
+            return try JSONDecoder().decode([ExpenseRecord].self, from: data)
         } catch {
             // Drop incompatible cached payloads instead of blocking the whole app.
             UserDefaults.standard.removeObject(forKey: defaultsKey)
-            cache = []
             return []
         }
     }
@@ -387,19 +392,12 @@ actor LocalExpenseRepository: ExpenseRepository {
     private func save(_ expenses: [ExpenseRecord]) throws {
         let data = try JSONEncoder().encode(expenses)
         UserDefaults.standard.set(data, forKey: defaultsKey)
-        cache = expenses
     }
 
     private func loadRecurring() throws -> [RecurringRuleRecord] {
-        if let recurringCache { return recurringCache }
-        guard let data = UserDefaults.standard.data(forKey: recurringDefaultsKey) else {
-            recurringCache = []
-            return []
-        }
+        guard let data = UserDefaults.standard.data(forKey: recurringDefaultsKey) else { return [] }
         let decoded = try JSONDecoder().decode([RecurringRuleRecord].self, from: data)
-        let migrated = try adoptingLegacyTemplates(decoded, storedAs: data)
-        recurringCache = migrated
-        return migrated
+        return try adoptingLegacyTemplates(decoded, storedAs: data)
     }
 
     /// Rules saved before the payer and split lived on the rule decode as
@@ -425,41 +423,26 @@ actor LocalExpenseRepository: ExpenseRepository {
     private func saveRecurring(_ rules: [RecurringRuleRecord]) throws {
         let data = try JSONEncoder().encode(rules)
         UserDefaults.standard.set(data, forKey: recurringDefaultsKey)
-        recurringCache = rules
     }
 
     private func loadProposals() throws -> [ExpenseEditProposal] {
-        if let proposalsCache { return proposalsCache }
-        guard let data = UserDefaults.standard.data(forKey: proposalsDefaultsKey) else {
-            proposalsCache = []
-            return []
-        }
-        let decoded = try JSONDecoder().decode([ExpenseEditProposal].self, from: data)
-        proposalsCache = decoded
-        return decoded
+        guard let data = UserDefaults.standard.data(forKey: proposalsDefaultsKey) else { return [] }
+        return try JSONDecoder().decode([ExpenseEditProposal].self, from: data)
     }
 
     private func saveProposals(_ proposals: [ExpenseEditProposal]) throws {
         let data = try JSONEncoder().encode(proposals)
         UserDefaults.standard.set(data, forKey: proposalsDefaultsKey)
-        proposalsCache = proposals
     }
 
     private func loadTrust() throws -> [LocalTrustRecord] {
-        if let trustCache { return trustCache }
-        guard let data = UserDefaults.standard.data(forKey: trustDefaultsKey) else {
-            trustCache = []
-            return []
-        }
-        let decoded = try JSONDecoder().decode([LocalTrustRecord].self, from: data)
-        trustCache = decoded
-        return decoded
+        guard let data = UserDefaults.standard.data(forKey: trustDefaultsKey) else { return [] }
+        return try JSONDecoder().decode([LocalTrustRecord].self, from: data)
     }
 
     private func saveTrust(_ trust: [LocalTrustRecord]) throws {
         let data = try JSONEncoder().encode(trust)
         UserDefaults.standard.set(data, forKey: trustDefaultsKey)
-        trustCache = trust
     }
 }
 

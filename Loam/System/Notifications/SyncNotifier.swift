@@ -5,6 +5,21 @@ import UserNotifications
 /// Asks iOS for time to finish work that started on screen, such as a save, when Loam leaves it.
 @MainActor
 enum BackgroundTime {
+    /// Acquires background time before the caller returns. This work is best effort.
+    static func start(_ name: String, operation: @escaping @MainActor () async -> Void) {
+        let task = Holder()
+        task.id = UIApplication.shared.beginBackgroundTask(withName: name) {
+            MainActor.assumeIsolated {
+                task.work?.cancel()
+                task.end()
+            }
+        }
+        task.work = Task {
+            defer { task.end() }
+            await operation()
+        }
+    }
+
     static func run<Value>(_ name: String, operation: () async throws -> Value) async rethrows -> Value {
         let task = Holder()
         task.id = UIApplication.shared.beginBackgroundTask(withName: name) {
@@ -18,8 +33,10 @@ enum BackgroundTime {
     @MainActor
     private final class Holder {
         var id = UIBackgroundTaskIdentifier.invalid
+        var work: Task<Void, Never>?
 
         func end() {
+            work = nil
             guard id != .invalid else { return }
             UIApplication.shared.endBackgroundTask(id)
             id = .invalid

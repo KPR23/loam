@@ -2142,6 +2142,16 @@
         }
       }
     },
+    "Apple Intelligence corrected the title from “%@” to “%@”" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence zmieniło tytuł z „%1$@” na „%2$@”"
+          }
+        }
+      }
+    },
     "Apple Pay" : {
       "localizations" : {
         "pl" : {
@@ -9093,6 +9103,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dla: %@"
+          }
+        }
+      }
+    },
+    "Title corrected automatically from “%@” to “%@”" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatycznie zmieniono tytuł z „%1$@” na „%2$@”"
+          }
+        }
+      }
+    },
+    "Title corrected by Apple Intelligence" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tytuł poprawiony przez Apple Intelligence"
           }
         }
       }

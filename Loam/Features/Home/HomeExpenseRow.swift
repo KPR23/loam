@@ -65,7 +65,7 @@ struct HomeExpenseRow: View {
             categoryIcon
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(expense.displayTitle)
+                ExpenseTitleLabel(title: expense.displayTitle, showsAI: expense.titleCorrectedByAI == true)
                     .font(.system(.body, design: .rounded).weight(.medium))
                     .foregroundStyle(HomeTheme.text)
                     .multilineTextAlignment(.leading)
@@ -171,5 +171,54 @@ struct HomeExpenseRow: View {
             parts.append(String(localized: "waiting to sync"))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// Keeps the new title in place while the old one fades out and explains AI changes inline.
+struct ExpenseTitleLabel: View {
+    let title: String
+    let showsAI: Bool
+    var inDetails = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let alignment: HorizontalAlignment = inDetails ? .trailing : .leading
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: alignment, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+        layout {
+            ZStack(alignment: inDetails ? .trailing : .leading) {
+                Text(title)
+                    .multilineTextAlignment(inDetails ? .trailing : .leading)
+                    .id(title)
+                    .transition(titleTransition)
+            }
+            .layoutPriority(1)
+
+            if showsAI {
+                aiBadge
+                    .transition(reduceMotion ? .identity : .scale(scale: 0.88).combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: title)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: showsAI)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var titleTransition: AnyTransition {
+        guard !reduceMotion else { return .identity }
+        return .asymmetric(
+            insertion: .offset(y: 5).combined(with: .opacity),
+            removal: .offset(y: -5).combined(with: .opacity)
+        )
+    }
+
+    private var aiBadge: some View {
+        Image(systemName: "sparkles")
+            .font(.system(.footnote, design: .rounded).weight(.semibold))
+            .foregroundStyle(HomeTheme.accent)
+            .accessibilityLabel("Title corrected by Apple Intelligence")
     }
 }
