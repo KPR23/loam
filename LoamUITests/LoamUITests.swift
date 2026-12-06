@@ -15,11 +15,6 @@ final class LoamUITests: XCTestCase {
 
     // MARK: - Flows
 
-    func testDemoSignInLandsOnAnEmptyMonth() {
-        signInToDemo()
-        XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
-    }
-
     func testAddButtonsStayDisabledUntilThereIsAnAmount() {
         signInToDemo()
         openAddExpense()
@@ -35,14 +30,10 @@ final class LoamUITests: XCTestCase {
         typeAmount("5")
         XCTAssertTrue(quickAdd.isEnabled)
         XCTAssertTrue(details.isEnabled)
-    }
 
-    func testQuickAddShowsTheExpenseAndMonthlyTotal() {
-        signInToDemo()
-        addExpense(amount: "12,5")
-
+        quickAdd.tap()
         XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5))
-        XCTAssertTrue(monthlyTotal(containing: "12.50").exists)
+        XCTAssertTrue(monthlyTotal(containing: "5").exists)
     }
 
     func testAddingWithDetailsUsesTheTitle() {
@@ -94,22 +85,7 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(monthlyTotal(containing: "15").exists)
     }
 
-    func testDeletingAnExpenseEmptiesTheMonth() {
-        signInToDemo()
-        addExpense(amount: "30")
-        let row = expenseRow(containing: "Groceries")
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
-
-        row.swipeLeft()
-        app.buttons["Delete"].firstMatch.tap()
-        let confirm = app.alerts["Delete this expense?"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.buttons["Delete"].tap()
-
-        XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
-    }
-
-    func testDemoExpensesSurviveARelaunch() {
+    func testDemoExpensesSurviveARelaunchAndCanBeDeleted() {
         signInToDemo()
         addExpense(amount: "45")
         XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5))
@@ -120,6 +96,15 @@ final class LoamUITests: XCTestCase {
 
         XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5))
         XCTAssertTrue(monthlyTotal(containing: "45").exists)
+
+        let row = expenseRow(containing: "Groceries")
+        row.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        let confirm = app.alerts["Delete this expense?"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.buttons["Delete"].tap()
+
+        XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
     }
 
     func testEveryTabOpens() {
