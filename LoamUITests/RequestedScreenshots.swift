@@ -186,6 +186,17 @@ enum RequestedScreens {
             test.settle(1)
             test.swipeBack()
         },
+        // Needs `Scenario: pending`, which has expenses waiting on you.
+        "pending-menu": { test in
+            let more = test.app.buttons["More options"].firstMatch
+            guard more.waitForExistence(timeout: 5) else {
+                throw MissingSampleData(description: "No expense is waiting on you; use `Scenario: pending`")
+            }
+            more.tap()
+            test.settle(1)
+            try test.capture("pending-menu")
+            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        },
         "expense-menu": { test in
             let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
