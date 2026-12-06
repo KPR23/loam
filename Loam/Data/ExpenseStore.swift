@@ -746,6 +746,10 @@ final class ExpenseStore: ObservableObject {
             }
         }
         Telemetry.capture(.expenseCreated(shared: false, recurring: recurringRule != nil, participantCount: 1, source: source))
+        // A Wallet payment's category is a guess; only what the member chose teaches the next one.
+        if source != .applePay {
+            MerchantCategoryMemory.standard.remember(expense.spendCategory, for: trimmedMerchant, userId: userId)
+        }
         if !reloads {
             changedInBackground = true
             if outcome == .sent, let savedExpense, currentUserId == userId, UIApplication.shared.applicationState == .active {
@@ -875,6 +879,9 @@ final class ExpenseStore: ObservableObject {
                 usersTrustingCreator: usersTrustingCreator
             )
         }
+
+        // The next Apple Pay payment at this merchant goes to the category chosen here.
+        MerchantCategoryMemory.standard.remember(expense.spendCategory, for: trimmedMerchant, userId: userId)
 
         let updated = expense
         let persist: @MainActor () async throws -> Void = { [self] in
