@@ -59,6 +59,14 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         }
     }
     var titleCorrectedByAI: Bool?
+    /// Where the money went ("Biedronka"), apart from what it was for (the title, "Zakupy").
+    /// Apple Pay fills it from the payment; a cleaned-up name, so it can key a logo later.
+    var merchant: String? {
+        didSet {
+            if oldValue != merchant { merchantCorrectedByAI = nil }
+        }
+    }
+    var merchantCorrectedByAI: Bool?
     var note: String?
     var location: ExpenseLocation?
     /// Calendar day only — time component ignored for month aggregation.
@@ -80,6 +88,7 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         category: ExpenseCategory,
         customCategory: CustomCategory? = nil,
         title: String? = nil,
+        merchant: String? = nil,
         note: String? = nil,
         location: ExpenseLocation? = nil,
         spentAt: Date = Date(),
@@ -90,7 +99,8 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         shares: [ExpenseShareRecord],
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
-        titleCorrectedByAI: Bool? = nil
+        titleCorrectedByAI: Bool? = nil,
+        merchantCorrectedByAI: Bool? = nil
     ) {
         self.id = id
         self.amountMinor = amountMinor
@@ -98,6 +108,7 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         self.category = customCategory == nil ? category : .other
         self.customCategory = customCategory
         self.title = title
+        self.merchant = merchant
         self.note = note
         self.location = location
         self.spentAt = AppPreferences.calendar.startOfDay(for: spentAt)
@@ -109,12 +120,23 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.titleCorrectedByAI = titleCorrectedByAI
+        self.merchantCorrectedByAI = merchantCorrectedByAI
     }
 
-    /// Prefer custom title; fall back to category name when blank.
+    /// The title, then the merchant, then the category name.
     var displayTitle: String {
-        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return trimmed.isEmpty ? spendCategory.displayName : trimmed
+        ExpenseName.display(title: title, merchant: merchant, fallback: spendCategory.displayName)
+    }
+
+    /// The merchant, shown under a title that says something else ("Zakupy" at "Biedronka").
+    var merchantSubtitle: String? {
+        ExpenseName.subtitle(title: title, merchant: merchant)
+    }
+
+    /// Whether Apple Intelligence wrote the name shown as `displayTitle`.
+    var displayTitleCorrectedByAI: Bool {
+        if hasCustomTitle { return titleCorrectedByAI == true }
+        return ExpenseName.trimmed(merchant) != nil && merchantCorrectedByAI == true
     }
 
     var spendCategory: SpendCategory {
@@ -192,6 +214,26 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
+/// How an expense is named: its title, then its merchant, then a fallback such as the category.
+enum ExpenseName {
+    static func trimmed(_ text: String?) -> String? {
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    static func display(title: String?, merchant: String?, fallback: String) -> String {
+        trimmed(title) ?? trimmed(merchant) ?? fallback
+    }
+
+    static func subtitle(title: String?, merchant: String?) -> String? {
+        guard let title = trimmed(title), let merchant = trimmed(merchant),
+              title.caseInsensitiveCompare(merchant) != .orderedSame else { return nil }
+        return merchant
+    }
+}
+
+/// Apple Pay's merchant name before and after it was cleaned up. Older versions corrected the
+/// title, so the history reads the same either way.
 struct WalletTitleCorrection: Codable, Hashable, Sendable {
     let previousTitle: String
     let correctedTitle: String

@@ -105,7 +105,7 @@ struct LogWalletPaymentIntent: AppIntent {
             amountMinor: payment.money.amountMinor,
             currency: payment.money.currencyCode,
             category: payment.category,
-            title: payment.merchant,
+            merchant: payment.merchant,
             note: nil,
             spentAt: payment.paidAt,
             userId: userId,
@@ -113,15 +113,15 @@ struct LogWalletPaymentIntent: AppIntent {
             source: .applePay
         )
         if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest {
-            BackgroundTime.start("Correct Wallet merchant title") {
-                await correctMerchantTitle(for: payment, expenseId: id, userId: userId)
+            BackgroundTime.start("Correct Wallet merchant") {
+                await correctMerchant(for: payment, expenseId: id, userId: userId)
             }
         }
         return id
     }
 
     @MainActor
-    static func correctMerchantTitle(
+    static func correctMerchant(
         for payment: WalletPayment,
         expenseId: UUID,
         userId: UUID,
@@ -130,6 +130,6 @@ struct LogWalletPaymentIntent: AppIntent {
         guard AppServices.shared.authSession.userId == userId else { return }
         guard let correction = await normalize(payment), !Task.isCancelled,
               AppServices.shared.authSession.userId == userId else { return }
-        await AppServices.shared.expenseStore.correctWalletTitle(id: expenseId, userId: userId, correction: correction)
+        await AppServices.shared.expenseStore.correctWalletMerchant(id: expenseId, userId: userId, correction: correction)
     }
 }
