@@ -84,8 +84,8 @@ struct LogWalletPaymentIntent: AppIntent {
         // Without notifications there's nobody to ask: a Run Immediately automation can't
         // show a prompt, so the payment is added rather than lost.
         if mode == .askFirst, await notifier.canNotify() {
-            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .asked))
-            await notifier.postAsk(payment, userId: userId)
+            let asked = await notifier.postAsk(payment, userId: userId)
+            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: asked ? .asked : .failed))
             return .result(dialog: "\(WalletPaymentText.askToAdd(payment))")
         }
         let id: UUID
