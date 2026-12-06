@@ -16,14 +16,16 @@ values (least(current_setting('seed.julia')::uuid, current_setting('seed.philip'
         greatest(current_setting('seed.julia')::uuid, current_setting('seed.philip')::uuid),
         current_setting('seed.julia')::uuid, now());
 
--- Each row: days ago, amount in grosze, category, title, share paid by Julia and split with Philip (0 = private).
-create function pg_temp.add_expense(p_days int, p_amount int, p_category text, p_title text, p_partner_share int)
+-- Each row: days ago, amount in grosze, category, title, share paid by Julia and split with Philip (0 = private),
+-- and an optional merchant.
+create function pg_temp.add_expense(p_days int, p_amount int, p_category text, p_title text, p_partner_share int,
+  p_merchant text default null)
 returns void language plpgsql as $$
 declare v_julia text := current_setting('seed.julia'); v_philip text := current_setting('seed.philip');
 begin
   perform public.save_expense(jsonb_build_object(
     'id', gen_random_uuid(), 'amount_minor', p_amount, 'currency', 'PLN', 'category', p_category, 'title', p_title,
-    'spent_at', current_date - p_days, 'paid_by', v_julia,
+    'merchant', p_merchant, 'spent_at', current_date - p_days, 'paid_by', v_julia,
     'shares', case when p_partner_share = 0
       then jsonb_build_array(jsonb_build_object('user_id', v_julia, 'amount_minor', p_amount))
       else jsonb_build_array(jsonb_build_object('user_id', v_julia, 'amount_minor', p_amount - p_partner_share),
@@ -43,7 +45,7 @@ end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', current_setting('seed.julia'), true);
 
-select pg_temp.add_expense(0, 4850,  'groceries',     'Weekly shop',        2425),
+select pg_temp.add_expense(0, 4850,  'groceries',     'Weekly shop',        2425, 'Biedronka'),
        pg_temp.add_expense(0, 1890,  'dining',        'Lunch with Philip',  945),
        pg_temp.add_expense(1, 3200,  'transport',     'Train tickets',      0),
        pg_temp.add_expense(1, 2400,  'entertainment', 'Cinema',             1200),
@@ -54,11 +56,12 @@ select pg_temp.add_expense(0, 4850,  'groceries',     'Weekly shop',        2425
        pg_temp.add_expense(5, 21000, 'travel',        'Weekend trip',       10500),
        pg_temp.add_expense(6, 6400,  'groceries',     'Farmers market',     3200);
 
--- An Apple Pay payment whose Wallet descriptor Apple Intelligence cleaned up, for its icon and history entry.
-select pg_temp.add_expense(0, 1250, 'groceries', 'ZABKA NKD0342', 0);
-select public.correct_wallet_title(e.id, current_setting('seed.julia')::uuid, 'ZABKA NKD0342', 'Żabka', true)
+-- An Apple Pay payment: no title, and a merchant whose Wallet descriptor Apple Intelligence cleaned
+-- up, for its icon and history entry.
+select pg_temp.add_expense(0, 1250, 'groceries', null, 0, 'ZABKA NKD0342');
+select public.correct_wallet_merchant(e.id, current_setting('seed.julia')::uuid, 'ZABKA NKD0342', 'Żabka', true)
 from public.expense e
-where e.paid_by = current_setting('seed.julia')::uuid and e.title = 'ZABKA NKD0342';
+where e.paid_by = current_setting('seed.julia')::uuid and e.merchant = 'ZABKA NKD0342';
 
 -- Julia's own spending last month, on fixed days of it, so Home has something to compare this month with.
 select pg_temp.add_last_month(1,  8000,  'groceries', 'Big shop'),
