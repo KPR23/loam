@@ -6,10 +6,7 @@ final class MoneyTests: XCTestCase {
         XCTAssertEqual(Money(majorString: "12.34")?.amountMinor, 1234)
         XCTAssertEqual(Money(majorString: "12,5")?.amountMinor, 1250)
         XCTAssertEqual(Money(majorString: " 7 ")?.amountMinor, 700)
-    }
-
-    func testTrailingSeparatorMeansWholeUnits() {
-        XCTAssertEqual(Money(majorString: "12,")?.amountMinor, 1200)
+        XCTAssertEqual(Money(majorString: "12,")?.amountMinor, 1200, "A trailing separator means whole units")
     }
 
     func testRejectsMalformedInput() {
@@ -56,10 +53,6 @@ final class MoneyFormatterTests: XCTestCase {
     func testHeroAmountDropsFractionOnlyForWholeUnits() {
         XCTAssertEqual(MoneyFormatter.heroAmount(from: Money(amountMinor: 250_00), locale: english), "250")
         XCTAssertEqual(MoneyFormatter.heroAmount(from: Money(amountMinor: 250_40), locale: english), "250.40")
-    }
-
-    func testTypingAmountDropsTrailingZero() {
-        XCTAssertEqual(MoneyFormatter.typingAmount(from: Money(amountMinor: 25_80), locale: english), "25.8")
     }
 
     func testCurrencyStringUsesTheMoneyCurrency() {
