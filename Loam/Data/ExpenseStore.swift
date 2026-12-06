@@ -565,7 +565,8 @@ final class ExpenseStore: ObservableObject {
         myExactAmountMinor: Int? = nil,
         participantPercentages: [UUID: Int] = [:],
         participantExactAmountMinors: [UUID: Int] = [:],
-        recurring: RecurringRuleRecord? = nil
+        recurring: RecurringRuleRecord? = nil,
+        source: ExpenseSource = .app
     ) async throws {
         let trimmedTitle = title.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
@@ -640,7 +641,7 @@ final class ExpenseStore: ObservableObject {
                 return try await activeRepository.create(expense)
             }
         }
-        Telemetry.capture(.expenseCreated(shared: true, recurring: recurringRule != nil, participantCount: shareRecords.count))
+        Telemetry.capture(.expenseCreated(shared: true, recurring: recurringRule != nil, participantCount: shareRecords.count, source: source))
         RecentSplitPartners.record(partnerUserIds, for: userId)
         guard outcome == .sent else { return }
         await recordActivity(kind: .shared, actorId: userId, expense: expense, recipients: partnerUserIds)
@@ -664,7 +665,8 @@ final class ExpenseStore: ObservableObject {
         spentAt: Date,
         userId: UUID,
         recurring: RecurringRuleRecord? = nil,
-        reloads: Bool = true
+        reloads: Bool = true,
+        source: ExpenseSource = .app
     ) async throws -> UUID {
         let trimmedTitle = title.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
@@ -703,7 +705,7 @@ final class ExpenseStore: ObservableObject {
                 return try await activeRepository.create(expense)
             }
         }
-        Telemetry.capture(.expenseCreated(shared: false, recurring: recurringRule != nil, participantCount: 1))
+        Telemetry.capture(.expenseCreated(shared: false, recurring: recurringRule != nil, participantCount: 1, source: source))
         if !reloads { changedInBackground = true }
         if recurringRule != nil, outcome == .sent {
             try await materializeDueRecurring(userId: userId, repository: activeRepository)

@@ -57,6 +57,7 @@ struct LogWalletPaymentIntent: AppIntent {
 
         // A refund arrives as a negative amount; it isn't an expense.
         if let amount, amount < 0 {
+            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .refundSkipped))
             return .result(dialog: "\(WalletPaymentText.refundSkipped)")
         }
         let payment: WalletPayment
@@ -70,10 +71,12 @@ struct LogWalletPaymentIntent: AppIntent {
             )
         } catch let LoamIntentError.unsupportedCurrency(code) {
             let text = WalletPaymentText.unsupportedCurrency(code)
+            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .unsupportedCurrency))
             await notifier.postProblem(title: merchant ?? String(localized: "Apple Pay payment"), body: text, userId: userId)
             return .result(dialog: "\(text)")
         } catch {
             // Wallet sometimes sends an empty amount; don't lose the payment, ask for it.
+            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .missingAmount))
             await notifier.postMissingAmount(merchant: merchant, userId: userId)
             return .result(dialog: "\(WalletPaymentText.missingAmount)")
         }
@@ -81,10 +84,18 @@ struct LogWalletPaymentIntent: AppIntent {
         // Without notifications there's nobody to ask: a Run Immediately automation can't
         // show a prompt, so the payment is added rather than lost.
         if mode == .askFirst, await notifier.canNotify() {
+            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .asked))
             await notifier.postAsk(payment, userId: userId)
             return .result(dialog: "\(WalletPaymentText.askToAdd(payment))")
         }
-        let id = try await Self.save(payment, userId: userId)
+        let id: UUID
+        do {
+            id = try await Self.save(payment, userId: userId)
+        } catch {
+            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .failed))
+            throw error
+        }
+        Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .added))
         await notifier.postAdded(payment, expenseId: id, userId: userId)
         return .result(dialog: "\(WalletPaymentText.dialogAdded(payment))")
     }
@@ -99,7 +110,8 @@ struct LogWalletPaymentIntent: AppIntent {
             note: nil,
             spentAt: payment.paidAt,
             userId: userId,
-            reloads: false
+            reloads: false,
+            source: .applePay
         )
     }
 }

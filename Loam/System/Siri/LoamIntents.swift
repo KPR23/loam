@@ -54,7 +54,8 @@ struct AddExpenseIntent: AppIntent {
                 userId: userId,
                 splitMode: .equal,
                 paidBy: userId,
-                partnerUserIds: [friend.id]
+                partnerUserIds: [friend.id],
+                source: .siri
             )
         } else {
             try await services.expenseStore.addPersonal(
@@ -64,7 +65,8 @@ struct AddExpenseIntent: AppIntent {
                 title: title,
                 note: nil,
                 spentAt: spentAt,
-                userId: userId
+                userId: userId,
+                source: .siri
             )
         }
         let text = SiriText.expenseAdded(money, category: category, title: title, splitWith: friend?.name)
