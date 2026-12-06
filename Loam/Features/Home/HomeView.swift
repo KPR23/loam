@@ -319,7 +319,7 @@ struct HomeView: View {
         .overlay {
             if trimmedSearchText.count < 2 {
                 ContentUnavailableView("Search expenses", systemImage: "magnifyingglass",
-                    description: Text("Find an expense by its title, note or place."))
+                    description: Text("Find an expense by its title, merchant, note or place."))
             } else if searchResults.isEmpty && !isSearching {
                 ContentUnavailableView.search(text: trimmedSearchText)
             }

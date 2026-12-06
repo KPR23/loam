@@ -95,6 +95,41 @@ final class WireFormatTests: LocalStorageTestCase {
         XCTAssertTrue(try json(RecurringRuleInsertDTO(from: rule))["custom_category_id"] is NSNull)
     }
 
+    func testMerchantIsReadAndAlwaysSentOnSave() throws {
+        let row = try decode(ExpenseDTO.self, """
+        {"id":"\(UUID())","amount_minor":1000,"currency":"PLN","category":"groceries","spent_at":"2026-09-07",
+         "paid_by":"\(TestUser.alice)","created_by":"\(TestUser.alice)","expense_share":[],
+         "title":null,"merchant":"Żabka","merchant_corrected_by_ai":true}
+        """)
+        let record = try XCTUnwrap(row.toRecord())
+        XCTAssertEqual(record.merchant, "Żabka")
+        XCTAssertEqual(record.displayTitle, "Żabka")
+        XCTAssertTrue(record.displayTitleCorrectedByAI)
+        XCTAssertNil(record.merchantSubtitle)
+        XCTAssertEqual(try json(ExpenseInsertDTO(from: record))["merchant"] as? String, "Żabka")
+
+        // Without one the key is still sent, so the server clears the merchant instead of keeping it.
+        XCTAssertTrue(try json(ExpenseInsertDTO(from: personalExpense(100)))["merchant"] is NSNull)
+        var rule = RecurringRuleRecord(ownerUserId: TestUser.alice, amountMinor: 100, category: .other, intervalUnit: .month, startDate: day(2026, 1, 1))
+        XCTAssertTrue(try json(RecurringRuleInsertDTO(from: rule))["merchant"] is NSNull)
+        rule.merchant = "Netflix"
+        XCTAssertEqual(try json(RecurringRuleInsertDTO(from: rule))["merchant"] as? String, "Netflix")
+        XCTAssertEqual(rule.displayTitle, "Netflix")
+    }
+
+    func testTitleComesFirstAndTheMerchantShowsUnderIt() {
+        var expense = personalExpense(100)
+        XCTAssertEqual(expense.displayTitle, ExpenseCategory.groceries.displayName)
+        expense.merchant = "  Biedronka "
+        XCTAssertEqual(expense.displayTitle, "Biedronka")
+        XCTAssertNil(expense.merchantSubtitle)
+        expense.title = "Zakupy"
+        XCTAssertEqual(expense.displayTitle, "Zakupy")
+        XCTAssertEqual(expense.merchantSubtitle, "Biedronka")
+        expense.title = "biedronka"
+        XCTAssertNil(expense.merchantSubtitle, "A title that only repeats the merchant doesn't show it twice")
+    }
+
     func testRecurringRuleRoundTripsThroughTheServerShape() throws {
         let rule = RecurringRuleRecord(
             ownerUserId: TestUser.alice,

@@ -24,6 +24,7 @@ struct AddExpenseView: View {
     @State private var amountText = ""
     @State private var category: SpendCategory = .builtIn(.groceries)
     @State private var title = ""
+    @State private var merchant = ""
     @State private var note = ""
     @State private var location: ExpenseLocation?
     @State private var spentAt = Date()
@@ -53,6 +54,7 @@ struct AddExpenseView: View {
     @State private var showsSavedConfirmation = false
     @FocusState private var amountFocused: Bool
     @FocusState private var titleFocused: Bool
+    @FocusState private var merchantFocused: Bool
     @FocusState private var noteFocused: Bool
 
     private var isEditing: Bool { existingExpense != nil }
@@ -86,6 +88,7 @@ struct AddExpenseView: View {
         )
         _category = State(initialValue: expense.spendCategory)
         _title = State(initialValue: expense.title ?? "")
+        _merchant = State(initialValue: expense.merchant ?? "")
         _note = State(initialValue: expense.note ?? "")
         _location = State(initialValue: expense.location)
         _spentAt = State(initialValue: expense.spentAt)
@@ -269,10 +272,19 @@ struct AddExpenseView: View {
                 }
 
                 LabeledContent("Title") {
-                    TextField("Title", text: $title, prompt: Text("Optional"))
+                    // Without a title the expense is named after its merchant, so the prompt shows that name.
+                    TextField("Title", text: $title, prompt: Text(merchant.nilIfBlank ?? String(localized: "Optional")))
                         .multilineTextAlignment(.trailing)
                         .textInputAutocapitalization(.sentences)
                         .focused($titleFocused)
+                }
+
+                LabeledContent("Merchant") {
+                    TextField("Merchant", text: $merchant, prompt: Text("Optional"))
+                        .multilineTextAlignment(.trailing)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .focused($merchantFocused)
                 }
 
                 DatePicker("Date", selection: $spentAt, displayedComponents: .date)
@@ -334,11 +346,11 @@ struct AddExpenseView: View {
                 .listRowBackground(HomeTheme.surface)
             }
 
-            if FeatureFlags.merchant {
+            if FeatureFlags.places {
                 Section {
                     ExpenseLocationPicker(location: $location)
                 } header: {
-                    Text("Merchant")
+                    Text("Place")
                 }
                 .listRowBackground(HomeTheme.surface)
             }
@@ -700,6 +712,7 @@ struct AddExpenseView: View {
             if isTab {
                 amountFocused = false
                 titleFocused = false
+                merchantFocused = false
                 noteFocused = false
                 withAnimation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.35)) {
                     showsSavedConfirmation = true
@@ -722,6 +735,7 @@ struct AddExpenseView: View {
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
                 title: title.nilIfBlank,
+                merchant: merchant.nilIfBlank,
                 note: note.nilIfBlank,
                 location: location,
                 intervalUnit: repeatInterval,
@@ -741,6 +755,7 @@ struct AddExpenseView: View {
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
                 title: title.nilIfBlank,
+                merchant: merchant.nilIfBlank,
                 note: note,
                 location: location,
                 spentAt: spentAt,
@@ -761,6 +776,7 @@ struct AddExpenseView: View {
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
                 title: title.nilIfBlank,
+                merchant: merchant.nilIfBlank,
                 note: note,
                 location: location,
                 spentAt: spentAt,
@@ -784,6 +800,7 @@ struct AddExpenseView: View {
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
                 title: title.nilIfBlank,
+                merchant: merchant.nilIfBlank,
                 note: note,
                 location: location,
                 spentAt: spentAt,
@@ -804,6 +821,7 @@ struct AddExpenseView: View {
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
                 title: title.nilIfBlank,
+                merchant: merchant.nilIfBlank,
                 note: note,
                 location: location,
                 spentAt: spentAt,
@@ -832,6 +850,7 @@ struct AddExpenseView: View {
             category: category.builtInCategory,
             customCategory: category.customCategory,
             title: title.nilIfBlank,
+            merchant: merchant.nilIfBlank,
             note: note,
             location: location,
             spentAt: spentAt,

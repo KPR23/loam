@@ -122,31 +122,35 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(saved.count, 1)
         XCTAssertEqual(expense.amountMinor, 2399)
         XCTAssertEqual(expense.currency, "PLN")
-        XCTAssertEqual(expense.title, "Orlen xyz234")
+        XCTAssertNil(expense.title)
+        XCTAssertEqual(expense.merchant, "Orlen xyz234")
+        XCTAssertEqual(expense.displayTitle, "Orlen xyz234")
         XCTAssertEqual(expense.category, .transport)
         XCTAssertEqual(expense.shareRecord(for: me)?.amountMinor, 2399)
     }
 
-    func testBackgroundCorrectionWritesTheOldAndNewTitlesToHistory() async throws {
+    func testBackgroundCorrectionWritesTheOldAndNewMerchantsToHistory() async throws {
         let me = signIn()
         let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Corner Books STORE #12", category: nil, paidAt: Date())
         let id = try await LogWalletPaymentIntent.save(payment, userId: me)
         let repository = LocalExpenseRepository()
         let initial = try await repository.fetchExpenses(ids: [id]).first
-        XCTAssertEqual(initial?.title, payment.merchant)
+        XCTAssertEqual(initial?.merchant, payment.merchant)
 
         for _ in 0..<2 {
-            await LogWalletPaymentIntent.correctMerchantTitle(for: payment, expenseId: id, userId: me) {
+            await LogWalletPaymentIntent.correctMerchant(for: payment, expenseId: id, userId: me) {
                 await $0.merchantTitleCorrection { _ in "Corner Books" }
             }
         }
 
         let saved = try await repository.fetchExpenses(ids: [id]).first
-        XCTAssertEqual(saved?.title, "Corner Books")
-        XCTAssertEqual(saved?.titleCorrectedByAI, true)
+        XCTAssertNil(saved?.title)
+        XCTAssertEqual(saved?.merchant, "Corner Books")
+        XCTAssertEqual(saved?.merchantCorrectedByAI, true)
+        XCTAssertEqual(saved?.displayTitleCorrectedByAI, true)
         XCTAssertEqual(saved?.shares, initial?.shares)
         let history = try await ActivityStore().history(forExpense: id, userId: me)
-        XCTAssertEqual(history.map(\.kind), [.walletTitleCorrected])
+        XCTAssertEqual(history.map(\.kind), [.walletMerchantCorrected])
         XCTAssertEqual(history.first?.previousExpenseTitle, "Corner Books STORE #12")
         XCTAssertEqual(history.first?.expenseTitle, "Corner Books")
         XCTAssertEqual(history.first?.usedAppleIntelligence, true)
@@ -156,10 +160,16 @@ final class WalletPaymentTests: LocalStorageTestCase {
         var manualEdit = try XCTUnwrap(saved)
         manualEdit.note = "Bought a gift"
         manualEdit = try await repository.update(manualEdit)
-        XCTAssertEqual(manualEdit.titleCorrectedByAI, true)
+        XCTAssertEqual(manualEdit.merchantCorrectedByAI, true)
         manualEdit.title = "Gift"
+        let titled = try await repository.update(manualEdit)
+        XCTAssertEqual(titled.merchantCorrectedByAI, true)
+        XCTAssertFalse(titled.displayTitleCorrectedByAI)
+        XCTAssertEqual(titled.merchantSubtitle, "Corner Books")
+        manualEdit = titled
+        manualEdit.merchant = "Corner Bookshop"
         let renamed = try await repository.update(manualEdit)
-        XCTAssertNotEqual(renamed.titleCorrectedByAI, true)
+        XCTAssertNotEqual(renamed.merchantCorrectedByAI, true)
         let historyAfterEditing = try await ActivityStore().history(forExpense: id, userId: me)
         XCTAssertEqual(historyAfterEditing.first?.usedAppleIntelligence, true)
     }
@@ -174,10 +184,10 @@ final class WalletPaymentTests: LocalStorageTestCase {
         expense.note = "Manually edited"
         _ = try await repository.update(expense)
 
-        await LogWalletPaymentIntent.correctMerchantTitle(for: payment, expenseId: id, userId: me)
+        await LogWalletPaymentIntent.correctMerchant(for: payment, expenseId: id, userId: me)
 
         let saved = try await repository.fetchExpenses(ids: [id]).first
-        XCTAssertEqual(saved?.title, payment.merchant)
+        XCTAssertEqual(saved?.merchant, payment.merchant)
         XCTAssertEqual(saved?.note, "Manually edited")
         let history = try await ActivityStore().history(forExpense: id, userId: me)
         XCTAssertTrue(history.isEmpty)

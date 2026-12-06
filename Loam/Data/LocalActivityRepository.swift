@@ -62,7 +62,7 @@ actor LocalActivityRepository: ActivityRepository {
         if let expense = try await ExpenseRepositoryFactory.localRepository.fetchExpenses(ids: [expenseId]).first,
            expense.createdBy == userId, let correction = expense.walletTitleCorrection {
             events.append(ActivityEvent(
-                id: expense.id, occurredAt: correction.occurredAt, kind: .walletTitleCorrected,
+                id: expense.id, occurredAt: correction.occurredAt, kind: .walletMerchantCorrected,
                 actorId: userId, actorName: "", expenseId: expense.id,
                 expenseTitle: correction.correctedTitle, previousExpenseTitle: correction.previousTitle,
                 usedAppleIntelligence: correction.usedAppleIntelligence,

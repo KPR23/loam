@@ -59,7 +59,7 @@ actor LocalBalanceRepository: BalanceRepository {
                 entries.append(BalanceHistoryEntry(
                     id: expense.id,
                     kind: .purchase,
-                    title: expense.title ?? expense.category.rawValue,
+                    title: ExpenseName.trimmed(expense.title) ?? ExpenseName.trimmed(expense.merchant) ?? expense.category.rawValue,
                     amountMinor: expense.paidBy == userId ? share.amountMinor : -share.amountMinor,
                     occurredAt: expense.spentAt,
                     status: share.status,
