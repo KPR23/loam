@@ -117,6 +117,67 @@ final class WireFormatTests: LocalStorageTestCase {
         XCTAssertEqual(rule.displayTitle, "Netflix")
     }
 
+    func testItemsAreReadInOrderAndAlwaysSentOnSave() throws {
+        let beer = UUID(), chips = UUID()
+        let row = try decode(ExpenseDTO.self, """
+        {"id":"\(UUID())","amount_minor":1000,"currency":"PLN","category":"groceries","spent_at":"2026-09-07",
+         "paid_by":"\(TestUser.alice)","created_by":"\(TestUser.alice)","expense_share":[],
+         "expense_item":[
+          {"id":"\(chips)","expense_id":"\(UUID())","position":1,"name":"Chips","amount_minor":200,"assignee_ids":null,"quantity":null,"source":"manual"},
+          {"id":"\(beer)","expense_id":"\(UUID())","position":0,"name":"Beer","amount_minor":400,"assignee_ids":["\(TestUser.bob)"],"quantity":2,"source":"scan"}]}
+        """)
+        let record = try XCTUnwrap(row.toRecord())
+        XCTAssertEqual(record.items.map(\.name), ["Beer", "Chips"])
+        XCTAssertEqual(record.items.first?.assigneeIds, [TestUser.bob])
+        XCTAssertEqual(record.items.first?.quantity, 2)
+        XCTAssertEqual(record.items.first?.source, .scan)
+        XCTAssertNil(record.items.last?.assigneeIds)
+        XCTAssertEqual(record.unlistedMinor, 400)
+
+        let payload = try json(ExpenseInsertDTO(from: record))
+        let sent = try XCTUnwrap(payload["items"] as? [[String: Any]])
+        XCTAssertEqual(sent.map { $0["name"] as? String }, ["Beer", "Chips"])
+        XCTAssertEqual(sent.first?["amount_minor"] as? Int, 400)
+        XCTAssertEqual(sent.first?["assignee_ids"] as? [String], [TestUser.bob.uuidString])
+        XCTAssertEqual(sent.first?["source"] as? String, "scan")
+
+        // Without items the key is still sent, so the server clears them instead of keeping them.
+        XCTAssertEqual(try XCTUnwrap(json(ExpenseInsertDTO(from: personalExpense(100)))["items"] as? [Any]).count, 0)
+        // A row from a server without the table has none.
+        let old = try decode(ExpenseDTO.self, """
+        {"id":"\(UUID())","amount_minor":1000,"currency":"PLN","category":"groceries","spent_at":"2026-09-07",
+         "paid_by":"\(TestUser.alice)","created_by":"\(TestUser.alice)"}
+        """)
+        XCTAssertEqual(try XCTUnwrap(old.toRecord()).items, [])
+    }
+
+    func testSavedCopiesFromBeforeItemsStillDecode() throws {
+        var record = personalExpense(900)
+        record.items = [ExpenseItemRecord(name: "Milk", amountMinor: 300, assigneeIds: [TestUser.alice], quantity: 1.5)]
+        let data = try JSONEncoder().encode(record)
+        XCTAssertEqual(try JSONDecoder().decode(ExpenseRecord.self, from: data).items, record.items)
+
+        var stored = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        stored.removeValue(forKey: "items")
+        let decoded = try JSONDecoder().decode(ExpenseRecord.self, from: JSONSerialization.data(withJSONObject: stored))
+        XCTAssertEqual(decoded.items, [])
+        XCTAssertEqual(decoded.id, record.id)
+
+        let item = try decode(ExpenseItemRecord.self, #"{"id":"\#(UUID())","name":"Tea","amountMinor":150}"#)
+        XCTAssertNil(item.assigneeIds)
+        XCTAssertEqual(item.source, .manual)
+    }
+
+    func testEditProposalItemsAreOptional() throws {
+        let base = """
+        {"expense_id":"\(UUID())","proposed_by":"\(TestUser.bob)","status":"pending","amount_minor":900,"category":"dining",
+         "spent_at":"2026-09-07","paid_by":"\(TestUser.alice)","shares":[{"user_id":"\(TestUser.alice)","amount_minor":900}]
+        """
+        XCTAssertNil(try XCTUnwrap(decode(ExpenseEditProposalDTO.self, base + "}").toRecord()).items)
+        let withItems = try decode(ExpenseEditProposalDTO.self, base + #","items":[{"id":"\#(UUID())","name":"Tea","amount_minor":50}]}"#)
+        XCTAssertEqual(try XCTUnwrap(withItems.toRecord()).items?.map(\.name), ["Tea"])
+    }
+
     func testTitleComesFirstAndTheMerchantShowsUnderIt() {
         var expense = personalExpense(100)
         XCTAssertEqual(expense.displayTitle, ExpenseCategory.groceries.displayName)

@@ -376,6 +376,14 @@ actor LocalExpenseRepository: ExpenseRepository {
             all[expenseIndex].category = proposal.category
             all[expenseIndex].title = proposal.title
             all[expenseIndex].merchant = proposal.merchant
+            if let items = proposal.items {
+                all[expenseIndex].items = items
+            } else if previous.amountMinor != proposal.amountMinor
+                || Dictionary(previous.shares.map { ($0.userId, $0.amountMinor) }, uniquingKeysWith: +)
+                    != Dictionary(proposal.shares.map { ($0.userId, $0.amountMinor) }, uniquingKeysWith: +) {
+                // Items the suggestion doesn't know about no longer add up to the split.
+                all[expenseIndex].items = []
+            }
             all[expenseIndex].note = proposal.note
             all[expenseIndex].location = proposal.location
             all[expenseIndex].spentAt = proposal.spentAt
@@ -452,6 +460,10 @@ actor LocalExpenseRepository: ExpenseRepository {
         let sum = expense.shares.reduce(0) { $0 + $1.amountMinor }
         guard sum == expense.amountMinor else {
             throw ExpenseRepositoryError.invalidShares
+        }
+        guard expense.items.allSatisfy({ $0.amountMinor >= 0 }),
+              expense.items.reduce(0, { $0 + $1.amountMinor }) <= expense.amountMinor else {
+            throw ExpenseRepositoryError.invalidItems
         }
     }
 

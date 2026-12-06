@@ -15,6 +15,8 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
     var spentAt: Date
     var paidBy: UUID
     var shares: [ExpenseShareRecord]
+    /// The suggested items. Nil leaves the expense's items as they are (older versions send none).
+    var items: [ExpenseItemRecord]?
     var message: String?
     var createdAt: Date
     var respondedAt: Date?
@@ -37,6 +39,7 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
         spentAt: Date,
         paidBy: UUID,
         shares: [ExpenseShareRecord],
+        items: [ExpenseItemRecord]? = nil,
         message: String? = nil,
         createdAt: Date = Date(),
         respondedAt: Date? = nil,
@@ -56,6 +59,7 @@ struct ExpenseEditProposal: Identifiable, Codable, Hashable, Sendable {
         self.spentAt = AppPreferences.calendar.startOfDay(for: spentAt)
         self.paidBy = paidBy
         self.shares = shares
+        self.items = items
         self.message = message
         self.createdAt = createdAt
         self.respondedAt = respondedAt
@@ -87,6 +91,7 @@ struct ExpenseEditProposalDTO: Codable, Sendable {
     var spentAt: String
     var paidBy: UUID
     var shares: [ProposalShareDTO]
+    var items: [ExpenseItemDTO]?
     var message: String?
     var createdAt: Date?
     var respondedAt: Date?
@@ -107,6 +112,7 @@ struct ExpenseEditProposalDTO: Codable, Sendable {
         case spentAt = "spent_at"
         case paidBy = "paid_by"
         case shares
+        case items
         case message
         case createdAt = "created_at"
         case respondedAt = "responded_at"
@@ -132,6 +138,7 @@ struct ExpenseEditProposalDTO: Codable, Sendable {
             shares: shares.map {
                 ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor)
             },
+            items: items.map { $0.map { $0.toRecord() } },
             message: message,
             createdAt: createdAt ?? Date(),
             respondedAt: respondedAt,

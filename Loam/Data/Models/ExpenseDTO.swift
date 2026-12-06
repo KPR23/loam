@@ -56,6 +56,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
     var updatedAt: Date?
     var refundedAt: Date?
     var expenseShare: [ExpenseShareDTO]?
+    var expenseItem: [ExpenseItemDTO]?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -80,6 +81,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
         case updatedAt = "updated_at"
         case refundedAt = "refunded_at"
         case expenseShare = "expense_share"
+        case expenseItem = "expense_item"
     }
 
     func toRecord() -> ExpenseRecord? {
@@ -101,6 +103,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
             version: version ?? 1,
             recurringId: recurringId,
             shares: shares,
+            items: ExpenseItemDTO.records(expenseItem),
             createdAt: createdAt ?? Date(),
             updatedAt: updatedAt ?? Date(),
             titleCorrectedByAI: titleCorrectedByAI,
@@ -128,8 +131,9 @@ struct ExpenseInsertDTO: Encodable, Sendable {
     var recurringId: UUID?
     var customCategoryId: UUID?
     var shares: [ProposalShareDTO]
+    var items: [ExpenseItemDTO]
     enum CodingKeys: String, CodingKey {
-        case id, currency, category, title, merchant, note, location, shares
+        case id, currency, category, title, merchant, note, location, shares, items
         case amountMinor = "amount_minor", spentAt = "spent_at", paidBy = "paid_by", recurringId = "recurring_id"
         case customCategoryId = "custom_category_id"
     }
@@ -139,10 +143,11 @@ struct ExpenseInsertDTO: Encodable, Sendable {
         title = record.title; merchant = record.merchant; note = record.note; location = record.location
         spentAt = CalendarDateCodec.string(from: record.spentAt); paidBy = record.paidBy; recurringId = record.recurringId
         shares = record.shares.map { ProposalShareDTO(userId: $0.userId, amountMinor: $0.amountMinor) }
+        items = record.items.map(ExpenseItemDTO.init)
     }
 
-    /// `custom_category_id` and `merchant` are always sent, as null when there is none: the
-    /// server keeps the current value only when the key is missing (older builds).
+    /// `custom_category_id`, `merchant` and `items` are always sent, as null or empty when there
+    /// is none: the server keeps the current value only when the key is missing (older builds).
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
@@ -158,5 +163,6 @@ struct ExpenseInsertDTO: Encodable, Sendable {
         try container.encodeIfPresent(recurringId, forKey: .recurringId)
         try container.encode(customCategoryId, forKey: .customCategoryId)
         try container.encode(shares, forKey: .shares)
+        try container.encode(items, forKey: .items)
     }
 }

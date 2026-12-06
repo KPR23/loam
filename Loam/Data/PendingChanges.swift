@@ -204,6 +204,13 @@ extension ExpenseRecord {
             && paidBy == other.paidBy
             && isRefunded == other.isRefunded
             && split(self) == split(other)
+            // The server ignores client item IDs and inserts new ones, so a lost
+            // response retries with the same content under different IDs.
+            && items.elementsEqual(other.items) {
+                $0.name == $1.name && $0.amountMinor == $1.amountMinor
+                    && $0.assigneeIds == $1.assigneeIds && $0.quantity == $1.quantity
+                    && $0.source == $1.source
+            }
     }
 }
 

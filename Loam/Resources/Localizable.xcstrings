@@ -1732,6 +1732,16 @@
         }
       }
     },
+    "Items add up to more than the expense total.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycje sumują się do więcej niż kwota wydatku."
+          }
+        }
+      }
+    },
     "In the Shortcuts app, tap **Add Shortcut**.": {
       "localizations": {
         "pl": {
