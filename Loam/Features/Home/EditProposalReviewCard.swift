@@ -48,6 +48,13 @@ struct EditProposalReviewCard: View {
                         to: displayNote(proposal.title)
                     )
                 }
+                if normalizedNote(expense.merchant) != normalizedNote(proposal.merchant) {
+                    changeRow(
+                        label: String(localized: "Merchant"),
+                        from: displayNote(expense.merchant),
+                        to: displayNote(proposal.merchant)
+                    )
+                }
                 if expense.spentAt != proposal.spentAt {
                     changeRow(
                         label: String(localized: "Date"),
@@ -166,6 +173,7 @@ struct EditProposalReviewCard: View {
         if expense.amountMinor != proposal.amountMinor { labels.append(String(localized: "Amount")) }
         if proposal.changesCategory(of: expense) { labels.append(String(localized: "Category")) }
         if normalizedNote(expense.title) != normalizedNote(proposal.title) { labels.append(String(localized: "Title")) }
+        if normalizedNote(expense.merchant) != normalizedNote(proposal.merchant) { labels.append(String(localized: "Merchant")) }
         if expense.spentAt != proposal.spentAt { labels.append(String(localized: "Date")) }
         if normalizedNote(expense.note) != normalizedNote(proposal.note) { labels.append(String(localized: "Note")) }
         if expense.location != proposal.location { labels.append(String(localized: "Location")) }

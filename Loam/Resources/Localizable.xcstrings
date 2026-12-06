@@ -5742,6 +5742,16 @@
         }
       }
     },
+    "Merchant corrected by Apple Intelligence" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprzedawca poprawiony przez Apple Intelligence"
+          }
+        }
+      }
+    },
     "Message to owner" : {
       "localizations" : {
         "pl" : {
