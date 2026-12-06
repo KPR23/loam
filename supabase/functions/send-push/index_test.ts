@@ -19,6 +19,7 @@ Deno.test("every activity kind maps to a switch", () => {
     shared: "requests", proposal_created: "requests",
     accepted: "replies", rejected: "replies", proposal_accepted: "replies", proposal_rejected: "replies", auto_accepted: "replies",
     edited: "changes", participant_removed: "changes", deleted: "changes", proposal_superseded: "changes",
+    refunded: "changes", refund_undone: "changes",
     repayment_recorded: "repayments", repayment_reversed: "repayments", repayment_received: "repayments",
   };
   for (const [kind, category] of Object.entries(kinds)) {
@@ -31,6 +32,11 @@ Deno.test("an expense push names the expense and the actor", () => {
   assertEquals(pushContent(event({}), viewer), { title: "Dinner", body: "Anna shared this with you", category: "requests" });
   assertEquals(pushContent(event({ kind: "deleted" }), viewer)?.body, "Anna deleted this expense");
   assertEquals(pushContent(event({ kind: "participant_removed" }), viewer)?.body, "Anna removed you from this expense");
+  assertEquals(
+    pushContent(event({ kind: "refunded" }), viewer)?.body,
+    "Anna marked this as a refund — check your balance",
+  );
+  assertEquals(pushContent(event({ kind: "refund_undone" }), viewer)?.body, "Anna undid the refund on this expense");
 });
 
 Deno.test("suggestion answers address the proposer", () => {
