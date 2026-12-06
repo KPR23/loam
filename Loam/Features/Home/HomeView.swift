@@ -80,6 +80,12 @@ struct HomeView: View {
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .animation(monthChangeAnimation, value: expenseStore.period)
+            .onChange(of: expenseStore.period) { _, _ in
+                // Month jumps from + / edit also keep this binding; reset so the dots can fill again.
+                var reset = Transaction()
+                reset.disablesAnimations = true
+                withTransaction(reset) { arcReveal = 0 }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
             .toolbar {
@@ -564,6 +570,7 @@ struct HomeView: View {
     }
 
     private var isLoadingMonth: Bool {
+        // Keep the skeleton until the active month has fully loaded; the dots reveal starts then.
         expenseStore.isLoading && !expenseStore.hasLoadedPeriod
     }
 

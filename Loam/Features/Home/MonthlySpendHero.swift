@@ -80,8 +80,18 @@ struct MonthlySpendHero: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isLoading ? String(localized: "Loading") : accessibilityTitle)
         .accessibilityValue(isLoading ? "" : accessibilityBreakdownValue)
-        .task(id: isLoading ? [] : categoryBreakdown) {
-            await animateReveal(to: !isLoading && hasCategoryMix ? 1 : 0)
+        // Include `isLoading` in the id so leaving the skeleton always restarts the task — an empty
+        // breakdown alone is `[]` both while loading and after an empty month, which skipped reveal.
+        .task(id: RevealTaskID(isLoading: isLoading, categoryBreakdown: categoryBreakdown)) {
+            if isLoading {
+                var reset = Transaction()
+                reset.disablesAnimations = true
+                withTransaction(reset) {
+                    displayedReveal = 0
+                }
+                return
+            }
+            await animateReveal(to: hasCategoryMix ? 1 : 0)
         }
         .onChange(of: reloadToken) { _, _ in
             guard !isLoading, hasCategoryMix, displayedReveal < 1 else { return }
@@ -285,12 +295,21 @@ struct MonthlySpendHero: View {
     }
 }
 
+private struct RevealTaskID: Equatable {
+    var isLoading: Bool
+    var categoryBreakdown: [CategorySpendSlice]
+}
+
 private struct HeroAmountSizeKey: PreferenceKey {
     static var defaultValue: CGFloat?
 
     static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
         value = nextValue() ?? value
     }
+}
+
+#Preview("Loading → reveal") {
+    MonthlySpendHeroLoadingPreview()
 }
 
 #Preview("Long amount") {
@@ -309,6 +328,37 @@ private struct HeroAmountSizeKey: PreferenceKey {
     )
     .padding(20)
     .background(HomeTheme.background)
+}
+
+/// Skeleton for a beat, then the month totals and left→right dots fill — for verifying the reveal.
+private struct MonthlySpendHeroLoadingPreview: View {
+    @State private var isLoading = true
+    @State private var reveal = 0.0
+
+    private let slices = [
+        CategorySpendSlice(category: .housing, amountMinor: 300_000),
+        CategorySpendSlice(category: .groceries, amountMinor: 120_000),
+        CategorySpendSlice(category: .entertainment, amountMinor: 68_406),
+    ]
+
+    var body: some View {
+        MonthlySpendHero(
+            amount: Money(amountMinor: 488_406, currencyCode: "PLN"),
+            categoryBreakdown: isLoading ? [] : slices,
+            comparison: isLoading ? nil : SpendComparison(
+                current: Money(amountMinor: 488_406, currencyCode: "PLN"),
+                previous: Money(amountMinor: 512_000, currencyCode: "PLN")
+            ),
+            isLoading: isLoading,
+            displayedReveal: $reveal
+        )
+        .padding(20)
+        .background(HomeTheme.background)
+        .task {
+            try? await Task.sleep(for: .milliseconds(700))
+            isLoading = false
+        }
+    }
 }
 
 #Preview {
