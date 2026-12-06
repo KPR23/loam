@@ -169,14 +169,25 @@ enum Telemetry {
     }
 }
 
-/// Product analytics events. Properties must never carry amounts, titles, notes,
-/// locations, names or other personal data.
+/// Product analytics events. Properties must never carry amounts, currencies, titles, notes,
+/// merchants, locations, names or other personal data.
 enum ProductEvent {
-    case expenseCreated(shared: Bool, recurring: Bool, participantCount: Int)
+    case expenseCreated(shared: Bool, recurring: Bool, participantCount: Int, source: ExpenseSource)
     case repaymentRecorded
     case friendConnected
     /// How far onboarding got. Recorded on the device before sign-in and sent once, after opt-in.
     case onboardingFinished(furthestPage: String, skipped: Bool, notificationsAllowed: Bool)
+    /// The Apple Pay automation's intro in Profile.
+    case applePayIntroViewed
+    /// The setup steps. `readyMadeShortcut` is true when this build and iOS offer Loam's shortcut.
+    case applePaySetupViewed(readyMadeShortcut: Bool)
+    /// Install shortcut / Open Shortcuts. iOS doesn't tell Loam whether the user then added the
+    /// shortcut or automation; `applePayPaymentReceived` is what shows it runs.
+    case applePaySetupButtonTapped(readyMadeShortcut: Bool, shortcutsInstalled: Bool)
+    /// "Didn't work? Set it up by hand" expanded.
+    case applePayManualStepsOpened
+    /// The automation passed a payment to Loam. Never carries the payment itself.
+    case applePayPaymentReceived(mode: WalletPaymentMode, result: ApplePayPaymentResult)
 
     var name: String {
         switch self {
@@ -184,17 +195,58 @@ enum ProductEvent {
         case .repaymentRecorded: "repayment recorded"
         case .friendConnected: "friend connected"
         case .onboardingFinished: "onboarding finished"
+        case .applePayIntroViewed: "apple pay intro viewed"
+        case .applePaySetupViewed: "apple pay setup viewed"
+        case .applePaySetupButtonTapped: "apple pay setup button tapped"
+        case .applePayManualStepsOpened: "apple pay manual steps opened"
+        case .applePayPaymentReceived: "apple pay payment received"
         }
     }
 
     var properties: [String: Any]? {
         switch self {
-        case let .expenseCreated(shared, recurring, participantCount):
-            ["shared": shared, "recurring": recurring, "participant_count": participantCount]
+        case let .expenseCreated(shared, recurring, participantCount, source):
+            ["shared": shared, "recurring": recurring, "participant_count": participantCount, "source": source.rawValue]
         case let .onboardingFinished(furthestPage, skipped, notificationsAllowed):
             ["furthest_page": furthestPage, "skipped": skipped, "notifications_allowed": notificationsAllowed]
-        case .repaymentRecorded, .friendConnected:
+        case let .applePaySetupViewed(readyMadeShortcut):
+            ["ready_made_shortcut": readyMadeShortcut]
+        case let .applePaySetupButtonTapped(readyMadeShortcut, shortcutsInstalled):
+            ["ready_made_shortcut": readyMadeShortcut, "shortcuts_installed": shortcutsInstalled]
+        case let .applePayPaymentReceived(mode, result):
+            ["mode": mode.analyticsValue, "result": result.rawValue]
+        case .repaymentRecorded, .friendConnected, .applePayIntroViewed, .applePayManualStepsOpened:
             nil
+        }
+    }
+}
+
+/// Where a new expense came from.
+enum ExpenseSource: String {
+    /// Added in Loam's own screens.
+    case app
+    /// Siri or a shortcut using Add Expense.
+    case siri
+    /// The Apple Pay automation, straight away or from the notification's Add.
+    case applePay = "apple_pay"
+}
+
+/// What Loam did with a payment the Apple Pay automation passed in.
+enum ApplePayPaymentResult: String {
+    case added
+    /// Asked in a notification first; an Add shows up as `expense created` with `source` apple_pay.
+    case asked
+    case refundSkipped = "refund_skipped"
+    case missingAmount = "missing_amount"
+    case unsupportedCurrency = "unsupported_currency"
+    case failed
+}
+
+private extension WalletPaymentMode {
+    var analyticsValue: String {
+        switch self {
+        case .addNow: "add_now"
+        case .askFirst: "ask_first"
         }
     }
 }

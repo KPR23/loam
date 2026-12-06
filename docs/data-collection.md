@@ -20,13 +20,20 @@ autocapture, no screen views.
 | --- | --- | --- |
 | Application Installed / Opened / Updated / Backgrounded (SDK lifecycle) | app version, build | Activity and retention |
 | `onboarding finished` | `furthest_page`, `skipped`, `notifications_allowed` | How onboarding went |
-| `expense created` | `shared`, `recurring`, `participant_count` | Core action; first one is activation |
+| `expense created` | `shared`, `recurring`, `participant_count`, `source` (`app`, `siri`, `apple_pay`) | Core action; first one is activation |
 | `repayment recorded` | none | Uses the split feature |
 | `friend connected` | none | Uses the split feature |
+| `apple pay intro viewed` | none | Top of the Apple Pay automation funnel |
+| `apple pay setup viewed` | `ready_made_shortcut` | Reached the setup steps |
+| `apple pay setup button tapped` | `ready_made_shortcut`, `shortcuts_installed` | Went to Shortcuts. iOS doesn't tell Loam whether the shortcut was then added |
+| `apple pay manual steps opened` | none | The ready-made shortcut didn't work for them |
+| `apple pay payment received` | `mode` (`add_now`, `ask_first`), `result` (`added`, `asked`, `refund_skipped`, `missing_amount`, `unsupported_currency`, `failed`) | The automation is set up and runs. Never the amount, currency or merchant |
 
 PostHog also attaches standard device properties (model, OS and app version, locale). Onboarding runs
 before sign-in, so its progress is saved on the device and sent once, after the user opts in.
-People who leave before sign-in or decline analytics are not counted.
+People who leave before sign-in or decline analytics are not counted. The Apple Pay automation runs
+in the background, often with the app closed: its events wait on the device and are sent the next
+time PostHog flushes, so they can arrive late.
 
 ## Sentry (crashes and errors)
 
