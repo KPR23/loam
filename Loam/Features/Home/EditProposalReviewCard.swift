@@ -92,6 +92,12 @@ struct EditProposalReviewCard: View {
                 }
             }
 
+            if Self.itemsChanged(expense: expense, proposal: proposal) {
+                // Explicit items show the replacement list; a nil list from an older
+                // client that changed amount/shares clears them — show that as none.
+                proposedItems(proposal.items ?? [])
+            }
+
             if let onAccept, let onReject {
                 HStack(spacing: 10) {
                     Button(action: { LoamFeedback.tap(); onReject() }) {
@@ -118,6 +124,56 @@ struct EditProposalReviewCard: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    /// The items the suggestion would leave the expense with, so applying it never swaps them unseen.
+    private func proposedItems(_ items: [ExpenseItemRecord]) -> some View {
+        let unlisted = ItemSplit.unlistedMinor(totalMinor: proposal.amountMinor, items: items)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("Items")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(HomeTheme.secondary)
+            if items.isEmpty {
+                Text("None")
+                    .font(.caption.weight(.semibold))
+            }
+            ForEach(items) { item in
+                itemLine(name: item.name, amountMinor: item.amountMinor, assignees: item.assigneeIds)
+            }
+            if !items.isEmpty, unlisted > 0 {
+                itemLine(name: String(localized: "Unlisted"), amountMinor: unlisted, assignees: nil)
+            }
+        }
+    }
+
+    private func itemLine(name: String, amountMinor: Int, assignees: [UUID]?) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name)
+                if let assignees {
+                    Text(assignees.map(self.name(for:)).formatted(.list(type: .and)))
+                        .foregroundStyle(HomeTheme.tertiary)
+                }
+            }
+            Spacer()
+            Text(MoneyFormatter.string(from: Money(amountMinor: amountMinor, currencyCode: expense.currency)))
+                .monospacedDigit()
+        }
+        .font(.caption.weight(.semibold))
+    }
+
+    /// Whether applying the suggestion would change the expense's items.
+    /// A suggestion without items keeps them unless it changes the amount or shares,
+    /// matching the server: those make the current items stale, so they are dropped.
+    static func itemsChanged(expense: ExpenseRecord, proposal: ExpenseEditProposal) -> Bool {
+        if let proposed = proposal.items {
+            func key(_ items: [ExpenseItemRecord]) -> [String] {
+                items.map { "\($0.name.trimmingCharacters(in: .whitespacesAndNewlines))|\($0.amountMinor)|\($0.assigneeIds.map { $0.map(\.uuidString).sorted().joined(separator: ",") } ?? "*")" }
+            }
+            return key(proposed) != key(expense.items)
+        }
+        guard !expense.items.isEmpty else { return false }
+        return expense.amountMinor != proposal.amountMinor || !sharesMatch(expense.shares, proposal.shares)
     }
 
     private func changeRow(label: String, from: String, to: String) -> some View {
@@ -179,6 +235,7 @@ struct EditProposalReviewCard: View {
         if expense.location != proposal.location { labels.append(String(localized: "Location")) }
         if expense.paidBy != proposal.paidBy { labels.append(String(localized: "Payer")) }
         if !sharesMatch(expense.shares, proposal.shares) { labels.append(String(localized: "Shares")) }
+        if itemsChanged(expense: expense, proposal: proposal) { labels.append(String(localized: "Items")) }
         return labels
     }
 

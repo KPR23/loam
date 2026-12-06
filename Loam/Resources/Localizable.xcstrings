@@ -70,6 +70,36 @@
         }
       }
     },
+    "%@ Check your payment method.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Sprawdź metodę płatności."
+          }
+        }
+      }
+    },
+    "%@ The App Store had a problem. Try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Wystąpił problem z App Store. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "%@ Try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Spróbuj ponownie."
+          }
+        }
+      }
+    },
     "%@ accepted %@": {
       "localizations": {
         "pl": {
@@ -166,16 +196,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zmieniono: %@"
-          }
-        }
-      }
-    },
-    "%@ Check your payment method.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ Sprawdź metodę płatności."
           }
         }
       }
@@ -290,6 +310,16 @@
         }
       }
     },
+    "%@ is due tomorrow.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ jest na jutro."
+          }
+        }
+      }
+    },
     "%@ less than last month": {
       "localizations": {
         "pl": {
@@ -320,6 +350,26 @@
         }
       }
     },
+    "%@ marked %@ as a refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ oznacza %@ jako zwrot"
+          }
+        }
+      }
+    },
+    "%@ marked this as a refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ oznacza to jako zwrot"
+          }
+        }
+      }
+    },
     "%@ more than last month": {
       "localizations": {
         "pl": {
@@ -336,16 +386,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "O %@ więcej niż w zeszłym miesiącu, wzrost o %@"
-          }
-        }
-      }
-    },
-    "%@ of this expense is still unassigned. Add it to one or more shares before continuing.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ z tego wydatku nie jest jeszcze przypisane. Dodaj to do jednego lub kilku udziałów, zanim przejdziesz dalej."
           }
         }
       }
@@ -500,22 +540,22 @@
         }
       }
     },
-    "%@ The App Store had a problem. Try again.": {
+    "%@ undid the refund": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ Wystąpił problem z App Store. Spróbuj ponownie."
+            "value": "%@ cofa zwrot"
           }
         }
       }
     },
-    "%@ Try again.": {
+    "%@ undid the refund on %@": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ Spróbuj ponownie."
+            "value": "%@ cofa zwrot wydatku %@"
           }
         }
       }
@@ -1386,16 +1426,6 @@
         }
       }
     },
-    "%lld%% of this expense is still unassigned. Add it to one or more shares before continuing.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%% tego wydatku nie jest jeszcze przypisane. Dodaj je do jednego lub kilku udziałów, zanim przejdziesz dalej."
-          }
-        }
-      }
-    },
     "0": {
       "shouldTranslate": false
     },
@@ -1408,16 +1438,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udało się zsynchronizować zmiany"
-          }
-        }
-      }
-    },
-    "a friend": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "znajomy"
           }
         }
       }
@@ -1448,16 +1468,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Znajomy dzieli z Tobą wydatek lub proponuje w nim zmiany."
-          }
-        }
-      }
-    },
-    "a participant": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "uczestnik"
           }
         }
       }
@@ -1662,6 +1672,36 @@
         }
       }
     },
+    "Add Expense": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj wydatek"
+          }
+        }
+      }
+    },
+    "Add Loam's **Log Wallet Payment** action. Set **Amount** and **Merchant** to the payment's values and leave **Currency Code** empty.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj czynność Loam **Zapisz płatność z Portfela**. Ustaw **Kwotę** i **Sprzedawcę** na wartości z płatności, a **Kod waluty** zostaw pusty."
+          }
+        }
+      }
+    },
+    "Add Wallet's **When card is tapped** step and switch on **Automation**. This lets it run by itself each time you pay.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj krok Portfela **Po zbliżeniu karty** i włącz **Automatyzację**. Dzięki temu skrót uruchomi się sam przy każdej płatności."
+          }
+        }
+      }
+    },
     "Add a friend": {
       "localizations": {
         "pl": {
@@ -1702,116 +1742,6 @@
         }
       }
     },
-    "An expense can have at most 100 items.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wydatek może mieć najwyżej 100 pozycji."
-          }
-        }
-      }
-    },
-    "Apple Intelligence changed the category from “%@” to “%@”": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence zmieniło kategorię z „%1$@” na „%2$@”"
-          }
-        }
-      }
-    },
-    "Category chosen by Apple Intelligence": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kategoria wybrana przez Apple Intelligence"
-          }
-        }
-      }
-    },
-    "Didn't work? Set it up by hand": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie zadziałało? Skonfiguruj ręcznie"
-          }
-        }
-      }
-    },
-    "Give every item a name and an amount.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nadaj każdej pozycji nazwę i kwotę."
-          }
-        }
-      }
-    },
-    "Items add up to more than the expense total.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pozycje sumują się do więcej niż kwota wydatku."
-          }
-        }
-      }
-    },
-    "In the Shortcuts app, tap **Add Shortcut**.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "W aplikacji Skróty stuknij **Dodaj skrót**."
-          }
-        }
-      }
-    },
-    "Open **Shortcuts** and tap **+** to start a new shortcut.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwórz **Skróty** i stuknij **+**, aby utworzyć nowy skrót."
-          }
-        }
-      }
-    },
-    "Open **Shortcuts**, go to the **Automation** tab and tap **+**.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwórz **Skróty**, przejdź do karty **Automatyzacja** i stuknij **+**."
-          }
-        }
-      }
-    },
-    "Open the new shortcut.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwórz nowy skrót."
-          }
-        }
-      }
-    },
-    "Pay with Apple Pay and the expense adds itself. Set up in a minute.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Płacisz przez Apple Pay, a wydatek dodaje się sam. Konfiguracja zajmuje minutę."
-          }
-        }
-      }
-    },
     "Add as new person": {
       "localizations": {
         "pl": {
@@ -1838,16 +1768,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj szczegóły"
-          }
-        }
-      }
-    },
-    "Add Expense": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaj wydatek"
           }
         }
       }
@@ -1882,12 +1802,12 @@
         }
       }
     },
-    "Add Loam's **Log Wallet Payment** action. Set **Amount** and **Merchant** to the payment's values and leave **Currency Code** empty.": {
+    "Add item": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dodaj czynność Loam **Zapisz płatność z Portfela**. Ustaw **Kwotę** i **Sprzedawcę** na wartości z płatności, a **Kod waluty** zostaw pusty."
+            "value": "Dodaj pozycję"
           }
         }
       }
@@ -1908,6 +1828,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj teraz"
+          }
+        }
+      }
+    },
+    "Add people to split items between them. Items add up to the total; Unlisted is what's left.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj osoby, aby podzielić pozycje między nie. Pozycje sumują się do kwoty wydatku, a „Bez pozycji” to reszta."
           }
         }
       }
@@ -1938,16 +1868,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj zmienne z ID, e-mailem i hasłem Julii i Philipa do Secrets.xcconfig."
-          }
-        }
-      }
-    },
-    "Add Wallet's **When card is tapped** step and switch on **Automation**. This lets it run by itself each time you pay.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaj krok Portfela **Po zbliżeniu karty** i włącz **Automatyzację**. Dzięki temu skrót uruchomi się sam przy każdej płatności."
           }
         }
       }
@@ -2002,32 +1922,22 @@
         }
       }
     },
-    "Revert": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cofnij"
-          }
-        }
-      }
-    },
-    "Saved in Loam as %@. Tap to see or change it.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zapisano w Loam jako %@. Stuknij, aby zobaczyć lub zmienić."
-          }
-        }
-      }
-    },
     "Adding people without an account needs Loam Pro.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Dodawanie osób bez konta wymaga Loam Pro."
+          }
+        }
+      }
+    },
+    "Adds Loam's ready-made Apple Pay shortcut in the Shortcuts app": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaje gotowy skrót Apple Pay od Loam w aplikacji Skróty"
           }
         }
       }
@@ -2048,26 +1958,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaje wydatek do Loam – tylko dla Ciebie lub podzielony po równo ze znajomym."
-          }
-        }
-      }
-    },
-    "Adds Loam's ready-made Apple Pay shortcut in the Shortcuts app": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaje gotowy skrót Apple Pay od Loam w aplikacji Skróty"
-          }
-        }
-      }
-    },
-    "All 100%% of this expense is distributed across %@.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Całe 100%% tego wydatku rozdzielono na: %@."
           }
         }
       }
@@ -2118,6 +2008,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kwota"
+          }
+        }
+      }
+    },
+    "An expense can have at most 100 items.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek może mieć najwyżej 100 pozycji."
           }
         }
       }
@@ -2192,22 +2092,12 @@
         }
       }
     },
-    "Apple couldn’t verify this confirmation. Your account is still active; try the deletion flow again.": {
+    "Apple Intelligence changed the category from “%@” to “%@”": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple nie mogło zweryfikować tego potwierdzenia. Twoje konto jest nadal aktywne; spróbuj usunąć je ponownie."
-          }
-        }
-      }
-    },
-    "Apple Intelligence corrected the title from “%@” to “%@”": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apple Intelligence zmieniło tytuł z „%1$@” na „%2$@”"
+            "value": "Apple Intelligence zmieniło kategorię z „%1$@” na „%2$@”"
           }
         }
       }
@@ -2218,6 +2108,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple Intelligence zmieniło sprzedawcę z „%1$@” na „%2$@”"
+          }
+        }
+      }
+    },
+    "Apple Intelligence corrected the title from “%@” to “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence zmieniło tytuł z „%1$@” na „%2$@”"
           }
         }
       }
@@ -2238,6 +2138,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Płatność Apple Pay"
+          }
+        }
+      }
+    },
+    "Apple couldn’t verify this confirmation. Your account is still active; try the deletion flow again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple nie mogło zweryfikować tego potwierdzenia. Twoje konto jest nadal aktywne; spróbuj usunąć je ponownie."
           }
         }
       }
@@ -2308,6 +2218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatycznie akceptuj wydatki"
+          }
+        }
+      }
+    },
+    "Auto-add Apple Pay payments": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatycznie dodawaj płatności Apple Pay"
           }
         }
       }
@@ -2484,218 +2404,6 @@
         }
       }
     },
-    "billing-period-day %lld": {
-      "comment": "How often a plan is billed, after a price and a slash: day, 3 days",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "day"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld days"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "dzień"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dni"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dni"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dnia"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "billing-period-month %lld": {
-      "comment": "How often a plan is billed, after a price and a slash: month, 3 months",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "month"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld months"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "miesiąc"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld miesiące"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld miesięcy"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld miesiąca"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "billing-period-week %lld": {
-      "comment": "How often a plan is billed, after a price and a slash: week, 3 weeks",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld weeks"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "tydzień"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld tygodnie"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld tygodni"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld tygodnia"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "billing-period-year %lld": {
-      "comment": "How often a plan is billed, after a price and a slash: year, 2 years",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "year"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld years"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "rok"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld lata"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld lat"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld roku"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Black": {
       "localizations": {
         "pl": {
@@ -2812,6 +2520,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kategoria"
+          }
+        }
+      }
+    },
+    "Category chosen by Apple Intelligence": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategoria wybrana przez Apple Intelligence"
           }
         }
       }
@@ -3898,6 +3616,16 @@
         }
       }
     },
+    "Didn't work? Set it up by hand": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie zadziałało? Skonfiguruj ręcznie"
+          }
+        }
+      }
+    },
     "Dining": {
       "localizations": {
         "pl": {
@@ -4148,16 +3876,6 @@
         }
       }
     },
-    "Enter a percentage for every person.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz procent dla każdej osoby."
-          }
-        }
-      }
-    },
     "Enter a positive amount.": {
       "localizations": {
         "pl": {
@@ -4188,32 +3906,12 @@
         }
       }
     },
-    "Enter an amount for every person.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz kwotę dla każdej osoby."
-          }
-        }
-      }
-    },
     "Enter the eight-character code your friend shared with you.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Wpisz ośmioznakowy kod od znajomego."
-          }
-        }
-      }
-    },
-    "Enter the expense amount to split it.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz kwotę wydatku, aby go podzielić."
           }
         }
       }
@@ -4476,6 +4174,16 @@
         }
       }
     },
+    "Everyone": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszyscy"
+          }
+        }
+      }
+    },
     "Everyone else's share stays the same.": {
       "localizations": {
         "pl": {
@@ -4496,12 +4204,12 @@
         }
       }
     },
-    "Exact shares must total the expense amount.": {
+    "Everyone shares an item equally. Tap people to share it with just them.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dokładne udziały muszą dawać razem kwotę wydatku."
+            "value": "Domyślnie wszyscy dzielą pozycję po równo. Stuknij osoby, aby podzielić ją tylko między nie."
           }
         }
       }
@@ -4696,22 +4404,22 @@
         }
       }
     },
-    "Free trial, ends on %@.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Okres próbny, kończy się %@."
-          }
-        }
-      }
-    },
     "Free trial, Pro starts on %@.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Okres próbny, Pro zaczyna się %@."
+          }
+        }
+      }
+    },
+    "Free trial, ends on %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okres próbny, kończy się %@."
           }
         }
       }
@@ -4836,16 +4544,6 @@
         }
       }
     },
-    "Get balances with ${friend}": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pokaż salda: ${friend}"
-          }
-        }
-      }
-    },
     "Get Loam Pro": {
       "localizations": {
         "pl": {
@@ -4862,16 +4560,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pokaż wydatki z miesiąca"
-          }
-        }
-      }
-    },
-    "Get notified": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otrzymuj powiadomienia"
           }
         }
       }
@@ -4896,6 +4584,26 @@
         }
       }
     },
+    "Get balances with ${friend}": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż salda: ${friend}"
+          }
+        }
+      }
+    },
+    "Get notified": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otrzymuj powiadomienia"
+          }
+        }
+      }
+    },
     "Get started": {
       "localizations": {
         "pl": {
@@ -4912,6 +4620,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pokaż wydatki z tego miesiąca: ${category}"
+          }
+        }
+      }
+    },
+    "Give every item a name and an amount.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadaj każdej pozycji nazwę i kwotę."
           }
         }
       }
@@ -5302,6 +5020,16 @@
         }
       }
     },
+    "In the Shortcuts app, tap **Add Shortcut**.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W aplikacji Skróty stuknij **Dodaj skrót**."
+          }
+        }
+      }
+    },
     "Inactive": {
       "localizations": {
         "pl": {
@@ -5398,6 +5126,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "To opcjonalne. Możesz to zmienić w dowolnej chwili w Ustawieniach."
+          }
+        }
+      }
+    },
+    "Item": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycja"
+          }
+        }
+      }
+    },
+    "Items": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycje"
+          }
+        }
+      }
+    },
+    "Items add up to more than the expense total.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycje sumują się do więcej niż kwota wydatku."
           }
         }
       }
@@ -5552,6 +5310,56 @@
         }
       }
     },
+    "Loam Free includes one connection. Upgrade to invite more. Joining with a code someone sends you is always free.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam Free obejmuje jedno połączenie. Przejdź na Pro, aby zaprosić więcej osób. Dołączanie za pomocą otrzymanego kodu jest zawsze bezpłatne."
+          }
+        }
+      }
+    },
+    "Loam Pro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam Pro"
+          }
+        }
+      }
+    },
+    "Loam Pro is needed to invite more people.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aby zaprosić więcej osób, potrzebujesz Loam Pro."
+          }
+        }
+      }
+    },
+    "Loam Pro isn't available right now.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam Pro jest teraz niedostępne."
+          }
+        }
+      }
+    },
+    "Loam Pro isn’t available yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam Pro nie jest jeszcze dostępne"
+          }
+        }
+      }
+    },
     "Loam asks iOS for permission the first time. You can change it later.": {
       "localizations": {
         "pl": {
@@ -5588,16 +5396,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loam nie obsługuje waluty %@. Użyj złotych, euro lub dolarów."
-          }
-        }
-      }
-    },
-    "Loam Free includes one connection. Upgrade to invite more. Joining with a code someone sends you is always free.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loam Free obejmuje jedno połączenie. Przejdź na Pro, aby zaprosić więcej osób. Dołączanie za pomocą otrzymanego kodu jest zawsze bezpłatne."
           }
         }
       }
@@ -5662,46 +5460,6 @@
         }
       }
     },
-    "Loam Pro": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loam Pro"
-          }
-        }
-      }
-    },
-    "Loam Pro is needed to invite more people.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aby zaprosić więcej osób, potrzebujesz Loam Pro."
-          }
-        }
-      }
-    },
-    "Loam Pro isn't available right now.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loam Pro jest teraz niedostępne."
-          }
-        }
-      }
-    },
-    "Loam Pro isn’t available yet": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loam Pro nie jest jeszcze dostępne"
-          }
-        }
-      }
-    },
     "Loam sends crash reports and, only if you agree after signing in, a few usage counts.": {
       "localizations": {
         "pl": {
@@ -5738,16 +5496,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zapisz ${amount} ${currencyCode} – ${merchant}"
-          }
-        }
-      }
-    },
-    "Auto-add Apple Pay payments": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatycznie dodawaj płatności Apple Pay"
           }
         }
       }
@@ -5802,6 +5550,26 @@
         }
       }
     },
+    "Mark as refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznacz jako zwrot"
+          }
+        }
+      }
+    },
+    "Mark as refund?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznaczyć jako zwrot?"
+          }
+        }
+      }
+    },
     "Merchant": {
       "localizations": {
         "pl": {
@@ -5838,16 +5606,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiadomość do właściciela"
-          }
-        }
-      }
-    },
-    "Method": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sposób"
           }
         }
       }
@@ -5972,22 +5730,22 @@
         }
       }
     },
-    "New category": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nowa kategoria"
-          }
-        }
-      }
-    },
     "New Expense": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Nowy wydatek"
+          }
+        }
+      }
+    },
+    "New category": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa kategoria"
           }
         }
       }
@@ -6332,26 +6090,6 @@
         }
       }
     },
-    "now": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "teraz"
-          }
-        }
-      }
-    },
-    "of %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "z %@"
-          }
-        }
-      }
-    },
     "Off": {
       "localizations": {
         "pl": {
@@ -6368,16 +6106,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Włączone"
-          }
-        }
-      }
-    },
-    "on": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "dnia"
           }
         }
       }
@@ -6412,12 +6140,22 @@
         }
       }
     },
-    "Open iOS Settings": {
+    "Open **Shortcuts** and tap **+** to start a new shortcut.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwórz Ustawienia iOS"
+            "value": "Otwórz **Skróty** i stuknij **+**, aby utworzyć nowy skrót."
+          }
+        }
+      }
+    },
+    "Open **Shortcuts**, go to the **Automation** tab and tap **+**.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz **Skróty**, przejdź do karty **Automatyzacja** i stuknij **+**."
           }
         }
       }
@@ -6462,12 +6200,22 @@
         }
       }
     },
-    "Opens an email addressed to Loam support": {
+    "Open iOS Settings": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otwiera e-mail do pomocy Loam"
+            "value": "Otwórz Ustawienia iOS"
+          }
+        }
+      }
+    },
+    "Open the new shortcut.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz nowy skrót."
           }
         }
       }
@@ -6522,6 +6270,16 @@
         }
       }
     },
+    "Opens an email addressed to Loam support": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera e-mail do pomocy Loam"
+          }
+        }
+      }
+    },
     "Opens month picker": {
       "localizations": {
         "pl": {
@@ -6532,22 +6290,22 @@
         }
       }
     },
-    "Opens the expense": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwiera wydatek"
-          }
-        }
-      }
-    },
     "Opens the Shortcuts app to create the automation": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Otwiera aplikację Skróty, aby utworzyć automatyzację"
+          }
+        }
+      }
+    },
+    "Opens the expense": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera wydatek"
           }
         }
       }
@@ -6618,6 +6376,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ma Ci do oddania"
+          }
+        }
+      }
+    },
+    "PRO": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PRO"
           }
         }
       }
@@ -6712,6 +6480,16 @@
         }
       }
     },
+    "Pay with Apple Pay and the expense adds itself. Set up in a minute.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płacisz przez Apple Pay, a wydatek dodaje się sam. Konfiguracja zajmuje minutę."
+          }
+        }
+      }
+    },
     "Pay with Apple Pay.\nLoam adds the expense automatically.": {
       "localizations": {
         "pl": {
@@ -6772,12 +6550,12 @@
         }
       }
     },
-    "Percentage shares must total 100%.": {
+    "Per person": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Udziały procentowe muszą dawać razem 100%."
+            "value": "Na osobę"
           }
         }
       }
@@ -6862,40 +6640,6 @@
         }
       }
     },
-    "plan-monthly": {
-      "comment": "A plan's name on the paywall's plan switch",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Monthly"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Miesięczny"
-          }
-        }
-      }
-    },
-    "plan-yearly": {
-      "comment": "A plan's name on the paywall's plan switch",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yearly"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Roczny"
-          }
-        }
-      }
-    },
     "Preparing": {
       "localizations": {
         "pl": {
@@ -6922,16 +6666,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Polityka prywatności"
-          }
-        }
-      }
-    },
-    "PRO": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PRO"
           }
         }
       }
@@ -7136,26 +6870,6 @@
         }
       }
     },
-    "recurring": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cykliczny"
-          }
-        }
-      }
-    },
-    "%@ is due tomorrow.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ jest na jutro."
-          }
-        }
-      }
-    },
     "Recurring expense tomorrow": {
       "localizations": {
         "pl": {
@@ -7202,6 +6916,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zrealizuj kod"
+          }
+        }
+      }
+    },
+    "Refunded": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwrócone"
           }
         }
       }
@@ -7476,6 +7200,16 @@
         }
       }
     },
+    "Revert": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofnij"
+          }
+        }
+      }
+    },
     "Review suggestion": {
       "localizations": {
         "pl": {
@@ -7522,6 +7256,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oszczędź %lld%% z planem rocznym"
+          }
+        }
+      }
+    },
+    "Saved in Loam as %@. Tap to see or change it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisano w Loam jako %@. Stuknij, aby zobaczyć lub zmienić."
           }
         }
       }
@@ -7856,26 +7600,6 @@
         }
       }
     },
-    "Shares are %lld%% over 100%%. Reduce one or more shares before continuing.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Udziały przekraczają 100%% o %lld%%. Zmniejsz jeden lub kilka udziałów, zanim przejdziesz dalej."
-          }
-        }
-      }
-    },
-    "Shares exceed the expense total by %@. Reduce one or more shares before continuing.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Udziały przekraczają kwotę wydatku o %@. Zmniejsz jeden lub kilka udziałów, zanim przejdziesz dalej."
-          }
-        }
-      }
-    },
     "Shopping": {
       "localizations": {
         "pl": {
@@ -8078,16 +7802,6 @@
         }
       }
     },
-    "someone": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ktoś"
-          }
-        }
-      }
-    },
     "Someone in this split isn't available anymore.": {
       "localizations": {
         "pl": {
@@ -8128,12 +7842,12 @@
         }
       }
     },
-    "Split 50/50 automatically.": {
+    "Split With": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatyczny podział 50/50."
+            "value": "Podziel z"
           }
         }
       }
@@ -8158,58 +7872,6 @@
         }
       }
     },
-    "Split equally among %lld people.": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Split equally among %lld person."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Split equally among %lld people."
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Po równo na %lld osobę."
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Po równo na %lld osoby."
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Po równo na %lld osób."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Po równo na %lld osoby."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Split expense": {
       "localizations": {
         "pl": {
@@ -8220,12 +7882,12 @@
         }
       }
     },
-    "Split method": {
+    "Split unevenly": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sposób podziału"
+            "value": "Podział nierówny"
           }
         }
       }
@@ -8236,16 +7898,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaktualizowano podział"
-          }
-        }
-      }
-    },
-    "Split With": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podziel z"
           }
         }
       }
@@ -8356,23 +8008,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subskrypcja"
-          }
-        }
-      }
-    },
-    "subscription-free": {
-      "comment": "The Subscription row's value on the free plan",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Darmowa"
           }
         }
       }
@@ -8727,6 +8362,36 @@
         }
       }
     },
+    "The amount is struck through and dropped from balances. If someone already settled, %@ will owe them their share back.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota jest przekreślona i znika z sald. Jeśli ktoś już rozliczył, %@ będzie mu winien jego część."
+          }
+        }
+      }
+    },
+    "The amount is struck through and dropped from balances. If someone already settled, you will owe them their share back.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota jest przekreślona i znika z sald. Jeśli ktoś już rozliczył, będziesz mu winien jego część."
+          }
+        }
+      }
+    },
+    "The amount is struck through and left out of your spend total. History keeps a record of the refund.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota jest przekreślona i nie wchodzi do sumy wydatków. Historia zachowuje zapis zwrotu."
+          }
+        }
+      }
+    },
     "The deletion request wasn’t accepted. Your account is still active; try again.": {
       "localizations": {
         "pl": {
@@ -8743,16 +8408,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usługa usuwania jest chwilowo niedostępna. Twoje konto jest nadal aktywne; spróbuj ponownie za chwilę."
-          }
-        }
-      }
-    },
-    "The full expense amount of %@ is distributed across %@.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Całą kwotę wydatku (%1$@) rozdzielono na: %2$@."
           }
         }
       }
@@ -8897,6 +8552,16 @@
         }
       }
     },
+    "This Apple Account has no Loam Pro purchase.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Konto Apple nie ma zakupu Loam Pro."
+          }
+        }
+      }
+    },
     "This account can't sign in.": {
       "localizations": {
         "pl": {
@@ -8923,16 +8588,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "To konto zostało usunięte."
-          }
-        }
-      }
-    },
-    "This Apple Account has no Loam Pro purchase.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To Konto Apple nie ma zakupu Loam Pro."
           }
         }
       }
@@ -9037,22 +8692,22 @@
         }
       }
     },
+    "This expense keeps the uneven split it was saved with. Pick people to change it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten wydatek zachowuje nierówny podział, z którym został zapisany. Wybierz osoby, aby go zmienić."
+          }
+        }
+      }
+    },
     "This expense was deleted or you no longer have access to it.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Ten wydatek został usunięty lub nie masz już do niego dostępu."
-          }
-        }
-      }
-    },
-    "this friend": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tego znajomego"
           }
         }
       }
@@ -9197,16 +8852,6 @@
         }
       }
     },
-    "To %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dla: %@"
-          }
-        }
-      }
-    },
     "Title corrected automatically from “%@” to “%@”": {
       "localizations": {
         "pl": {
@@ -9223,6 +8868,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tytuł poprawiony przez Apple Intelligence"
+          }
+        }
+      }
+    },
+    "To %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dla: %@"
           }
         }
       }
@@ -9313,218 +8968,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podróże"
-          }
-        }
-      }
-    },
-    "trial-length-day %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Day, 3 Days",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Day"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Days"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dzień"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dni"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dni"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld dnia"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "trial-length-month %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Month, 3 Months",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Month"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Months"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld miesiąc"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld miesiące"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld miesięcy"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld miesiąca"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "trial-length-week %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Week, 2 Weeks",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Week"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Weeks"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld tydzień"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld tygodnie"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld tygodni"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld tygodnia"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "trial-length-year %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Year, 2 Years",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Year"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Years"
-                }
-              }
-            }
-          }
-        },
-        "pl": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld rok"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld lata"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld lat"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld roku"
-                }
-              }
-            }
           }
         }
       }
@@ -9659,6 +9102,26 @@
         }
       }
     },
+    "Undo refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofnij zwrot"
+          }
+        }
+      }
+    },
+    "Undo the refund before editing.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofnij zwrot przed edycją."
+          }
+        }
+      }
+    },
     "Unit": {
       "localizations": {
         "pl": {
@@ -9685,6 +9148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nieograniczona liczba znajomych, cykliczne rachunki i własne kategorie."
+          }
+        }
+      }
+    },
+    "Unlisted": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez pozycji"
           }
         }
       }
@@ -9795,16 +9268,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Czeka na Ciebie"
-          }
-        }
-      }
-    },
-    "waiting to sync": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "czeka na synchronizację"
           }
         }
       }
@@ -10010,17 +9473,6 @@
       }
     },
     "You": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ty"
-          }
-        }
-      }
-    },
-    "you": {
-      "comment": "The person using the app, in a list of people",
       "localizations": {
         "pl": {
           "stringUnit": {
@@ -10330,6 +9782,26 @@
         }
       }
     },
+    "You marked %@ as a refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznaczasz %@ jako zwrot"
+          }
+        }
+      }
+    },
+    "You marked this as a refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznaczasz to jako zwrot"
+          }
+        }
+      }
+    },
     "You must be the payer of a personal expense.": {
       "localizations": {
         "pl": {
@@ -10566,6 +10038,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaproponowano zmiany · czeka na: %@"
+          }
+        }
+      }
+    },
+    "You undid the refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofasz zwrot"
+          }
+        }
+      }
+    },
+    "You undid the refund on %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofasz zwrot wydatku %@"
           }
         }
       }
@@ -11020,6 +10512,592 @@
         }
       }
     },
+    "a friend": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "znajomy"
+          }
+        }
+      }
+    },
+    "a participant": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uczestnik"
+          }
+        }
+      }
+    },
+    "billing-period-day %lld": {
+      "comment": "How often a plan is billed, after a price and a slash: day, 3 days",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "dzień"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dni"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dni"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dnia"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "billing-period-month %lld": {
+      "comment": "How often a plan is billed, after a price and a slash: month, 3 months",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "month"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld months"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "miesiąc"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld miesiące"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld miesięcy"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld miesiąca"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "billing-period-week %lld": {
+      "comment": "How often a plan is billed, after a price and a slash: week, 3 weeks",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld weeks"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "tydzień"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tygodnie"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tygodni"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tygodnia"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "billing-period-year %lld": {
+      "comment": "How often a plan is billed, after a price and a slash: year, 2 years",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "year"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld years"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "rok"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lata"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld roku"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "now": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "teraz"
+          }
+        }
+      }
+    },
+    "of %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z %@"
+          }
+        }
+      }
+    },
+    "on": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dnia"
+          }
+        }
+      }
+    },
+    "plan-monthly": {
+      "comment": "A plan's name on the paywall's plan switch",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miesięczny"
+          }
+        }
+      }
+    },
+    "plan-yearly": {
+      "comment": "A plan's name on the paywall's plan switch",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yearly"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roczny"
+          }
+        }
+      }
+    },
+    "recurring": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cykliczny"
+          }
+        }
+      }
+    },
+    "refunded": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zwrócony"
+          }
+        }
+      }
+    },
+    "someone": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ktoś"
+          }
+        }
+      }
+    },
+    "subscription-free": {
+      "comment": "The Subscription row's value on the free plan",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darmowa"
+          }
+        }
+      }
+    },
+    "this friend": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tego znajomego"
+          }
+        }
+      }
+    },
+    "trial-length-day %lld": {
+      "comment": "A free trial's length, in title case for a button: 1 Day, 3 Days",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Days"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dzień"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dni"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dni"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dnia"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "trial-length-month %lld": {
+      "comment": "A free trial's length, in title case for a button: 1 Month, 3 Months",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Month"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Months"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld miesiąc"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld miesiące"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld miesięcy"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld miesiąca"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "trial-length-week %lld": {
+      "comment": "A free trial's length, in title case for a button: 1 Week, 2 Weeks",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Week"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Weeks"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tydzień"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tygodnie"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tygodni"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tygodnia"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "trial-length-year %lld": {
+      "comment": "A free trial's length, in title case for a button: 1 Year, 2 Years",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Year"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Years"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rok"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lata"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lat"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld roku"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "waiting to sync": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "czeka na synchronizację"
+          }
+        }
+      }
+    },
+    "you": {
+      "comment": "The person using the app, in a list of people",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty"
+          }
+        }
+      }
+    },
     "·": {
       "shouldTranslate": false
     },
@@ -11049,176 +11127,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie zapisano „%@”. %@"
-          }
-        }
-      }
-    },
-    "Mark as refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oznacz jako zwrot"
-          }
-        }
-      }
-    },
-    "Mark as refund?": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oznaczyć jako zwrot?"
-          }
-        }
-      }
-    },
-    "Undo refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cofnij zwrot"
-          }
-        }
-      }
-    },
-    "Refunded": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwrócone"
-          }
-        }
-      }
-    },
-    "refunded": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "zwrócony"
-          }
-        }
-      }
-    },
-    "Undo the refund before editing.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cofnij zwrot przed edycją."
-          }
-        }
-      }
-    },
-    "You marked this as a refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oznaczasz to jako zwrot"
-          }
-        }
-      }
-    },
-    "%@ marked this as a refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ oznacza to jako zwrot"
-          }
-        }
-      }
-    },
-    "You undid the refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cofasz zwrot"
-          }
-        }
-      }
-    },
-    "%@ undid the refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ cofa zwrot"
-          }
-        }
-      }
-    },
-    "You marked %@ as a refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oznaczasz %@ jako zwrot"
-          }
-        }
-      }
-    },
-    "%@ marked %@ as a refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ oznacza %@ jako zwrot"
-          }
-        }
-      }
-    },
-    "You undid the refund on %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cofasz zwrot wydatku %@"
-          }
-        }
-      }
-    },
-    "%@ undid the refund on %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ cofa zwrot wydatku %@"
-          }
-        }
-      }
-    },
-    "The amount is struck through and left out of your spend total. History keeps a record of the refund.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwota jest przekreślona i nie wchodzi do sumy wydatków. Historia zachowuje zapis zwrotu."
-          }
-        }
-      }
-    },
-    "The amount is struck through and dropped from balances. If someone already settled, you will owe them their share back.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwota jest przekreślona i znika z sald. Jeśli ktoś już rozliczył, będziesz mu winien jego część."
-          }
-        }
-      }
-    },
-    "The amount is struck through and dropped from balances. If someone already settled, %@ will owe them their share back.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kwota jest przekreślona i znika z sald. Jeśli ktoś już rozliczył, %@ będzie mu winien jego część."
           }
         }
       }

@@ -1,11 +1,11 @@
 import SwiftUI
 
+/// Who is in an expense and who paid: search, add a friend or someone without an account, and pick the payer.
+/// What each person owes comes from the items, which `ExpenseItemsSection` shows.
 struct SplitExpenseSection: View {
-    let totalMinor: Int
     let myUserId: UUID
     let myDisplayName: String
     let availablePartners: [SplitPartnerOption]
-    let currencyCode: String
     /// Recent split partners for quick-select (must already exclude the current user).
     var recentPartners: [SplitPartnerOption] = []
     /// When false, at least one partner must stay selected (edit-split / propose-edit flows).
@@ -19,10 +19,7 @@ struct SplitExpenseSection: View {
     /// list row is torn down whenever the row reloads, for example when the keyboard appears.
     @Binding var showsPlaceholderPrompt: Bool
     @Binding var selectedPartnerUserIds: Set<UUID>
-    @Binding var splitMode: SplitExpenseMode
     @Binding var paidByUserId: UUID
-    @Binding var participantPercentages: [UUID: Int]
-    @Binding var participantAmountTexts: [UUID: String]
 
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var partnerSearchText = ""
@@ -189,14 +186,9 @@ struct SplitExpenseSection: View {
         }
 
         if isSplit {
-            Section("Split method") {
+            Section("Paid by") {
                 // Avoid `.menu` — it often fails to present inside nested sheets
                 // (e.g. Suggest changes opened from Pending expenses).
-                Picker("Method", selection: $splitMode) {
-                    ForEach(SplitExpenseMode.allCases) { mode in
-                        Text(mode.displayName).tag(mode)
-                    }
-                }
                 Picker("Paid by", selection: paidBySelection) {
                     ForEach(splitParticipants) { participant in
                         Text(displayName(for: participant.userId)).tag(participant.userId)
@@ -204,97 +196,11 @@ struct SplitExpenseSection: View {
                 }
                 .id(paidByOptionsID)
             }
-            .sensoryFeedback(.selection, trigger: splitMode)
             .onAppear(perform: clampPaidByToSplitParticipants)
             .onChange(of: paidByOptionsID) { _, _ in
                 clampPaidByToSplitParticipants()
-                resetShareInputs()
-            }
-            .onChange(of: splitMode) { _, _ in
-                prepareShareInputsIfNeeded()
-            }
-            .onChange(of: totalMinor) { _, _ in
-                if splitMode == .exactAmount {
-                    resetShareInputs()
-                }
-            }
-
-            if !splitParticipants.isEmpty {
-                Section(content: {
-                    ForEach(splitParticipants) { participant in
-                        shareEditor(participant)
-                    }
-                }, header: {
-                    Text("Shares")
-                }, footer: {
-                    sharesFooter
-                })
             }
         }
-    }
-
-    @ViewBuilder
-    private func shareEditor(_ participant: SplitParticipantOption) -> some View {
-        switch effectiveSplitMode {
-        case .equal:
-            HStack {
-                participantLabel(participant)
-                Spacer()
-                if let share = computedShare(for: participant.userId) {
-                    Text(formattedAmount(share.amountMinor))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-            }
-        case .percentage:
-            HStack {
-                participantLabel(participant)
-                Spacer()
-                TextField("0", text: percentageBinding(for: participant.userId))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .monospacedDigit()
-                    .frame(maxWidth: 72)
-                Text("%")
-                    .foregroundStyle(.secondary)
-            }
-        case .exactAmount:
-            HStack {
-                participantLabel(participant)
-                Spacer()
-                TextField("0,00", text: amountBinding(for: participant.userId))
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .monospacedDigit()
-                    .frame(maxWidth: 120)
-                Text(currencyCode)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func participantLabel(_ participant: SplitParticipantOption) -> some View {
-        HStack(spacing: 10) {
-            AvatarView(userId: participant.userId, size: 26, name: participant.displayName)
-            Text(displayName(for: participant.userId))
-        }
-    }
-
-    private func percentageBinding(for userId: UUID) -> Binding<String> {
-        Binding(
-            get: { participantPercentages[userId].map(String.init) ?? "" },
-            set: { newValue in
-                let digits = newValue.filter(\.isNumber)
-                participantPercentages[userId] = digits.isEmpty ? nil : Int(digits)
-            }
-        )
-    }
-
-    private func amountBinding(for userId: UUID) -> Binding<String> {
-        Binding(
-            get: { participantAmountTexts[userId] ?? "" },
-            set: { participantAmountTexts[userId] = Money.sanitizeTypingInput($0) }
-        )
     }
 
     @ViewBuilder
@@ -366,45 +272,6 @@ struct SplitExpenseSection: View {
         .accessibilityHint(isSelected ? "Selected for split" : "Select to split")
     }
 
-    private var effectiveSplitMode: SplitExpenseMode {
-        splitMode
-    }
-
-    @ViewBuilder
-    private var sharesFooter: some View {
-        switch effectiveSplitMode {
-        case .equal:
-            if selectedPartnerUserIds.count == 1 {
-                Text("Split 50/50 automatically.")
-            } else {
-                Text("Split equally among \(splitParticipants.count) people.")
-            }
-        case .percentage:
-            if remainingPercentage == 0 {
-                Text("All 100% of this expense is distributed across \(peopleCount(selectedPercentages.values.filter { $0 > 0 }.count)).")
-            } else if remainingPercentage > 0 {
-                Text("\(remainingPercentage)% of this expense is still unassigned. Add it to one or more shares before continuing.")
-            } else {
-                Text("Shares are \(-remainingPercentage)% over 100%. Reduce one or more shares before continuing.")
-            }
-        case .exactAmount:
-            if totalMinor <= 0 {
-                Text("Enter the expense amount to split it.")
-            } else if remainingAmountMinor == 0 {
-                Text("The full expense amount of \(formattedAmount(totalMinor)) is distributed across \(peopleCount(selectedAmountMinors.values.filter { $0 > 0 }.count)).")
-            } else if remainingAmountMinor > 0 {
-                Text("\(formattedAmount(remainingAmountMinor)) of this expense is still unassigned. Add it to one or more shares before continuing.")
-            } else {
-                Text("Shares exceed the expense total by \(formattedAmount(-remainingAmountMinor)). Reduce one or more shares before continuing.")
-            }
-        }
-    }
-
-    /// Only people with a share count; someone at 0% takes no part of the expense.
-    private func peopleCount(_ count: Int) -> String {
-        String(localized: "\(count) people")
-    }
-
     /// People without an account are a Loam Pro feature. On Free they stay listed (and stay in
     /// splits they're already part of) but can't be added to one.
     private func needsPro(_ partner: SplitPartnerOption) -> Bool {
@@ -434,185 +301,6 @@ struct SplitExpenseSection: View {
     private func displayName(for userId: UUID) -> String {
         if userId == myUserId { return String(localized: "You") }
         return selectedPartners.first(where: { $0.userId == userId })?.displayName ?? String(localized: "Partner")
-    }
-
-    private var participantIds: [UUID] {
-        splitParticipants.map(\.userId)
-    }
-
-    private var selectedPercentages: [UUID: Int] {
-        Dictionary(uniqueKeysWithValues: participantIds.compactMap { userId in
-            participantPercentages[userId].map { (userId, $0) }
-        })
-    }
-
-    private var selectedAmountMinors: [UUID: Int] {
-        Dictionary(uniqueKeysWithValues: participantIds.compactMap { userId in
-            guard let text = participantAmountTexts[userId],
-                  let amount = Money(majorString: text)?.amountMinor else { return nil }
-            return (userId, amount)
-        })
-    }
-
-    private var remainingPercentage: Int {
-        100 - selectedPercentages.values.reduce(0, +)
-    }
-
-    private var remainingAmountMinor: Int {
-        totalMinor - selectedAmountMinors.values.reduce(0, +)
-    }
-
-    private func formattedAmount(_ amountMinor: Int) -> String {
-        MoneyFormatter.string(from: Money(amountMinor: amountMinor, currencyCode: currencyCode))
-    }
-
-    private func computedShare(for userId: UUID) -> SplitCalculator.Share? {
-        computedShares?.first(where: { $0.userId == userId })
-    }
-
-    private var computedShares: [SplitCalculator.Share]? {
-        guard isSplit, totalMinor > 0, validationError == nil else { return nil }
-
-        switch effectiveSplitMode {
-        case .equal:
-            return SplitCalculator.split(
-                totalMinor: totalMinor,
-                mode: .equal,
-                myUserId: myUserId,
-                partnerUserIds: Array(selectedPartnerUserIds),
-                paidByUserId: paidByUserId
-            )
-        case .percentage:
-            return SplitCalculator.split(
-                totalMinor: totalMinor,
-                mode: .percentage,
-                myUserId: myUserId,
-                partnerUserIds: Array(selectedPartnerUserIds),
-                paidByUserId: paidByUserId,
-                participantPercentages: participantPercentages
-            )
-        case .exactAmount:
-            return SplitCalculator.split(
-                totalMinor: totalMinor,
-                mode: .exactAmount,
-                myUserId: myUserId,
-                partnerUserIds: Array(selectedPartnerUserIds),
-                paidByUserId: paidByUserId,
-                participantExactAmountMinors: selectedAmountMinors
-            )
-        }
-    }
-
-    private func prepareShareInputsIfNeeded() {
-        let ids = Set(participantIds)
-        participantPercentages = participantPercentages.filter { ids.contains($0.key) }
-        participantAmountTexts = participantAmountTexts.filter { ids.contains($0.key) }
-
-        switch effectiveSplitMode {
-        case .equal:
-            break
-        case .percentage:
-            // Initialize only when participant fields are missing. An entered total
-            // above or below 100% is valid editing state and must not be replaced.
-            if participantPercentages.count != ids.count {
-                setEqualPercentages()
-            }
-        case .exactAmount:
-            // Preserve incomplete and over-allocated values while the user edits.
-            if participantAmountTexts.count != ids.count {
-                setEqualAmounts()
-            }
-        }
-    }
-
-    private func resetShareInputs() {
-        switch effectiveSplitMode {
-        case .equal:
-            break
-        case .percentage:
-            setEqualPercentages()
-        case .exactAmount:
-            setEqualAmounts()
-        }
-    }
-
-    private func setEqualPercentages() {
-        guard !participantIds.isEmpty else {
-            participantPercentages = [:]
-            return
-        }
-        let base = 100 / participantIds.count
-        participantPercentages = Dictionary(uniqueKeysWithValues: participantIds.map { ($0, base) })
-        let remainderRecipient = participantIds.contains(paidByUserId) ? paidByUserId : participantIds[0]
-        participantPercentages[remainderRecipient, default: 0] += 100 - (base * participantIds.count)
-    }
-
-    private func setEqualAmounts() {
-        guard totalMinor > 0, !participantIds.isEmpty else {
-            participantAmountTexts = [:]
-            return
-        }
-        let shares = SplitCalculator.equal(
-            totalMinor: totalMinor,
-            participants: participantIds,
-            paidByUserId: paidByUserId
-        )
-        participantAmountTexts = Dictionary(uniqueKeysWithValues: shares.map {
-            ($0.userId, MoneyFormatter.editableAmount(from: Money(amountMinor: $0.amountMinor, currencyCode: currencyCode)))
-        })
-    }
-
-    var validationError: String? {
-        Self.validationError(
-            totalMinor: totalMinor,
-            selectedPartnerCount: selectedPartnerUserIds.count,
-            requiresPartner: requiresPartner,
-            splitMode: effectiveSplitMode,
-            participantUserIds: participantIds,
-            participantPercentages: participantPercentages,
-            participantAmountTexts: participantAmountTexts
-        )
-    }
-
-    static func validationError(
-        totalMinor: Int,
-        selectedPartnerCount: Int,
-        requiresPartner: Bool = false,
-        splitMode: SplitExpenseMode,
-        participantUserIds: [UUID],
-        participantPercentages: [UUID: Int],
-        participantAmountTexts: [UUID: String]
-    ) -> String? {
-        if selectedPartnerCount == 0 {
-            return requiresPartner ? String(localized: "Select at least one person to split with.") : nil
-        }
-        guard totalMinor > 0 else { return String(localized: "Enter a valid amount.") }
-
-        switch splitMode {
-        case .equal:
-            return nil
-        case .percentage:
-            let percentages = participantUserIds.compactMap { participantPercentages[$0] }
-            guard percentages.count == participantUserIds.count,
-                  percentages.allSatisfy({ $0 >= 0 }) else {
-                return String(localized: "Enter a percentage for every person.")
-            }
-            guard percentages.reduce(0, +) == 100 else {
-                return String(localized: "Percentage shares must total 100%.")
-            }
-            return nil
-        case .exactAmount:
-            let amounts = participantUserIds.compactMap { userId in
-                participantAmountTexts[userId].flatMap { Money(majorString: $0)?.amountMinor }
-            }
-            guard amounts.count == participantUserIds.count else {
-                return String(localized: "Enter an amount for every person.")
-            }
-            guard amounts.reduce(0, +) == totalMinor else {
-                return String(localized: "Exact shares must total the expense amount.")
-            }
-            return nil
-        }
     }
 }
 

@@ -34,19 +34,13 @@ struct AddExpenseView: View {
     @State private var repeatIntervalCount = 1
     @State private var repeatHasEndDate = false
     @State private var repeatEndDate = Date()
-    @State private var selectedPartnerUserIds: Set<UUID> = []
+    /// Who is in the expense, who paid, its items and who has what.
+    @State private var split = ItemSplitDraft()
     @State private var showsPlaceholderPrompt = false
-    @State private var splitMode: SplitExpenseMode = .equal
-    @State private var paidByUserId: UUID?
-    @State private var myPercentage = 50
-    @State private var myExactAmountText = ""
-    @State private var participantPercentages: [UUID: Int] = [:]
-    @State private var participantAmountTexts: [UUID: String] = [:]
     @State private var isSaving = false
     @State private var errorMessage: String?
-    @State private var isSplitSheetPresented = false
     @State private var showsPaywall = false
-    /// The split sheet's own paywall: `showsPaywall` lives on the view under that sheet, which can't present while it's up.
+    /// The people page's own paywall, which presents from that page rather than the form under it.
     @State private var showsSplitPaywall = false
     /// Drives the amount's entrance each time the Add tab is shown. A sheet brings its own motion, so it starts shown.
     @State private var isShown: Bool
@@ -58,7 +52,7 @@ struct AddExpenseView: View {
     @FocusState private var noteFocused: Bool
 
     private var isEditing: Bool { existingExpense != nil }
-    private var isSplit: Bool { !selectedPartnerUserIds.isEmpty }
+    private var isSplit: Bool { split.isSplit }
     private var currencyCode: String { existingExpense?.currency ?? AppPreferences.defaultCurrencyCode }
 
     init(
@@ -79,9 +73,6 @@ struct AddExpenseView: View {
 
         // Editing is one form with the amount and category included, so there is no amount step.
         _step = State(initialValue: .details)
-        let myUserId = expense.createdBy
-        let partnerUserIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: myUserId)
-        let splitSeed = SplitFormSeed.from(expense: expense, myUserId: myUserId)
 
         _amountText = State(
             initialValue: MoneyFormatter.editableAmount(from: expense.money)
@@ -92,13 +83,7 @@ struct AddExpenseView: View {
         _note = State(initialValue: expense.note ?? "")
         _location = State(initialValue: expense.location)
         _spentAt = State(initialValue: expense.spentAt)
-        _selectedPartnerUserIds = State(initialValue: partnerUserIds)
-        _splitMode = State(initialValue: splitSeed.splitMode)
-        _paidByUserId = State(initialValue: expense.paidBy)
-        _myPercentage = State(initialValue: splitSeed.myPercentage)
-        _myExactAmountText = State(initialValue: splitSeed.myExactAmountText)
-        _participantPercentages = State(initialValue: splitSeed.participantPercentages)
-        _participantAmountTexts = State(initialValue: splitSeed.participantAmountTexts)
+        _split = State(initialValue: ItemSplitDraft(expense: expense, myUserId: expense.createdBy))
     }
 
     var body: some View {
@@ -138,9 +123,6 @@ struct AddExpenseView: View {
         }
         .overlay { savedConfirmation }
         .hidesFloatingKeyboardButton()
-        .sheet(isPresented: $isSplitSheetPresented) {
-            splitConfigurationSheet
-        }
         .sensoryFeedback(.selection, trigger: isRepeating)
         .sensoryFeedback(.selection, trigger: repeatHasEndDate)
     }
@@ -313,37 +295,41 @@ struct AddExpenseView: View {
             }
             .listRowBackground(HomeTheme.surface)
 
-            if canShowSplitRow {
-                Section {
-                    Button {
-                        LoamFeedback.tap()
-                        isSplitSheetPresented = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: splitRowSystemImage)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(isSplit ? Color.accentColor : Color.secondary)
-                                .frame(width: 22)
+            if let userId = authSession.userId {
+                if canShowSplitRow {
+                    Section {
+                        NavigationLink {
+                            peoplePage(userId: userId)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: splitRowSystemImage)
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(isSplit ? Color.accentColor : Color.secondary)
+                                    .frame(width: 22)
 
-                            Text("Split")
-                                .foregroundStyle(.primary)
+                                Text("People")
+                                    .foregroundStyle(.primary)
 
-                            Spacer(minLength: 12)
+                                Spacer(minLength: 12)
 
-                            Text(splitSummaryText)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.trailing)
-
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
+                                Text(splitSummaryText)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.trailing)
+                            }
                         }
+                    } header: {
+                        Text("Split")
                     }
-                    .buttonStyle(.plain)
-                } header: {
-                    Text("Split")
+                    .listRowBackground(HomeTheme.surface)
                 }
-                .listRowBackground(HomeTheme.surface)
+
+                ExpenseItemsSection(
+                    totalMinor: parsedMoney?.amountMinor ?? 0,
+                    currencyCode: currencyCode,
+                    myUserId: userId,
+                    participants: ItemParticipant.list(split.participants(myUserId: userId), myUserId: userId, partners: splitPartners),
+                    draft: $split
+                )
             }
 
             if FeatureFlags.places {
@@ -421,15 +407,12 @@ struct AddExpenseView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .proPaywall(isPresented: $showsPaywall)
         .onAppear {
-            if paidByUserId == nil {
-                paidByUserId = authSession.userId
-            }
             // Never wipe partners while editing — Release has no partner picker, and clearing
             // would demote shared expenses to personal on Save.
             if !isEditing,
                isSplit,
                !SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured) {
-                selectedPartnerUserIds = []
+                split.partnerIds = []
             }
         }
     }
@@ -526,7 +509,7 @@ struct AddExpenseView: View {
     }
 
     private var selectedSplitPartners: [SplitPartnerOption] {
-        splitPartners.filter { selectedPartnerUserIds.contains($0.userId) }
+        splitPartners.filter { split.partnerIds.contains($0.userId) }
     }
 
     private var canShowSplitRow: Bool {
@@ -547,7 +530,7 @@ struct AddExpenseView: View {
         guard let userId = authSession.userId else {
             return "arrow.trianglehead.branch"
         }
-        if let paidByUserId, paidByUserId != userId {
+        if let paidByUserId = split.paidBy, paidByUserId != userId {
             return "arrow.trianglehead.pull"
         }
         return "arrow.trianglehead.branch"
@@ -609,70 +592,38 @@ struct AddExpenseView: View {
         amountFocused = true
     }
 
-    @ViewBuilder
-    private var splitConfigurationSheet: some View {
-        if let userId = authSession.userId {
-            splitConfigurationForm(userId: userId)
-        }
-    }
-
-    private func splitConfigurationForm(userId: UUID) -> some View {
-        NavigationStack {
-            Form {
-                SplitExpenseSection(
-                    totalMinor: parsedMoney?.amountMinor ?? 0,
-                    myUserId: userId,
-                    myDisplayName: authSession.displayName ?? String(localized: "You"),
-                    availablePartners: splitPartners,
-                    currencyCode: currencyCode,
-                    recentPartners: recentSplitPartners,
-                    requiresPartner: false,
-                    onRequiresPro: { showsSplitPaywall = true },
-                    showsPlaceholderPrompt: $showsPlaceholderPrompt,
-                    selectedPartnerUserIds: $selectedPartnerUserIds,
-                    splitMode: $splitMode,
-                    paidByUserId: Binding(
-                        get: { paidByUserId ?? userId },
-                        set: { paidByUserId = $0 }
-                    ),
-                    participantPercentages: $participantPercentages,
-                    participantAmountTexts: $participantAmountTexts
+    /// Searching for people, adding friends and picking who paid, one step in from the form.
+    private func peoplePage(userId: UUID) -> some View {
+        Form {
+            SplitExpenseSection(
+                myUserId: userId,
+                myDisplayName: authSession.displayName ?? String(localized: "You"),
+                availablePartners: splitPartners,
+                recentPartners: recentSplitPartners,
+                requiresPartner: false,
+                onRequiresPro: { showsSplitPaywall = true },
+                showsPlaceholderPrompt: $showsPlaceholderPrompt,
+                selectedPartnerUserIds: $split.partnerIds,
+                paidByUserId: Binding(
+                    get: { split.payer(myUserId: userId) },
+                    set: { split.paidBy = $0 }
                 )
-            }
-            .scrollContentBackground(.hidden)
-            .background(HomeTheme.background.ignoresSafeArea())
-            .disabled(isSaving)
-            .interactiveDismissDisabled(isSaving)
-            .navigationTitle("Split expense")
-            .proPaywall(isPresented: $showsSplitPaywall)
-            .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
-                selectedPartnerUserIds.insert(friend.userId)
-            }
-            .task { await connectionStore.refresh(userId: userId) }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        isSplitSheetPresented = false
-                    }
-                    .fontWeight(.semibold)
-                    .disabled(splitValidationError(userId: userId) != nil)
-                }
-            }
+            )
         }
+        .scrollContentBackground(.hidden)
+        .background(HomeTheme.background.ignoresSafeArea())
+        .disabled(isSaving)
+        .navigationTitle("People")
+        .navigationBarTitleDisplayMode(.inline)
+        .proPaywall(isPresented: $showsSplitPaywall)
+        .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
+            split.partnerIds.insert(friend.userId)
+        }
+        .task { await connectionStore.refresh(userId: userId) }
     }
 
-    private func splitValidationError(userId: UUID) -> String? {
-        guard isSplit else { return nil }
-        return SplitExpenseSection.validationError(
-            totalMinor: parsedMoney?.amountMinor ?? 0,
-            selectedPartnerCount: selectedPartnerUserIds.count,
-            requiresPartner: true,
-            splitMode: splitMode,
-            participantUserIds: [userId] + Array(selectedPartnerUserIds),
-            participantPercentages: participantPercentages,
-            participantAmountTexts: participantAmountTexts
-        )
+    private func splitValidationError() -> String? {
+        split.validationError(totalMinor: parsedMoney?.amountMinor ?? 0)
     }
 
     private func save() async {
@@ -693,7 +644,7 @@ struct AddExpenseView: View {
         isSaving = true
         defer { isSaving = false }
 
-        if let validationError = splitValidationError(userId: userId) {
+        if let validationError = splitValidationError() {
             errorMessage = validationError
             return
         }
@@ -753,8 +704,8 @@ struct AddExpenseView: View {
             recurring = nil
         }
 
+        let items = split.savedItems(myUserId: userId)
         if isSplit {
-            let partners = selectedSplitPartners
             try await expenseStore.addSplit(
                 amountMinor: money.amountMinor,
                 currency: currencyCode,
@@ -766,13 +717,11 @@ struct AddExpenseView: View {
                 location: location,
                 spentAt: spentAt,
                 userId: userId,
-                splitMode: splitMode,
-                paidBy: paidByUserId ?? userId,
-                partnerUserIds: partners.map(\.userId),
-                myPercentage: myPercentage,
-                myExactAmountMinor: Money(majorString: myExactAmountText)?.amountMinor,
-                participantPercentages: participantPercentages,
-                participantExactAmountMinors: participantExactAmountMinors,
+                splitMode: .equal,
+                paidBy: split.payer(myUserId: userId),
+                partnerUserIds: split.partnerIds.sorted { $0.uuidString < $1.uuidString },
+                calculatedShares: split.shares(totalMinor: money.amountMinor, myUserId: userId),
+                items: items,
                 recurring: recurring
             )
         } else {
@@ -787,67 +736,18 @@ struct AddExpenseView: View {
                 location: location,
                 spentAt: spentAt,
                 userId: userId,
+                items: items,
                 recurring: recurring
             )
         }
     }
 
     private func saveEdit(expense: ExpenseRecord, money: Money, userId: UUID) async throws {
+        var draft = self.split
+        // Without a people picker the expense keeps the people it has.
         if shouldPreserveExistingSplit(for: expense) {
-            try await saveEditPreservingSplit(expense: expense, money: money, userId: userId)
-            return
-        }
-
-        if isSplit {
-            let partners = selectedSplitPartners
-            try await expenseStore.update(
-                expenseId: expense.id,
-                amountMinor: money.amountMinor,
-                category: category.builtInCategory,
-                customCategory: category.customCategory,
-                title: title.nilIfBlank,
-                merchant: merchant.nilIfBlank,
-                note: note,
-                location: location,
-                spentAt: spentAt,
-                userId: userId,
-                splitMode: splitMode,
-                paidBy: paidByUserId ?? userId,
-                partnerUserIds: partners.map(\.userId),
-                myPercentage: myPercentage,
-                myExactAmountMinor: Money(majorString: myExactAmountText, currencyCode: currencyCode)?.amountMinor,
-                participantPercentages: participantPercentages,
-                participantExactAmountMinors: participantExactAmountMinors,
-                undoable: true
-            )
-        } else {
-            try await expenseStore.update(
-                expenseId: expense.id,
-                amountMinor: money.amountMinor,
-                category: category.builtInCategory,
-                customCategory: category.customCategory,
-                title: title.nilIfBlank,
-                merchant: merchant.nilIfBlank,
-                note: note,
-                location: location,
-                spentAt: spentAt,
-                userId: userId,
-                splitMode: .equal,
-                paidBy: userId,
-                partnerUserIds: [],
-                undoable: true
-            )
-        }
-    }
-
-    private func shouldPreserveExistingSplit(for expense: ExpenseRecord) -> Bool {
-        expense.isShared && !canChangeSplitMembership
-    }
-
-    private func saveEditPreservingSplit(expense: ExpenseRecord, money: Money, userId: UUID) async throws {
-        let partnerIds = Array(SplitPartnerOption.partnerUserIds(in: expense, myUserId: userId))
-        guard !partnerIds.isEmpty else {
-            throw ExpenseRepositoryError.invalidShares
+            draft.partnerIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: userId)
+            guard draft.isSplit else { throw ExpenseRepositoryError.invalidShares }
         }
 
         try await expenseStore.update(
@@ -861,19 +761,17 @@ struct AddExpenseView: View {
             location: location,
             spentAt: spentAt,
             userId: userId,
-            splitMode: splitMode,
-            paidBy: paidByUserId ?? expense.paidBy,
-            partnerUserIds: partnerIds,
-            myPercentage: myPercentage,
-            myExactAmountMinor: Money(majorString: myExactAmountText, currencyCode: currencyCode)?.amountMinor,
-            participantPercentages: participantPercentages,
-            participantExactAmountMinors: participantExactAmountMinors,
+            splitMode: .equal,
+            paidBy: draft.isSplit ? draft.payer(myUserId: userId) : userId,
+            partnerUserIds: draft.partnerIds.sorted { $0.uuidString < $1.uuidString },
+            calculatedShares: draft.isSplit ? draft.shares(totalMinor: money.amountMinor, myUserId: userId) : nil,
+            items: draft.savedItems(myUserId: userId),
             undoable: true
         )
     }
 
-    private var participantExactAmountMinors: [UUID: Int] {
-        participantAmountTexts.compactMapValues { Money(majorString: $0, currencyCode: currencyCode)?.amountMinor }
+    private func shouldPreserveExistingSplit(for expense: ExpenseRecord) -> Bool {
+        expense.isShared && !canChangeSplitMembership
     }
 }
 

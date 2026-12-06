@@ -1,29 +1,5 @@
 import SwiftUI
 
-private struct SplitFormState: Equatable {
-    var selectedPartnerUserIds: Set<UUID>
-    var splitMode: SplitExpenseMode
-    var paidByUserId: UUID
-    var myPercentage: Int
-    var myExactAmountText: String
-    var participantPercentages: [UUID: Int]
-    var participantAmountTexts: [UUID: String]
-
-    static func from(expense: ExpenseRecord, myUserId: UUID) -> SplitFormState {
-        let partnerUserIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: myUserId)
-        let seed = SplitFormSeed.from(expense: expense, myUserId: myUserId)
-        return SplitFormState(
-            selectedPartnerUserIds: partnerUserIds,
-            splitMode: seed.splitMode,
-            paidByUserId: expense.paidBy,
-            myPercentage: seed.myPercentage,
-            myExactAmountText: seed.myExactAmountText,
-            participantPercentages: seed.participantPercentages,
-            participantAmountTexts: seed.participantAmountTexts
-        )
-    }
-}
-
 struct SplitExpenseSheet: View {
     let expense: ExpenseRecord
     let myUserId: UUID
@@ -33,7 +9,7 @@ struct SplitExpenseSheet: View {
     @EnvironmentObject private var connectionStore: ConnectionStore
     @Environment(\.dismiss) private var dismiss
 
-    @State private var formState: SplitFormState
+    @State private var draft: ItemSplitDraft
     @State private var isSaving = false
     @State private var showsPaywall = false
     @State private var showsPlaceholderPrompt = false
@@ -51,8 +27,8 @@ struct SplitExpenseSheet: View {
         #endif
     }
 
-    private var selectedSplitPartners: [SplitPartnerOption] {
-        splitPartners.filter { formState.selectedPartnerUserIds.contains($0.userId) }
+    private var participants: [ItemParticipant] {
+        ItemParticipant.list(draft.participants(myUserId: myUserId), myUserId: myUserId, partners: splitPartners)
     }
 
     private var recentSplitPartners: [SplitPartnerOption] {
@@ -66,7 +42,7 @@ struct SplitExpenseSheet: View {
     init(expense: ExpenseRecord, myUserId: UUID) {
         self.expense = expense
         self.myUserId = myUserId
-        _formState = State(initialValue: SplitFormState.from(expense: expense, myUserId: myUserId))
+        _draft = State(initialValue: ItemSplitDraft(expense: expense, myUserId: myUserId))
     }
 
     var body: some View {
@@ -82,20 +58,26 @@ struct SplitExpenseSheet: View {
                 }
 
                 SplitExpenseSection(
-                    totalMinor: expense.amountMinor,
                     myUserId: myUserId,
                     myDisplayName: authSession.displayName ?? String(localized: "You"),
                     availablePartners: splitPartners,
-                    currencyCode: expense.currency,
                     recentPartners: recentSplitPartners,
                     requiresPartner: true,
                     onRequiresPro: { showsPaywall = true },
                     showsPlaceholderPrompt: $showsPlaceholderPrompt,
-                    selectedPartnerUserIds: $formState.selectedPartnerUserIds,
-                    splitMode: $formState.splitMode,
-                    paidByUserId: $formState.paidByUserId,
-                    participantPercentages: $formState.participantPercentages,
-                    participantAmountTexts: $formState.participantAmountTexts
+                    selectedPartnerUserIds: $draft.partnerIds,
+                    paidByUserId: Binding(
+                        get: { draft.payer(myUserId: myUserId) },
+                        set: { draft.paidBy = $0 }
+                    )
+                )
+
+                ExpenseItemsSection(
+                    totalMinor: expense.amountMinor,
+                    currencyCode: expense.currency,
+                    myUserId: myUserId,
+                    participants: participants,
+                    draft: $draft
                 )
             }
             .scrollContentBackground(.hidden)
@@ -103,7 +85,7 @@ struct SplitExpenseSheet: View {
             .task { await connectionStore.refresh(userId: myUserId) }
             .proPaywall(isPresented: $showsPaywall)
             .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
-                formState.selectedPartnerUserIds.insert(friend.userId)
+                draft.partnerIds.insert(friend.userId)
             }
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
@@ -139,17 +121,14 @@ struct SplitExpenseSheet: View {
         defer { isSaving = false }
 
         do {
-            let partners = selectedSplitPartners
             try await expenseStore.applySplit(
                 to: expense.id,
                 userId: myUserId,
-                splitMode: formState.splitMode,
-                paidBy: formState.paidByUserId,
-                partnerUserIds: partners.map(\.userId),
-                myPercentage: formState.myPercentage,
-                myExactAmountMinor: Money(majorString: formState.myExactAmountText)?.amountMinor,
-                participantPercentages: formState.participantPercentages,
-                participantExactAmountMinors: participantExactAmountMinors,
+                splitMode: .equal,
+                paidBy: draft.payer(myUserId: myUserId),
+                partnerUserIds: draft.partnerIds.sorted { $0.uuidString < $1.uuidString },
+                calculatedShares: draft.shares(totalMinor: expense.amountMinor, myUserId: myUserId),
+                items: draft.savedItems(myUserId: myUserId),
                 undoable: true
             )
             LoamFeedback.success()
@@ -160,19 +139,7 @@ struct SplitExpenseSheet: View {
     }
 
     private var validationError: String? {
-        SplitExpenseSection.validationError(
-            totalMinor: expense.amountMinor,
-            selectedPartnerCount: formState.selectedPartnerUserIds.count,
-            requiresPartner: true,
-            splitMode: formState.splitMode,
-            participantUserIds: [myUserId] + Array(formState.selectedPartnerUserIds),
-            participantPercentages: formState.participantPercentages,
-            participantAmountTexts: formState.participantAmountTexts
-        )
-    }
-
-    private var participantExactAmountMinors: [UUID: Int] {
-        formState.participantAmountTexts.compactMapValues { Money(majorString: $0)?.amountMinor }
+        draft.validationError(totalMinor: expense.amountMinor, requiresPartner: true)
     }
 }
 
