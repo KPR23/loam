@@ -63,6 +63,10 @@ export function pushContent(event: PushEvent, viewerId: string): PushContent | n
     case "proposal_created": return reply(`${actor} suggested changes`);
     case "auto_accepted": return reply("This expense was accepted automatically");
     case "proposal_superseded": return reply(`${possessive(actor)} suggested changes were replaced`);
+    case "refunded":
+      return reply(`${actor} marked this as a refund — check your balance`);
+    case "refund_undone":
+      return reply(`${actor} undid the refund on this expense`);
     case "repayment_recorded":
       return reply(`${actor} paid you back ${money(event.affected_share_minor, event.currency)}`, "Repayment");
     case "repayment_received":
