@@ -1,7 +1,7 @@
 name: Screenshots
 
-# Simulator screenshots of a pull request's screens, light and dark, in the PR description (and a comment
-# that hosts the images). Same-repo PRs run only when someone adds the `screenshots` label (or on each push
+# Simulator screenshots of a pull request's screens, light and dark, in a collapsed section of the PR
+# description that each run replaces, so only the latest set shows. Same-repo PRs run only when someone adds the `screenshots` label (or on each push
 # while the label stays on). Each run takes a macOS runner out of a pool of five; remove and re-add the label
 # to refresh without a new push. `no-screenshots` skips the run.
 # Nothing here is a required check, so merging never waits for it.
@@ -467,70 +467,76 @@ jobs:
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name screenshots --dir shots
 
       # `gh --attach` uploads each image to GitHub and swaps the local path in the body for the hosted URL,
-      # so no branch holds the images. The comment hosts them; the same table then goes into the description.
-      # The built-in token is rejected for attachments ("unsupported authentication type"), so this step
-      # uses a personal access token stored as the SCREENSHOTS_TOKEN secret. The comment posts as its owner.
-      - name: Comment on the pull request
+      # so no branch holds the images. It can only do that while posting a comment, so a short-lived comment
+      # uploads them, its hosted table goes into a collapsed section of the description, and the comment is
+      # deleted (the hosted images stay up). The built-in token is rejected for attachments ("unsupported
+      # authentication type"), so this step uses a personal access token stored as the SCREENSHOTS_TOKEN secret.
+      - name: Put the screenshots in the pull request description
         env:
           GH_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
         run: |
           set -euo pipefail
+          marker='<!-- loam-screenshots -->'
           sha="${HEAD_SHA:0:8}"
           attach=()
+          count=0
           {
-            echo '<!-- loam-screenshots -->'
-            if [[ -n $SCENARIO && $SCENARIO != baseline ]]; then
-              echo "Simulator screenshots at \`${sha}\`, scenario \`${SCENARIO}\` from \`scripts/screenshots/scenarios.sql\`."
-            else
-              echo "Simulator screenshots at \`${sha}\`, from the sample data in \`scripts/screenshots/seed.sql\`."
-            fi
-            echo
+            echo "$marker"
             echo '| Screen | Light | Dark |'
             echo '| --- | --- | --- |'
             for light in shots/*-light.png; do
               name="$(basename "$light" -light.png)"
               echo "| ${name} | ![${name} light](shots/${name}-light.png) | ![${name} dark](shots/${name}-dark.png) |"
               attach+=(--attach "shots/${name}-light.png" --attach "shots/${name}-dark.png")
+              count=$((count + 1))
             done
           } > comment.md
-          # gh can attach files only when posting a comment, so new runs upload once, then patch the existing
-          # marker comment (or post the first one). A short-lived staging comment holds the upload when updating.
-          existing="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
-            --jq '([.[] | select(.body | startswith("<!-- loam-screenshots -->"))] | sort_by(.id) | last | .id) // empty')"
+          screens="$count screens"
+          [[ $count == 1 ]] && screens="1 screen"
+          if [[ -n $SCENARIO && $SCENARIO != baseline ]]; then
+            data="scenario <code>${SCENARIO}</code> from <code>scripts/screenshots/scenarios.sql</code>"
+          else
+            data="sample data from <code>scripts/screenshots/seed.sql</code>"
+          fi
+          export SUMMARY="${screens}, light and dark, at <code>${sha}</code> (${data})"
+
           url="$(gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file comment.md "${attach[@]}")"
           staging_id="${url##*#issuecomment-}"
           [[ $staging_id =~ ^[0-9]+$ ]] || { echo "No comment id in '$url'" >&2; exit 1; }
-          gh api "repos/$GITHUB_REPOSITORY/issues/comments/$staging_id" --jq .body > hosted-comment.md
-          if [[ -n $existing ]]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@hosted-comment.md >/dev/null
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$staging_id" >/dev/null
-            id="$existing"
-            gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
-              --jq ".[] | select(.body | startswith(\"<!-- loam-screenshots -->\")) | select(.id != $existing) | .id" \
-              | while read -r dup; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$dup" >/dev/null || true; done
-          else
-            id="$staging_id"
+          gh api "repos/$GITHUB_REPOSITORY/issues/comments/$staging_id" --jq .body > hosted.md
+          if ! grep -q "$marker" hosted.md || grep -q '](shots/' hosted.md; then
+            echo "The images didn't upload" >&2
+            exit 1
           fi
-          echo "COMMENT_ID=$id" >> "$GITHUB_ENV"
 
-      # Copies the hosted table from the comment into a marked block of the PR description, replacing the
-      # previous block or appending one. Text outside the markers is left as it is.
-      - name: Update the pull request description
-        env:
-          GH_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID" --jq .body > hosted.md
-          grep -q 'loam-screenshots' hosted.md || { echo "The screenshots comment came back empty" >&2; exit 1; }
+          # Replaces the previous section (or appends one). Text outside the markers is left as it is.
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""' > body.md
           python3 - <<'PY'
-          import re
+          import os, re
           hosted = open("hosted.md").read().replace("\r", "")
           table = "\n".join(l for l in hosted.splitlines() if not l.startswith("<!-- loam-screenshots -->")).strip()
-          block = f"<!-- loam-screenshots:start -->\n## Screenshots\n\n{table}\n<!-- loam-screenshots:end -->"
+          block = (
+              "<!-- loam-screenshots:start -->\n## Screenshots\n\n<details>\n"
+              f"<summary>{os.environ['SUMMARY']}</summary>\n\n{table}\n\n</details>\n"
+              "<!-- loam-screenshots:end -->"
+          )
           body = open("body.md").read().replace("\r", "")
           pattern = re.compile(r"<!-- loam-screenshots:start -->.*?<!-- loam-screenshots:end -->", re.S)
           body = pattern.sub(lambda _: block, body, count=1) if pattern.search(body) else body.rstrip() + "\n\n" + block + "\n"
           open("body.md", "w").write(body)
           PY
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" -F body=@body.md >/dev/null
+
+      # Removes this run's upload comment, the image comment older runs kept, and any upload comment a failed
+      # run left behind, so the description is the only place the screenshots show.
+      - name: Remove screenshot comments
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.SCREENSHOTS_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq '.[] | select(.body | startswith("<!-- loam-screenshots -->")) | .id' \
+            | while read -r id; do
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id" >/dev/null || echo "::warning::Couldn't delete comment $id"
+              done
