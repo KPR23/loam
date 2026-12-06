@@ -70,6 +70,17 @@ actor LocalActivityRepository: ActivityRepository {
                 expenseTotalMinor: expense.amountMinor, currency: expense.currency
             ))
         }
+        if let expense = try await ExpenseRepositoryFactory.localRepository.fetchExpenses(ids: [expenseId]).first,
+           expense.createdBy == userId, let correction = expense.walletCategoryCorrection {
+            events.append(ActivityEvent(
+                id: correction.eventId, occurredAt: correction.occurredAt, kind: .walletCategoryCorrected,
+                actorId: userId, actorName: "", expenseId: expense.id,
+                expenseTitle: expense.displayTitle, usedAppleIntelligence: correction.usedAppleIntelligence,
+                previousCategoryLabel: correction.previousLabel, categoryLabel: correction.correctedLabel,
+                category: expense.category, affectedShareMinor: expense.amountMinor,
+                expenseTotalMinor: expense.amountMinor, currency: expense.currency
+            ))
+        }
         return events.sorted { Self.newestFirst($1, $0) }
     }
 

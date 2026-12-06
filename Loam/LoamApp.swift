@@ -159,6 +159,10 @@ struct LoamApp: App {
                         }
                         // A Wallet payment may have been added or undone while Loam was in the background.
                         await expenseStore.refreshIfChangedInBackground(userId: authSession.userId)
+                        // Category model picks that ran out of lock-screen background time finish here.
+                        if let userId = authSession.userId {
+                            await PendingWalletCategoryCorrection.resumePending(userId: userId)
+                        }
                         await authSession.refreshDeletionStatus()
                         await connectionStore.refresh(userId: authSession.userId)
                         await subscriptionStore.identify(userId: accountId)

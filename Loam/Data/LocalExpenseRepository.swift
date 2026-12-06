@@ -184,14 +184,62 @@ actor LocalExpenseRepository: ExpenseRepository {
         guard correction.correctedTitle != correction.previousTitle, !correction.correctedTitle.isEmpty,
               let index = all.firstIndex(where: { $0.id == id }),
               all[index].createdBy == userId, !all[index].isShared, !all[index].isRecurring,
-              (all[index].version ?? 1) == 1, all[index].merchant == correction.previousTitle else { return false }
+              all[index].onlyAICorrectionsSoFar, all[index].walletTitleCorrection == nil,
+              all[index].merchant == correction.previousTitle else { return false }
         all[index].merchant = correction.correctedTitle
         all[index].merchantCorrectedByAI = correction.usedAppleIntelligence
-        all[index].version = 2
+        all[index].version = (all[index].version ?? 1) + 1
+        all[index].aiCorrectionCount = (all[index].aiCorrectionCount ?? 0) + 1
         all[index].updatedAt = correction.occurredAt
         all[index].walletTitleCorrection = correction
         try save(all)
         return true
+    }
+
+    func correctWalletCategory(id: UUID, userId: UUID, correction: WalletCategoryCorrection) async throws -> Bool {
+        var all = try load()
+        guard correction.correctedCategoryId != correction.previousCategoryId,
+              let index = all.firstIndex(where: { $0.id == id }),
+              all[index].createdBy == userId, !all[index].isShared, !all[index].isRecurring,
+              all[index].onlyAICorrectionsSoFar, all[index].walletCategoryCorrection == nil,
+              all[index].spendCategory.id == correction.previousCategoryId,
+              let corrected = await Self.category(withId: correction.correctedCategoryId) else { return false }
+        all[index].spendCategory = corrected
+        all[index].categoryCorrectedByAI = correction.usedAppleIntelligence
+        all[index].version = (all[index].version ?? 1) + 1
+        all[index].aiCorrectionCount = (all[index].aiCorrectionCount ?? 0) + 1
+        all[index].updatedAt = correction.occurredAt
+        all[index].walletCategoryCorrection = correction
+        try save(all)
+        return true
+    }
+
+    func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async throws -> Bool {
+        var all = try load()
+        guard let index = all.firstIndex(where: { $0.id == id }), all[index].createdBy == userId else { return false }
+        switch field {
+        case .merchant:
+            guard all[index].merchantCorrectedByAI == true, let correction = all[index].walletTitleCorrection,
+                  all[index].merchant == correction.correctedTitle else { return false }
+            all[index].merchant = correction.previousTitle
+        case .category:
+            guard all[index].categoryCorrectedByAI == true, let correction = all[index].walletCategoryCorrection,
+                  all[index].spendCategory.id == correction.correctedCategoryId,
+                  let previous = await Self.category(withId: correction.previousCategoryId) else { return false }
+            all[index].spendCategory = previous
+        }
+        // A revert is the member's own change: the version moves on without an AI correction.
+        all[index].version = (all[index].version ?? 1) + 1
+        all[index].updatedAt = Date()
+        try save(all)
+        return true
+    }
+
+    /// A built-in category by its key, or one of the member's custom categories by its id.
+    @MainActor
+    private static func category(withId id: String) -> SpendCategory? {
+        if let builtIn = ExpenseCategory(rawValue: id) { return .builtIn(builtIn) }
+        return CustomCategoryStore.shared.categories.first { $0.id.uuidString == id }.map(SpendCategory.custom)
     }
 
     #if DEBUG

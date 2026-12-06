@@ -27,6 +27,10 @@ protocol ExpenseRepository: Sendable {
     func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord
     /// Changes only the merchant of a newly created personal expense and saves its history together with it.
     func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool
+    /// Changes only the category of a newly created personal expense and saves its history together with it.
+    func correctWalletCategory(id: UUID, userId: UUID, correction: WalletCategoryCorrection) async throws -> Bool
+    /// Puts back what the latest AI correction of `field` replaced, while nobody has changed the field since.
+    func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async throws -> Bool
     func delete(id: UUID) async throws
     #if DEBUG
     /// Removes expenses (and owned recurring rules) created by `userId` only.
