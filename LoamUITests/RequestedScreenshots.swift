@@ -205,6 +205,16 @@ enum RequestedScreens {
             test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
             test.settle(1)
         },
+        "wallet-title-details": { test in
+            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Żabka")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "The AI-corrected Żabka expense is missing")
+            row.tap()
+            test.settle(1.5)
+            test.app.swipeUp()
+            test.settle(1)
+            try test.capture("wallet-title-details")
+            test.closeSheet(titled: ["Expense"])
+        },
         "edit-over-details": { test in
             try test.openActionOverDetails(["Edit"])
             try test.capture("edit-over-details")

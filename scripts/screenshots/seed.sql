@@ -54,6 +54,12 @@ select pg_temp.add_expense(0, 4850,  'groceries',     'Weekly shop',        2425
        pg_temp.add_expense(5, 21000, 'travel',        'Weekend trip',       10500),
        pg_temp.add_expense(6, 6400,  'groceries',     'Farmers market',     3200);
 
+-- An Apple Pay payment whose Wallet descriptor Apple Intelligence cleaned up, for its icon and history entry.
+select pg_temp.add_expense(0, 1250, 'groceries', 'ZABKA NKD0342', 0);
+select public.correct_wallet_title(e.id, current_setting('seed.julia')::uuid, 'ZABKA NKD0342', 'Żabka', true)
+from public.expense e
+where e.paid_by = current_setting('seed.julia')::uuid and e.title = 'ZABKA NKD0342';
+
 -- Julia's own spending last month, on fixed days of it, so Home has something to compare this month with.
 select pg_temp.add_last_month(1,  8000,  'groceries', 'Big shop'),
        pg_temp.add_last_month(2,  6400,  'transport', 'Monthly ticket'),
