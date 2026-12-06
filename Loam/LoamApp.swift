@@ -220,8 +220,26 @@ enum UITestAppearance {
                 let appearance: AppAppearance = name?.rawValue as String? == UITestAppearance.darkNotification ? .dark : .light
                 DispatchQueue.main.async {
                     UserDefaults.standard.set(appearance.rawValue, forKey: "loam.appearance")
+                    UITestAppearance.apply(appearance.colorScheme == .dark ? .dark : .light)
                 }
             }, name as CFString, nil, .deliverImmediately)
+        }
+    }
+
+    /// The Appearance setting reaches the root view through `preferredColorScheme`, but a sheet that is
+    /// already open keeps the style it was presented with, so it stayed white in the Dark screenshots.
+    /// Forcing the style on every window and on each presented view controller restyles it too.
+    private static func apply(_ style: UIUserInterfaceStyle) {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                window.overrideUserInterfaceStyle = style
+                var presented = window.rootViewController?.presentedViewController
+                while let controller = presented {
+                    controller.overrideUserInterfaceStyle = style
+                    presented = controller.presentedViewController
+                }
+            }
         }
     }
 }
