@@ -556,6 +556,7 @@ final class ExpenseStore: ObservableObject {
         category: ExpenseCategory,
         customCategory: CustomCategory? = nil,
         title: String? = nil,
+        merchant: String? = nil,
         note: String?,
         location: ExpenseLocation? = nil,
         spentAt: Date,
@@ -571,6 +572,7 @@ final class ExpenseStore: ObservableObject {
         source: ExpenseSource = .app
     ) async throws {
         let trimmedTitle = title.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let trimmedMerchant = ExpenseName.trimmed(merchant)
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
 
         let calculatedShares = SplitCalculator.split(
@@ -591,6 +593,7 @@ final class ExpenseStore: ObservableObject {
             category: category,
             customCategory: customCategory,
             title: trimmedTitle,
+            merchant: trimmedMerchant,
             note: trimmedNote,
             location: location,
             spentAt: spentAt,
@@ -614,6 +617,7 @@ final class ExpenseStore: ObservableObject {
         let recurringRule = makeRecurringRule(
             recurring,
             title: trimmedTitle,
+            merchant: trimmedMerchant,
             note: trimmedNote,
             location: location,
             paidBy: paidBy,
@@ -627,6 +631,7 @@ final class ExpenseStore: ObservableObject {
             category: category,
             customCategory: customCategory,
             title: trimmedTitle,
+            merchant: trimmedMerchant,
             note: trimmedNote,
             location: location,
             spentAt: spentAt,
@@ -662,6 +667,7 @@ final class ExpenseStore: ObservableObject {
         category: ExpenseCategory,
         customCategory: CustomCategory? = nil,
         title: String? = nil,
+        merchant: String? = nil,
         note: String?,
         location: ExpenseLocation? = nil,
         spentAt: Date,
@@ -671,12 +677,14 @@ final class ExpenseStore: ObservableObject {
         source: ExpenseSource = .app
     ) async throws -> UUID {
         let trimmedTitle = title.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let trimmedMerchant = ExpenseName.trimmed(merchant)
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         let activeRepository = primaryRepository
 
         let recurringRule = makeRecurringRule(
             recurring,
             title: trimmedTitle,
+            merchant: trimmedMerchant,
             note: trimmedNote,
             location: location,
             paidBy: userId,
@@ -691,6 +699,7 @@ final class ExpenseStore: ObservableObject {
             category: category,
             customCategory: customCategory,
             title: trimmedTitle,
+            merchant: trimmedMerchant,
             note: trimmedNote,
             location: location,
             spentAt: spentAt,
@@ -728,11 +737,11 @@ final class ExpenseStore: ObservableObject {
         return expense.id
     }
 
-    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async {
+    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async {
         guard stagedChanges[id] == nil, commitTasks[id] == nil, walletCorrectionTasks[id] == nil,
               !sync.pendingChanges(for: userId).contains(where: { $0.expenseId == id }) else { return }
         let repository = primaryRepository
-        let task = Task { (try? await repository.correctWalletTitle(id: id, userId: userId, correction: correction)) == true }
+        let task = Task { (try? await repository.correctWalletMerchant(id: id, userId: userId, correction: correction)) == true }
         walletCorrectionTasks[id] = task
         let corrected = await task.value
         walletCorrectionTasks[id] = nil
@@ -744,9 +753,9 @@ final class ExpenseStore: ObservableObject {
         // even when the app is in the background or offline. A copy that has moved on is left alone.
         func apply(to list: inout [ExpenseRecord]) {
             guard let index = list.firstIndex(where: { $0.id == id }), stagedChanges[id] == nil,
-                  (list[index].version ?? 1) == 1, list[index].title == correction.previousTitle else { return }
-            list[index].title = correction.correctedTitle
-            list[index].titleCorrectedByAI = correction.usedAppleIntelligence == true
+                  (list[index].version ?? 1) == 1, list[index].merchant == correction.previousTitle else { return }
+            list[index].merchant = correction.correctedTitle
+            list[index].merchantCorrectedByAI = correction.usedAppleIntelligence == true
             list[index].version = 2
             list[index].updatedAt = correction.occurredAt
         }
@@ -763,6 +772,7 @@ final class ExpenseStore: ObservableObject {
         category: ExpenseCategory,
         customCategory: CustomCategory? = nil,
         title: String? = nil,
+        merchant: String? = nil,
         note: String?,
         location: ExpenseLocation? = nil,
         spentAt: Date,
@@ -791,11 +801,13 @@ final class ExpenseStore: ObservableObject {
         let activeRepository = repository(for: expense)
 
         let trimmedTitle = title.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let trimmedMerchant = ExpenseName.trimmed(merchant)
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
 
         expense.amountMinor = amountMinor
         expense.spendCategory = customCategory.map(SpendCategory.custom) ?? .builtIn(category)
         expense.title = trimmedTitle
+        expense.merchant = trimmedMerchant
         expense.note = trimmedNote
         expense.location = location
         expense.spentAt = AppPreferences.calendar.startOfDay(for: spentAt)
@@ -1347,6 +1359,7 @@ final class ExpenseStore: ObservableObject {
         amountMinor: Int,
         category: ExpenseCategory,
         title: String? = nil,
+        merchant: String? = nil,
         note: String?,
         location: ExpenseLocation? = nil,
         spentAt: Date,
@@ -1364,6 +1377,7 @@ final class ExpenseStore: ObservableObject {
             amountMinor: amountMinor,
             category: category,
             title: title,
+            merchant: ExpenseName.trimmed(merchant),
             note: note,
             location: location,
             spentAt: spentAt,
@@ -1460,6 +1474,7 @@ final class ExpenseStore: ObservableObject {
     private func makeRecurringRule(
         _ recurring: RecurringRuleRecord?,
         title: String?,
+        merchant: String?,
         note: String?,
         location: ExpenseLocation?,
         paidBy: UUID,
@@ -1468,6 +1483,7 @@ final class ExpenseStore: ObservableObject {
     ) -> RecurringRuleRecord? {
         guard var rule = recurring else { return nil }
         rule.title = title
+        rule.merchant = merchant
         rule.note = note
         rule.location = location
         rule.paidBy = paidBy

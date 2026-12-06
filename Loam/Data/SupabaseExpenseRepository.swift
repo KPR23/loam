@@ -170,22 +170,22 @@ actor SupabaseExpenseRepository: ExpenseRepository {
             .execute()
     }
 
-    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
+    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
         struct Params: Encodable {
             let pExpenseId: UUID
             let pUserId: UUID
-            let pOriginalTitle: String
-            let pTitle: String
+            let pOriginalMerchant: String
+            let pMerchant: String
             let pUsedAppleIntelligence: Bool
             enum CodingKeys: String, CodingKey {
                 case pExpenseId = "p_expense_id", pUserId = "p_user_id"
-                case pOriginalTitle = "p_original_title", pTitle = "p_title"
+                case pOriginalMerchant = "p_original_merchant", pMerchant = "p_merchant"
                 case pUsedAppleIntelligence = "p_used_apple_intelligence"
             }
         }
-        return try await client.rpc("correct_wallet_title", params: Params(
-            pExpenseId: id, pUserId: userId, pOriginalTitle: correction.previousTitle,
-            pTitle: correction.correctedTitle, pUsedAppleIntelligence: correction.usedAppleIntelligence == true
+        return try await client.rpc("correct_wallet_merchant", params: Params(
+            pExpenseId: id, pUserId: userId, pOriginalMerchant: correction.previousTitle,
+            pMerchant: correction.correctedTitle, pUsedAppleIntelligence: correction.usedAppleIntelligence == true
         )).execute().value
     }
 
@@ -411,17 +411,34 @@ private struct CreateEditProposalParams: Encodable {
     enum CodingKeys: String, CodingKey { case pExpenseId = "p_expense_id", pExpectedVersion = "p_expected_version", pProposal = "p_proposal" }
 }
 private struct ProposalPayload: Encodable {
-    let amountMinor: Int; let category: ExpenseCategory; let title: String?; let note: String?
+    let amountMinor: Int; let category: ExpenseCategory; let title: String?; let merchant: String?; let note: String?
     let location: ExpenseLocation?; let spentAt: String; let paidBy: UUID; let shares: [ProposalShareDTO]; let message: String?
     let clearsCustomCategory: Bool
     enum CodingKeys: String, CodingKey {
-        case amountMinor = "amount_minor", spentAt = "spent_at", paidBy = "paid_by", category, title, note, location, shares, message
+        case amountMinor = "amount_minor", spentAt = "spent_at", paidBy = "paid_by", category, title, merchant, note, location, shares, message
         case clearsCustomCategory = "clears_custom_category"
     }
     init(_ p: ExpenseEditProposal) {
-        amountMinor = p.amountMinor; category = p.category; title = p.title; note = p.note; location = p.location
+        amountMinor = p.amountMinor; category = p.category; title = p.title; merchant = p.merchant; note = p.note; location = p.location
         clearsCustomCategory = p.clearsCustomCategory ?? false
         spentAt = CalendarDateCodec.string(from: p.spentAt); paidBy = p.paidBy; message = p.message
         shares = p.shares.map { ProposalShareDTO(userId: $0.userId, amountMinor: $0.amountMinor) }
+    }
+
+    /// `merchant` is always sent, as null when there is none: without the key (older
+    /// builds) the server keeps the expense's current merchant.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(amountMinor, forKey: .amountMinor)
+        try container.encode(category, forKey: .category)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encode(merchant, forKey: .merchant)
+        try container.encodeIfPresent(note, forKey: .note)
+        try container.encodeIfPresent(location, forKey: .location)
+        try container.encode(spentAt, forKey: .spentAt)
+        try container.encode(paidBy, forKey: .paidBy)
+        try container.encode(shares, forKey: .shares)
+        try container.encodeIfPresent(message, forKey: .message)
+        try container.encode(clearsCustomCategory, forKey: .clearsCustomCategory)
     }
 }

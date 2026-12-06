@@ -4,6 +4,7 @@ private struct ProposeEditFormState: Equatable {
     var amountText: String
     var category: SpendCategory
     var title: String
+    var merchant: String
     var note: String
     var location: ExpenseLocation?
     var spentAt: Date
@@ -23,6 +24,7 @@ private struct ProposeEditFormState: Equatable {
             amountText: MoneyFormatter.editableAmount(from: expense.money),
             category: expense.spendCategory,
             title: expense.title ?? "",
+            merchant: expense.merchant ?? "",
             note: expense.note ?? "",
             location: expense.location,
             spentAt: expense.spentAt,
@@ -102,9 +104,15 @@ struct ProposeEditSheet: View {
 
                 Section("Details") {
                     LabeledContent("Title") {
-                        TextField("Title", text: $formState.title, prompt: Text("Optional"))
+                        TextField("Title", text: $formState.title, prompt: Text(ExpenseName.trimmed(formState.merchant) ?? String(localized: "Optional")))
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.sentences)
+                    }
+                    LabeledContent("Merchant") {
+                        TextField("Merchant", text: $formState.merchant, prompt: Text("Optional"))
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
                     }
                     // Only the creator's categories can file their expense, so offer the built-in ones and the current one.
                     ExpenseCategoryPicker(
@@ -219,6 +227,7 @@ struct ProposeEditSheet: View {
                 amountMinor: amountMinor,
                 category: formState.category.builtInCategory,
                 title: trimmedTitle.isEmpty ? nil : trimmedTitle,
+                merchant: ExpenseName.trimmed(formState.merchant),
                 note: trimmedNote.isEmpty ? nil : trimmedNote,
                 location: formState.location,
                 spentAt: formState.spentAt,
