@@ -23,6 +23,8 @@ protocol ExpenseRepository: Sendable {
     /// Returns false when the caller must generate them on the device.
     func materializeRecurringRules(through date: Date) async throws -> Bool
     func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord
+    /// Marks or clears a merchant refund. Creator only; bumps version and writes history.
+    func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord
     /// Changes only the merchant of a newly created personal expense and saves its history together with it.
     func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool
     func delete(id: UUID) async throws
@@ -44,6 +46,7 @@ enum ExpenseRepositoryError: LocalizedError {
     case invalidShares
     case notSignedIn
     case conflict
+    case isRefunded
 
     var errorDescription: String? {
         switch self {
@@ -51,6 +54,7 @@ enum ExpenseRepositoryError: LocalizedError {
         case .notFound: return "Expense not found."
         case .invalidShares: return "Shares must sum to the expense total."
         case .notSignedIn: return String(localized: "Sign in to manage expenses.")
+        case .isRefunded: return String(localized: "Undo the refund before editing.")
         }
     }
 }

@@ -9,18 +9,20 @@ enum PendingChange: Codable, Hashable, Sendable {
     case deleteExpense(ExpenseRecord, recurringMode: RecurringDeletionMode?)
     /// The copy the answer was given on; the answer is not sent if the share changed since.
     case respondToShare(ExpenseRecord, action: ExpenseShareResponseAction)
+    /// Toggle merchant-refund flag; carries the expense so offline lists can show the result.
+    case markRefunded(ExpenseRecord, refunded: Bool)
     case repayment(PendingRepayment)
 
     var expenseId: UUID? {
         switch self {
-        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _): expense.id
+        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _), let .markRefunded(expense, _): expense.id
         case .repayment: nil
         }
     }
 
     var title: String {
         switch self {
-        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _): expense.displayTitle
+        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _), let .markRefunded(expense, _): expense.displayTitle
         case let .repayment(repayment): repayment.note?.isEmpty == false ? repayment.note! : String(localized: "Repayment")
         }
     }
@@ -88,14 +90,26 @@ extension PendingChange {
         case let .deleteExpense(expense, _):
             if let index = waitingSave, case let .saveExpense(_, wasNew, _) = queue[index].change {
                 queue.remove(at: index)
-                // Never reached the server, so there is nothing to delete there.
-                if wasNew && !sendingSameExpense { return queue }
+                // Never reached the server, so there is nothing to delete there —
+                // also drop refunds queued after the create, or sync would 404.
+                if wasNew && !sendingSameExpense {
+                    queue.removeAll { $0.id != sendingId && $0.change.expenseId == expense.id }
+                    return queue
+                }
             }
             queue.removeAll { $0.id != sendingId && $0.change.expenseId == expense.id }
             queue.append(PendingChangeEntry(change: change))
         case let .respondToShare(expense, _):
             queue.removeAll { entry in
                 guard entry.id != sendingId, case let .respondToShare(old, _) = entry.change else { return false }
+                return old.id == expense.id
+            }
+            queue.append(PendingChangeEntry(change: change))
+        case let .markRefunded(expense, _):
+            // Keep mark_expense_refunded as its own step after any waiting save, so the
+            // save payload never has to carry refunded_at (edits are blocked while refunded).
+            queue.removeAll { entry in
+                guard entry.id != sendingId, case let .markRefunded(old, _) = entry.change else { return false }
                 return old.id == expense.id
             }
             queue.append(PendingChangeEntry(change: change))
@@ -134,6 +148,16 @@ extension PendingChange {
                     expenses[index].shares[shareIndex].status = .accepted
                     expenses[index].shares[shareIndex].respondedAt = Date()
                 }
+            case let .markRefunded(expense, refunded):
+                guard let index = expenses.firstIndex(where: { $0.id == expense.id }) else {
+                    if addsMissing, period?.contains(expense.spentAt) ?? true {
+                        var copy = expense
+                        copy.refundedAt = refunded ? (expense.refundedAt ?? Date()) : nil
+                        expenses.append(copy)
+                    }
+                    continue
+                }
+                expenses[index].refundedAt = refunded ? (expenses[index].refundedAt ?? Date()) : nil
             case .repayment:
                 continue
             }
@@ -178,6 +202,7 @@ extension ExpenseRecord {
             && location == other.location
             && AppPreferences.calendar.isDate(spentAt, inSameDayAs: other.spentAt)
             && paidBy == other.paidBy
+            && isRefunded == other.isRefunded
             && split(self) == split(other)
     }
 }
@@ -482,6 +507,17 @@ final class OfflineSync: ObservableObject {
                 throw PendingChangeError.changedBeforeSync
             }
             try await repository.respondToShare(expenseId: expense.id, userId: userId, action: action)
+        case let .markRefunded(expense, refunded):
+            var expectedVersion = expense.version ?? 1
+            if let version = savedVersions[expense.id] { expectedVersion = version }
+            do {
+                let saved = try await repository.markRefunded(id: expense.id, refunded: refunded, expectedVersion: expectedVersion)
+                savedVersions[saved.id] = saved.version
+            } catch where PendingChange.isConflict(error) {
+                guard let current = try await repository.fetchExpenses(ids: [expense.id]).first,
+                      current.isRefunded == refunded else { throw error }
+                savedVersions[current.id] = current.version
+            }
         case let .repayment(repayment):
             let balances = makeBalanceRepository()
             do {

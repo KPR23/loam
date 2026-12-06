@@ -795,6 +795,9 @@ final class ExpenseStore: ObservableObject {
         guard expense.createdBy == userId else {
             throw ExpenseRepositoryError.notFound
         }
+        guard !expense.isRefunded else {
+            throw ExpenseRepositoryError.isRefunded
+        }
 
         // Resolve storage from the original expense before mutating shares/partners,
         // so DEBUG local-vs-Supabase routing cannot flip mid-update.
@@ -1060,6 +1063,9 @@ final class ExpenseStore: ObservableObject {
         await settleStagedChange(for: expenseId)
         guard var expense = knownExpense(id: expenseId), expense.createdBy == userId else {
             throw ExpenseRepositoryError.notFound
+        }
+        guard !expense.isRefunded else {
+            throw ExpenseRepositoryError.isRefunded
         }
         let originalExpense = expense
 
@@ -1451,7 +1457,9 @@ final class ExpenseStore: ObservableObject {
     private func recordActivity(kind: ActivityEventKind, actorId: UUID, expense: ExpenseRecord, recipients: [UUID]) async {
         guard ExpenseRepositoryFactory.usesLocalStorage else { return }
         let audience = Array(Set(recipients + [actorId]))
-        guard !recipients.isEmpty else { return }
+        // Refund history is written for solo expenses too (creator-only audience).
+        let allowsSolo = kind == .refunded || kind == .refundUndone
+        guard !recipients.isEmpty || allowsSolo else { return }
         let event = ActivityEvent(
             kind: kind,
             actorId: actorId,
@@ -1463,11 +1471,47 @@ final class ExpenseStore: ObservableObject {
             expenseId: expense.id,
             expenseTitle: expense.displayTitle,
             category: expense.category,
-            affectedShareMinor: recipients.reduce(0) { $0 + (expense.shareRecord(for: $1)?.amountMinor ?? 0) },
+            affectedShareMinor: recipients.isEmpty
+                ? expense.amountMinor
+                : recipients.reduce(0) { $0 + (expense.shareRecord(for: $1)?.amountMinor ?? 0) },
             expenseTotalMinor: expense.amountMinor,
             currency: expense.currency
         )
         try? await ActivityRepositoryFactory.make().record(event, audience: audience)
+    }
+
+    /// Marks or clears a merchant refund. Creator or payer. Balances drop the obligation; repayments stay.
+    func markRefunded(id: UUID, refunded: Bool, userId: UUID) async {
+        await settleStagedChange(for: id)
+        guard var expense = knownExpense(id: id), expense.canMarkRefund(by: userId) else {
+            lastError = ExpenseRepositoryError.notFound.errorDescription
+            return
+        }
+        if expense.isRefunded == refunded { return }
+        let activeRepository = repository(for: expense)
+        let expectedVersion = expense.version ?? 1
+        expense.refundedAt = refunded ? Date() : nil
+        let outcome: WriteOutcome
+        do {
+            outcome = try await sendOrQueue(.markRefunded(expense, refunded: refunded), userId: userId) {
+                _ = try await LoamErrorCapture.withCapture("expense.refund_failed") {
+                    try await activeRepository.markRefunded(id: id, refunded: refunded, expectedVersion: expectedVersion)
+                }
+            }
+        } catch {
+            LoamErrorCapture.capture("expense.refund_failed")
+            lastError = UserFacingError.message(for: error)
+            return
+        }
+        guard outcome == .sent || outcome == .queued else { return }
+        await recordActivity(
+            kind: refunded ? .refunded : .refundUndone,
+            actorId: userId,
+            expense: expense,
+            recipients: expense.shares.map(\.userId).filter { $0 != userId }
+        )
+        await refresh(userId: userId)
+        LoamFeedback.success()
     }
 
     /// The rule is saved with its seed expense, already advanced past it.
