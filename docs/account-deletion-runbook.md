@@ -13,7 +13,7 @@ Add these secrets to the GitHub Actions `staging` environment:
 
 Add the same secret names to the GitHub Actions `production` environment, replacing `SUPABASE_STAGING_DB_PASSWORD` with `SUPABASE_PRODUCTION_DB_PASSWORD`. Each environment should contain values for its own Supabase project.
 
-The deploy workflow applies migrations, uploads function secrets, deploys all deletion functions, writes the worker and notifier keys to Supabase Vault through the service-role-only RPC, and installs one named minute schedule for each. It checks that incorrect worker, notifier, and monitor credentials receive HTTP 401. The SQL functions and schedule use the `project_url`, `deletion_worker_key`, and `deletion_notifier_key` entries in Vault; do not copy these secrets into migration SQL.
+The deploy workflow applies migrations, uploads function secrets, deploys all deletion functions, writes the worker and notifier keys to Supabase Vault through the service-role-only RPC, and installs a named schedule for each: the worker every minute, the notifier every four minutes. It checks that incorrect worker, notifier, and monitor credentials receive HTTP 401. The SQL functions and schedule use the `project_url`, `deletion_worker_key`, and `deletion_notifier_key` entries in Vault; do not copy these secrets into migration SQL.
 
 ## External silence monitor
 
