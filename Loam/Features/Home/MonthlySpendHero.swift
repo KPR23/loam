@@ -279,7 +279,7 @@ struct MonthlySpendHero: View {
             return
         }
 
-        withAnimation(.linear(duration: 1.05)) {
+        withAnimation(.smooth(duration: 0.62)) {
             displayedReveal = clamped
         }
     }
