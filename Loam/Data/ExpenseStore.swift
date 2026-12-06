@@ -595,6 +595,9 @@ final class ExpenseStore: ObservableObject {
         myExactAmountMinor: Int? = nil,
         participantPercentages: [UUID: Int] = [:],
         participantExactAmountMinors: [UUID: Int] = [:],
+        /// Shares worked out from `items`; they replace the split `splitMode` would give.
+        calculatedShares precomputedShares: [SplitCalculator.Share]? = nil,
+        items: [ExpenseItemRecord] = [],
         recurring: RecurringRuleRecord? = nil,
         source: ExpenseSource = .app
     ) async throws {
@@ -602,7 +605,7 @@ final class ExpenseStore: ObservableObject {
         let trimmedMerchant = ExpenseName.trimmed(merchant)
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
 
-        let calculatedShares = SplitCalculator.split(
+        let calculatedShares = precomputedShares ?? SplitCalculator.split(
             totalMinor: amountMinor,
             mode: splitMode,
             myUserId: userId,
@@ -665,7 +668,8 @@ final class ExpenseStore: ObservableObject {
             paidBy: paidBy,
             createdBy: userId,
             recurringId: recurringRule?.id,
-            shares: shareRecords
+            shares: shareRecords,
+            items: ItemSplit.sanitized(items, participants: shareRecords.map(\.userId))
         )
         let outcome = try await sendOrQueue(.saveExpense(expense, isNew: true, rule: recurringRule), userId: userId, timeout: createTimeout) {
             _ = try await LoamErrorCapture.withCapture("expense.shared_create_failed") {
@@ -699,6 +703,7 @@ final class ExpenseStore: ObservableObject {
         location: ExpenseLocation? = nil,
         spentAt: Date,
         userId: UUID,
+        items: [ExpenseItemRecord] = [],
         recurring: RecurringRuleRecord? = nil,
         reloads: Bool = true,
         source: ExpenseSource = .app
@@ -733,7 +738,8 @@ final class ExpenseStore: ObservableObject {
             paidBy: userId,
             createdBy: userId,
             recurringId: recurringRule?.id,
-            shares: shares.map { ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor) }
+            shares: shares.map { ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor) },
+            items: ItemSplit.sanitized(items, participants: [userId])
         )
         let change = PendingChange.saveExpense(expense, isNew: true, rule: recurringRule)
         var savedExpense: ExpenseRecord?
@@ -862,6 +868,10 @@ final class ExpenseStore: ObservableObject {
         myExactAmountMinor: Int? = nil,
         participantPercentages: [UUID: Int] = [:],
         participantExactAmountMinors: [UUID: Int] = [:],
+        /// Shares worked out from `items`; they replace the split `splitMode` would give.
+        calculatedShares precomputedShares: [SplitCalculator.Share]? = nil,
+        /// Nil leaves the items as they are, unless the amount or the split changes under them.
+        items: [ExpenseItemRecord]? = nil,
         undoable: Bool = false
     ) async throws {
         await settleStagedChange(for: expenseId)
@@ -904,7 +914,7 @@ final class ExpenseStore: ObservableObject {
                 ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor)
             }
         } else {
-            let calculatedShares = SplitCalculator.split(
+            let calculatedShares = precomputedShares ?? SplitCalculator.split(
                 totalMinor: amountMinor,
                 mode: splitMode,
                 myUserId: userId,
@@ -925,6 +935,12 @@ final class ExpenseStore: ObservableObject {
                 expense: expense,
                 usersTrustingCreator: usersTrustingCreator
             )
+        }
+
+        if let items {
+            expense.items = ItemSplit.sanitized(items, participants: expense.shares.map(\.userId))
+        } else if originalExpense.amountMinor != expense.amountMinor || originalExpense.shareAmounts != expense.shareAmounts {
+            expense.items = []
         }
 
         // The next Apple Pay payment at this merchant goes to the category chosen here, unless
@@ -1158,6 +1174,9 @@ final class ExpenseStore: ObservableObject {
         myExactAmountMinor: Int? = nil,
         participantPercentages: [UUID: Int] = [:],
         participantExactAmountMinors: [UUID: Int] = [:],
+        /// Shares worked out from `items`; they replace the split `splitMode` would give.
+        calculatedShares precomputedShares: [SplitCalculator.Share]? = nil,
+        items: [ExpenseItemRecord]? = nil,
         undoable: Bool = false
     ) async throws {
         await settleStagedChange(for: expenseId)
@@ -1169,7 +1188,7 @@ final class ExpenseStore: ObservableObject {
         }
         let originalExpense = expense
 
-        let shares = SplitCalculator.split(
+        let shares = precomputedShares ?? SplitCalculator.split(
             totalMinor: expense.amountMinor,
             mode: splitMode,
             myUserId: userId,
@@ -1193,6 +1212,11 @@ final class ExpenseStore: ObservableObject {
             expense: expense,
             usersTrustingCreator: usersTrustingCreator
         )
+        if let items {
+            expense.items = ItemSplit.sanitized(items, participants: expense.shares.map(\.userId))
+        } else if originalExpense.shareAmounts != expense.shareAmounts {
+            expense.items = []
+        }
         expense.updatedAt = Date()
 
         let updated = expense
@@ -1471,6 +1495,7 @@ final class ExpenseStore: ObservableObject {
         spentAt: Date,
         paidBy: UUID,
         shares: [ExpenseShareRecord],
+        items: [ExpenseItemRecord]? = nil,
         message: String?,
         clearsCustomCategory: Bool = false
     ) async throws {
@@ -1489,6 +1514,7 @@ final class ExpenseStore: ObservableObject {
             spentAt: spentAt,
             paidBy: paidBy,
             shares: shares,
+            items: items.map { ItemSplit.sanitized($0, participants: shares.map(\.userId)) },
             message: message,
             clearsCustomCategory: clearsCustomCategory
         )
