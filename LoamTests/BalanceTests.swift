@@ -125,6 +125,67 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
             XCTFail("Paid someone who owes me")
         } catch BalanceRepositoryError.exceedsDebt {}
     }
+
+    func testRefundedOpenSplitClearsTheDebt() async throws {
+        let expense = dinner(paidBy: me, owed: 1500)
+        try await store(expense)
+        let before = try await balance(for: me, with: friend)
+        XCTAssertEqual(before, 1500)
+
+        _ = try await LocalExpenseRepository().markRefunded(id: expense.id, refunded: true, expectedVersion: expense.version ?? 1)
+
+        let after = try await balance(for: me, with: friend)
+        XCTAssertNil(after)
+        let history = try await LocalBalanceRepository().fetchHistory(for: me, personId: friend)
+        XCTAssertEqual(history.first?.isRefunded, true)
+        XCTAssertFalse(history.first?.countsTowardBalance ?? true)
+    }
+
+    func testRefundAfterSettlementMakesTheBuyerOweTheShareBack() async throws {
+        let expense = dinner(paidBy: me, owed: 2000)
+        try await store(expense)
+        let balances = LocalBalanceRepository()
+        try await balances.createReceivedRepayment(
+            from: friend, to: me, amountMinor: 2000, currencyCode: "PLN", note: nil, paidAt: Date(), operationId: UUID()
+        )
+        let settled = try await balance(for: me, with: friend)
+        XCTAssertNil(settled)
+
+        _ = try await LocalExpenseRepository().markRefunded(id: expense.id, refunded: true, expectedVersion: expense.version ?? 1)
+        let mine = try await balance(for: me, with: friend)
+        let theirs = try await balance(for: friend, with: me)
+        XCTAssertEqual(mine, -2000)
+        XCTAssertEqual(theirs, 2000)
+    }
+
+    func testRefundedPendingShareLeavesAwaiting() async throws {
+        let expense = dinner(paidBy: me, owed: 900, status: .pending)
+        try await store(expense)
+        let before = try await LocalBalanceRepository().fetchBalances(for: me)
+        XCTAssertEqual(before.awaiting.first?.amountMinor, 900)
+
+        _ = try await LocalExpenseRepository().markRefunded(id: expense.id, refunded: true, expectedVersion: expense.version ?? 1)
+        let after = try await LocalBalanceRepository().fetchBalances(for: me)
+        XCTAssertTrue(after.awaiting.isEmpty)
+        XCTAssertTrue(after.balances.isEmpty)
+    }
+
+    func testPartialSettleThenRefundLeavesBuyerOwingWhatWasRepaid() async throws {
+        let expense = dinner(paidBy: me, owed: 5000)
+        try await store(expense)
+        let balances = LocalBalanceRepository()
+        try await balances.createReceivedRepayment(
+            from: friend, to: me, amountMinor: 2000, currencyCode: "PLN", note: nil, paidAt: Date(), operationId: UUID()
+        )
+        let remaining = try await balance(for: me, with: friend)
+        XCTAssertEqual(remaining, 3000)
+
+        _ = try await LocalExpenseRepository().markRefunded(id: expense.id, refunded: true, expectedVersion: expense.version ?? 1)
+        let mine = try await balance(for: me, with: friend)
+        let theirs = try await balance(for: friend, with: me)
+        XCTAssertEqual(mine, -2000)
+        XCTAssertEqual(theirs, 2000)
+    }
 }
 
 final class BalanceSnapshotTests: XCTestCase {

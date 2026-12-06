@@ -235,6 +235,33 @@ final class ExpenseSummaryTests: XCTestCase {
         XCTAssertTrue(expense.isPendingAcceptance(for: third))
     }
 
+    func testRefundedExpenseDropsOutOfSummaryAndPending() {
+        var solo = ExpenseRecord(
+            amountMinor: 2500,
+            category: .groceries,
+            paidBy: user,
+            createdBy: user,
+            shares: [ExpenseShareRecord(userId: user, amountMinor: 2500)]
+        )
+        solo.refundedAt = Date()
+        XCTAssertEqual(ExpenseStore.makeSummary(expenses: [solo], userId: user).totalMine.amountMinor, 0)
+
+        var shared = ExpenseRecord(
+            amountMinor: 2000,
+            category: .dining,
+            paidBy: user,
+            createdBy: user,
+            shares: [
+                ExpenseShareRecord(userId: user, amountMinor: 1000, status: .accepted),
+                ExpenseShareRecord(userId: other, amountMinor: 1000, status: .pending),
+            ],
+            refundedAt: Date()
+        )
+        XCTAssertEqual(ExpenseStore.makeSummary(expenses: [shared], userId: user).totalMine.amountMinor, 0)
+        XCTAssertEqual(ExpenseStore.makeSummary(expenses: [shared], userId: user).frontedForOthers.amountMinor, 0)
+        XCTAssertFalse(shared.isPendingAcceptance(for: other))
+    }
+
     func testRejectedShareDoesNotCount() {
         let expense = sharedExpense(1000, createdBy: other, shares: [
             ExpenseShareRecord(userId: other, amountMinor: 500),

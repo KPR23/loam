@@ -71,6 +71,80 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         XCTAssertTrue(share.acceptedViaTrust)
     }
 
+    func testMarkingARefundDropsSpendAndBlocksEdits() async throws {
+        let store = ExpenseStore()
+        try await store.addPersonal(amountMinor: 1250, currency: "PLN", category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me)
+        let expense = try XCTUnwrap(store.expenses.first)
+        XCTAssertEqual(store.summary.totalMine.amountMinor, 1250)
+
+        await store.markRefunded(id: expense.id, refunded: true, userId: me)
+        let refunded = try XCTUnwrap(store.expenses.first)
+        XCTAssertTrue(refunded.isRefunded)
+        XCTAssertEqual(store.summary.totalMine.amountMinor, 0)
+
+        do {
+            try await store.update(
+                expenseId: expense.id,
+                amountMinor: 500,
+                category: .groceries,
+                title: "Shop",
+                note: nil,
+                spentAt: Date(),
+                userId: me,
+                splitMode: .equal,
+                paidBy: me,
+                partnerUserIds: []
+            )
+            XCTFail("Edited a refunded expense")
+        } catch ExpenseRepositoryError.isRefunded {}
+
+        await store.markRefunded(id: expense.id, refunded: false, userId: me)
+        XCTAssertFalse(try XCTUnwrap(store.expenses.first).isRefunded)
+        XCTAssertEqual(store.summary.totalMine.amountMinor, 1250)
+    }
+
+    func testApplySplitIsBlockedWhileRefunded() async throws {
+        let store = ExpenseStore()
+        try await store.addPersonal(amountMinor: 1000, currency: "PLN", category: .dining, title: "Lunch", note: nil, spentAt: Date(), userId: me)
+        let expense = try XCTUnwrap(store.expenses.first)
+        await store.markRefunded(id: expense.id, refunded: true, userId: me)
+
+        do {
+            try await store.applySplit(
+                to: expense.id,
+                userId: me,
+                splitMode: .equal,
+                paidBy: me,
+                partnerUserIds: [partner]
+            )
+            XCTFail("Split a refunded expense")
+        } catch ExpenseRepositoryError.isRefunded {}
+    }
+
+    func testPayerWhoDidNotCreateCanMarkRefund() async throws {
+        let store = ExpenseStore()
+        try await store.addSplit(
+            amountMinor: 2000,
+            currency: "PLN",
+            category: .dining,
+            note: nil,
+            spentAt: Date(),
+            userId: me,
+            splitMode: .equal,
+            paidBy: partner,
+            partnerUserIds: [partner]
+        )
+        let expense = try XCTUnwrap(store.expenses.first)
+        XCTAssertEqual(expense.createdBy, me)
+        XCTAssertEqual(expense.paidBy, partner)
+        XCTAssertTrue(expense.canMarkRefund(by: partner))
+
+        let payerStore = ExpenseStore()
+        await payerStore.refresh(userId: partner)
+        await payerStore.markRefunded(id: expense.id, refunded: true, userId: partner)
+        XCTAssertTrue(try XCTUnwrap(payerStore.expenses.first { $0.id == expense.id }).isRefunded)
+    }
+
     func testAcceptingWithTrustTrustsEachCreatorOnce() async throws {
         let creatorStore = ExpenseStore()
         for amount in [1000, 2000] {
