@@ -125,6 +125,7 @@ actor LocalExpenseRepository: ExpenseRepository {
         guard let index = all.firstIndex(where: { $0.id == expense.id }) else {
             throw ExpenseRepositoryError.notFound
         }
+        if all[index].isRefunded { throw ExpenseRepositoryError.isRefunded }
         var updated = expense
         guard (all[index].version ?? 1) == (expense.version ?? 1) else { throw ExpenseRepositoryError.conflict }
         updated.shares = ExpenseShareAcceptance.preservingResponses(
@@ -134,11 +135,36 @@ actor LocalExpenseRepository: ExpenseRepository {
             currency: expense.currency,
             forced: [all[index].createdBy]
         )
+        // Edits never toggle refund; markRefunded owns that flag.
+        updated.refundedAt = all[index].refundedAt
         updated.version = (expense.version ?? 1) + 1
         updated.updatedAt = Date()
         all[index] = updated
         try save(all)
         return updated
+    }
+
+    func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord {
+        var all = try load()
+        guard let index = all.firstIndex(where: { $0.id == id }) else {
+            throw ExpenseRepositoryError.notFound
+        }
+        guard (all[index].version ?? 1) == expectedVersion else { throw ExpenseRepositoryError.conflict }
+        if refunded == all[index].isRefunded { return all[index] }
+        all[index].refundedAt = refunded ? Date() : nil
+        all[index].version = expectedVersion + 1
+        all[index].updatedAt = Date()
+        try save(all)
+        if refunded {
+            var proposals = try loadProposals()
+            let now = Date()
+            for i in proposals.indices where proposals[i].expenseId == id && proposals[i].status == .pending {
+                proposals[i].status = .withdrawn
+                proposals[i].respondedAt = now
+            }
+            try saveProposals(proposals)
+        }
+        return all[index]
     }
 
     func delete(id: UUID) async throws {
@@ -246,6 +272,10 @@ actor LocalExpenseRepository: ExpenseRepository {
     }
 
     func createEditProposal(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws -> ExpenseEditProposal {
+        let expenses = try load()
+        guard let expense = expenses.first(where: { $0.id == expenseId }), !expense.isRefunded else {
+            throw ExpenseRepositoryError.notFound
+        }
         var proposals = try loadProposals()
         proposals.removeAll {
             $0.expenseId == expenseId && $0.proposedBy == proposal.proposedBy && $0.status == .pending

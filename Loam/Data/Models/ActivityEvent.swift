@@ -1,6 +1,6 @@
 import Foundation
 
-enum ActivityEventKind: String, Codable, Sendable {
+enum ActivityEventKind: String, Codable, Sendable, CaseIterable {
     case shared = "shared"
     case accepted = "accepted"
     case rejected = "rejected"
@@ -19,6 +19,8 @@ enum ActivityEventKind: String, Codable, Sendable {
     case repaymentReversed = "repayment_reversed"
     /// The person who was paid recorded it, so the actor is the receiver.
     case repaymentReceived = "repayment_received"
+    case refunded = "refunded"
+    case refundUndone = "refund_undone"
 
     var isRepayment: Bool { self == .repaymentRecorded || self == .repaymentReversed || self == .repaymentReceived }
 }
@@ -182,6 +184,14 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             return byViewer
                 ? String(localized: "You reversed a repayment to \(someone)")
                 : String(localized: "\(actor) reversed a repayment to you")
+        case .refunded:
+            return byViewer
+                ? String(localized: "You marked this as a refund")
+                : String(localized: "\(actor) marked this as a refund")
+        case .refundUndone:
+            return byViewer
+                ? String(localized: "You undid the refund")
+                : String(localized: "\(actor) undid the refund")
         }
     }
 
@@ -253,6 +263,10 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             return AttributedString(byViewer
                 ? String(localized: "You reversed a repayment to \(someone)")
                 : String(localized: "\(actor) reversed a repayment to you"))
+        case .refunded:
+            text = byViewer ? String(localized: "You marked \(title) as a refund") : String(localized: "\(actor) marked \(title) as a refund")
+        case .refundUndone:
+            text = byViewer ? String(localized: "You undid the refund on \(title)") : String(localized: "\(actor) undid the refund on \(title)")
         }
         return Self.emphasizing(expenseTitle, in: text)
     }
@@ -301,6 +315,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .participantRemoved, .deleted, .proposalSuperseded: return "trash.circle.fill"
         case .repaymentRecorded, .repaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
         case .repaymentReversed: return "arrow.uturn.backward.circle.fill"
+        case .refunded: return "arrow.uturn.backward.circle.fill"
+        case .refundUndone: return "arrow.uturn.forward.circle.fill"
         }
     }
 }

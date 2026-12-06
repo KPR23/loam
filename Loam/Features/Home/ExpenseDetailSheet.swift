@@ -15,6 +15,7 @@ struct ExpenseDetailSheet: View {
     var onSplit: (() -> Void)?
     var onDelete: (() -> Void)?
     var onProposeEdit: (() -> Void)?
+    var onMarkRefunded: (() -> Void)?
     var pendingActions: ExpenseDetailPendingActions?
 
     @EnvironmentObject private var authSession: AuthSession
@@ -26,6 +27,7 @@ struct ExpenseDetailSheet: View {
     @State private var history: [ActivityEvent] = []
     @State private var historyState: HistoryState = .loading
     @State private var respondingProposalId: UUID?
+    @State private var confirmRefund = false
     /// The last version the store had, shown while an expense an edit moved out
     /// of the loaded month is loaded back.
     @State private var lastKnownExpense: ExpenseRecord?
@@ -40,6 +42,7 @@ struct ExpenseDetailSheet: View {
         onSplit: (() -> Void)? = nil,
         onDelete: (() -> Void)? = nil,
         onProposeEdit: (() -> Void)? = nil,
+        onMarkRefunded: (() -> Void)? = nil,
         pendingActions: ExpenseDetailPendingActions? = nil
     ) {
         self.initialExpense = expense
@@ -47,6 +50,7 @@ struct ExpenseDetailSheet: View {
         self.onSplit = onSplit
         self.onDelete = onDelete
         self.onProposeEdit = onProposeEdit
+        self.onMarkRefunded = onMarkRefunded
         self.pendingActions = pendingActions
     }
 
@@ -73,7 +77,8 @@ struct ExpenseDetailSheet: View {
             .sorted()
             .joined(separator: ",")
         let proposalIds = proposals.map(\.id.uuidString).joined(separator: ",")
-        return "\(expense.id)|\(expense.version ?? 0)|\(responses)|\(proposalIds)"
+        let refunded = expense.refundedAt?.timeIntervalSince1970 ?? 0
+        return "\(expense.id)|\(expense.version ?? 0)|\(responses)|\(proposalIds)|\(refunded)"
     }
 
     private var myShare: Money {
@@ -82,17 +87,34 @@ struct ExpenseDetailSheet: View {
     }
 
     private var canEdit: Bool {
-        pendingActions == nil && onEdit != nil
+        pendingActions == nil && onEdit != nil && !expense.isRefunded
     }
 
     private var canSplit: Bool {
         pendingActions == nil
             && onSplit != nil
+            && !expense.isRefunded
             && SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured)
     }
 
+    private var canProposeEdit: Bool {
+        pendingActions == nil && onProposeEdit != nil && !expense.isRefunded
+    }
+
     private var hasOwnerActions: Bool {
-        canEdit || canSplit || onDelete != nil || onProposeEdit != nil
+        canEdit || canSplit || onDelete != nil || canProposeEdit || onMarkRefunded != nil
+    }
+
+    /// Settlement flip lands on whoever paid the merchant, not necessarily the creator.
+    private var refundConfirmMessage: String {
+        if !expense.isShared {
+            return String(localized: "The amount is struck through and left out of your spend total. History keeps a record of the refund.")
+        }
+        if myUserId == expense.paidBy {
+            return String(localized: "The amount is struck through and dropped from balances. If someone already settled, you will owe them their share back.")
+        }
+        let payer = SplitPartnerOption.displayName(for: expense.paidBy)
+        return String(localized: "The amount is struck through and dropped from balances. If someone already settled, \(payer) will owe them their share back.")
     }
 
     var body: some View {
@@ -109,9 +131,16 @@ struct ExpenseDetailSheet: View {
                         Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
                             .font(.system(size: 34, weight: .semibold, design: .rounded))
                             .monospacedDigit()
+                            .strikethrough(expense.isRefunded)
+                            .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
                             .padding(.top, 16)
 
-                        if expense.isShared {
+                        if expense.isRefunded {
+                            Text("Refunded")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(HomeTheme.tertiary)
+                                .padding(.top, 4)
+                        } else if expense.isShared {
                             Text("Your share of \(MoneyFormatter.string(from: expense.money))")
                                 .font(.subheadline)
                                 .foregroundStyle(HomeTheme.secondary)
@@ -121,7 +150,7 @@ struct ExpenseDetailSheet: View {
                         Text(expense.spendCategory.displayName)
                             .font(.system(.headline, design: .rounded))
                             .foregroundStyle(HomeTheme.secondary)
-                            .padding(.top, expense.isShared ? 10 : 8)
+                            .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
                     }
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
@@ -185,6 +214,8 @@ struct ExpenseDetailSheet: View {
                     LabeledContent("Total") {
                         Text(MoneyFormatter.string(from: expense.money))
                             .monospacedDigit()
+                            .strikethrough(expense.isRefunded)
+                            .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
                     }
 
                     if expense.isShared {
@@ -258,9 +289,15 @@ struct ExpenseDetailSheet: View {
                     }
                     .listRowBackground(HomeTheme.surface)
                 }
-                // A personal expense has history only once its Wallet title was corrected, so a failed
-                // load is shown when it has changed since it was saved.
-                if expense.isShared || history.contains(where: { $0.kind == .walletTitleCorrected || $0.kind == .walletMerchantCorrected })
+                // A personal expense has history once its Wallet title was corrected or it was
+                // refunded, so a failed load is shown when it has changed since it was saved.
+                if expense.isShared || expense.isRefunded
+                    || history.contains(where: {
+                        $0.kind == .walletTitleCorrected
+                            || $0.kind == .walletMerchantCorrected
+                            || $0.kind == .refunded
+                            || $0.kind == .refundUndone
+                    })
                     || (historyState == .failed && (expense.version ?? 1) > 1) {
                     historySection
                 }
@@ -283,8 +320,19 @@ struct ExpenseDetailSheet: View {
                                     action: onSplit
                                 )
                             }
-                            if let onProposeEdit {
+                            if canProposeEdit, let onProposeEdit {
                                 Button("Suggest changes", systemImage: "square.and.pencil", action: onProposeEdit)
+                            }
+                            if onMarkRefunded != nil {
+                                if expense.isRefunded {
+                                    Button("Undo refund", systemImage: "arrow.uturn.forward") {
+                                        onMarkRefunded?()
+                                    }
+                                } else {
+                                    Button("Mark as refund", systemImage: "arrow.uturn.backward") {
+                                        confirmRefund = true
+                                    }
+                                }
                             }
                             if onDelete != nil {
                                 Button(role: .destructive) {
@@ -330,6 +378,14 @@ struct ExpenseDetailSheet: View {
             }
             .task(id: historyReloadKey) {
                 await loadHistory()
+            }
+            .alert("Mark as refund?", isPresented: $confirmRefund) {
+                Button("Mark as refund") {
+                    onMarkRefunded?()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(refundConfirmMessage)
             }
         }
         .presentationDetents([.large])
@@ -713,10 +769,11 @@ private struct ExpenseActionsHost: ViewModifier {
             .sheet(item: $selectedExpense, onDismiss: { detailSheet = nil }) { expense in
                 ExpenseDetailSheet(
                     expense: expense,
-                    onEdit: isOwner(of: expense) ? { presentOverDetail(.edit(expense)) } : nil,
-                    onSplit: isOwner(of: expense) ? { presentOverDetail(.split(expense)) } : nil,
+                    onEdit: isOwner(of: expense) && !expense.isRefunded ? { presentOverDetail(.edit(expense)) } : nil,
+                    onSplit: isOwner(of: expense) && !expense.isRefunded ? { presentOverDetail(.split(expense)) } : nil,
                     onDelete: isOwner(of: expense) ? { deleteFromDetail(expense) } : nil,
-                    onProposeEdit: canPropose(expense) ? { presentOverDetail(.proposeEdit(expense)) } : nil,
+                    onProposeEdit: canPropose(expense) && !expense.isRefunded ? { presentOverDetail(.proposeEdit(expense)) } : nil,
+                    onMarkRefunded: canMarkRefund(expense) ? { markRefundedFromDetail(expense) } : nil,
                     pendingActions: pendingActions(for: expense)
                 )
                 .sheet(item: $detailSheet) { ExpenseActionSheetContent(sheet: $0) }
@@ -790,6 +847,14 @@ private struct ExpenseActionsHost: ViewModifier {
         handle(.delete(expenseStore.knownExpense(id: expense.id) ?? expense))
     }
 
+    private func markRefundedFromDetail(_ expense: ExpenseRecord) {
+        guard let userId = authSession.userId else { return }
+        let latest = expenseStore.knownExpense(id: expense.id) ?? expense
+        Task {
+            await expenseStore.markRefunded(id: latest.id, refunded: !latest.isRefunded, userId: userId)
+        }
+    }
+
     private func actionSheet(for action: ExpenseActionRequest) -> ExpenseActionSheet? {
         guard let userId = authSession.userId else { return nil }
         // Forms start from the latest loaded version so saving doesn't conflict.
@@ -818,6 +883,11 @@ private struct ExpenseActionsHost: ViewModifier {
     private func isOwner(of expense: ExpenseRecord) -> Bool {
         guard let userId = authSession.userId else { return false }
         return expense.createdBy == userId
+    }
+
+    private func canMarkRefund(_ expense: ExpenseRecord) -> Bool {
+        guard let userId = authSession.userId else { return false }
+        return expense.canMarkRefund(by: userId)
     }
 
     /// Participants who already answered can still suggest changes; pending

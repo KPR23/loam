@@ -116,6 +116,8 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
     /// Older servers omit these. A row without a currency shows its amount without one rather than a guess.
     let currencyCode: String?
     let categoryName: String?
+    /// Present once the server knows about refunds; older rows decode as not refunded.
+    let isRefunded: Bool
 
     var category: ExpenseCategory? { categoryName.flatMap(ExpenseCategory.init(rawValue:)) }
 
@@ -134,6 +136,15 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
         return .accepted
     }
 
+    /// Whether this row still moves the pairwise balance.
+    var countsTowardBalance: Bool {
+        switch kind {
+        case .purchase: !isRefunded && purchaseStatus == .accepted
+        case .repayment: true
+        case .reversal: false
+        }
+    }
+
     enum CodingKeys: String, CodingKey {
         case id, kind, title, status
         case amountMinor = "amount_minor"
@@ -141,9 +152,10 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
         case currencyCode = "currency"
         case categoryName = "category"
         case payerStatus = "payer_status"
+        case isRefunded = "is_refunded"
     }
 
-    init(id: UUID, kind: Kind, title: String, amountMinor: Int, occurredAt: Date, status: ExpenseShareStatus?, payerStatus: ExpenseShareStatus?, currencyCode: String?, categoryName: String?) {
+    init(id: UUID, kind: Kind, title: String, amountMinor: Int, occurredAt: Date, status: ExpenseShareStatus?, payerStatus: ExpenseShareStatus?, currencyCode: String?, categoryName: String?, isRefunded: Bool = false) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -153,5 +165,20 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
         self.payerStatus = payerStatus
         self.currencyCode = currencyCode
         self.categoryName = categoryName
+        self.isRefunded = isRefunded
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        kind = try values.decode(Kind.self, forKey: .kind)
+        title = try values.decode(String.self, forKey: .title)
+        amountMinor = try values.decode(Int.self, forKey: .amountMinor)
+        occurredAt = try values.decode(Date.self, forKey: .occurredAt)
+        status = try values.decodeIfPresent(ExpenseShareStatus.self, forKey: .status)
+        payerStatus = try values.decodeIfPresent(ExpenseShareStatus.self, forKey: .payerStatus)
+        currencyCode = try values.decodeIfPresent(String.self, forKey: .currencyCode)
+        categoryName = try values.decodeIfPresent(String.self, forKey: .categoryName)
+        isRefunded = try values.decodeIfPresent(Bool.self, forKey: .isRefunded) ?? false
     }
 }

@@ -121,6 +121,7 @@ enum UserFacingError {
             ("Expense not found", String(localized: "This expense is no longer available.")),
             ("Expense not found or not allowed", String(localized: "This expense is no longer available.")),
             ("Expense changed. Refresh and try again", String(localized: "This expense changed. Refresh and try again.")),
+            ("Expense is refunded", String(localized: "Undo the refund before editing.")),
             ("Expense changed. Request a new proposal", String(localized: "This expense changed. Suggest your edit again.")),
             ("Recurring rule changed. Refresh and try again", String(localized: "This repeating expense changed. Refresh and try again.")),
             ("Rule not found", String(localized: "This repeating expense is no longer available.")),

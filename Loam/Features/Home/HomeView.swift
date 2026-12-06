@@ -731,11 +731,12 @@ struct HomeView: View {
 
     private func canSplit(_ expense: ExpenseRecord) -> Bool {
         isCreator(of: expense)
+            && !expense.isRefunded
             && SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured)
     }
 
     private func canEdit(_ expense: ExpenseRecord) -> Bool {
-        isCreator(of: expense)
+        isCreator(of: expense) && !expense.isRefunded
     }
 
     private func canDelete(_ expense: ExpenseRecord) -> Bool {

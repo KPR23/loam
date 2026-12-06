@@ -12,7 +12,7 @@ actor LocalBalanceRepository: BalanceRepository {
         let expenses = try loadExpenses()
         var net: [BalanceKey: Int] = [:]
         var awaiting: [BalanceKey: (amountMinor: Int, count: Int)] = [:]
-        for expense in expenses {
+        for expense in expenses where !expense.isRefunded {
             let payerAccepted = expense.shareRecord(for: expense.paidBy)?.status == .accepted
             if expense.paidBy == userId, payerAccepted {
                 for share in expense.shares where share.userId != userId && share.status == .pending && share.amountMinor > 0 {
@@ -65,7 +65,8 @@ actor LocalBalanceRepository: BalanceRepository {
                     status: share.status,
                     payerStatus: expense.shareRecord(for: expense.paidBy)?.status,
                     currencyCode: expense.currency.uppercased(),
-                    categoryName: expense.category.rawValue
+                    categoryName: expense.category.rawValue,
+                    isRefunded: expense.isRefunded
                 ))
             }
         }

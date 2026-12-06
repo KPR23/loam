@@ -132,10 +132,15 @@ struct HomeExpenseRow: View {
                     Text(MoneyFormatter.string(from: myShare))
                         .font(.system(.body, design: .rounded).weight(.semibold))
                         .monospacedDigit()
-                        .foregroundStyle(HomeTheme.text)
+                        .strikethrough(expense.isRefunded)
+                        .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
                 }
 
-                if showsShareBreakdown {
+                if expense.isRefunded {
+                    Text("Refunded")
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundStyle(HomeTheme.tertiary)
+                } else if showsShareBreakdown {
                     Text("of \(MoneyFormatter.string(from: expense.money))")
                         .font(.system(.caption, design: .rounded))
                         .foregroundStyle(HomeTheme.secondary)
@@ -175,6 +180,9 @@ struct HomeExpenseRow: View {
             }
         } else {
             parts.append(MoneyFormatter.string(from: myShare))
+        }
+        if expense.isRefunded {
+            parts.append(String(localized: "refunded"))
         }
         if expense.isRecurring {
             parts.append(String(localized: "recurring"))

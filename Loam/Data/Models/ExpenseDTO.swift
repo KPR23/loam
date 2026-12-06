@@ -52,6 +52,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
     var recurringId: UUID?
     var createdAt: Date?
     var updatedAt: Date?
+    var refundedAt: Date?
     var expenseShare: [ExpenseShareDTO]?
 
     enum CodingKeys: String, CodingKey {
@@ -73,6 +74,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
         case version
         case createdAt = "created_at"
         case updatedAt = "updated_at"
+        case refundedAt = "refunded_at"
         case expenseShare = "expense_share"
     }
 
@@ -98,7 +100,8 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
             createdAt: createdAt ?? Date(),
             updatedAt: updatedAt ?? Date(),
             titleCorrectedByAI: titleCorrectedByAI,
-            merchantCorrectedByAI: merchantCorrectedByAI
+            merchantCorrectedByAI: merchantCorrectedByAI,
+            refundedAt: refundedAt
         )
     }
 

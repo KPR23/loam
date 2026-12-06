@@ -422,7 +422,7 @@ extension ActivityEventKind {
         case .shared, .walletTitleCorrected, .walletMerchantCorrected: .blue
         case .accepted, .proposalAccepted, .autoAccepted: .green
         case .rejected, .proposalRejected: .red
-        case .edited: .orange
+        case .edited, .refunded, .refundUndone: .orange
         case .proposalCreated: .purple
         case .repaymentRecorded, .repaymentReceived: .teal
         case .participantRemoved, .deleted, .proposalSuperseded, .repaymentReversed: Color(.systemGray)
@@ -442,6 +442,8 @@ extension ActivityEventKind {
         case .proposalSuperseded: "arrow.triangle.2.circlepath"
         case .repaymentRecorded, .repaymentReceived: RepaymentRecord.symbolName
         case .repaymentReversed: "arrow.uturn.backward"
+        case .refunded: "arrow.uturn.backward"
+        case .refundUndone: "arrow.uturn.forward"
         }
     }
 }

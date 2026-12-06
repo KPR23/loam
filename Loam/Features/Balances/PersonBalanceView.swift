@@ -241,14 +241,8 @@ enum BalanceTone {
 private struct BalanceHistoryRow: View {
     let entry: BalanceHistoryEntry
 
-    /// Pending and declined shares, and reversed repayments, don't move the balance.
-    private var counts: Bool {
-        switch entry.kind {
-        case .purchase: entry.purchaseStatus == .accepted
-        case .repayment: true
-        case .reversal: false
-        }
-    }
+    /// Pending, declined and refunded purchases, and reversed repayments, don't move the balance.
+    private var counts: Bool { entry.countsTowardBalance }
 
     /// Servers without per-row currencies get the bare number; guessing would mislabel
     /// settled or mixed-currency history.
@@ -308,6 +302,7 @@ private struct BalanceHistoryRow: View {
     private var status: String {
         switch entry.kind {
         case .purchase:
+            if entry.isRefunded { return String(localized: "Refunded") }
             switch entry.purchaseStatus {
             case .pending: return String(localized: "Awaiting")
             case .rejected: return String(localized: "Declined")
@@ -323,6 +318,7 @@ private struct BalanceHistoryRow: View {
     private var statusColor: Color {
         switch entry.kind {
         case .purchase:
+            if entry.isRefunded { return HomeTheme.tertiary }
             switch entry.purchaseStatus {
             case .pending: return .orange
             case .rejected: return HomeTheme.tertiary

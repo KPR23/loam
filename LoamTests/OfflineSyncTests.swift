@@ -438,6 +438,18 @@ final class OfflineSyncTests: LocalStorageTestCase {
         XCTAssertEqual(queue.map(\.change), [.deleteExpense(expense, recurringMode: nil)])
     }
 
+    func testDeletingANewExpenseDropsAQueuedRefundToo() {
+        let expense = personalExpense(1000)
+        var queue = PendingChange.enqueue(.saveExpense(expense, isNew: true, rule: nil), into: [])
+        var refunded = expense
+        refunded.refundedAt = Date()
+        queue = PendingChange.enqueue(.markRefunded(refunded, refunded: true), into: queue)
+        XCTAssertEqual(queue.count, 2)
+
+        queue = PendingChange.enqueue(.deleteExpense(expense, recurringMode: nil), into: queue)
+        XCTAssertTrue(queue.isEmpty, "Create never reached the server, so refund must not sync either")
+    }
+
     func testAnEditAfterTheCreateBeingSentIsQueuedAsAnEdit() {
         var expense = personalExpense(1000)
         let queue = PendingChange.enqueue(.saveExpense(expense, isNew: true, rule: nil), into: [])

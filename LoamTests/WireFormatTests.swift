@@ -193,13 +193,27 @@ final class WireFormatTests: LocalStorageTestCase {
         XCTAssertEqual(entries.first?.kind, .repayment)
         XCTAssertEqual(entries.first?.amountMinor, -500)
         XCTAssertNil(entries.first?.currencyCode)
+        XCTAssertEqual(entries.first?.isRefunded, false)
 
         let purchase = try JSONDecoder().decode([BalanceHistoryEntry].self, from: Data("""
-        [{"id":"\(UUID())","kind":"purchase","title":"groceries","amount_minor":900,"occurred_at":0,"status":"accepted","currency":"EUR","category":"groceries"}]
+        [{"id":"\(UUID())","kind":"purchase","title":"groceries","amount_minor":900,"occurred_at":0,"status":"accepted","currency":"EUR","category":"groceries","is_refunded":true}]
         """.utf8))
         XCTAssertEqual(purchase.first?.currencyCode, "EUR")
         XCTAssertEqual(purchase.first?.category, .groceries)
         XCTAssertEqual(purchase.first?.displayTitle, "Groceries")
+        XCTAssertEqual(purchase.first?.isRefunded, true)
+        XCTAssertFalse(purchase.first?.countsTowardBalance ?? true)
+    }
+
+    func testExpenseRowDecodesRefundedAt() throws {
+        let row = try decode(ExpenseDTO.self, """
+        {"id":"\(UUID())","amount_minor":1000,"currency":"PLN","category":"dining","spent_at":"2026-09-07",
+         "paid_by":"\(TestUser.alice)","created_by":"\(TestUser.alice)","version":2,
+         "refunded_at":1788868800,"expense_share":[]}
+        """)
+        let record = try XCTUnwrap(row.toRecord())
+        XCTAssertTrue(record.isRefunded)
+        XCTAssertEqual(record.acceptedShareMinor(for: TestUser.alice), 0)
     }
 
     func testBalanceHistoryPurchaseCountsOnlyOnceThePayerHasAcceptedToo() throws {

@@ -162,6 +162,24 @@ actor SupabaseExpenseRepository: ExpenseRepository {
         return try await fetchExpense(id: id)
     }
 
+    func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord {
+        struct Params: Encodable {
+            let pExpenseId: UUID
+            let pRefunded: Bool
+            let pExpectedVersion: Int
+            enum CodingKeys: String, CodingKey {
+                case pExpenseId = "p_expense_id"
+                case pRefunded = "p_refunded"
+                case pExpectedVersion = "p_expected_version"
+            }
+        }
+        let savedId: UUID = try await client.rpc(
+            "mark_expense_refunded",
+            params: Params(pExpenseId: id, pRefunded: refunded, pExpectedVersion: expectedVersion)
+        ).execute().value
+        return try await fetchExpense(id: savedId)
+    }
+
     func delete(id: UUID) async throws {
         try await client
             .from("expense")

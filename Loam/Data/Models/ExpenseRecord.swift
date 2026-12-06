@@ -78,6 +78,9 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     var shares: [ExpenseShareRecord]
     var createdAt: Date
     var updatedAt: Date
+    /// When set, the merchant refunded this expense. It stays visible (struck through) but
+    /// drops out of spend totals and balances; repayments already recorded are left alone.
+    var refundedAt: Date?
     /// The on-device repository stores this alongside the title so both are written together.
     var walletTitleCorrection: WalletTitleCorrection?
 
@@ -100,7 +103,8 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         titleCorrectedByAI: Bool? = nil,
-        merchantCorrectedByAI: Bool? = nil
+        merchantCorrectedByAI: Bool? = nil,
+        refundedAt: Date? = nil
     ) {
         self.id = id
         self.amountMinor = amountMinor
@@ -121,6 +125,14 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         self.updatedAt = updatedAt
         self.titleCorrectedByAI = titleCorrectedByAI
         self.merchantCorrectedByAI = merchantCorrectedByAI
+        self.refundedAt = refundedAt
+    }
+
+    var isRefunded: Bool { refundedAt != nil }
+
+    /// Creator owns the row; payer is who received the merchant refund. Either may mark it.
+    func canMarkRefund(by userId: UUID) -> Bool {
+        createdBy == userId || paidBy == userId
     }
 
     /// The title, then the merchant, then the category name.
@@ -192,11 +204,11 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     }
 
     func countsTowardSummary(for userId: UUID) -> Bool {
-        shareRecord(for: userId)?.countsInSummary ?? false
+        !isRefunded && (shareRecord(for: userId)?.countsInSummary ?? false)
     }
 
     func isPendingAcceptance(for userId: UUID) -> Bool {
-        isShared && createdBy != userId && shareStatus(for: userId) == .pending
+        !isRefunded && isShared && createdBy != userId && shareStatus(for: userId) == .pending
     }
 
     func acceptedShareMinor(for userId: UUID) -> Int {
@@ -205,9 +217,9 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     }
 
     /// What `userId` paid that others owe back: their accepted shares of an expense `userId` paid.
-    /// Matches what balances count as owed, so pending and declined shares are left out.
+    /// Matches what balances count as owed, so pending, declined and refunded shares are left out.
     func frontedForOthersMinor(by userId: UUID) -> Int {
-        guard paidBy == userId, shareRecord(for: userId)?.status == .accepted else { return 0 }
+        guard !isRefunded, paidBy == userId, shareRecord(for: userId)?.status == .accepted else { return 0 }
         return shares
             .filter { $0.userId != userId && $0.status == .accepted && $0.amountMinor > 0 }
             .reduce(0) { $0 + $1.amountMinor }
