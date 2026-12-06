@@ -39,9 +39,12 @@ jobs:
     timeout-minutes: 5
     outputs:
       app: ${{ steps.diff.outputs.app }}
+      shards: ${{ steps.tests.outputs.shards }}
+    env:
+      # Test shards. Keep in step with the test job's matrix.
+      SHARDS: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 0
       - id: diff
@@ -58,28 +61,57 @@ jobs:
             echo app=false >> "$GITHUB_OUTPUT"
           fi
 
+      # Picked here, on Linux, so the test Macs don't spend a minute checking out the repository. The first
+      # shard runs the unit tests, which take about as long as two UI tests. The UI test methods in
+      # LoamUITests.swift, sorted, each go to the shard with the least work so far, so a new test joins a
+      # shard on its own. The screenshot classes skip themselves outside their workflow, so they're left out.
+      - name: Pick the tests for each shard
+        id: tests
+        run: |
+          tests="$(grep -hoE '^    func (test[A-Za-z0-9_]+)\(' LoamUITests/LoamUITests.swift | sed -E 's/^    func (test[A-Za-z0-9_]+)\(/\1/' | sort)"
+          [[ -n $tests ]] || { echo "No UI tests found in LoamUITests/LoamUITests.swift" >&2; exit 1; }
+          # Only LoamUITests.swift is split. A UI test anywhere else would run in no shard, so it stops the run.
+          others="$(grep -lE 'func test' LoamUITests/*.swift | grep -v '/LoamUITests\.swift$' | xargs -r grep -L 'ScreenshotTestCase' || true)"
+          [[ -z $others ]] || { echo "UI tests outside LoamUITests.swift aren't split between the shards: $others" >&2; exit 1; }
+          [[ "$(grep -cE 'func test' LoamUITests/LoamUITests.swift)" == "$(wc -l <<< "$tests" | tr -d ' ')" ]] \
+            || { echo "Some tests in LoamUITests.swift aren't written as '    func testName(': update this step" >&2; exit 1; }
+          shards="$(awk -v n="$SHARDS" '
+            BEGIN { load[1] = 2; only[1] = "-only-testing:LoamTests"; for (i = 2; i <= n; i++) load[i] = 0 }
+            {
+              pick = 1
+              for (i = 2; i <= n; i++) if (load[i] < load[pick]) pick = i
+              load[pick]++
+              only[pick] = only[pick] " -only-testing:LoamUITests/LoamUITests/" $0
+            }
+            END {
+              printf "{"
+              for (i = 1; i <= n; i++) {
+                if (only[i] == "") { print "Fewer UI tests than shards: lower SHARDS" > "/dev/stderr"; exit 1 }
+                printf "%s\"%d\":\"%s\"", (i > 1 ? "," : ""), i, only[i]
+              }
+              print "}"
+            }' <<< "$tests")"
+          echo "$shards" | jq .
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+
   # Every PR touching the app builds and tests it, so a broken build or test never reaches an rc tag.
-  build-and-test:
-    name: Build & Test
+  # Speed over runner minutes: one Mac builds while the test Macs boot their simulators, then the unit
+  # tests and each UI test shard run on their own Mac from the same build. Build & Test (below) is the
+  # one check main requires and sums them up.
+  build:
+    name: Build
     needs: changes
-    # Skipping needs no Mac, so it doesn't wait for or pay for one.
-    runs-on: ${{ needs.changes.outputs.app == 'true' && 'macos-26' || 'ubuntu-latest' }}
-    # GitHub-hosted runners need about 9 minutes to build and 6 to test, so 15 cut runs off mid-test.
-    timeout-minutes: 40
-    env:
-      APP_CHANGED: ${{ needs.changes.outputs.app }}
-
+    if: needs.changes.outputs.app == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
-      - name: Skip, no app changes
-        if: env.APP_CHANGED != 'true'
-        run: echo "No changes to the app, its tests or its project, so there is nothing to build."
-
       - name: Checkout
-        if: env.APP_CHANGED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history, so every file's time can be set to its last commit (below).
+          fetch-depth: 0
 
       - name: Show Xcode version
-        if: env.APP_CHANGED == 'true'
         id: xcode
         run: |
           xcodebuild -version
@@ -88,140 +120,243 @@ jobs:
       # Package checkouts are the slow, network-bound part of a cold run. Package.resolved pins
       # them, so the cache only changes when a dependency does.
       - name: Cache Swift packages
-        if: env.APP_CHANGED == 'true'
+        id: spm
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .spm
           key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
 
+      # An exact cache hit already holds every pinned checkout, and the build reads the package graph itself.
       - name: Resolve Swift packages
-        if: env.APP_CHANGED == 'true'
+        if: steps.spm.outputs.cache-hit != 'true'
         run: xcodebuild -resolvePackageDependencies -scheme Loam -project Loam.xcodeproj -clonedSourcePackagesDirPath .spm
 
-      # A fresh simulator per run keeps the test from reusing one that another process booted.
-      - name: Create iOS simulator
-        if: env.APP_CHANGED == 'true'
-        id: simulator
+      # A fresh checkout gives every file the current time, so Xcode would rebuild everything the restored
+      # build products hold. Each file gets its last commit's time instead, the same time main's run gave it
+      # when it saved them, so only files that changed since then compile again. On a pull request HEAD is
+      # the merge commit: the files it changes against main get the current time, since their merged content
+      # can differ from both sides.
+      - name: Restore file times
         run: |
-          read -r DEVICE_TYPE RUNTIME <<< "$(
-            python3 <<'PY'
-          import json
-          import subprocess
-          import sys
-
-          data = json.loads(
-              subprocess.check_output(
-                  ["xcrun", "simctl", "list", "devices", "available", "-j"],
-                  text=True,
-              )
-          )
-
-          preferred_names = [
-              "iPhone 17",
-              "iPhone 16",
-              "iPhone 16e",
-              "iPhone 17 Pro",
-              "iPhone SE (3rd generation)",
-          ]
-
-          runtimes = sorted(
-              runtime
-              for runtime in data["devices"]
-              if "iOS" in runtime or "SimRuntime.iOS" in runtime
-          )
-
-          for name in preferred_names:
-              for runtime in reversed(runtimes):
-                  for device in data["devices"][runtime]:
-                      if device.get("isAvailable") and device["name"] == name:
-                          print(device["deviceTypeIdentifier"], runtime)
-                          sys.exit(0)
-
-          for runtime in reversed(runtimes):
-              for device in data["devices"][runtime]:
-                  if device.get("isAvailable") and "iPhone" in device["name"]:
-                      print(device["deviceTypeIdentifier"], runtime)
-                      sys.exit(0)
-
-          sys.exit("No suitable iPhone simulator found on runner")
+          python3 - <<'PY'
+          import os, subprocess
+          pending = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")) - {""}
+          log = subprocess.Popen(["git", "log", "--format=@%ct", "--name-only", "--no-renames"], stdout=subprocess.PIPE, text=True)
+          stamp = None
+          for line in log.stdout:
+              line = line.rstrip("\n")
+              if line.startswith("@"):
+                  stamp = int(line[1:])
+              elif line in pending:
+                  pending.discard(line)
+                  if os.path.lexists(line) and not os.path.islink(line):
+                      os.utime(line, (stamp, stamp))
+                  if not pending:
+                      break
+          log.kill()
+          parents = subprocess.check_output(["git", "rev-list", "--parents", "-n", "1", "HEAD"], text=True).split()
+          if len(parents) > 2:
+              merged = subprocess.check_output(["git", "diff", "--name-only", "-z", "--no-renames", "HEAD^1", "HEAD"], text=True)
+              for path in filter(None, merged.split("\0")):
+                  if os.path.lexists(path) and not os.path.islink(path):
+                      os.utime(path, None)
           PY
-          )"
-          DEVICE_ID="$(xcrun simctl create "Loam CI ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$DEVICE_TYPE" "$RUNTIME")"
-          echo "device_id=${DEVICE_ID}" >> "$GITHUB_OUTPUT"
-          # Booting takes minutes on a cold runner, so it runs while the app builds.
-          xcrun simctl boot "$DEVICE_ID"
 
-      # Build products saved by main, so a PR doesn't compile the Swift packages again. Only an exact
-      # match is restored: products from other package versions or another project layout could leave
-      # stale build oddities, and without a match the build starts clean as before.
+      # Build products from main's newest run with the same Xcode, packages and project, so a PR compiles
+      # only the files it changes. Without a match the build starts clean.
       - name: Restore build products
-        if: env.APP_CHANGED == 'true'
         id: derived-data
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData
-          key: ios-derived-data-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}
+          key: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-${{ github.run_id }}
+          restore-keys: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-
 
-      # A fresh checkout gives every app file a new time, so the app target rebuilds anyway. Dropping
-      # its old intermediates costs nothing and keeps .stringsdata of deleted files out of the
-      # localization check. Restored files get new inodes, which would otherwise rebuild the packages.
+      # Restored files get new inodes, which would otherwise rebuild the packages. Every file that differs
+      # from the commit the restored build was made from gets the current time, so it compiles again whatever
+      # the history between the two looks like. Strings extracted from an app source that no longer exists
+      # would still reach the localization check, so they go, and so does the old test plan, so the test
+      # jobs get this build's.
       - name: Prepare restored build products
-        if: steps.derived-data.outputs.cache-hit == 'true'
+        if: steps.derived-data.outputs.cache-matched-key != ''
         run: |
           defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
-          rm -rf "$RUNNER_TEMP/DerivedData/Build/Intermediates.noindex/Loam.build"
+          rm -f "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun
+          cached="$(cat "$RUNNER_TEMP/DerivedData/loam-commit" 2>/dev/null || true)"
+          if [[ $cached =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$cached^{commit}" 2>/dev/null; then
+            echo "Restored build is from $cached"
+            git diff --name-only -z --no-renames "$cached" HEAD | while IFS= read -r -d '' path; do
+              if [[ -e $path && ! -L $path ]]; then touch "$path"; fi
+            done
+          else
+            echo "The restored build doesn't say which commit it's from, so every app file compiles again"
+            rm -rf "$RUNNER_TEMP/DerivedData/Build/Intermediates.noindex/Loam.build"
+          fi
+          python3 - "$RUNNER_TEMP/DerivedData/Build/Intermediates.noindex" <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+          files = subprocess.check_output(["git", "ls-files", "-z", "--", "Loam", "LoamTests", "LoamUITests"], text=True).split("\0")
+          stems = {Path(p).stem for p in files if p.endswith(".swift")}
+          for path in Path(sys.argv[1]).rglob("*.stringsdata"):
+              if path.stem not in stems:
+                  print(f"Removing {path.name}, its source is gone")
+                  path.unlink()
+          PY
 
-      # Nothing reads the index on CI, so writing it only slows the compile.
+      # No simulator on this Mac, so the compiler gets every core. Built for the simulator's architecture
+      # only. Nothing reads the index on CI, so writing it only slows the compile.
       - name: Build
         id: build
-        if: env.APP_CHANGED == 'true'
         run: |
           set -o pipefail
           xcodebuild build-for-testing \
             -project Loam.xcodeproj \
             -scheme Loam \
-            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
+            -destination "generic/platform=iOS Simulator" \
             -clonedSourcePackagesDirPath .spm \
             CODE_SIGNING_ALLOWED=NO \
             -skipPackagePluginValidation \
             -disableAutomaticPackageResolution \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            COMPILER_INDEX_STORE_ENABLE=NO
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            -showBuildTimingSummary \
+            | tee "$RUNNER_TEMP/build.log" | grep -E 'error:|\*\* TEST BUILD' || true
+          grep -q 'TEST BUILD SUCCEEDED' "$RUNNER_TEMP/build.log" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          grep -cE '^SwiftCompile normal' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
 
-      # Saved before the tests, so a flaky test doesn't keep main from warming the cache. A key is
-      # written once, so later main runs with the same packages and project reuse it.
+      - name: Record the build's commit
+        run: git rev-parse HEAD > "$RUNNER_TEMP/DerivedData/loam-commit"
+
+      # The test Macs run straight from these: the .xctestrun file points at the app and test bundles
+      # next to it.
+      - name: Pack the build for the test jobs
+        run: tar -C "$RUNNER_TEMP/DerivedData/Build" -cf "$RUNNER_TEMP/products.tar" Products
+
+      - name: Share the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-products-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/products.tar
+          # Long enough to re-run failed test jobs on their own for a week.
+          retention-days: 7
+          compression-level: 1
+
+      # The build extracts every localizable string into .stringsdata files, so this lists any
+      # sentence the code uses that the String Catalog doesn't have, or that isn't translated yet.
+      - name: Check localizations
+        run: python3 scripts/check-localizations.py --stringsdata "$RUNNER_TEMP/DerivedData"
+
+      # Every main run saves its own build products, so PRs start from main's newest build. Older ones
+      # age out of the cache.
       - name: Save build products
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build.outcome == 'success' && steps.derived-data.outputs.cache-hit != 'true'
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/DerivedData
           key: ${{ steps.derived-data.outputs.cache-primary-key }}
 
+  # Each starts with the build, not after it: booting a fresh simulator takes minutes on these runners, so
+  # it runs while the Build job compiles, and the tests start as soon as the build is shared. Three test
+  # Macs plus Build leave one of the account's five macOS runners for the Screenshots workflow.
+  test:
+    name: Tests (${{ matrix.shard }}/3)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: macos-26
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Keep in step with SHARDS in the changes job.
+        shard: [1, 2, 3]
+    steps:
+      - name: Start the simulator
+        id: simulator
+        run: |
+          python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
+          runtimes = sorted(r for r in data["devices"] if "SimRuntime.iOS" in r)
+          for name in ["iPhone 17", "iPhone 16", "iPhone 16e", "iPhone 17 Pro"]:
+              for runtime in reversed(runtimes):
+                  for device in data["devices"][runtime]:
+                      if device.get("isAvailable") and device["name"] == name:
+                          print(device["deviceTypeIdentifier"], runtime)
+                          sys.exit(0)
+          for runtime in reversed(runtimes):
+              for device in data["devices"][runtime]:
+                  if device.get("isAvailable") and "iPhone" in device["name"]:
+                      print(device["deviceTypeIdentifier"], runtime)
+                      sys.exit(0)
+          sys.exit("No suitable iPhone simulator found on runner")
+          PY
+          read -r DEVICE_TYPE RUNTIME < "$RUNNER_TEMP/device.txt"
+          DEVICE_ID="$(xcrun simctl create "Loam CI ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$DEVICE_TYPE" "$RUNTIME")"
+          echo "device_id=${DEVICE_ID}" >> "$GITHUB_OUTPUT"
+          nohup xcrun simctl bootstatus "$DEVICE_ID" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+
+      # The Build job shares the build once it's done. Re-running only failed test jobs keeps the earlier
+      # attempt's Build, so a passed Build without this attempt's build means the newest earlier one.
+      # A Build that ended any other way has failed. The build takes at least a couple of minutes, so polling
+      # starts after one and stays at two calls per 10 s, well inside the token's API rate limit.
+      - name: Wait for the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/products"
+          mkdir -p "$dir"
+          api="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          tar=""
+          sleep 60
+          for _ in $(seq 230); do
+            count="$(gh api "$api/artifacts?name=test-products-$GITHUB_RUN_ATTEMPT" --jq .total_count || echo 0)"
+            if [[ $count != 0 ]]; then
+              gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "test-products-$GITHUB_RUN_ATTEMPT" --dir "$dir"
+              tar="$dir/products.tar"
+              break
+            fi
+            build="$(gh api "$api/jobs?filter=latest" --jq '[.jobs[] | select(.name == "Build")][0].conclusion // ""' || true)"
+            if [[ $build == success ]]; then
+              gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'test-products-*' --dir "$dir/earlier" \
+                || { echo "The earlier build has expired; re-run all jobs" >&2; exit 1; }
+              newest="$(ls -d "$dir"/earlier/test-products-* | awk -F- '{ print $NF, $0 }' | sort -n | tail -1 | cut -d' ' -f2-)"
+              tar="$newest/products.tar"
+              break
+            fi
+            [[ -n $build ]] && { echo "The Build job ended ($build) without sharing the build" >&2; exit 1; }
+            sleep 10
+          done
+          [[ -n $tar && -f $tar ]] || { echo "The build never arrived" >&2; exit 1; }
+          tar -C "$dir" -xf "$tar"
+          ls "$dir"/Products/*.xctestrun
+
       - name: Wait for the simulator
-        if: env.APP_CHANGED == 'true'
         # Launching tests into a half-booted simulator fails with "server died".
         run: |
           xcrun simctl bootstatus "${{ steps.simulator.outputs.device_id }}" -b
           xcrun simctl list devices | grep "${{ steps.simulator.outputs.device_id }}"
 
       - name: Test
-        if: env.APP_CHANGED == 'true'
         # A failed test launch otherwise waits 10 minutes for simulator diagnostics.
-        # Without the package directory the test command resolves every package again from
-        # GitHub into a fresh location, which took about 4 minutes before any test ran.
+        # The .xctestrun file skips loading the project and resolving the packages.
         # Failing tests are re-run up to twice. A test that passed only on a retry still failed
         # once, so `retried` makes the result bundle upload for that flake too.
         id: test
+        env:
+          ONLY: ${{ fromJSON(needs.changes.outputs.shards)[format('{0}', matrix.shard)] }}
         run: |
           set -o pipefail
+          read -ra only <<< "$ONLY"
           xcodebuild test-without-building \
-            -project Loam.xcodeproj \
-            -scheme Loam \
+            -xctestrun "$(ls "$RUNNER_TEMP"/products/Products/*.xctestrun | head -1)" \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -clonedSourcePackagesDirPath .spm \
-            -disableAutomaticPackageResolution \
+            "${only[@]}" \
             -collect-test-diagnostics never \
             -retry-tests-on-failure \
             -test-iterations 3 \
@@ -231,19 +366,12 @@ jobs:
             echo "retried=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # The build extracts every localizable string into .stringsdata files, so this lists any
-      # sentence the code uses that the String Catalog doesn't have, or that isn't translated yet.
-      # It runs after the tests so a missing translation never hides a test failure.
-      - name: Check localizations
-        if: always() && env.APP_CHANGED == 'true' && steps.build.outcome == 'success'
-        run: python3 scripts/check-localizations.py --stringsdata "$RUNNER_TEMP/DerivedData"
-
       # Diagnostics are off, so the result bundle is what shows why a CI-only failure happened.
       - name: Upload test results
         if: failure() || steps.test.outputs.retried == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-results-${{ github.run_attempt }}
+          name: test-results-${{ matrix.shard }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/Loam.xcresult
           retention-days: 7
           if-no-files-found: ignore
@@ -253,3 +381,26 @@ jobs:
         run: |
           xcrun simctl shutdown "${{ steps.simulator.outputs.device_id }}" || true
           xcrun simctl delete "${{ steps.simulator.outputs.device_id }}"
+
+  # The check main requires. It passes when the build and every test job passed, or when they were
+  # skipped because the pull request doesn't touch the app.
+  build-and-test:
+    name: Build & Test
+    needs: [changes, build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          APP_CHANGED: ${{ needs.changes.outputs.app }}
+          CHANGES: ${{ needs.changes.result }}
+          BUILD: ${{ needs.build.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          echo "changes: $CHANGES, build: $BUILD, tests: $TEST"
+          [[ $CHANGES == success ]] || exit 1
+          if [[ $APP_CHANGED != true ]]; then
+            echo "No changes to the app, its tests or its project, so there is nothing to build."
+            exit 0
+          fi
+          [[ $BUILD == success && $TEST == success ]]
