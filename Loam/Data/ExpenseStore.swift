@@ -36,6 +36,8 @@ final class ExpenseStore: ObservableObject {
     var createTimeout: Duration = .seconds(5)
 
     @Published private(set) var period: DatePeriod = .currentMonth
+    /// Direction of the last period change for Home's transition: `-1` earlier, `1` later, `0` none.
+    @Published private(set) var lastPeriodChangeDirection: Int = 0
 
     /// `recurringId` → rule `startDate` for expenses in the active period (drives first-occurrence highlight).
     private var recurringStartDatesById: [UUID: Date] = [:]
@@ -85,10 +87,35 @@ final class ExpenseStore: ObservableObject {
     }
 
     func setPeriod(_ newPeriod: DatePeriod, userId: UUID?) async {
-        guard period != newPeriod else { return }
+        guard applyPeriod(newPeriod) else { return }
+        await refresh(userId: userId)
+    }
+
+    /// Updates `period` synchronously so callers can wrap the change in `withAnimation`.
+    /// Sets loading right away so Home doesn't paint the previous month under the new title
+    /// while `refresh` is still queued.
+    @discardableResult
+    func applyPeriod(_ newPeriod: DatePeriod) -> Bool {
+        guard period != newPeriod else { return false }
+        lastPeriodChangeDirection = Self.periodChangeDirection(from: period, to: newPeriod)
         period = newPeriod
         hasLoadedPeriod = false
-        await refresh(userId: userId)
+        isLoading = true
+        return true
+    }
+
+    /// Moves Home to the month of `date` when a saved expense landed outside the month on screen.
+    func revealMonth(containing date: Date, userId: UUID?) async {
+        let target = DatePeriod(from: date)
+        guard period != target else { return }
+        await setPeriod(target, userId: userId)
+    }
+
+    static func periodChangeDirection(from oldPeriod: DatePeriod, to newPeriod: DatePeriod) -> Int {
+        let delta = newPeriod.anchorDate.timeIntervalSince(oldPeriod.anchorDate)
+        if delta > 0 { return 1 }
+        if delta < 0 { return -1 }
+        return 0
     }
 
     /// Months and days follow the selected time zone. Keeps "this month" selected
@@ -792,6 +819,9 @@ final class ExpenseStore: ObservableObject {
             throw ExpenseRepositoryError.notFound
         }
         let originalExpense = expense
+        // Captured before any await below, so a month the user picks mid-save isn't used for
+        // the "did this edit move months?" / reveal decision.
+        let periodAtStart = period
         guard expense.createdBy == userId else {
             throw ExpenseRepositoryError.notFound
         }
@@ -860,7 +890,10 @@ final class ExpenseStore: ObservableObject {
             }
         }
 
-        if undoable {
+        // Only a real date-month change needs an immediate persist + reveal. Editing a detached
+        // expense (or one outside the loaded month) without changing its month still uses Undo.
+        let movedMonth = DatePeriod(from: originalExpense.spentAt) != DatePeriod(from: updated.spentAt)
+        if undoable && !movedMonth {
             stage(
                 StagedChange(
                     kind: .save(updated),
@@ -874,7 +907,17 @@ final class ExpenseStore: ObservableObject {
             )
         } else {
             try await persist()
-            await refresh(userId: userId)
+            if movedMonth {
+                let target = DatePeriod(from: updated.spentAt)
+                // Don't yank Home if the user already changed month while this save ran.
+                if period == periodAtStart, period != target {
+                    await revealMonth(containing: updated.spentAt, userId: userId)
+                } else {
+                    await refresh(userId: userId)
+                }
+            } else {
+                await refresh(userId: userId)
+            }
         }
     }
 
