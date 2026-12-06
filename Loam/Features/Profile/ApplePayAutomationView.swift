@@ -7,6 +7,8 @@ import UIKit
 struct ApplePayAutomationView: View {
     @State private var page = 0
     @State private var showsSetup = false
+    /// Coming back from the setup steps shows the intro again; count it once.
+    @State private var reportedView = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -50,6 +52,11 @@ struct ApplePayAutomationView: View {
         .navigationDestination(isPresented: $showsSetup) {
             ApplePaySetupView()
         }
+        .onAppear {
+            guard !reportedView else { return }
+            reportedView = true
+            Telemetry.capture(.applePayIntroViewed)
+        }
     }
 }
 
@@ -62,6 +69,7 @@ struct ApplePaySetupView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @State private var shortcutsMissing = false
+    @State private var reportedView = false
 
     /// Opens the Shortcuts app. It has no documented link to a new automation.
     static let shortcutsURL = URL(string: "shortcuts://")!
@@ -159,7 +167,9 @@ struct ApplePaySetupView: View {
                 Self.presetURL != nil ? "Install shortcut" : "Open Shortcuts",
                 systemImage: Self.presetURL != nil ? "plus.app.fill" : "arrow.up.forward.app.fill"
             ) {
+                let readyMade = Self.presetURL != nil
                 openURL(Self.presetURL ?? Self.shortcutsURL) { accepted in
+                    Telemetry.capture(.applePaySetupButtonTapped(readyMadeShortcut: readyMade, shortcutsInstalled: accepted))
                     if !accepted { shortcutsMissing = true }
                 }
             }
@@ -182,6 +192,11 @@ struct ApplePaySetupView: View {
             Text("Get Apple's Shortcuts app from the App Store to set this up.")
         }
         .task { await pushStore.refreshPermission() }
+        .onAppear {
+            guard !reportedView else { return }
+            reportedView = true
+            Telemetry.capture(.applePaySetupViewed(readyMadeShortcut: Self.presetURL != nil))
+        }
         // Coming back from Shortcuts or iOS Settings.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await pushStore.refreshPermission() } }
@@ -207,6 +222,7 @@ struct ApplePaySetupView: View {
     private var manualFallback: some View {
         VStack(alignment: .leading, spacing: 20) {
             Button {
+                if !showsManualSteps { Telemetry.capture(.applePayManualStepsOpened) }
                 withAnimation(.snappy) { showsManualSteps.toggle() }
             } label: {
                 HStack {
