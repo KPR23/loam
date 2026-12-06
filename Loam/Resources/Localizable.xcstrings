@@ -1702,6 +1702,16 @@
         }
       }
     },
+    "An expense can have at most 100 items.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek może mieć najwyżej 100 pozycji."
+          }
+        }
+      }
+    },
     "Apple Intelligence changed the category from “%@” to “%@”": {
       "localizations": {
         "pl": {
@@ -1728,6 +1738,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie zadziałało? Skonfiguruj ręcznie"
+          }
+        }
+      }
+    },
+    "Give every item a name and an amount.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nadaj każdej pozycji nazwę i kwotę."
           }
         }
       }
@@ -8733,6 +8753,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Całą kwotę wydatku (%1$@) rozdzielono na: %2$@."
+          }
+        }
+      }
+    },
+    "The items add up to more than the expense total.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycje sumują się do więcej niż kwota wydatku."
           }
         }
       }
