@@ -68,7 +68,7 @@ enum MoneyFormatter {
 }
 
 /// A calendar month in the app's selected time zone, matching how `spentAt` days are stored.
-enum DatePeriod: Equatable {
+enum DatePeriod: Equatable, Hashable {
     case month(year: Int, month: Int)
 
     static var currentMonth: DatePeriod {

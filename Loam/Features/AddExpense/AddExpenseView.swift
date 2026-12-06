@@ -705,8 +705,14 @@ struct AddExpenseView: View {
                     money: money,
                     userId: userId
                 )
+                // Cross-month edits are revealed inside `ExpenseStore.update`; same-month edits stay put.
             } else {
                 try await saveCreate(money: money, userId: userId)
+                // Kick the month change without holding Save on a second full refresh.
+                let target = DatePeriod(from: spentAt)
+                if expenseStore.applyPeriod(target) {
+                    Task { await expenseStore.refresh(userId: userId) }
+                }
             }
             LoamFeedback.success()
             if isTab {

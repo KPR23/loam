@@ -88,6 +88,8 @@ struct HomeCollapsingTopBar: View {
             .foregroundStyle(HomeTheme.text)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            .contentTransition(.opacity)
+            .animation(HomeMonthChange.animation(reduceMotion: reduceMotion), value: period)
             .accessibilityLabel(period.displayTitle)
             .accessibilityAddTraits(.isHeader)
     }
@@ -111,6 +113,16 @@ struct HomeCollapsingTopBar: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: amountValue)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("You spent \(MoneyFormatter.string(from: amount)) this month")
+    }
+}
+
+/// Shared timing for Home's month title / hero change (picker, reveal after save).
+enum HomeMonthChange {
+    static let duration: TimeInterval = 0.32
+    static let reduceMotionDuration: TimeInterval = 0.2
+
+    static func animation(reduceMotion: Bool) -> Animation {
+        reduceMotion ? .easeInOut(duration: reduceMotionDuration) : .smooth(duration: duration)
     }
 }
 

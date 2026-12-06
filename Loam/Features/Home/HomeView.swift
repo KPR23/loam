@@ -33,6 +33,10 @@ struct HomeView: View {
 
     private let homePendingPreviewLimit = 2
 
+    private var monthChangeAnimation: Animation {
+        HomeMonthChange.animation(reduceMotion: reduceMotion)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -47,6 +51,8 @@ struct HomeView: View {
                         isAmountHidden: isTopBarCollapsed,
                         displayedReveal: $arcReveal
                     )
+                    .id(expenseStore.period)
+                    .transition(monthContentTransition)
                     .reportHomeHeroScrollOffset()
                     .listRowInsets(EdgeInsets(top: -2, leading: 0, bottom: 0, trailing: 0))
                     .listRowSeparator(.hidden)
@@ -73,6 +79,7 @@ struct HomeView: View {
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
+            .animation(monthChangeAnimation, value: expenseStore.period)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
             .toolbar {
@@ -129,7 +136,10 @@ struct HomeView: View {
             MonthPickerSheet(period: expenseStore.period) { newPeriod in
                 guard let userId = authSession.userId, newPeriod != expenseStore.period else { return }
                 showsAddExpenseButtonDuringMonthLoad = showsStandaloneAddExpenseButton
-                Task { await expenseStore.setPeriod(newPeriod, userId: userId) }
+                withAnimation(monthChangeAnimation) {
+                    _ = expenseStore.applyPeriod(newPeriod)
+                }
+                Task { await expenseStore.refresh(userId: userId) }
             }
         }
         .sheet(isPresented: $showAllPendingExpenses) {
@@ -561,6 +571,21 @@ struct HomeView: View {
         guard showsAddExpenseButton else { return false }
         if isLoadingMonth { return showsAddExpenseButtonDuringMonthLoad }
         return expenseStore.period != .currentMonth || !expenseStore.expenses.isEmpty
+    }
+
+    private var monthContentTransition: AnyTransition {
+        let direction = expenseStore.lastPeriodChangeDirection
+        // Reduce Motion keeps a short opacity fade; the nudge is what we skip.
+        guard !reduceMotion, direction != 0 else {
+            return .opacity
+        }
+        // Nudge only on insertion. Removal stays a fade so it doesn't reuse a stale
+        // direction from the outgoing hero's last-rendered transition.
+        let insertX = CGFloat(direction) * 28
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: insertX)),
+            removal: .opacity
+        )
     }
 
     @ViewBuilder
