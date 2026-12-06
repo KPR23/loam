@@ -680,7 +680,7 @@ struct ExpenseDetailSheet: View {
                     name: String(localized: "Unlisted"),
                     amountMinor: expense.unlistedMinor,
                     assignees: seed.unlistedAssignees,
-                    splitUnevenly: seed.unlistedCustomShares != nil
+                    splitUnevenly: seed.unlistedCustomShares != nil || seed.unlistedPercentages != nil
                 )
             }
         }

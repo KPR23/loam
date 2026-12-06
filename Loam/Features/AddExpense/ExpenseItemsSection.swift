@@ -38,6 +38,71 @@ struct ExpenseItemsSection: View {
     private var overTotal: Bool { totalMinor > 0 && unlistedMinor < 0 }
 
     var body: some View {
+        if canAssign {
+            Section {
+                Picker("Split by", selection: modeBinding) {
+                    Text("Items").tag(ItemSplitDraft.Mode.items)
+                    Text("Amounts").tag(ItemSplitDraft.Mode.amounts)
+                }
+                .pickerStyle(.segmented)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
+        if draft.mode == .amounts, canAssign {
+            amountsSection
+        } else {
+            itemsSections
+        }
+    }
+
+    private var modeBinding: Binding<ItemSplitDraft.Mode> {
+        Binding(
+            get: { draft.mode },
+            set: { mode in
+                LoamFeedback.selection()
+                draft.setMode(mode, totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId)
+            }
+        )
+    }
+
+    // MARK: - Amounts
+
+    /// A figure per person, for when the bill isn't worth listing: it has to add up to the total.
+    @ViewBuilder
+    private var amountsSection: some View {
+        let entered = participantIds.reduce(0) { $0 + (draft.exactAmounts[$1] ?? 0) }
+        Section {
+            ForEach(participants) { person in
+                AmountRow(
+                    person: person,
+                    currencyCode: currencyCode,
+                    minor: Binding(
+                        get: { draft.exactAmounts[person.userId] },
+                        set: { draft.exactAmounts[person.userId] = $0 }
+                    )
+                )
+            }
+        } header: {
+            Text("Amounts")
+        } footer: {
+            if totalMinor > 0, entered != totalMinor {
+                if entered > totalMinor {
+                    Text("\(format(entered - totalMinor)) over the total")
+                        .foregroundStyle(.red)
+                } else {
+                    Text("\(format(totalMinor - entered)) left to assign")
+                        .foregroundStyle(.red)
+                }
+            } else {
+                Text("Write what each person owes. The amounts have to add up to the expense total.")
+            }
+        }
+        .listRowBackground(HomeTheme.surface)
+    }
+
+    @ViewBuilder
+    private var itemsSections: some View {
         Section {
             Button(action: addItem) {
                 Label("Add item", systemImage: "plus.circle.fill")
@@ -68,7 +133,7 @@ struct ExpenseItemsSection: View {
         }
         .listRowBackground(HomeTheme.surface)
 
-        if draft.isSplit, totalMinor > 0, !overTotal {
+        if draft.isSplit, totalMinor > 0, !overTotal, draft.unlistedPercentages == nil || percentagesValid {
             Section("Per person") {
                 ForEach(shares, id: \.userId) { share in
                     HStack(spacing: 10) {
@@ -98,7 +163,9 @@ struct ExpenseItemsSection: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            if canAssign {
+            if canAssign, draft.unlistedPercentages != nil {
+                percentageFields
+            } else if canAssign {
                 AssigneeChips(
                     participants: participants,
                     assignees: draft.unlistedAssignees,
@@ -107,15 +174,55 @@ struct ExpenseItemsSection: View {
                     onToggle: { draft.toggleUnlisted(userId: $0, participants: participantIds) }
                 )
             }
+            if canAssign, unlistedMinor > 0 {
+                Toggle("Split by percentage", isOn: Binding(
+                    get: { draft.unlistedPercentages != nil },
+                    set: { draft.setUnlistedPercentages($0, myUserId: myUserId, creatorId: creatorId) }
+                ))
+                .font(.subheadline)
+            }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .contain)
+    }
+
+    private var percentagesValid: Bool {
+        let values = participantIds.compactMap { draft.unlistedPercentages?[$0] }
+        return values.count == participantIds.count && values.reduce(0, +) == 100
+    }
+
+    /// A whole percentage per person, which has to come to 100.
+    private var percentageFields: some View {
+        VStack(spacing: 8) {
+            ForEach(participants) { person in
+                HStack(spacing: 10) {
+                    AvatarView(userId: person.userId, size: 26, name: person.name)
+                    Text(person.name)
+                    Spacer()
+                    TextField("0", text: Binding(
+                        get: { draft.unlistedPercentages?[person.userId].map(String.init) ?? "" },
+                        set: { text in
+                            let digits = text.filter(\.isNumber)
+                            draft.unlistedPercentages?[person.userId] = Int(digits).map { min($0, 100) }
+                        }
+                    ))
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .frame(maxWidth: 60)
+                    Text("%").foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
     @ViewBuilder
     private var footer: some View {
         if overTotal {
             Text("The items add up to more than the expense total.")
+                .foregroundStyle(.red)
+        } else if draft.unlistedPercentages != nil, !percentagesValid {
+            Text("Percentage shares must total 100%.")
                 .foregroundStyle(.red)
         } else if canAssign {
             if draft.keepsCustomSplit(myUserId: myUserId, creatorId: creatorId) {
@@ -147,6 +254,44 @@ struct ExpenseItemsSection: View {
         let item = ExpenseItemRecord(name: "", amountMinor: 0)
         draft.items.append(item)
         focusedItem = item.id
+    }
+}
+
+/// What one person owes, typed as an amount.
+private struct AmountRow: View {
+    let person: ItemParticipant
+    let currencyCode: String
+    @Binding var minor: Int?
+
+    @State private var text: String
+
+    init(person: ItemParticipant, currencyCode: String, minor: Binding<Int?>) {
+        self.person = person
+        self.currencyCode = currencyCode
+        _minor = minor
+        _text = State(initialValue: minor.wrappedValue.map {
+            MoneyFormatter.editableAmount(from: Money(amountMinor: $0, currencyCode: currencyCode))
+        } ?? "")
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            AvatarView(userId: person.userId, size: 26, name: person.name)
+            Text(person.name)
+            Spacer()
+            TextField("0,00", text: Binding(
+                get: { text },
+                set: { newValue in
+                    text = Money.sanitizeTypingInput(newValue)
+                    minor = Money(majorString: text, currencyCode: currencyCode)?.amountMinor
+                }
+            ))
+            .keyboardType(.decimalPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .frame(maxWidth: 110)
+            Text(currencyCode).foregroundStyle(.secondary)
+        }
     }
 }
 

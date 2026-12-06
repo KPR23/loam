@@ -236,7 +236,7 @@ struct ProposeEditSheet: View {
               amountMinor > 0 else {
             return String(localized: "Enter a valid amount.")
         }
-        return formState.split.validationError(totalMinor: amountMinor, requiresPartner: true)
+        return formState.split.validationError(totalMinor: amountMinor, requiresPartner: true, myUserId: myUserId, creatorId: expense.createdBy)
     }
 
     private var amountMinor: Int {

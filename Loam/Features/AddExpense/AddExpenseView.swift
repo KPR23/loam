@@ -623,7 +623,7 @@ struct AddExpenseView: View {
     }
 
     private func splitValidationError() -> String? {
-        split.validationError(totalMinor: parsedMoney?.amountMinor ?? 0)
+        split.validationError(totalMinor: parsedMoney?.amountMinor ?? 0, myUserId: authSession.userId)
     }
 
     private func save() async {
