@@ -784,10 +784,11 @@ final class ExpenseStore: ObservableObject {
         // even when the app is in the background or offline. A copy that has moved on is left alone.
         func apply(to list: inout [ExpenseRecord]) {
             guard let index = list.firstIndex(where: { $0.id == id }), stagedChanges[id] == nil,
-                  (list[index].version ?? 1) == 1, list[index].merchant == correction.previousTitle else { return }
+                  list[index].onlyAICorrectionsSoFar, list[index].merchant == correction.previousTitle else { return }
             list[index].merchant = correction.correctedTitle
             list[index].merchantCorrectedByAI = correction.usedAppleIntelligence == true
-            list[index].version = 2
+            list[index].version = (list[index].version ?? 1) + 1
+            list[index].aiCorrectionCount = (list[index].aiCorrectionCount ?? 0) + 1
             list[index].updatedAt = correction.occurredAt
         }
         apply(to: &expenses)
@@ -795,6 +796,52 @@ final class ExpenseStore: ObservableObject {
         summary = makeSummary(expenses, userId: userId)
         searchRevision += 1
         saveCopy(userId: userId)
+    }
+
+    /// Files an Apple Pay expense under the category Apple Intelligence chose, once, while nobody has
+    /// edited it. Same rules as the merchant correction; the history records what it replaced.
+    func correctWalletCategory(id: UUID, userId: UUID, correction: WalletCategoryCorrection, to category: SpendCategory) async {
+        guard stagedChanges[id] == nil, commitTasks[id] == nil, walletCorrectionTasks[id] == nil,
+              !sync.pendingChanges(for: userId).contains(where: { $0.expenseId == id }) else { return }
+        let repository = primaryRepository
+        let task = Task { (try? await repository.correctWalletCategory(id: id, userId: userId, correction: correction)) == true }
+        walletCorrectionTasks[id] = task
+        let corrected = await task.value
+        walletCorrectionTasks[id] = nil
+        guard corrected else { return }
+
+        changedInBackground = true
+        guard currentUserId == userId else { return }
+        func apply(to list: inout [ExpenseRecord]) {
+            guard let index = list.firstIndex(where: { $0.id == id }), stagedChanges[id] == nil,
+                  list[index].onlyAICorrectionsSoFar, list[index].spendCategory.id == correction.previousCategoryId else { return }
+            list[index].spendCategory = category
+            list[index].categoryCorrectedByAI = correction.usedAppleIntelligence == true
+            list[index].version = (list[index].version ?? 1) + 1
+            list[index].aiCorrectionCount = (list[index].aiCorrectionCount ?? 0) + 1
+            list[index].updatedAt = correction.occurredAt
+        }
+        apply(to: &expenses)
+        apply(to: &detachedExpenses)
+        summary = makeSummary(expenses, userId: userId)
+        searchRevision += 1
+        saveCopy(userId: userId)
+    }
+
+    /// Puts back what Apple Intelligence changed. Returns false when the field has been changed since.
+    @discardableResult
+    func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async -> Bool {
+        await settleStagedChange(for: id)
+        _ = await walletCorrectionTasks[id]?.value
+        do {
+            guard try await primaryRepository.revertWalletCorrection(id: id, userId: userId, field: field) else { return false }
+        } catch {
+            LoamErrorCapture.capture("expense.revert_ai_failed")
+            lastError = UserFacingError.message(for: error)
+            return false
+        }
+        await refresh(userId: userId)
+        return true
     }
 
     func update(
@@ -880,8 +927,11 @@ final class ExpenseStore: ObservableObject {
             )
         }
 
-        // The next Apple Pay payment at this merchant goes to the category chosen here.
-        MerchantCategoryMemory.standard.remember(expense.spendCategory, for: trimmedMerchant, userId: userId)
+        // The next Apple Pay payment at this merchant goes to the category chosen here, unless
+        // this is still Apple Intelligence's pick, which isn't the member's choice.
+        if expense.categoryCorrectedByAI != true {
+            MerchantCategoryMemory.standard.remember(expense.spendCategory, for: trimmedMerchant, userId: userId)
+        }
 
         let updated = expense
         let persist: @MainActor () async throws -> Void = { [self] in

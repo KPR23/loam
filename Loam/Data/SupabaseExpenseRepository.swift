@@ -207,6 +207,35 @@ actor SupabaseExpenseRepository: ExpenseRepository {
         )).execute().value
     }
 
+    func correctWalletCategory(id: UUID, userId: UUID, correction: WalletCategoryCorrection) async throws -> Bool {
+        struct Params: Encodable {
+            let pExpenseId: UUID
+            let pUserId: UUID
+            let pOriginal: String
+            let pCategory: String
+            let pUsedAppleIntelligence: Bool
+            enum CodingKeys: String, CodingKey {
+                case pExpenseId = "p_expense_id", pUserId = "p_user_id"
+                case pOriginal = "p_original", pCategory = "p_category"
+                case pUsedAppleIntelligence = "p_used_apple_intelligence"
+            }
+        }
+        return try await client.rpc("correct_wallet_category", params: Params(
+            pExpenseId: id, pUserId: userId, pOriginal: correction.previousCategoryId,
+            pCategory: correction.correctedCategoryId, pUsedAppleIntelligence: correction.usedAppleIntelligence == true
+        )).execute().value
+    }
+
+    func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async throws -> Bool {
+        struct Params: Encodable {
+            let pExpenseId: UUID
+            let pField: String
+            enum CodingKeys: String, CodingKey { case pExpenseId = "p_expense_id", pField = "p_field" }
+        }
+        return try await client.rpc("revert_wallet_correction", params: Params(pExpenseId: id, pField: field.rawValue))
+            .execute().value
+    }
+
     #if DEBUG
     func deleteAllCreatedBy(_ userId: UUID) async throws {
         // Matches expense_delete_creator / recurring_owner_all (creator/owner only).

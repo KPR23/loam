@@ -43,6 +43,8 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
     var titleCorrectedByAI: Bool?
     var merchant: String?
     var merchantCorrectedByAI: Bool?
+    var categoryCorrectedByAI: Bool?
+    var aiCorrections: Int?
     var note: String?
     var location: ExpenseLocation?
     var spentAt: String
@@ -65,6 +67,8 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
         case titleCorrectedByAI = "title_corrected_by_ai"
         case merchant
         case merchantCorrectedByAI = "merchant_corrected_by_ai"
+        case categoryCorrectedByAI = "category_corrected_by_ai"
+        case aiCorrections = "ai_corrections"
         case note
         case location
         case spentAt = "spent_at"
@@ -81,7 +85,7 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
     func toRecord() -> ExpenseRecord? {
         guard let spent = CalendarDateCodec.date(from: spentAt) else { return nil }
         let shares = (expenseShare ?? []).map { $0.toRecord() }
-        return ExpenseRecord(
+        var record = ExpenseRecord(
             id: id ?? UUID(),
             amountMinor: amountMinor,
             currency: currency,
@@ -101,10 +105,12 @@ struct ExpenseDTO: Codable, Sendable, Hashable {
             updatedAt: updatedAt ?? Date(),
             titleCorrectedByAI: titleCorrectedByAI,
             merchantCorrectedByAI: merchantCorrectedByAI,
+            categoryCorrectedByAI: categoryCorrectedByAI,
             refundedAt: refundedAt
         )
+        record.aiCorrectionCount = aiCorrections
+        return record
     }
-
 }
 
 /// Complete transaction payload. Consent fields are assigned by the server.
