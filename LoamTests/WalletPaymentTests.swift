@@ -43,6 +43,40 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(payment.category, .other)
     }
 
+    func testFallbackNormalizesTerminalCodesAcrossMerchants() async throws {
+        for (raw, expected) in [("zabka Nkd0342", "Żabka"), ("Orlen xyz234", "Orlen"), ("Corner Books POS8132", "Corner Books")] {
+            let rawPayment = try WalletPayment.make(amount: 5, currencyCode: "PLN", merchant: raw, category: nil, paidAt: Date())
+            let correction = await rawPayment.merchantTitleCorrection { _ in nil }
+            XCTAssertEqual(correction?.correctedTitle, expected, raw)
+            XCTAssertEqual(correction?.usedAppleIntelligence, false, raw)
+        }
+    }
+
+    func testFallbackPreservesAmbiguousNames() async throws {
+        for raw in ["Galeria Żabka", "Apteka Gemini", "Studio 54", "Café A24", "123 ABC123"] {
+            let rawPayment = try WalletPayment.make(amount: 5, currencyCode: "PLN", merchant: raw, category: nil, paidAt: Date())
+            let correction = await rawPayment.merchantTitleCorrection { _ in nil }
+            XCTAssertNil(correction, raw)
+        }
+    }
+
+    func testNormalizationUsesTheModelSuggestionForAnUnknownMerchant() async throws {
+        let rawPayment = try WalletPayment.make(amount: 5, currencyCode: "PLN", merchant: "KAWIARNIA LIS UL. DLUGA 5", category: .shopping, paidAt: Date())
+        let correction = await rawPayment.merchantTitleCorrection { descriptor in
+            XCTAssertEqual(descriptor, "KAWIARNIA LIS UL. DLUGA 5")
+            return "Kawiarnia Lis"
+        }
+        XCTAssertEqual(correction?.correctedTitle, "Kawiarnia Lis")
+        XCTAssertEqual(correction?.usedAppleIntelligence, true)
+    }
+
+    func testNormalizationRejectsAnInventedMerchant() async throws {
+        let rawPayment = try WalletPayment.make(amount: 5, currencyCode: "PLN", merchant: "Orlen xyz234", category: nil, paidAt: Date())
+        let correction = await rawPayment.merchantTitleCorrection { _ in "Shell" }
+        XCTAssertEqual(correction?.correctedTitle, "Orlen")
+        XCTAssertEqual(correction?.usedAppleIntelligence, false)
+    }
+
     // MARK: Guessing the category
 
     func testCategoryIsGuessedFromTheMerchant() {
@@ -79,7 +113,7 @@ final class WalletPaymentTests: LocalStorageTestCase {
         let intent = LogWalletPaymentIntent()
         intent.amount = 23.99
         intent.currencyCode = "PLN"
-        intent.merchant = "Biedronka"
+        intent.merchant = "Orlen xyz234"
         intent.mode = .addNow
         _ = try await intent.perform()
 
@@ -88,9 +122,65 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(saved.count, 1)
         XCTAssertEqual(expense.amountMinor, 2399)
         XCTAssertEqual(expense.currency, "PLN")
-        XCTAssertEqual(expense.title, "Biedronka")
-        XCTAssertEqual(expense.category, .groceries)
+        XCTAssertEqual(expense.title, "Orlen xyz234")
+        XCTAssertEqual(expense.category, .transport)
         XCTAssertEqual(expense.shareRecord(for: me)?.amountMinor, 2399)
+    }
+
+    func testBackgroundCorrectionWritesTheOldAndNewTitlesToHistory() async throws {
+        let me = signIn()
+        let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Corner Books STORE #12", category: nil, paidAt: Date())
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        let repository = LocalExpenseRepository()
+        let initial = try await repository.fetchExpenses(ids: [id]).first
+        XCTAssertEqual(initial?.title, payment.merchant)
+
+        for _ in 0..<2 {
+            await LogWalletPaymentIntent.correctMerchantTitle(for: payment, expenseId: id, userId: me) {
+                await $0.merchantTitleCorrection { _ in "Corner Books" }
+            }
+        }
+
+        let saved = try await repository.fetchExpenses(ids: [id]).first
+        XCTAssertEqual(saved?.title, "Corner Books")
+        XCTAssertEqual(saved?.titleCorrectedByAI, true)
+        XCTAssertEqual(saved?.shares, initial?.shares)
+        let history = try await ActivityStore().history(forExpense: id, userId: me)
+        XCTAssertEqual(history.map(\.kind), [.walletTitleCorrected])
+        XCTAssertEqual(history.first?.previousExpenseTitle, "Corner Books STORE #12")
+        XCTAssertEqual(history.first?.expenseTitle, "Corner Books")
+        XCTAssertEqual(history.first?.usedAppleIntelligence, true)
+        let inbox = try await LocalActivityRepository().fetchUnreadEvents(for: me, before: nil)
+        XCTAssertTrue(inbox.events.isEmpty)
+
+        var manualEdit = try XCTUnwrap(saved)
+        manualEdit.note = "Bought a gift"
+        manualEdit = try await repository.update(manualEdit)
+        XCTAssertEqual(manualEdit.titleCorrectedByAI, true)
+        manualEdit.title = "Gift"
+        let renamed = try await repository.update(manualEdit)
+        XCTAssertNotEqual(renamed.titleCorrectedByAI, true)
+        let historyAfterEditing = try await ActivityStore().history(forExpense: id, userId: me)
+        XCTAssertEqual(historyAfterEditing.first?.usedAppleIntelligence, true)
+    }
+
+    func testBackgroundCorrectionSkipsManuallyEditedExpenses() async throws {
+        let me = signIn()
+        let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Orlen xyz234", category: nil, paidAt: Date())
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        let repository = LocalExpenseRepository()
+        let fetched = try await repository.fetchExpenses(ids: [id])
+        var expense = try XCTUnwrap(fetched.first)
+        expense.note = "Manually edited"
+        _ = try await repository.update(expense)
+
+        await LogWalletPaymentIntent.correctMerchantTitle(for: payment, expenseId: id, userId: me)
+
+        let saved = try await repository.fetchExpenses(ids: [id]).first
+        XCTAssertEqual(saved?.title, payment.merchant)
+        XCTAssertEqual(saved?.note, "Manually edited")
+        let history = try await ActivityStore().history(forExpense: id, userId: me)
+        XCTAssertTrue(history.isEmpty)
     }
 
     func testAMissingAmountSavesNothing() async throws {

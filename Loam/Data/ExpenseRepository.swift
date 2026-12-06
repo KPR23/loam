@@ -23,6 +23,8 @@ protocol ExpenseRepository: Sendable {
     /// Returns false when the caller must generate them on the device.
     func materializeRecurringRules(through date: Date) async throws -> Bool
     func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord
+    /// Changes only the title of a newly created personal expense and saves its history together with it.
+    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool
     func delete(id: UUID) async throws
     #if DEBUG
     /// Removes expenses (and owned recurring rules) created by `userId` only.

@@ -5,6 +5,7 @@ enum ActivityEventKind: String, Codable, Sendable {
     case accepted = "accepted"
     case rejected = "rejected"
     case edited = "edited"
+    case walletTitleCorrected = "wallet_title_corrected"
     case participantRemoved = "participant_removed"
     case deleted = "deleted"
     case proposalCreated = "proposal_created"
@@ -34,6 +35,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     let expenseId: UUID?
     let repaymentId: UUID?
     let expenseTitle: String
+    let previousExpenseTitle: String?
+    let usedAppleIntelligence: Bool?
     let category: ExpenseCategory
     let affectedShareMinor: Int
     let expenseTotalMinor: Int
@@ -41,16 +44,18 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id, occurredAt, kind, actorId, actorName, recipientId, recipientName, recipientNames, recipientIds
-        case expenseId, repaymentId, expenseTitle, category, affectedShareMinor, expenseTotalMinor, currency
+        case expenseId, repaymentId, expenseTitle, previousExpenseTitle, usedAppleIntelligence, category, affectedShareMinor, expenseTotalMinor, currency
     }
 
-    init(id: UUID = UUID(), occurredAt: Date = Date(), kind: ActivityEventKind, actorId: UUID, actorName: String, recipientId: UUID? = nil, recipientName: String? = nil, recipientNames: [String] = [], recipientIds: [UUID] = [], expenseId: UUID? = nil, repaymentId: UUID? = nil, expenseTitle: String, category: ExpenseCategory, affectedShareMinor: Int, expenseTotalMinor: Int, currency: String) {
+    init(id: UUID = UUID(), occurredAt: Date = Date(), kind: ActivityEventKind, actorId: UUID, actorName: String, recipientId: UUID? = nil, recipientName: String? = nil, recipientNames: [String] = [], recipientIds: [UUID] = [], expenseId: UUID? = nil, repaymentId: UUID? = nil, expenseTitle: String, previousExpenseTitle: String? = nil, usedAppleIntelligence: Bool? = nil, category: ExpenseCategory, affectedShareMinor: Int, expenseTotalMinor: Int, currency: String) {
         self.id = id; self.occurredAt = occurredAt; self.kind = kind; self.actorId = actorId; self.actorName = actorName
         self.recipientId = recipientId; self.recipientName = recipientName; self.expenseId = expenseId
         self.recipientNames = recipientNames.isEmpty ? (recipientName.map { [$0] } ?? []) : recipientNames
         self.recipientIds = recipientIds.isEmpty ? (recipientId.map { [$0] } ?? []) : recipientIds
         self.repaymentId = repaymentId
         self.expenseTitle = expenseTitle; self.category = category; self.affectedShareMinor = affectedShareMinor
+        self.previousExpenseTitle = previousExpenseTitle
+        self.usedAppleIntelligence = usedAppleIntelligence
         self.expenseTotalMinor = expenseTotalMinor; self.currency = currency
     }
 
@@ -70,6 +75,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         expenseId = try values.decodeIfPresent(UUID.self, forKey: .expenseId)
         repaymentId = try values.decodeIfPresent(UUID.self, forKey: .repaymentId)
         expenseTitle = try values.decode(String.self, forKey: .expenseTitle)
+        previousExpenseTitle = try values.decodeIfPresent(String.self, forKey: .previousExpenseTitle)
+        usedAppleIntelligence = try values.decodeIfPresent(Bool.self, forKey: .usedAppleIntelligence)
         category = try values.decode(ExpenseCategory.self, forKey: .category)
         affectedShareMinor = try values.decode(Int.self, forKey: .affectedShareMinor)
         expenseTotalMinor = try values.decode(Int.self, forKey: .expenseTotalMinor)
@@ -122,6 +129,11 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             return byViewer
                 ? String(localized: "You edited a shared expense")
                 : String(localized: "\(actor) edited a shared expense")
+        case .walletTitleCorrected:
+            let previous = previousExpenseTitle ?? expenseTitle
+            return usedAppleIntelligence == true
+                ? String(localized: "Apple Intelligence corrected the title from “\(previous)” to “\(expenseTitle)”")
+                : String(localized: "Title corrected automatically from “\(previous)” to “\(expenseTitle)”")
         case .participantRemoved:
             // Remote rows only reach the removed people; local rows also reach the actor.
             if byViewer {
@@ -202,6 +214,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             }
         case .edited:
             text = byViewer ? String(localized: "You edited \(title)") : String(localized: "\(actor) edited \(title)")
+        case .walletTitleCorrected:
+            return AttributedString(sentence(viewerId: viewerId))
         case .participantRemoved:
             if byViewer {
                 let removed = list(recipientMentions(viewerId: viewerId))
@@ -276,6 +290,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .accepted, .proposalAccepted, .autoAccepted: return "checkmark.circle.fill"
         case .rejected, .proposalRejected: return "xmark.circle.fill"
         case .edited, .proposalCreated: return "pencil.circle.fill"
+        case .walletTitleCorrected: return usedAppleIntelligence == true ? "sparkles" : "pencil.circle.fill"
         case .participantRemoved, .deleted, .proposalSuperseded: return "trash.circle.fill"
         case .repaymentRecorded, .repaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
         case .repaymentReversed: return "arrow.uturn.backward.circle.fill"

@@ -284,12 +284,12 @@ struct LocalCustomCategoryRepository: CustomCategoryRepository {
             all.append(category)
         }
         Self.store(all)
-        try await LocalExpenseRepository().replaceCustomCategory(id: category.id, with: category)
+        try await ExpenseRepositoryFactory.localRepository.replaceCustomCategory(id: category.id, with: category)
     }
 
     func delete(_ category: CustomCategory, userId: UUID) async throws {
         Self.store(Self.stored().filter { $0.id != category.id })
-        try await LocalExpenseRepository().replaceCustomCategory(id: category.id, with: nil)
+        try await ExpenseRepositoryFactory.localRepository.replaceCustomCategory(id: category.id, with: nil)
     }
 
     func setHidden(_ hidden: Set<ExpenseCategory>, userId: UUID) async throws {

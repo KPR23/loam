@@ -1,5 +1,6 @@
 import Supabase
 import XCTest
+import UIKit
 @testable import Loam
 
 /// Changes made offline stay on the device, show at once, and reach storage once back online.
@@ -127,7 +128,9 @@ final class OfflineSyncTests: LocalStorageTestCase {
         let store = makeStore()
         await store.refresh(userId: me)
         try await store.addPersonal(amountMinor: 900, category: .groceries, title: "Lidl", note: nil, spentAt: Date(), userId: me, reloads: false)
-        XCTAssertTrue(store.expenses.isEmpty)
+        // A Shortcut that runs while Loam is on screen shows the expense at once; in the background it waits.
+        let isActive = UIApplication.shared.applicationState == .active
+        XCTAssertEqual(store.expenses.map(\.title), isActive ? ["Lidl"] : [])
 
         await store.refreshIfChangedInBackground(userId: me)
 

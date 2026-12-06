@@ -56,10 +56,21 @@ actor LocalActivityRepository: ActivityRepository {
     }
 
     func fetchExpenseEvents(expenseId: UUID, userId: UUID) async throws -> [ActivityEvent] {
-        load()
+        var events = load()
             .filter { $0.audience.contains(userId) && $0.event.expenseId == expenseId }
             .map(\.event)
-            .sorted { $0.occurredAt == $1.occurredAt ? $0.id.uuidString < $1.id.uuidString : $0.occurredAt < $1.occurredAt }
+        if let expense = try await ExpenseRepositoryFactory.localRepository.fetchExpenses(ids: [expenseId]).first,
+           expense.createdBy == userId, let correction = expense.walletTitleCorrection {
+            events.append(ActivityEvent(
+                id: expense.id, occurredAt: correction.occurredAt, kind: .walletTitleCorrected,
+                actorId: userId, actorName: "", expenseId: expense.id,
+                expenseTitle: correction.correctedTitle, previousExpenseTitle: correction.previousTitle,
+                usedAppleIntelligence: correction.usedAppleIntelligence,
+                category: expense.category, affectedShareMinor: expense.amountMinor,
+                expenseTotalMinor: expense.amountMinor, currency: expense.currency
+            ))
+        }
+        return events.sorted { Self.newestFirst($1, $0) }
     }
 
     func record(_ event: ActivityEvent, audience: [UUID]) async throws {

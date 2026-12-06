@@ -63,6 +63,8 @@ final class ExpenseStore: ObservableObject {
     @Published private(set) var searchRevision = 0
     /// Saves in flight, so the next change to the same expense waits for its version.
     private var commitTasks: [UUID: Task<Void, Never>] = [:]
+    /// Wallet title corrections in flight. An edit waits for one so it starts from the corrected version.
+    private var walletCorrectionTasks: [UUID: Task<Bool, Never>] = [:]
 
     private struct StagedChange {
         enum Kind {
@@ -697,8 +699,10 @@ final class ExpenseStore: ObservableObject {
             recurringId: recurringRule?.id,
             shares: shares.map { ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor) }
         )
-        let outcome = try await sendOrQueue(.saveExpense(expense, isNew: true, rule: recurringRule), userId: userId, timeout: createTimeout) {
-            _ = try await LoamErrorCapture.withCapture("expense.personal_create_failed") {
+        let change = PendingChange.saveExpense(expense, isNew: true, rule: recurringRule)
+        var savedExpense: ExpenseRecord?
+        let outcome = try await sendOrQueue(change, userId: userId, timeout: createTimeout) {
+            savedExpense = try await LoamErrorCapture.withCapture("expense.personal_create_failed") {
                 if let recurringRule {
                     return try await activeRepository.createRecurringExpense(expense, rule: recurringRule)
                 }
@@ -706,13 +710,51 @@ final class ExpenseStore: ObservableObject {
             }
         }
         Telemetry.capture(.expenseCreated(shared: false, recurring: recurringRule != nil, participantCount: 1, source: source))
-        if !reloads { changedInBackground = true }
+        if !reloads {
+            changedInBackground = true
+            if outcome == .sent, let savedExpense, currentUserId == userId, UIApplication.shared.applicationState == .active {
+                let saved = PendingChange.saveExpense(savedExpense, isNew: true, rule: recurringRule)
+                expenses = PendingChange.apply([saved], to: expenses, userId: userId, period: period)
+                summary = makeSummary(expenses, userId: userId)
+                searchRevision += 1
+                saveCopy(userId: userId)
+            }
+        }
         if recurringRule != nil, outcome == .sent {
             try await materializeDueRecurring(userId: userId, repository: activeRepository)
         }
         guard outcome == .sent, reloads else { return expense.id }
         await refresh(userId: userId)
         return expense.id
+    }
+
+    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async {
+        guard stagedChanges[id] == nil, commitTasks[id] == nil, walletCorrectionTasks[id] == nil,
+              !sync.pendingChanges(for: userId).contains(where: { $0.expenseId == id }) else { return }
+        let repository = primaryRepository
+        let task = Task { (try? await repository.correctWalletTitle(id: id, userId: userId, correction: correction)) == true }
+        walletCorrectionTasks[id] = task
+        let corrected = await task.value
+        walletCorrectionTasks[id] = nil
+        guard corrected else { return }
+
+        changedInBackground = true
+        guard currentUserId == userId else { return }
+        // Apply exactly what the correction saved, so an edit made next starts from its version
+        // even when the app is in the background or offline. A copy that has moved on is left alone.
+        func apply(to list: inout [ExpenseRecord]) {
+            guard let index = list.firstIndex(where: { $0.id == id }), stagedChanges[id] == nil,
+                  (list[index].version ?? 1) == 1, list[index].title == correction.previousTitle else { return }
+            list[index].title = correction.correctedTitle
+            list[index].titleCorrectedByAI = correction.usedAppleIntelligence == true
+            list[index].version = 2
+            list[index].updatedAt = correction.occurredAt
+        }
+        apply(to: &expenses)
+        apply(to: &detachedExpenses)
+        summary = makeSummary(expenses, userId: userId)
+        searchRevision += 1
+        saveCopy(userId: userId)
     }
 
     func update(
@@ -735,6 +777,7 @@ final class ExpenseStore: ObservableObject {
         undoable: Bool = false
     ) async throws {
         await settleStagedChange(for: expenseId)
+        _ = await walletCorrectionTasks[expenseId]?.value
         guard var expense = knownExpense(id: expenseId) else {
             throw ExpenseRepositoryError.notFound
         }
@@ -1539,7 +1582,7 @@ final class ExpenseStore: ObservableObject {
 
     private func repository(for expense: ExpenseRecord) -> ExpenseRepository {
         if usesLocalRepository(for: expense) {
-            return LocalExpenseRepository()
+            return ExpenseRepositoryFactory.localRepository
         }
         return primaryRepository
     }

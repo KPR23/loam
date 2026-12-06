@@ -170,6 +170,25 @@ actor SupabaseExpenseRepository: ExpenseRepository {
             .execute()
     }
 
+    func correctWalletTitle(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
+        struct Params: Encodable {
+            let pExpenseId: UUID
+            let pUserId: UUID
+            let pOriginalTitle: String
+            let pTitle: String
+            let pUsedAppleIntelligence: Bool
+            enum CodingKeys: String, CodingKey {
+                case pExpenseId = "p_expense_id", pUserId = "p_user_id"
+                case pOriginalTitle = "p_original_title", pTitle = "p_title"
+                case pUsedAppleIntelligence = "p_used_apple_intelligence"
+            }
+        }
+        return try await client.rpc("correct_wallet_title", params: Params(
+            pExpenseId: id, pUserId: userId, pOriginalTitle: correction.previousTitle,
+            pTitle: correction.correctedTitle, pUsedAppleIntelligence: correction.usedAppleIntelligence == true
+        )).execute().value
+    }
+
     #if DEBUG
     func deleteAllCreatedBy(_ userId: UUID) async throws {
         // Matches expense_delete_creator / recurring_owner_all (creator/owner only).
