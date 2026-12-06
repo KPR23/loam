@@ -7,7 +7,18 @@ struct WalletPayment: Equatable, Codable, Sendable {
     let money: Money
     let merchant: String?
     let category: ExpenseCategory
+    /// Set when the payment is filed under one of the member's own categories; `category` is `.other` then.
+    var customCategory: CustomCategory? = nil
     let paidAt: Date
+
+    var spendCategory: SpendCategory {
+        customCategory.map(SpendCategory.custom) ?? .builtIn(category)
+    }
+
+    /// The same payment filed under `category`.
+    func filed(under category: SpendCategory) -> WalletPayment {
+        WalletPayment(money: money, merchant: merchant, category: category.builtInCategory, customCategory: category.customCategory, paidAt: paidAt)
+    }
 
     /// Nil when Wallet sent no usable amount, so the caller asks the user instead of guessing.
     static func make(
@@ -198,19 +209,19 @@ enum MerchantCategory {
 /// What the notifications and Shortcuts say about a Wallet payment.
 enum WalletPaymentText {
     static func title(_ payment: WalletPayment) -> String {
-        "\(MoneyFormatter.string(from: payment.money)) · \(payment.merchant ?? payment.category.displayName)"
+        "\(MoneyFormatter.string(from: payment.money)) · \(payment.merchant ?? payment.spendCategory.displayName)"
     }
 
     static func added(_ payment: WalletPayment) -> String {
-        String(localized: "Saved in Loam as \(payment.category.displayName). Tap to see or change it.")
+        String(localized: "Saved in Loam as \(payment.spendCategory.displayName). Tap to see or change it.")
     }
 
     static func askToAdd(_ payment: WalletPayment) -> String {
-        String(localized: "Add it to Loam as \(payment.category.displayName)?")
+        String(localized: "Add it to Loam as \(payment.spendCategory.displayName)?")
     }
 
     static func dialogAdded(_ payment: WalletPayment) -> String {
-        String(localized: "Added \(MoneyFormatter.string(from: payment.money)) for \(payment.merchant ?? payment.category.displayName).")
+        String(localized: "Added \(MoneyFormatter.string(from: payment.money)) for \(payment.merchant ?? payment.spendCategory.displayName).")
     }
 
     static let missingAmount = String(localized: "Wallet didn't send the amount. Tap to add the expense yourself.")

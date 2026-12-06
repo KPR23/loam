@@ -5422,12 +5422,12 @@
         }
       }
     },
-    "Leave empty to guess from the merchant.": {
+    "Leave empty to pick one from the merchant.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zostaw puste, aby odgadnąć na podstawie sprzedawcy."
+            "value": "Zostaw puste, aby wybrać na podstawie sprzedawcy."
           }
         }
       }

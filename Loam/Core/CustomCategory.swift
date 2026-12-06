@@ -85,6 +85,9 @@ final class CustomCategoryStore {
     /// Keys of the member's chosen order (`SpendCategory.id`); categories not listed follow the listed ones.
     private(set) var order: [String] = []
     private var userId: UUID?
+    /// Set once this account's categories are in memory (from the server, offline copy, or a local write).
+    /// An empty list is a valid Pro state, so emptiness alone must not mean "not loaded".
+    @ObservationIgnored private var categoriesLoaded = false
     @ObservationIgnored private var hiddenWrite: Task<Void, Error>?
     @ObservationIgnored private var orderWrite: Task<Void, Error>?
 
@@ -109,14 +112,16 @@ final class CustomCategoryStore {
     }
 
     func load(userId: UUID?) async {
-        if userId != self.userId { categories = []; hidden = []; order = [] }
+        if userId != self.userId {
+            categories = []; hidden = []; order = []; categoriesLoaded = false
+        }
         self.userId = userId
         guard let userId else { return }
         let keepsCopy = !ExpenseRepositoryFactory.usesLocalStorage
         let loaded: CustomCategoryData
         if let fetched = try? await repository.load(userId: userId) {
             loaded = fetched
-            if keepsCopy { OfflineCache.save(SavedCategories(categories: fetched.categories, hidden: fetched.hidden, order: fetched.order), key: "categories", userId: userId) }
+            if keepsCopy { saveCopy(userId: userId, data: fetched) }
         } else if keepsCopy, let saved = OfflineCache.load(SavedCategories.self, key: "categories", userId: userId) {
             // Offline, the categories as last loaded, so new expenses can still use them.
             loaded = CustomCategoryData(categories: saved.categories, hidden: saved.hidden, order: saved.order ?? [])
@@ -124,9 +129,33 @@ final class CustomCategoryStore {
             return
         }
         guard self.userId == userId else { return }
+        apply(loaded)
+    }
+
+    /// Fills in the copy saved at the last load, without reaching the server, when this account's
+    /// categories aren't loaded yet. A Wallet payment can arrive before any screen has loaded them.
+    func loadSavedCopyIfNeeded(userId: UUID) {
+        guard self.userId != userId || !categoriesLoaded,
+              !ExpenseRepositoryFactory.usesLocalStorage,
+              let saved = OfflineCache.load(SavedCategories.self, key: "categories", userId: userId) else { return }
+        self.userId = userId
+        apply(CustomCategoryData(categories: saved.categories, hidden: saved.hidden, order: saved.order ?? []))
+    }
+
+    private func apply(_ loaded: CustomCategoryData) {
         categories = loaded.categories.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         hidden = loaded.hidden
         order = loaded.order
+        categoriesLoaded = true
+    }
+
+    private func saveCopy(userId: UUID, data: CustomCategoryData? = nil) {
+        let data = data ?? CustomCategoryData(categories: categories, hidden: hidden, order: order)
+        OfflineCache.save(
+            SavedCategories(categories: data.categories, hidden: data.hidden, order: data.order),
+            key: "categories",
+            userId: userId
+        )
     }
 
     private struct SavedCategories: Codable {
@@ -162,6 +191,8 @@ final class CustomCategoryStore {
             try await repository.setHidden(updated, userId: userId)
             guard self.userId == userId else { return }
             hidden = updated
+            categoriesLoaded = true
+            if !ExpenseRepositoryFactory.usesLocalStorage { saveCopy(userId: userId) }
         }
         hiddenWrite = write
         defer { if hiddenWrite == write { hiddenWrite = nil } }
@@ -178,6 +209,8 @@ final class CustomCategoryStore {
             try await repository.setOrder(keys, userId: userId)
             guard self.userId == userId else { return }
             order = keys
+            categoriesLoaded = true
+            if !ExpenseRepositoryFactory.usesLocalStorage { saveCopy(userId: userId) }
         }
         orderWrite = write
         defer { if orderWrite == write { orderWrite = nil } }
