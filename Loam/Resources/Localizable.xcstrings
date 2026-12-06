@@ -1702,6 +1702,26 @@
         }
       }
     },
+    "Apple Intelligence changed the category from “%@” to “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence zmieniło kategorię z „%1$@” na „%2$@”"
+          }
+        }
+      }
+    },
+    "Category chosen by Apple Intelligence": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategoria wybrana przez Apple Intelligence"
+          }
+        }
+      }
+    },
     "Didn't work? Set it up by hand": {
       "localizations": {
         "pl": {
@@ -1948,6 +1968,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodane przez: %@"
+          }
+        }
+      }
+    },
+    "Revert": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofnij"
           }
         }
       }

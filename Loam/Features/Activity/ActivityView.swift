@@ -419,7 +419,7 @@ extension ActivityEventKind {
     /// One color per kind of change, so the feed reads at a glance.
     var tint: Color {
         switch self {
-        case .shared, .walletTitleCorrected, .walletMerchantCorrected: .blue
+        case .shared, .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected: .blue
         case .accepted, .proposalAccepted, .autoAccepted: .green
         case .rejected, .proposalRejected: .red
         case .edited, .refunded, .refundUndone: .orange
@@ -435,7 +435,7 @@ extension ActivityEventKind {
         case .accepted, .proposalAccepted, .autoAccepted: "checkmark"
         case .rejected, .proposalRejected: "xmark"
         case .edited: "pencil"
-        case .walletTitleCorrected, .walletMerchantCorrected: "sparkles"
+        case .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected: "sparkles"
         case .proposalCreated: "text.bubble.fill"
         case .participantRemoved: "person.fill.xmark"
         case .deleted: "trash.fill"

@@ -52,7 +52,7 @@ enum NotificationCategory: String, CaseIterable, Identifiable, Sendable {
         switch kind {
         case .shared, .proposalCreated: self = .requests
         case .accepted, .rejected, .proposalAccepted, .proposalRejected, .autoAccepted: self = .replies
-        case .edited, .walletTitleCorrected, .walletMerchantCorrected, .participantRemoved, .deleted, .proposalSuperseded, .refunded, .refundUndone: self = .changes
+        case .edited, .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected, .participantRemoved, .deleted, .proposalSuperseded, .refunded, .refundUndone: self = .changes
         case .repaymentRecorded, .repaymentReversed, .repaymentReceived: self = .repayments
         }
     }

@@ -50,9 +50,19 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     var id: UUID
     var amountMinor: Int
     var currency: String
-    var category: ExpenseCategory
+    var category: ExpenseCategory {
+        didSet {
+            if oldValue != category { categoryCorrectedByAI = nil }
+        }
+    }
     /// The creator's own category; `category` is then `.other`.
-    var customCategory: CustomCategory?
+    var customCategory: CustomCategory? {
+        didSet {
+            if oldValue != customCategory { categoryCorrectedByAI = nil }
+        }
+    }
+    /// Set while Apple Intelligence chose the category and nobody has changed it since.
+    var categoryCorrectedByAI: Bool?
     var title: String? {
         didSet {
             if oldValue != title { titleCorrectedByAI = nil }
@@ -83,6 +93,11 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     var refundedAt: Date?
     /// The on-device repository stores this alongside the title so both are written together.
     var walletTitleCorrection: WalletTitleCorrection?
+    var walletCategoryCorrection: WalletCategoryCorrection?
+    /// How many of the versions so far were AI corrections (nil before any). Like the server, the
+    /// AI only changes an expense while every version was one, so a member's edit or revert ends it.
+    var aiCorrectionCount: Int?
+    var onlyAICorrectionsSoFar: Bool { (version ?? 1) == 1 + (aiCorrectionCount ?? 0) }
 
     init(
         id: UUID = UUID(),
@@ -104,6 +119,7 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         updatedAt: Date = Date(),
         titleCorrectedByAI: Bool? = nil,
         merchantCorrectedByAI: Bool? = nil,
+        categoryCorrectedByAI: Bool? = nil,
         refundedAt: Date? = nil
     ) {
         self.id = id
@@ -125,6 +141,7 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         self.updatedAt = updatedAt
         self.titleCorrectedByAI = titleCorrectedByAI
         self.merchantCorrectedByAI = merchantCorrectedByAI
+        self.categoryCorrectedByAI = categoryCorrectedByAI
         self.refundedAt = refundedAt
     }
 
@@ -251,6 +268,47 @@ struct WalletTitleCorrection: Codable, Hashable, Sendable {
     let correctedTitle: String
     let occurredAt: Date
     let usedAppleIntelligence: Bool?
+}
+
+/// The category Apple Intelligence gave an Apple Pay expense, and the one it replaced. The ids are
+/// `SpendCategory.id`; the labels are what the history shows (a built-in key or a custom name).
+struct WalletCategoryCorrection: Codable, Hashable, Sendable {
+    let eventId: UUID
+    let previousCategoryId: String
+    let correctedCategoryId: String
+    let previousLabel: String
+    let correctedLabel: String
+    let occurredAt: Date
+    let usedAppleIntelligence: Bool?
+
+    init(
+        eventId: UUID = UUID(), previous: SpendCategory, corrected: SpendCategory,
+        occurredAt: Date = Date(), usedAppleIntelligence: Bool? = true
+    ) {
+        self.eventId = eventId
+        previousCategoryId = previous.id
+        correctedCategoryId = corrected.id
+        previousLabel = previous.activityLabel
+        correctedLabel = corrected.activityLabel
+        self.occurredAt = occurredAt
+        self.usedAppleIntelligence = usedAppleIntelligence
+    }
+}
+
+/// A field Apple Intelligence changed after an Apple Pay payment was saved.
+enum WalletCorrectionField: String, Sendable {
+    case merchant
+    case category
+}
+
+extension SpendCategory {
+    /// How the history names a category: a built-in's key, or a custom category's own name.
+    var activityLabel: String {
+        switch self {
+        case let .builtIn(category): category.rawValue
+        case let .custom(category): category.name
+        }
+    }
 }
 
 struct CategorySpendSlice: Equatable, Sendable {

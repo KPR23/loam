@@ -25,6 +25,7 @@ struct ExpenseDetailSheet: View {
 
     @State private var recurringRule: RecurringRuleRecord?
     @State private var history: [ActivityEvent] = []
+    @State private var isReverting = false
     @State private var historyState: HistoryState = .loading
     @State private var respondingProposalId: UUID?
     @State private var confirmRefund = false
@@ -189,6 +190,12 @@ struct ExpenseDetailSheet: View {
                             Image(systemName: expense.spendCategory.systemImage)
                             Text(expense.spendCategory.displayName)
                                 .font(.system(.body, design: .rounded))
+                            if expense.categoryCorrectedByAI == true {
+                                Image(systemName: "sparkles")
+                                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                                    .foregroundStyle(HomeTheme.accent)
+                                    .accessibilityLabel("Category chosen by Apple Intelligence")
+                            }
                         }
                         .foregroundStyle(expense.spendCategory.color)
                     }
@@ -289,12 +296,11 @@ struct ExpenseDetailSheet: View {
                     }
                     .listRowBackground(HomeTheme.surface)
                 }
-                // A personal expense has history once its Wallet title was corrected or it was
-                // refunded, so a failed load is shown when it has changed since it was saved.
+                // A personal expense has history once Wallet AI corrected it or it was refunded,
+                // so a failed load is shown when it has changed since it was saved.
                 if expense.isShared || expense.isRefunded
                     || history.contains(where: {
-                        $0.kind == .walletTitleCorrected
-                            || $0.kind == .walletMerchantCorrected
+                        $0.kind.isWalletCorrection
                             || $0.kind == .refunded
                             || $0.kind == .refundUndone
                     })
@@ -576,9 +582,39 @@ struct ExpenseDetailSheet: View {
                 Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let field = revertableField(for: event) {
+                    Button("Revert", systemImage: "arrow.uturn.backward") {
+                        Task { await revert(field) }
+                    }
+                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .disabled(isReverting)
+                    .padding(.top, 2)
+                }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// The AI change this entry records, while it is still what the expense shows. A manual edit
+    /// clears it, and a newer AI change of the same field takes over the button.
+    private func revertableField(for event: ActivityEvent) -> WalletCorrectionField? {
+        guard expense.createdBy == myUserId, history.last(where: { $0.kind == event.kind })?.id == event.id else { return nil }
+        switch event.kind {
+        case .walletMerchantCorrected: return expense.merchantCorrectedByAI == true ? .merchant : nil
+        case .walletCategoryCorrected: return expense.categoryCorrectedByAI == true ? .category : nil
+        default: return nil
+        }
+    }
+
+    private func revert(_ field: WalletCorrectionField) async {
+        guard let myUserId, !isReverting else { return }
+        isReverting = true
+        defer { isReverting = false }
+        if await expenseStore.revertWalletCorrection(id: expense.id, userId: myUserId, field: field) {
+            LoamFeedback.success()
+        }
+        await loadHistory()
     }
 
     private func loadHistory() async {

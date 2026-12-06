@@ -82,8 +82,8 @@ struct LogWalletPaymentIntent: AppIntent {
         }
         // No category in the automation: remembered, then keywords, then the on-device model.
         if category == nil, let merchant = payment.merchant {
-            let picked = await WalletCategoryChain.current.pick(merchant: merchant, money: payment.money, userId: userId)
-            payment = payment.filed(under: picked)
+            let picked = WalletCategoryChain.current.quickPick(merchant: merchant, userId: userId)
+            payment = payment.filed(under: picked.category, modelPending: picked.needsModel)
         }
         // Without notifications there's nobody to ask: a Run Immediately automation can't
         // show a prompt, so the payment is added rather than lost.
@@ -119,11 +119,53 @@ struct LogWalletPaymentIntent: AppIntent {
             source: .applePay
         )
         if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest {
+            // Remember first so a lock-screen run that is suspended mid-flight can finish when Loam opens.
+            if payment.modelPending == true {
+                PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: userId)
+            }
+            // Merchant and category each get their own background task. Sharing one meant the
+            // category model often started after iOS had already cancelled the work.
             BackgroundTime.start("Correct Wallet merchant") {
                 await correctMerchant(for: payment, expenseId: id, userId: userId)
+                guard payment.modelPending == true else { return }
+                BackgroundTime.start("Correct Wallet category") {
+                    await correctCategory(for: payment, expenseId: id, userId: userId)
+                }
             }
         }
         return id
+    }
+
+    /// Lets the on-device model file a payment the quick pick couldn't place. The expense is already
+    /// saved, so this only updates it, once, while nobody has edited it.
+    @MainActor
+    static func correctCategory(
+        for payment: WalletPayment,
+        expenseId: UUID,
+        userId: UUID,
+        using pick: ((WalletPayment) async -> SpendCategory?)? = nil
+    ) async {
+        guard payment.modelPending == true, let merchant = payment.merchant,
+              AppServices.shared.authSession.userId == userId else {
+            PendingWalletCategoryCorrection.forget(expenseId: expenseId, userId: userId)
+            return
+        }
+        // Already out of background time: keep the pending entry for when Loam is open again.
+        guard !Task.isCancelled else { return }
+        let answer: SpendCategory?
+        if let pick {
+            answer = await pick(payment)
+        } else {
+            answer = await WalletCategoryChain.current.modelPick(merchant: merchant, money: payment.money, userId: userId)
+        }
+        // A finished answer is applied even if cancellation races in afterwards; only a missing
+        // answer while cancelled is left pending for a later resume.
+        if answer == nil, Task.isCancelled { return }
+        PendingWalletCategoryCorrection.forget(expenseId: expenseId, userId: userId)
+        guard let picked = answer, picked != payment.spendCategory,
+              AppServices.shared.authSession.userId == userId else { return }
+        let correction = WalletCategoryCorrection(previous: payment.spendCategory, corrected: picked)
+        await AppServices.shared.expenseStore.correctWalletCategory(id: expenseId, userId: userId, correction: correction, to: picked)
     }
 
     @MainActor

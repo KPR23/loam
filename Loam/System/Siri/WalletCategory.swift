@@ -3,12 +3,14 @@ import Foundation
 import FoundationModels
 #endif
 
-/// Picks the category for a Wallet payment that came without one. Each step only runs when the
-/// one before it had no answer:
+/// Picks the category for a Wallet payment that came without one, in two stages.
+/// The payment is saved right away with the quick answer:
 /// 1. the category the member last chose for this merchant,
 /// 2. the merchant keyword list,
-/// 3. Apple's on-device model, where the iPhone has Apple Intelligence,
-/// 4. Other.
+/// 3. Other.
+/// Only when neither of the first two knew the merchant does Apple's on-device model, where the
+/// iPhone has Apple Intelligence, get its turn afterwards, in the background (`modelPick`). It takes
+/// as long as it needs, then updates the expense and records the change in its history.
 /// Every answer is one of the categories the member's picker offers, so a hidden or deleted
 /// category is never used.
 @MainActor
@@ -35,21 +37,29 @@ struct WalletCategoryChain {
         }
     )
 
-    func pick(merchant: String, money: Money, userId: UUID) async -> SpendCategory {
+    /// The category to save with, and whether the model should still look at it afterwards.
+    func quickPick(merchant: String, userId: UUID) -> (category: SpendCategory, needsModel: Bool) {
         let options = options(userId)
         func offered(_ id: String) -> SpendCategory? { options.first { $0.id == id } }
 
         if let id = remembered(merchant, userId), let category = offered(id) {
-            return category
+            return (category, false)
         }
         let guess = MerchantCategory.guess(for: merchant)
         if guess != .other, let category = offered(guess.rawValue) {
-            return category
+            return (category, false)
         }
-        if let answer = await model(merchant, money, options), let category = offered(answer.id) {
-            return category
-        }
-        return .builtIn(.other)
+        return (.builtIn(.other), true)
+    }
+
+    /// The model's category for a payment the quick pick couldn't place; nil when it has none
+    /// (no Apple Intelligence, no answer, or Other).
+    func modelPick(merchant: String, money: Money, userId: UUID) async -> SpendCategory? {
+        let options = options(userId)
+        guard let answer = await model(merchant, money, options),
+              let category = options.first(where: { $0.id == answer.id }),
+              category != .builtIn(.other) else { return nil }
+        return category
     }
 }
 
@@ -105,11 +115,65 @@ struct MerchantCategoryMemory {
     }
 }
 
+/// Wallet payments whose category the on-device model still needs to choose. Kept on the device so
+/// a lock-screen automation that runs out of background time can finish once Loam is open again.
+enum PendingWalletCategoryCorrection {
+    private struct Entry: Codable {
+        var expenseId: UUID
+        var payment: WalletPayment
+    }
+
+    static func remember(_ payment: WalletPayment, expenseId: UUID, userId: UUID) {
+        guard payment.modelPending == true else { return }
+        var entries = load(userId: userId)
+        entries[expenseId.uuidString.lowercased()] = Entry(expenseId: expenseId, payment: payment)
+        save(entries, userId: userId)
+    }
+
+    static func forget(expenseId: UUID, userId: UUID) {
+        var entries = load(userId: userId)
+        guard entries.removeValue(forKey: expenseId.uuidString.lowercased()) != nil else { return }
+        save(entries, userId: userId)
+    }
+
+    /// Runs every remembered pick for this account. Call when Loam becomes active.
+    @MainActor
+    static func resumePending(userId: UUID) async {
+        let entries = Array(load(userId: userId).values)
+        for entry in entries {
+            await LogWalletPaymentIntent.correctCategory(
+                for: entry.payment, expenseId: entry.expenseId, userId: userId
+            )
+        }
+    }
+
+    private static func defaultsKey(_ userId: UUID) -> String {
+        "loam.pendingWalletCategory.\(userId.uuidString.lowercased())"
+    }
+
+    private static func load(userId: UUID) -> [String: Entry] {
+        guard let data = UserDefaults.standard.data(forKey: defaultsKey(userId)),
+              let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }
+        return entries
+    }
+
+    private static func save(_ entries: [String: Entry], userId: UUID) {
+        let key = defaultsKey(userId)
+        if entries.isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(entries) else { return }
+        UserDefaults.standard.set(data, forKey: key)
+    }
+}
+
 /// Asks Apple's on-device language model to file a payment. Only iOS 26 iPhones with Apple
 /// Intelligence turned on have it; everywhere else, and on any error, this answers nil.
 enum OnDeviceCategoryModel {
-    /// Wallet automations have only a few seconds, so a slow answer is dropped.
-    static let timeout: Duration = .seconds(2)
+    /// The model runs after the payment is saved, so it can take its time. This only stops a hung
+    /// session from holding the automation's background time.
+    static let timeout: Duration = .seconds(60)
 
     @MainActor
     static func category(for merchant: String, money: Money, options: [SpendCategory]) async -> SpendCategory? {

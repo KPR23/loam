@@ -296,51 +296,60 @@ final class WalletPaymentTests: LocalStorageTestCase {
 
     private let fivePLN = Money(amountMinor: 500, currencyCode: "PLN")
 
-    func testARememberedCategoryWinsOverKeywordsAndTheModel() async {
-        let picked = await chain(remembered: ExpenseCategory.shopping.rawValue, model: .builtIn(.dining))
-            .pick(merchant: "Żabka", money: fivePLN, userId: someone)
-        XCTAssertEqual(picked, .builtIn(.shopping))
+    func testARememberedCategoryWinsOverKeywords() {
+        let picked = chain(remembered: ExpenseCategory.shopping.rawValue).quickPick(merchant: "Żabka", userId: someone)
+        XCTAssertEqual(picked.category, .builtIn(.shopping))
+        XCTAssertFalse(picked.needsModel)
     }
 
-    func testARememberedCustomCategoryIsUsed() async {
+    func testARememberedCustomCategoryIsUsed() {
         let options = ExpenseCategory.allCases.map(SpendCategory.builtIn) + [.custom(coffee)]
-        let picked = await chain(options: options, remembered: coffee.id.uuidString)
-            .pick(merchant: "Żabka", money: fivePLN, userId: someone)
-        XCTAssertEqual(picked, .custom(coffee))
+        let picked = chain(options: options, remembered: coffee.id.uuidString).quickPick(merchant: "Żabka", userId: someone)
+        XCTAssertEqual(picked.category, .custom(coffee))
     }
 
-    func testARememberedCategoryThatIsGoneFallsThrough() async {
+    func testARememberedCategoryThatIsGoneFallsThrough() {
         // A deleted custom category, or one the picker no longer offers.
-        let picked = await chain(remembered: UUID().uuidString).pick(merchant: "Żabka", money: fivePLN, userId: someone)
-        XCTAssertEqual(picked, .builtIn(.groceries))
+        let picked = chain(remembered: UUID().uuidString).quickPick(merchant: "Żabka", userId: someone)
+        XCTAssertEqual(picked.category, .builtIn(.groceries))
+        XCTAssertFalse(picked.needsModel)
     }
 
-    func testKeywordsWinOverTheModelWhichIsNotAsked() async {
-        let calls = Counter()
-        let picked = await chain(model: .builtIn(.shopping), modelCalls: calls).pick(merchant: "Biedronka", money: fivePLN, userId: someone)
-        XCTAssertEqual(picked, .builtIn(.groceries))
-        XCTAssertEqual(calls.count, 0)
+    func testKeywordsPlaceAMerchantWithoutTheModel() {
+        let picked = chain(model: .builtIn(.shopping)).quickPick(merchant: "Biedronka", userId: someone)
+        XCTAssertEqual(picked.category, .builtIn(.groceries))
+        XCTAssertFalse(picked.needsModel)
     }
 
-    func testAHiddenKeywordCategoryAsksTheModel() async {
+    func testAnUnknownMerchantIsOtherAtFirstAndLeftToTheModel() {
+        let picked = chain().quickPick(merchant: "Teatr Roma", userId: someone)
+        XCTAssertEqual(picked.category, .builtIn(.other))
+        XCTAssertTrue(picked.needsModel)
+    }
+
+    func testAHiddenKeywordCategoryIsLeftToTheModel() async {
         let options = ExpenseCategory.allCases.filter { $0 != .groceries }.map(SpendCategory.builtIn) + [.custom(coffee)]
-        let picked = await chain(options: options, model: .custom(coffee)).pick(merchant: "Biedronka", money: fivePLN, userId: someone)
+        let chain = chain(options: options, model: .custom(coffee))
+        XCTAssertTrue(chain.quickPick(merchant: "Biedronka", userId: someone).needsModel)
+        let picked = await chain.modelPick(merchant: "Biedronka", money: fivePLN, userId: someone)
         XCTAssertEqual(picked, .custom(coffee))
     }
 
     func testTheModelFilesAnUnknownMerchant() async {
-        let picked = await chain(model: .builtIn(.entertainment)).pick(merchant: "Teatr Roma", money: fivePLN, userId: someone)
+        let picked = await chain(model: .builtIn(.entertainment)).modelPick(merchant: "Teatr Roma", money: fivePLN, userId: someone)
         XCTAssertEqual(picked, .builtIn(.entertainment))
     }
 
-    func testWithoutTheModelAnUnknownMerchantIsOther() async {
-        let picked = await chain(model: nil).pick(merchant: "Teatr Roma", money: fivePLN, userId: someone)
-        XCTAssertEqual(picked, .builtIn(.other))
+    func testWithoutTheModelThereIsNoAnswer() async {
+        let picked = await chain(model: nil).modelPick(merchant: "Teatr Roma", money: fivePLN, userId: someone)
+        XCTAssertNil(picked)
     }
 
-    func testAModelAnswerThePickerDoesntOfferIsOther() async {
-        let picked = await chain(model: .custom(coffee)).pick(merchant: "Teatr Roma", money: fivePLN, userId: someone)
-        XCTAssertEqual(picked, .builtIn(.other))
+    func testAModelAnswerThePickerDoesntOfferOrOtherIsNoAnswer() async {
+        let notOffered = await chain(model: .custom(coffee)).modelPick(merchant: "Teatr Roma", money: fivePLN, userId: someone)
+        XCTAssertNil(notOffered)
+        let other = await chain(model: .builtIn(.other)).modelPick(merchant: "Teatr Roma", money: fivePLN, userId: someone)
+        XCTAssertNil(other)
     }
 
     func testASlowAnswerIsDropped() async {
@@ -404,11 +413,12 @@ final class WalletPaymentTests: LocalStorageTestCase {
 
     // MARK: The action with the chain
 
-    func testTheActionUsesTheChainWhenNoCategoryIsSet() async throws {
+    func testTheActionSavesWithTheQuickPickBeforeTheModelAnswers() async throws {
         let me = signIn()
         let saved = WalletCategoryChain.current
         defer { WalletCategoryChain.current = saved }
-        WalletCategoryChain.current = chain(model: .builtIn(.entertainment))
+        let calls = Counter()
+        WalletCategoryChain.current = chain(model: .builtIn(.entertainment), modelCalls: calls)
 
         let intent = LogWalletPaymentIntent()
         intent.amount = 30
@@ -418,7 +428,75 @@ final class WalletPaymentTests: LocalStorageTestCase {
         _ = try await intent.perform()
 
         let expenses = try await LocalExpenseRepository().fetchExpenses(for: me, in: .currentMonth)
-        XCTAssertEqual(expenses.first?.category, .entertainment)
+        XCTAssertEqual(expenses.first?.category, .other)
+        XCTAssertNotEqual(expenses.first?.categoryCorrectedByAI, true)
+        XCTAssertEqual(calls.count, 0)
+    }
+
+    func testTheModelCategoryUpdatesTheExpenseAndRecordsItInHistory() async throws {
+        let me = signIn()
+        let saved = WalletCategoryChain.current
+        defer { WalletCategoryChain.current = saved }
+        WalletCategoryChain.current = chain(model: .builtIn(.entertainment))
+        let payment = try WalletPayment.make(amount: 30, currencyCode: "PLN", merchant: "Teatr Roma", category: nil, paidAt: Date())
+            .filed(under: .builtIn(.other), modelPending: true)
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+
+        for _ in 0..<2 {
+            await LogWalletPaymentIntent.correctCategory(for: payment, expenseId: id, userId: me)
+        }
+
+        let expenseRows = try await LocalExpenseRepository().fetchExpenses(ids: [id])
+        let expense = try XCTUnwrap(expenseRows.first)
+        XCTAssertEqual(expense.category, .entertainment)
+        XCTAssertEqual(expense.categoryCorrectedByAI, true)
+        let history = try await ActivityStore().history(forExpense: id, userId: me)
+        XCTAssertEqual(history.map(\.kind), [.walletCategoryCorrected])
+        XCTAssertEqual(history.first?.previousCategoryLabel, "other")
+        XCTAssertEqual(history.first?.categoryLabel, "entertainment")
+    }
+
+    func testRevertingTheCategoryPutsItBackAndKeepsTheModelOut() async throws {
+        let me = signIn()
+        let saved = WalletCategoryChain.current
+        defer { WalletCategoryChain.current = saved }
+        WalletCategoryChain.current = chain(model: .builtIn(.entertainment))
+        let payment = try WalletPayment.make(amount: 30, currencyCode: "PLN", merchant: "Teatr Roma", category: nil, paidAt: Date())
+            .filed(under: .builtIn(.other), modelPending: true)
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        await LogWalletPaymentIntent.correctCategory(for: payment, expenseId: id, userId: me)
+
+        let reverted = await services.expenseStore.revertWalletCorrection(id: id, userId: me, field: .category)
+        XCTAssertTrue(reverted)
+        await LogWalletPaymentIntent.correctCategory(for: payment, expenseId: id, userId: me)
+
+        let expenseRows = try await LocalExpenseRepository().fetchExpenses(ids: [id])
+        let expense = try XCTUnwrap(expenseRows.first)
+        XCTAssertEqual(expense.category, .other)
+        XCTAssertNotEqual(expense.categoryCorrectedByAI, true)
+        let again = await services.expenseStore.revertWalletCorrection(id: id, userId: me, field: .category)
+        XCTAssertFalse(again)
+    }
+
+    func testAnEditBeforeTheModelAnswersKeepsTheMembersCategory() async throws {
+        let me = signIn()
+        let saved = WalletCategoryChain.current
+        defer { WalletCategoryChain.current = saved }
+        WalletCategoryChain.current = chain(model: .builtIn(.entertainment))
+        let payment = try WalletPayment.make(amount: 30, currencyCode: "PLN", merchant: "Teatr Roma", category: nil, paidAt: Date())
+            .filed(under: .builtIn(.other), modelPending: true)
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        let repository = LocalExpenseRepository()
+        let rows = try await repository.fetchExpenses(ids: [id])
+        var edited = try XCTUnwrap(rows.first)
+        edited.category = .health
+        _ = try await repository.update(edited)
+
+        await LogWalletPaymentIntent.correctCategory(for: payment, expenseId: id, userId: me)
+
+        let expenseRows = try await repository.fetchExpenses(ids: [id])
+        let expense = try XCTUnwrap(expenseRows.first)
+        XCTAssertEqual(expense.category, .health)
     }
 
     func testTheActionsCategoryWinsOverTheChain() async throws {
@@ -469,5 +547,26 @@ final class WalletPaymentTests: LocalStorageTestCase {
             MerchantCategoryMemory.standard.categoryId(for: "TEATR ROMA \(me.uuidString) 12", userId: me),
             ExpenseCategory.entertainment.rawValue
         )
+    }
+
+    func testAPendingModelPickResumesAndThenClears() async throws {
+        let me = signIn()
+        let saved = WalletCategoryChain.current
+        defer { WalletCategoryChain.current = saved }
+        WalletCategoryChain.current = chain(model: .builtIn(.entertainment))
+        let payment = try WalletPayment.make(amount: 30, currencyCode: "PLN", merchant: "Teatr Roma", category: nil, paidAt: Date())
+            .filed(under: .builtIn(.other), modelPending: true)
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: me)
+
+        await PendingWalletCategoryCorrection.resumePending(userId: me)
+
+        let expenseRows = try await LocalExpenseRepository().fetchExpenses(ids: [id])
+        XCTAssertEqual(expenseRows.first?.category, .entertainment)
+        // A second resume must be a no-op once the pick has been applied.
+        await PendingWalletCategoryCorrection.resumePending(userId: me)
+        let again = try await LocalExpenseRepository().fetchExpenses(ids: [id])
+        XCTAssertEqual(again.first?.category, .entertainment)
+        XCTAssertEqual(again.first?.version, 2)
     }
 }

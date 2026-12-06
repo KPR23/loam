@@ -9,6 +9,8 @@ struct WalletPayment: Equatable, Codable, Sendable {
     let category: ExpenseCategory
     /// Set when the payment is filed under one of the member's own categories; `category` is `.other` then.
     var customCategory: CustomCategory? = nil
+    /// Set when the category is only a fallback, so the on-device model gets to choose one after saving.
+    var modelPending: Bool? = nil
     let paidAt: Date
 
     var spendCategory: SpendCategory {
@@ -16,8 +18,11 @@ struct WalletPayment: Equatable, Codable, Sendable {
     }
 
     /// The same payment filed under `category`.
-    func filed(under category: SpendCategory) -> WalletPayment {
-        WalletPayment(money: money, merchant: merchant, category: category.builtInCategory, customCategory: category.customCategory, paidAt: paidAt)
+    func filed(under category: SpendCategory, modelPending: Bool = false) -> WalletPayment {
+        WalletPayment(
+            money: money, merchant: merchant, category: category.builtInCategory, customCategory: category.customCategory,
+            modelPending: modelPending ? true : nil, paidAt: paidAt
+        )
     }
 
     /// Nil when Wallet sent no usable amount, so the caller asks the user instead of guessing.
