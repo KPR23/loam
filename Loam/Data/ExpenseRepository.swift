@@ -48,6 +48,7 @@ protocol ExpenseRepository: Sendable {
 enum ExpenseRepositoryError: LocalizedError {
     case notFound
     case invalidShares
+    case invalidItems
     case notSignedIn
     case conflict
     case isRefunded
@@ -57,6 +58,7 @@ enum ExpenseRepositoryError: LocalizedError {
         case .conflict: return "Expense changed. Refresh and try again."
         case .notFound: return "Expense not found."
         case .invalidShares: return "Shares must sum to the expense total."
+        case .invalidItems: return String(localized: "Items add up to more than the expense total.")
         case .notSignedIn: return String(localized: "Sign in to manage expenses.")
         case .isRefunded: return String(localized: "Undo the refund before editing.")
         }

@@ -86,6 +86,8 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     var version: Int?
     var recurringId: UUID?
     var shares: [ExpenseShareRecord]
+    /// What the expense was made of, in order. Their sum never exceeds the amount; the rest is unlisted.
+    var items: [ExpenseItemRecord]
     var createdAt: Date
     var updatedAt: Date
     /// When set, the merchant refunded this expense. It stays visible (struck through) but
@@ -115,6 +117,7 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         version: Int = 1,
         recurringId: UUID? = nil,
         shares: [ExpenseShareRecord],
+        items: [ExpenseItemRecord] = [],
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         titleCorrectedByAI: Bool? = nil,
@@ -137,6 +140,7 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         self.version = version
         self.recurringId = recurringId
         self.shares = shares
+        self.items = items
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.titleCorrectedByAI = titleCorrectedByAI
@@ -150,6 +154,36 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     /// Creator owns the row; payer is who received the merchant refund. Either may mark it.
     func canMarkRefund(by userId: UUID) -> Bool {
         createdBy == userId || paidBy == userId
+    }
+
+    /// Copies saved before items existed have none.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        amountMinor = try container.decode(Int.self, forKey: .amountMinor)
+        currency = try container.decode(String.self, forKey: .currency)
+        category = try container.decode(ExpenseCategory.self, forKey: .category)
+        customCategory = try container.decodeIfPresent(CustomCategory.self, forKey: .customCategory)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        titleCorrectedByAI = try container.decodeIfPresent(Bool.self, forKey: .titleCorrectedByAI)
+        merchant = try container.decodeIfPresent(String.self, forKey: .merchant)
+        merchantCorrectedByAI = try container.decodeIfPresent(Bool.self, forKey: .merchantCorrectedByAI)
+        note = try container.decodeIfPresent(String.self, forKey: .note)
+        location = try container.decodeIfPresent(ExpenseLocation.self, forKey: .location)
+        spentAt = try container.decode(Date.self, forKey: .spentAt)
+        paidBy = try container.decode(UUID.self, forKey: .paidBy)
+        createdBy = try container.decode(UUID.self, forKey: .createdBy)
+        version = try container.decodeIfPresent(Int.self, forKey: .version)
+        recurringId = try container.decodeIfPresent(UUID.self, forKey: .recurringId)
+        shares = try container.decode([ExpenseShareRecord].self, forKey: .shares)
+        items = try container.decodeIfPresent([ExpenseItemRecord].self, forKey: .items) ?? []
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+        categoryCorrectedByAI = try container.decodeIfPresent(Bool.self, forKey: .categoryCorrectedByAI)
+        refundedAt = try container.decodeIfPresent(Date.self, forKey: .refundedAt)
+        walletTitleCorrection = try container.decodeIfPresent(WalletTitleCorrection.self, forKey: .walletTitleCorrection)
+        walletCategoryCorrection = try container.decodeIfPresent(WalletCategoryCorrection.self, forKey: .walletCategoryCorrection)
+        aiCorrectionCount = try container.decodeIfPresent(Int.self, forKey: .aiCorrectionCount)
     }
 
     /// The title, then the merchant, then the category name.
@@ -189,6 +223,11 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
         return Money(amountMinor: minor, currencyCode: currency)
     }
 
+    /// Each person's share, whatever they answered.
+    var shareAmounts: [UUID: Int] {
+        Dictionary(shares.map { ($0.userId, $0.amountMinor) }, uniquingKeysWith: +)
+    }
+
     var isShared: Bool { shares.contains { $0.userId != createdBy } }
 
     /// Someone besides `userId` still carries part of this expense: they have
@@ -202,6 +241,9 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     }
 
     var isRecurring: Bool { recurringId != nil }
+
+    /// What no item covers: the total minus the items, never below zero.
+    var unlistedMinor: Int { max(0, amountMinor - items.reduce(0) { $0 + $1.amountMinor }) }
 
     /// You paid (`paidBy`) → branch; otherwise you were added as a participant → pull.
     /// Matches Home amount-accessory shared icons.

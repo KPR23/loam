@@ -9,7 +9,7 @@ actor SupabaseExpenseRepository: ExpenseRepository {
     }
 
     /// Custom categories are embedded so everyone on an expense sees its name, icon and color.
-    private static let expenseColumns = "*, expense_share(*), custom_category(id, owner_id, name, symbol, color_hex)"
+    private static let expenseColumns = "*, expense_share(*), expense_item(*), custom_category(id, owner_id, name, symbol, color_hex)"
     private static let ruleColumns = "*, custom_category(id, owner_id, name, symbol, color_hex)"
 
     func fetchExpenses(for userId: UUID, in period: DatePeriod) async throws -> [ExpenseRecord] {
@@ -460,9 +460,10 @@ private struct CreateEditProposalParams: Encodable {
 private struct ProposalPayload: Encodable {
     let amountMinor: Int; let category: ExpenseCategory; let title: String?; let merchant: String?; let note: String?
     let location: ExpenseLocation?; let spentAt: String; let paidBy: UUID; let shares: [ProposalShareDTO]; let message: String?
+    let items: [ExpenseItemDTO]?
     let clearsCustomCategory: Bool
     enum CodingKeys: String, CodingKey {
-        case amountMinor = "amount_minor", spentAt = "spent_at", paidBy = "paid_by", category, title, merchant, note, location, shares, message
+        case amountMinor = "amount_minor", spentAt = "spent_at", paidBy = "paid_by", category, title, merchant, note, location, shares, message, items
         case clearsCustomCategory = "clears_custom_category"
     }
     init(_ p: ExpenseEditProposal) {
@@ -470,10 +471,12 @@ private struct ProposalPayload: Encodable {
         clearsCustomCategory = p.clearsCustomCategory ?? false
         spentAt = CalendarDateCodec.string(from: p.spentAt); paidBy = p.paidBy; message = p.message
         shares = p.shares.map { ProposalShareDTO(userId: $0.userId, amountMinor: $0.amountMinor) }
+        items = p.items.map { $0.map(ExpenseItemDTO.init) }
     }
 
     /// `merchant` is always sent, as null when there is none: without the key (older
-    /// builds) the server keeps the expense's current merchant.
+    /// builds) the server keeps the expense's current merchant. `items` is left out when the
+    /// suggestion doesn't touch them.
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(amountMinor, forKey: .amountMinor)
@@ -485,6 +488,7 @@ private struct ProposalPayload: Encodable {
         try container.encode(spentAt, forKey: .spentAt)
         try container.encode(paidBy, forKey: .paidBy)
         try container.encode(shares, forKey: .shares)
+        try container.encodeIfPresent(items, forKey: .items)
         try container.encodeIfPresent(message, forKey: .message)
         try container.encode(clearsCustomCategory, forKey: .clearsCustomCategory)
     }
