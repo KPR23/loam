@@ -29,7 +29,9 @@ struct PendingExpenseActions: View {
                     Divider()
                     proposeEditButton
                     acceptWithTrustButton
+                    acceptButton
                 } else {
+                    acceptButton
                     acceptWithTrustButton
                     proposeEditButton
                     Divider()
@@ -59,6 +61,10 @@ struct PendingExpenseActions: View {
     private var acceptLabel: some View {
         Text("Accept")
             .font(.system(.subheadline, design: .rounded).weight(.semibold))
+    }
+
+    private var acceptButton: some View {
+        Button("Accept", systemImage: "checkmark", action: { LoamFeedback.tap(); onAccept() })
     }
 
     private var acceptWithTrustButton: some View {
