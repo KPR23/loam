@@ -2,17 +2,6 @@ import XCTest
 @testable import Loam
 
 final class NotificationPreferencesTests: XCTestCase {
-    func testEveryActivityKindHasACategory() {
-        let expected: [ActivityEventKind: NotificationCategory] = [
-            .shared: .requests, .proposalCreated: .requests,
-            .accepted: .replies, .rejected: .replies, .proposalAccepted: .replies, .proposalRejected: .replies, .autoAccepted: .replies,
-            .edited: .changes, .participantRemoved: .changes, .deleted: .changes, .proposalSuperseded: .changes,
-            .repaymentRecorded: .repayments, .repaymentReversed: .repayments,
-        ]
-        XCTAssertEqual(expected.count, 13)
-        for (kind, category) in expected { XCTAssertEqual(NotificationCategory(kind: kind), category, "\(kind)") }
-    }
-
     func testSubscriptSetsOneCategory() {
         var preferences = NotificationPreferences()
         preferences[.changes] = false

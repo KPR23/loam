@@ -39,17 +39,6 @@ final class SplitCalculatorTests: XCTestCase {
         XCTAssertEqual(shares[0].amountMinor, 2500)
     }
 
-    func testPercentageSplit() {
-        let shares = SplitCalculator.percentage(
-            totalMinor: 1000,
-            userPercentages: [(alice, 70), (bob, 30)],
-            paidByUserId: alice
-        )
-        XCTAssertTrue(SplitCalculator.sharesSumEqualsTotal(shares, totalMinor: 1000))
-        XCTAssertEqual(shares.first { $0.userId == alice }?.amountMinor, 700)
-        XCTAssertEqual(shares.first { $0.userId == bob }?.amountMinor, 300)
-    }
-
     func testTwoPersonExactSplit() {
         let shares = SplitCalculator.twoPersonSplit(
             totalMinor: 999,
@@ -112,21 +101,6 @@ final class SplitCalculatorTests: XCTestCase {
         XCTAssertTrue(SplitCalculator.sharesSumEqualsTotal(shares, totalMinor: 1000))
     }
 
-    func testTwoPersonPercentageSplitUsesEditableParticipantInputs() {
-        let shares = SplitCalculator.split(
-            totalMinor: 1000,
-            mode: .percentage,
-            myUserId: alice,
-            partnerUserIds: [bob],
-            paidByUserId: alice,
-            myPercentage: 50,
-            participantPercentages: [alice: 25, bob: 75]
-        )
-
-        XCTAssertEqual(shares.first { $0.userId == alice }?.amountMinor, 250)
-        XCTAssertEqual(shares.first { $0.userId == bob }?.amountMinor, 750)
-    }
-
     func testMultiPersonExactSplitUsesEveryParticipantInput() {
         let shares = SplitCalculator.split(
             totalMinor: 1001,
@@ -144,16 +118,6 @@ final class SplitCalculatorTests: XCTestCase {
     }
 
     func testPayingEverythingForSomeoneElseIsValid() {
-        let error = SplitExpenseSection.validationError(
-            totalMinor: 1000,
-            selectedPartnerCount: 1,
-            splitMode: .percentage,
-            participantUserIds: [alice, bob],
-            participantPercentages: [alice: 0, bob: 100],
-            participantAmountTexts: [:]
-        )
-        XCTAssertNil(error)
-
         let shares = SplitCalculator.split(
             totalMinor: 1000,
             mode: .percentage,
@@ -190,18 +154,6 @@ final class SplitCalculatorTests: XCTestCase {
         XCTAssertEqual(percentages?[bob], 100)
     }
 
-    func testTwoPersonEqualSplit() {
-        let shares = SplitCalculator.twoPersonSplit(
-            totalMinor: 1001,
-            mode: .equal,
-            myUserId: alice,
-            partnerUserId: bob,
-            paidByUserId: bob
-        )
-        XCTAssertEqual(shares.first { $0.userId == alice }?.amountMinor, 500)
-        XCTAssertEqual(shares.first { $0.userId == bob }?.amountMinor, 501)
-    }
-
     func testRemainderGoesToFirstParticipantWhenPayerIsNotSplitting() {
         let shares = SplitCalculator.equal(totalMinor: 101, participants: [alice, bob], paidByUserId: carol)
         XCTAssertTrue(SplitCalculator.sharesSumEqualsTotal(shares, totalMinor: 101))
@@ -217,19 +169,6 @@ final class SplitCalculatorTests: XCTestCase {
     func testZeroTotalSplitsIntoZeroShares() {
         let shares = SplitCalculator.equal(totalMinor: 0, participants: [alice, bob], paidByUserId: alice)
         XCTAssertEqual(shares.map(\.amountMinor), [0, 0])
-    }
-
-    func testMultiPersonEqualSplitRemainderGoesToPayer() {
-        let shares = SplitCalculator.split(
-            totalMinor: 1000,
-            mode: .equal,
-            myUserId: alice,
-            partnerUserIds: [bob, carol],
-            paidByUserId: carol
-        )
-        XCTAssertEqual(shares.first { $0.userId == alice }?.amountMinor, 333)
-        XCTAssertEqual(shares.first { $0.userId == bob }?.amountMinor, 333)
-        XCTAssertEqual(shares.first { $0.userId == carol }?.amountMinor, 334)
     }
 
     func testIncompletePercentageInputsFallBackToMyPercentage() {

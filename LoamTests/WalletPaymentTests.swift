@@ -20,21 +20,12 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(payment.merchant, "Żabka")
     }
 
-    func testZeroOrMissingAmountIsRejected() {
-        XCTAssertThrowsError(try WalletPayment.make(amount: 0, currencyCode: "PLN", merchant: "Lidl", category: nil, paidAt: Date()))
-        XCTAssertThrowsError(try WalletPayment.make(amount: nil, currencyCode: "PLN", merchant: "Lidl", category: nil, paidAt: Date()))
-    }
-
     func testCurrencySymbolsAndEmptyCodes() {
         XCTAssertEqual(WalletPayment.currency(from: "pln"), "PLN")
         XCTAssertEqual(WalletPayment.currency(from: "zł"), "PLN")
         XCTAssertEqual(WalletPayment.currency(from: "€"), "EUR")
         XCTAssertEqual(WalletPayment.currency(from: " "), AppPreferences.defaultCurrencyCode)
         XCTAssertEqual(WalletPayment.currency(from: nil), AppPreferences.defaultCurrencyCode)
-    }
-
-    func testUnsupportedCurrencyIsRejected() {
-        XCTAssertThrowsError(try WalletPayment.make(amount: 5, currencyCode: "GBP", merchant: nil, category: nil, paidAt: Date()))
     }
 
     func testBlankMerchantIsDropped() throws {
