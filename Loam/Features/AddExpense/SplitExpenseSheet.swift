@@ -139,7 +139,7 @@ struct SplitExpenseSheet: View {
     }
 
     private var validationError: String? {
-        draft.validationError(totalMinor: expense.amountMinor, requiresPartner: true)
+        draft.validationError(totalMinor: expense.amountMinor, requiresPartner: true, myUserId: myUserId)
     }
 }
 

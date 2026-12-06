@@ -320,6 +320,16 @@
         }
       }
     },
+    "%@ left to assign": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zostało do przypisania: %@"
+          }
+        }
+      }
+    },
     "%@ less than last month": {
       "localizations": {
         "pl": {
@@ -406,6 +416,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ ma Ci do oddania tylko %@. Ile oddaje?"
+          }
+        }
+      }
+    },
+    "%@ over the total": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ponad kwotę wydatku"
           }
         }
       }
@@ -2008,6 +2028,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kwota"
+          }
+        }
+      }
+    },
+    "Amounts": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwoty"
           }
         }
       }
@@ -3876,6 +3906,16 @@
         }
       }
     },
+    "Enter a percentage for every person.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz procent dla każdej osoby."
+          }
+        }
+      }
+    },
     "Enter a positive amount.": {
       "localizations": {
         "pl": {
@@ -3902,6 +3942,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wpisz prawidłowy adres e-mail."
+          }
+        }
+      }
+    },
+    "Enter an amount for every person.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz kwotę dla każdej osoby."
           }
         }
       }
@@ -4210,6 +4260,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Domyślnie wszyscy dzielą pozycję po równo. Stuknij osoby, aby podzielić ją tylko między nie."
+          }
+        }
+      }
+    },
+    "Exact shares must total the expense amount.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwoty muszą dawać razem kwotę wydatku."
           }
         }
       }
@@ -6560,6 +6620,16 @@
         }
       }
     },
+    "Percentage shares must total 100%.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procenty muszą dawać razem 100%."
+          }
+        }
+      }
+    },
     "Person": {
       "localizations": {
         "pl": {
@@ -7858,6 +7928,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dziel rachunki bez liczenia"
+          }
+        }
+      }
+    },
+    "Split by": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podziel według"
+          }
+        }
+      }
+    },
+    "Split by percentage": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podziel procentowo"
           }
         }
       }
@@ -9418,6 +9508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Z: %@"
+          }
+        }
+      }
+    },
+    "Write what each person owes. The amounts have to add up to the expense total.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz, ile wisi każda osoba. Kwoty muszą dawać razem kwotę wydatku."
           }
         }
       }

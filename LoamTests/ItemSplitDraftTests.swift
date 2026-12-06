@@ -106,13 +106,27 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(draft.shares(totalMinor: 1000, myUserId: me), stored, "Saving unchanged gives the same split")
     }
 
-    func testOpeningAnOldPercentageSplitKeepsItAsSaved() {
+    func testOpeningAnOldPercentageSplitShowsItAsPercentagesOnTheRemainder() {
         let saved = expense(items: [], shares: [
             ExpenseShareRecord(userId: me, amountMinor: 700), ExpenseShareRecord(userId: bob, amountMinor: 300),
         ])
         let draft = ItemSplitDraft(expense: saved, myUserId: me)
-        XCTAssertEqual(draft.unlistedCustomShares, [me: 700, bob: 300])
+        XCTAssertEqual(draft.mode, .items)
+        XCTAssertEqual(draft.unlistedPercentages, [me: 70, bob: 30])
+        XCTAssertNil(draft.unlistedCustomShares)
         XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 700, bob: 300])
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+    }
+
+    func testOpeningAnOldExactSplitShowsItAsAmounts() {
+        let saved = expense(items: [], shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 333), ExpenseShareRecord(userId: bob, amountMinor: 667),
+        ])
+        let draft = ItemSplitDraft(expense: saved, myUserId: me)
+        XCTAssertEqual(draft.mode, .amounts)
+        XCTAssertEqual(draft.exactAmounts, [me: 333, bob: 667])
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 333, bob: 667])
+        XCTAssertTrue(draft.savedItems(myUserId: me).isEmpty)
     }
 
     func testOpeningAnEqualSplitHasNoCustomShares() {
@@ -159,5 +173,134 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertNil(ItemSplitDraft().validationError(totalMinor: 0))
         XCTAssertNotNil(ItemSplitDraft().validationError(totalMinor: 500, requiresPartner: true))
         XCTAssertNil(draft().validationError(totalMinor: 500, requiresPartner: true))
+    }
+
+    // MARK: - Amounts and percentages
+
+    func testAmountsModeUsesWhatWasTypedAndNeedsToAddUp() {
+        var draft = draft()
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.exactAmounts, [me: 334, bob: 333, carol: 333], "Starts from the split as it stands")
+        draft.exactAmounts = [me: 100, bob: 200]
+        XCTAssertEqual(draft.validationError(totalMinor: 1000, myUserId: me), "Enter an amount for every person.")
+        draft.exactAmounts[carol] = 600
+        XCTAssertEqual(draft.validationError(totalMinor: 1000, myUserId: me), "Exact shares must total the expense amount.")
+        draft.exactAmounts[carol] = 700
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 100, bob: 200, carol: 700])
+    }
+
+    func testAmountsModeDoesNotSaveItems() {
+        var draft = draft(items: [ExpenseItemRecord(name: "Milk", amountMinor: 300)])
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        XCTAssertTrue(draft.savedItems(myUserId: me).isEmpty)
+        draft.setMode(.items, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.savedItems(myUserId: me).count, 1)
+    }
+
+    func testReopeningUnevenAmountsKeepsItemsUntilAmountsIsChosen() {
+        let beer = ExpenseItemRecord(name: "Beer", amountMinor: 100)
+        let saved = expense(items: [beer], shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 351), ExpenseShareRecord(userId: bob, amountMinor: 649),
+        ])
+        let draft = ItemSplitDraft(expense: saved, myUserId: me)
+        XCTAssertEqual(draft.mode, .amounts)
+        XCTAssertFalse(draft.clearsItemsOnSave)
+        XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Beer"])
+    }
+
+    func testStalePercentageEntriesAfterRemovingAPersonAreRejected() {
+        var draft = draft()
+        draft.partnerIds = [bob, carol]
+        draft.unlistedPercentages = [me: 70, bob: 30, carol: 0]
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+        draft.partnerIds = [bob]
+        XCTAssertEqual(
+            draft.validationError(totalMinor: 1000, myUserId: me),
+            "Enter a percentage for every person.",
+            "A leftover Carol entry must not accept a 70/30 Me/Bob split"
+        )
+        XCTAssertNil(draft.shares(totalMinor: 1000, myUserId: me).first { $0.amountMinor == 700 })
+    }
+
+    func testPercentagesSplitOnlyTheRemainder() {
+        var draft = draft(items: [ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])])
+        draft.setUnlistedPercentages(true, myUserId: me)
+        XCTAssertEqual(draft.unlistedPercentages?.values.reduce(0, +), 100)
+        draft.unlistedPercentages = [me: 50, bob: 25, carol: 25]
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+        // Beer 400 to Bob, then 600 split 300 / 150 / 150.
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 300, bob: 550, carol: 150])
+        draft.unlistedPercentages?[carol] = 30
+        XCTAssertEqual(draft.validationError(totalMinor: 1000, myUserId: me), "Percentage shares must total 100%.")
+        draft.setUnlistedPercentages(false, myUserId: me)
+        XCTAssertNil(draft.unlistedPercentages)
+    }
+
+    func testOpeningAnUnevenSplitWithItemsAndNoWholePercentagesReopensInAmounts() {
+        let beer = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
+        // The 600 left is split 333 / 267, which no whole percentages give back.
+        let saved = expense(items: [beer], shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 333), ExpenseShareRecord(userId: bob, amountMinor: 667),
+        ])
+        let draft = ItemSplitDraft(expense: saved, myUserId: me)
+        XCTAssertEqual(draft.mode, .amounts)
+        XCTAssertEqual(draft.exactAmounts, [me: 333, bob: 667])
+        XCTAssertEqual(draft.items, [beer], "The items are still there when switching back")
+        XCTAssertEqual(draft.savedItems(myUserId: me), [beer], "A title-only save keeps the items")
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 333, bob: 667])
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+    }
+
+    func testItemChangesInASuggestionAreNoticedOnlyWhenTheyDiffer() {
+        let beer = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
+        let saved = expense(items: [beer], shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 600), ExpenseShareRecord(userId: bob, amountMinor: 400),
+        ])
+        var proposal = ExpenseEditProposal(
+            expenseId: saved.id, proposedBy: bob, amountMinor: 1000, category: .groceries,
+            spentAt: saved.spentAt, paidBy: me, shares: saved.shares
+        )
+        XCTAssertFalse(EditProposalReviewCard.itemsChanged(expense: saved, proposal: proposal), "No items sent keeps them")
+        proposal.items = [ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])]
+        XCTAssertFalse(EditProposalReviewCard.itemsChanged(expense: saved, proposal: proposal))
+        proposal.items = [ExpenseItemRecord(name: "Beer", amountMinor: 500, assigneeIds: [bob])]
+        XCTAssertTrue(EditProposalReviewCard.itemsChanged(expense: saved, proposal: proposal))
+        proposal.items = []
+        XCTAssertTrue(EditProposalReviewCard.itemsChanged(expense: saved, proposal: proposal))
+        proposal.items = nil
+        proposal.amountMinor = 1200
+        XCTAssertTrue(
+            EditProposalReviewCard.itemsChanged(expense: saved, proposal: proposal),
+            "An older client changing the amount clears items"
+        )
+    }
+
+    func testAnOlderClientsSuggestionThatChangesTheAmountAlsoRemovesItems() {
+        let beer = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
+        let saved = expense(items: [beer], shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 600), ExpenseShareRecord(userId: bob, amountMinor: 400),
+        ])
+        let proposal = ExpenseEditProposal(
+            expenseId: saved.id, proposedBy: bob, amountMinor: 1200, category: .groceries,
+            spentAt: saved.spentAt, paidBy: me, shares: [
+                ExpenseShareRecord(userId: me, amountMinor: 700), ExpenseShareRecord(userId: bob, amountMinor: 500),
+            ]
+        )
+        XCTAssertTrue(EditProposalReviewCard.itemsChanged(expense: saved, proposal: proposal))
+    }
+
+    func testARetriedSaveWithNewServerItemIdsHasTheSameContent() {
+        let first = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
+        let retried = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
+        let shares = [ExpenseShareRecord(userId: me, amountMinor: 600), ExpenseShareRecord(userId: bob, amountMinor: 400)]
+        var a = expense(items: [first], shares: shares)
+        var b = expense(items: [retried], shares: shares)
+        b.id = a.id
+        a.createdAt = b.createdAt
+        XCTAssertNotEqual(first.id, retried.id)
+        XCTAssertTrue(a.hasSameContent(as: b))
+        b.items[0].amountMinor = 500
+        XCTAssertFalse(a.hasSameContent(as: b))
     }
 }

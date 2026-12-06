@@ -141,4 +141,14 @@ enum ItemSplit {
         )
         return Dictionary(uniqueKeysWithValues: split.map { ($0.userId, $0.amountMinor) })
     }
+
+    /// Whole percentages that give back exactly `custom` as shares of `total`, if there are such.
+    static func matchingPercentages(_ custom: [UUID: Int], of total: Int, participants: [UUID], paidBy: UUID) -> [UUID: Int]? {
+        guard total > 0, Set(custom.keys) == Set(participants) else { return nil }
+        let percentages = custom.mapValues { Int((Double($0) / Double(total) * 100).rounded()) }
+        guard percentages.values.reduce(0, +) == 100,
+              let scaled = scaledCustomShares(percentages, to: total, participants: participants, paidBy: paidBy),
+              participants.allSatisfy({ scaled[$0, default: 0] == custom[$0] }) else { return nil }
+        return percentages
+    }
 }
