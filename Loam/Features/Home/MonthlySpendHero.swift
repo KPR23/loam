@@ -43,6 +43,10 @@ struct MonthlySpendHero: View {
                         tileShape: .circle,
                         collapse: reduceMotion ? 0 : easedCollapse
                     )
+                    // Animate here, not with `withAnimation` around the binding write: inside the `List` row of a
+                    // newly picked month the parent's state update drops that transaction and the dots pop in.
+                    // No animation back to 0, so the skeleton resets at once.
+                    .animation(reduceMotion || displayedReveal == 0 ? nil : .smooth(duration: 0.62), value: displayedReveal)
                     .opacity(reduceMotion ? 1 - easedCollapse : 1)
 
                     // One stack whose size follows the hidden probes, so a new amount rolls its digits
@@ -83,19 +87,11 @@ struct MonthlySpendHero: View {
         // Include `isLoading` in the id so leaving the skeleton always restarts the task — an empty
         // breakdown alone is `[]` both while loading and after an empty month, which skipped reveal.
         .task(id: RevealTaskID(isLoading: isLoading, categoryBreakdown: categoryBreakdown)) {
-            if isLoading {
-                var reset = Transaction()
-                reset.disablesAnimations = true
-                withTransaction(reset) {
-                    displayedReveal = 0
-                }
-                return
-            }
-            await animateReveal(to: hasCategoryMix ? 1 : 0)
+            displayedReveal = !isLoading && hasCategoryMix ? 1 : 0
         }
         .onChange(of: reloadToken) { _, _ in
-            guard !isLoading, hasCategoryMix, displayedReveal < 1 else { return }
-            Task { await animateReveal(to: 1) }
+            guard !isLoading, hasCategoryMix else { return }
+            displayedReveal = 1
         }
     }
 
@@ -265,33 +261,6 @@ struct MonthlySpendHero: View {
         .multilineTextAlignment(.center)
         .frame(maxWidth: shrinksToFit ? maxWidth : nil)
         .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: amountValue)
-    }
-
-    @MainActor
-    private func animateReveal(to target: Double) async {
-        let clamped = BudgetArcFill.clamp(target)
-
-        if reduceMotion {
-            displayedReveal = clamped
-            return
-        }
-
-        if clamped == 0 {
-            var reset = Transaction()
-            reset.disablesAnimations = true
-            withTransaction(reset) {
-                displayedReveal = 0
-            }
-            return
-        }
-
-        if displayedReveal == clamped {
-            return
-        }
-
-        withAnimation(.smooth(duration: 0.62)) {
-            displayedReveal = clamped
-        }
     }
 }
 
