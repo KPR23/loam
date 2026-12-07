@@ -37,6 +37,12 @@ struct AddExpenseView: View {
     /// Who is in the expense, who paid, its items and who has what.
     @State private var split = ItemSplitDraft()
     @State private var showsPlaceholderPrompt = false
+    /// Set after a receipt scan, to bring the items into view once the details are showing.
+    @State private var scrollsToItems = false
+    @State private var isScanning = false
+    @State private var scanTask: Task<Void, Never>?
+    /// The date the form opened with: a scan may replace it only while it is still this one.
+    @State private var openedDate = Date()
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var showsPaywall = false
@@ -62,6 +68,9 @@ struct AddExpenseView: View {
         self.existingExpense = existingExpense
         self.onClose = onClose
         _isShown = State(initialValue: onClose == nil)
+        let now = Date()
+        _spentAt = State(initialValue: now)
+        _openedDate = State(initialValue: now)
         guard let expense = existingExpense else {
             // New expenses start on a category the member can see; only edits keep a removed one.
             let options = CustomCategoryStore.shared.pickerOptions(isPro: CategoryCustomizer.shared.isActive)
@@ -117,6 +126,8 @@ struct AddExpenseView: View {
             if step == .amount { amountFocused = true }
         }
         .onDisappear {
+            // A receipt still being read has no form left to fill.
+            scanTask?.cancel()
             guard isTab else { return }
             isShown = false
             amountFocused = false
@@ -167,7 +178,7 @@ struct AddExpenseView: View {
                             .buttonStyle(.plain)
                             .foregroundStyle(Color.accentColor)
                             .background(HomeTheme.surface, in: Capsule())
-                            .disabled(!canContinue)
+                            .disabled(!canContinue || isScanning)
                             .accessibilityHint("Saves this expense without opening details")
                             .frame(width: buttonWidth, height: 44)
                         }
@@ -185,7 +196,7 @@ struct AddExpenseView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(HomeTheme.accentFill)
                         .buttonBorderShape(.capsule)
-                        .disabled(!canContinue)
+                        .disabled(!canContinue || isScanning)
                         .accessibilityLabel("Add details")
                         .frame(
                             width: isEditing ? proxy.size.width : buttonWidth,
@@ -235,6 +246,18 @@ struct AddExpenseView: View {
     // MARK: - Details step
 
     private var detailsStep: some View {
+        ScrollViewReader { proxy in
+            detailsForm
+                .task(id: scrollsToItems) {
+                    guard scrollsToItems else { return }
+                    try? await Task.sleep(for: .milliseconds(250))
+                    withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(ExpenseItemsSection.scrollId, anchor: .top) }
+                    scrollsToItems = false
+                }
+        }
+    }
+
+    private var detailsForm: some View {
         Form {
             Section {
                 if isEditing {
@@ -328,7 +351,11 @@ struct AddExpenseView: View {
                     currencyCode: currencyCode,
                     myUserId: userId,
                     participants: ItemParticipant.list(split.participants(myUserId: userId), myUserId: userId, partners: splitPartners),
-                    draft: $split
+                    draft: $split,
+                    onScanned: applyScan,
+                    onScanFailure: { errorMessage = $0 },
+                    isScanning: $isScanning,
+                    scanTask: $scanTask
                 )
             }
 
@@ -425,6 +452,15 @@ struct AddExpenseView: View {
                 cancelButton
             }
 
+            if !isEditing, authSession.userId != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    ReceiptScanMenu(onScanned: applyScan, onFailure: { errorMessage = $0 }, isReading: $isScanning, task: $scanTask) {
+                        Label("Scan receipt", systemImage: "doc.text.viewfinder")
+                    }
+                    .accessibilityHint("Fills in the items from a photo of a receipt")
+                }
+            }
+
         case .details:
             ToolbarItem(placement: .topBarLeading) {
                 if isEditing {
@@ -448,7 +484,7 @@ struct AddExpenseView: View {
                     SavingActionLabel(title: "Save", isSaving: isSaving)
                 }
                 .fontWeight(.semibold)
-                .disabled(isSaving || (isEditing && !canContinue))
+                .disabled(isSaving || isScanning || (isEditing && !canContinue))
             }
         }
     }
@@ -553,6 +589,29 @@ struct AddExpenseView: View {
         Money(majorString: amountText, currencyCode: currencyCode)
     }
 
+    /// Fills the form from a scanned receipt and opens the items, ready to be given out.
+    private func applyScan(_ receipt: ParsedReceipt) {
+        let typed = parsedMoney?.amountMinor ?? 0
+        let kept = split.items.reduce(0) { $0 + $1.amountMinor }
+        let omitted = split.addScannedItems(receipt)
+        let items = split.items.reduce(0) { $0 + $1.amountMinor }
+        // What the member typed stays. Otherwise the amount is the receipt's total, on top of items
+        // already there. It is never less than the items, even when the total was misread: the
+        // details step has no field to correct it, and the form couldn't be saved.
+        let total = max(typed > 0 ? typed : receipt.totalMinor.map { $0 + kept } ?? 0, items)
+        if total > 0 {
+            amountText = MoneyFormatter.editableAmount(from: Money(amountMinor: total, currencyCode: currencyCode))
+        }
+        if merchant.nilIfBlank == nil, let name = receipt.merchant { merchant = name }
+        if !isEditing, spentAt == openedDate, let date = receipt.spendDate(calendar: AppPreferences.calendar) { spentAt = date }
+        if omitted > 0 {
+            errorMessage = String(localized: "An expense can have at most 100 items. Left out from the receipt: \(omitted)")
+        }
+        amountFocused = false
+        step = .details
+        scrollsToItems = true
+    }
+
     private var canContinue: Bool {
         (parsedMoney?.amountMinor ?? 0) > 0
     }
@@ -627,7 +686,7 @@ struct AddExpenseView: View {
     }
 
     private func save() async {
-        guard !isSaving else { return }
+        guard !isSaving, !isScanning else { return }
         guard let userId = authSession.userId else {
             errorMessage = ExpenseRepositoryError.notSignedIn.localizedDescription
             return
