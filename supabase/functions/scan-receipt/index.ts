@@ -13,7 +13,8 @@ import {
 // Reads a receipt photo for the add-expense form. The app sends one JPEG (base64) and gets back the items,
 // merchant, date and total. The photo is passed to the vision model and not stored or logged here.
 // Needs GEMINI_API_KEY; GEMINI_MODEL picks the model (a Flash model by default) and
-// GEMINI_FALLBACK_MODEL the one asked first when it keeps refusing.
+// GEMINI_FALLBACK_MODEL the one asked first when it keeps refusing. Each account gets
+// a limited number of photos a day (take_receipt_scan_quota).
 const DEFAULT_MODEL = "gemini-3.8-flash";
 // Longer than a normal answer by far; the app waits a little longer than this.
 const GEMINI_TIMEOUT_MS = 90_000;
@@ -51,6 +52,13 @@ Deno.serve(async (request) => {
   if (!image || image.length > MAX_IMAGE_BASE64_LENGTH || !/^[A-Za-z0-9+/=\s]+$/.test(image)) {
     return Response.json({ error: "Invalid image" }, { status: 400 });
   }
+
+  const { data: withinLimit, error: quotaError } = await admin.rpc("take_receipt_scan_quota", { p_user_id: user.id });
+  if (quotaError) {
+    console.error(JSON.stringify({ event: "receipt_scan_failed", code: "quota_unavailable" }));
+    return Response.json({ error: "Unavailable" }, { status: 503 });
+  }
+  if (!withinLimit) return Response.json({ error: "Daily limit reached" }, { status: 429 });
 
   const model = Deno.env.get("GEMINI_MODEL") || DEFAULT_MODEL;
   const started = Date.now();
