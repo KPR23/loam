@@ -1,13 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <clipPath id="grid-outline">
-      <rect x="144" y="144" width="736" height="736" rx="196"/>
-    </clipPath>
-  </defs>
-  <g fill="none" stroke="#7199C9" stroke-width="8">
-    <path d="M328 144v736M512 144v736M696 144v736M144 512h736
-             M144 290q0 38 38 38h660q38 0 38-38
-             M144 734q0-38 38-38h660q38 0 38 38" clip-path="url(#grid-outline)" opacity=".55"/>
-    <rect x="144" y="144" width="736" height="736" rx="196" opacity=".70"/>
-  </g>
+  <path d="M170 0v1024M341 0v1024M512 0v1024M683 0v1024M854 0v1024
+           M0 170h1024M0 341h1024M0 512h1024M0 683h1024M0 854h1024"
+        fill="none" stroke="#7199C9" stroke-width="8" opacity=".55"/>
 </svg>
