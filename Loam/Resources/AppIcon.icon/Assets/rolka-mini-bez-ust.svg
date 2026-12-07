@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="20 8 224 224" role="img" aria-labelledby="rolka-mini-bez-ust-title">
+  <title id="rolka-mini-bez-ust-title">Rolka mini bez ust, znak Loam</title>
+  <defs>
+    <radialGradient id="rolka-mini-bez-ust-paper" cx="36%" cy="22%" r="92%" fx="29%" fy="13%">
+      <stop offset="0" stop-color="#A6CCFF"/>
+      <stop offset="0.32" stop-color="#80B3FF"/>
+      <stop offset="0.58" stop-color="#619FFF"/>
+      <stop offset="0.83" stop-color="#528DED"/>
+      <stop offset="1" stop-color="#4279D6"/>
+    </radialGradient>
+    <linearGradient id="rolka-mini-bez-ust-curl" x1="35%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0" stop-color="#598BEA"/>
+      <stop offset="0.50" stop-color="#215BD4"/>
+      <stop offset="1" stop-color="#193FA3"/>
+    </linearGradient>
+    <radialGradient id="rolka-mini-bez-ust-fold" cx="13%" cy="74%" r="67%">
+      <stop offset="0" stop-color="#142959" stop-opacity="0.37"/>
+      <stop offset="1" stop-color="#142959" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rolka-mini-bez-ust-rim" x1="8%" y1="1%" x2="94%" y2="99%">
+      <stop offset="0" stop-color="#EBF5FF" stop-opacity="0.36"/>
+      <stop offset="0.35" stop-color="#BFD9FF" stop-opacity="0.17"/>
+      <stop offset="0.55" stop-color="#BFD9FF" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#214EA9" stop-opacity="0.34"/>
+    </linearGradient>
+    <clipPath id="rolka-mini-bez-ust-inside">
+      <path d="M68 48h128C183 49 181 62 181 101v80c0 9-10 14-17 8l-25-19q-5-4-10 0l-16 13q-5.5 4.5-11 0l-16-13q-5-4-10 0l-25 19c-7 6-17 1-17-8V82c0-18.78 15.22-34 34-34Z"/>
+    </clipPath>
+    <radialGradient id="rolka-mini-bez-ust-eyes" cx="34%" cy="26%" r="68%">
+      <stop offset="0" stop-color="#5D7EAC"/>
+      <stop offset="0.19" stop-color="#44658F"/>
+      <stop offset="0.39" stop-color="#28476D"/>
+      <stop offset="0.67" stop-color="#163259"/>
+      <stop offset="1" stop-color="#11294F"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#rolka-mini-bez-ust-curl)" d="M167 48h29a32 40 0 0 1 32 40v12a12 12 0 0 1-12 12h-49Z"/>
+  <path fill="url(#rolka-mini-bez-ust-fold)" d="M167 48h29a32 40 0 0 1 32 40v12a12 12 0 0 1-12 12h-49Z"/>
+  <path fill="url(#rolka-mini-bez-ust-paper)" d="M68 48h128C183 49 181 62 181 101v80c0 9-10 14-17 8l-25-19q-5-4-10 0l-16 13q-5.5 4.5-11 0l-16-13q-5-4-10 0l-25 19c-7 6-17 1-17-8V82c0-18.78 15.22-34 34-34Z"/>
+  <path d="M68 48h128C183 49 181 62 181 101v80c0 9-10 14-17 8l-25-19q-5-4-10 0l-16 13q-5.5 4.5-11 0l-16-13q-5-4-10 0l-25 19c-7 6-17 1-17-8V82c0-18.78 15.22-34 34-34Z" fill="none" stroke="url(#rolka-mini-bez-ust-rim)" stroke-width="5" clip-path="url(#rolka-mini-bez-ust-inside)"/>
+  <g fill="url(#rolka-mini-bez-ust-eyes)">
+    <ellipse cx="85" cy="117" rx="9.3" ry="11.5"/>
+    <ellipse cx="130" cy="117" rx="9.3" ry="11.5"/>
+  </g>
+</svg>
