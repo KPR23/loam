@@ -1,7 +1,7 @@
 import UIKit
 import Vision
 
-/// Reads the text on a receipt photo, on the device: the picture never leaves the phone.
+/// Reads the text on a receipt photo, on the device.
 enum ReceiptTextRecognizer {
     static func lines(in image: UIImage) async throws -> [ReceiptTextLine] {
         guard let cgImage = image.cgImage else { return [] }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4B6C /* ReceiptRemoteReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B6D /* ReceiptRemoteReader.swift */; };
 		1F9C61C5BC44D7D2F1437373 /* ReceiptTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A96ED26D9AB966CE00F25FF /* ReceiptTextRecognizer.swift */; };
 		4A74ED97F8398DC0C1EB43FF /* ReceiptScanMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDA4FCD011AA5721A5F6E403 /* ReceiptScanMenu.swift */; };
 		2E8574A9D4BB84F18AD7129D /* ReceiptParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 917B5C21597A1BD15DF6B4D4 /* ReceiptParserTests.swift */; };
@@ -202,6 +203,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F60718293A4B6D /* ReceiptRemoteReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptRemoteReader.swift; sourceTree = "<group>"; };
 		5A96ED26D9AB966CE00F25FF /* ReceiptTextRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptTextRecognizer.swift; sourceTree = "<group>"; };
 		FDA4FCD011AA5721A5F6E403 /* ReceiptScanMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScanMenu.swift; sourceTree = "<group>"; };
 		917B5C21597A1BD15DF6B4D4 /* ReceiptParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptParserTests.swift; sourceTree = "<group>"; };
@@ -403,6 +405,7 @@
 		F29F8E220909284B24E2FC61 /* Receipt */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F60718293A4B6D /* ReceiptRemoteReader.swift */,
 				FDA4FCD011AA5721A5F6E403 /* ReceiptScanMenu.swift */,
 				5A96ED26D9AB966CE00F25FF /* ReceiptTextRecognizer.swift */,
 			);
@@ -1065,6 +1068,7 @@
 				EDB3FB0BA21694BAD6E8AB1C /* ActivityView.swift in Sources */,
 				A385DC89F56B32C668A7375C /* AddExpenseView.swift in Sources */,
 				1F9C61C5BC44D7D2F1437373 /* ReceiptTextRecognizer.swift in Sources */,
+				A1B2C3D4E5F60718293A4B6C /* ReceiptRemoteReader.swift in Sources */,
 				4A74ED97F8398DC0C1EB43FF /* ReceiptScanMenu.swift in Sources */,
 				CE327FA3FC63C930F43FFE33 /* ReceiptParser.swift in Sources */,
 				C80C3B5F6C9043EF6F30B5AC /* ItemSplitDraft+Receipt.swift in Sources */,

@@ -32,6 +32,17 @@ enum AppPreferences {
         return calendar
     }
 
+    /// Whether this account lets receipt photos be read by the server's model; nil until asked.
+    static func receiptAIChoice(for userId: UUID, defaults: UserDefaults = .standard) -> Bool? {
+        defaults.object(forKey: receiptAIKey(userId)) as? Bool
+    }
+
+    static func setReceiptAIChoice(_ allowed: Bool, for userId: UUID, defaults: UserDefaults = .standard) {
+        defaults.set(allowed, forKey: receiptAIKey(userId))
+    }
+
+    private static func receiptAIKey(_ userId: UUID) -> String { "loam.receiptAI.\(userId.uuidString)" }
+
     static func currencyName(_ code: String) -> String {
         Locale.current.localizedString(forCurrencyCode: code) ?? code
     }

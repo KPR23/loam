@@ -1,3 +1,4 @@
+import Supabase
 import XCTest
 @testable import Loam
 
@@ -312,6 +313,58 @@ final class ReceiptParserTests: XCTestCase {
         let scanned = ParsedReceipt(items: [.init(name: "A", amountMinor: 1), .init(name: "B", amountMinor: 1)])
         XCTAssertEqual(draft.addScannedItems(scanned), 1)
         XCTAssertEqual(draft.items.count, ItemSplitDraft.maxItems)
+    }
+
+    func testTheServersAnswerBecomesAReceiptDatedAtNoon() throws {
+        let json = #"{"merchant":"Biedronka","date":"2026-12-05","totalMinor":549,"reconciled":true,"#
+            + #""items":[{"name":"Napój","quantity":null,"amountMinor":549}]}"#
+        let response = try JSONDecoder().decode(ReceiptRemoteReader.Response.self, from: Data(json.utf8))
+        let receipt = response.receipt(calendar: calendar)
+        XCTAssertEqual(receipt.merchant, "Biedronka")
+        XCTAssertEqual(receipt.items, [.init(name: "Napój", amountMinor: 549, quantity: nil)])
+        XCTAssertTrue(receipt.isReconciled)
+        let withDeposit = #"{"totalMinor":699,"depositMinor":150,"items":[{"name":"Napój","amountMinor":549}]}"#
+        XCTAssertTrue(try JSONDecoder().decode(ReceiptRemoteReader.Response.self, from: Data(withDeposit.utf8))
+            .receipt(calendar: calendar).isReconciled)
+        XCTAssertEqual(
+            calendar.dateComponents([.year, .month, .day, .hour], from: try XCTUnwrap(receipt.date)),
+            DateComponents(year: 2026, month: 12, day: 5, hour: 12)
+        )
+    }
+
+    func testWhichReadingIsUsed() {
+        let adds = ParsedReceipt(merchant: "Local", totalMinor: 5, items: [.init(name: "L", amountMinor: 5)])
+        let off = ParsedReceipt(merchant: "Local", totalMinor: 9, items: [.init(name: "L", amountMinor: 5)])
+        let remoteAdds = ParsedReceipt(totalMinor: 7, items: [.init(name: "R", amountMinor: 7)])
+        let remoteOff = ParsedReceipt(totalMinor: 9, items: [.init(name: "R", amountMinor: 7)])
+        func name(_ local: ParsedReceipt, _ remote: ParsedReceipt?) -> String? {
+            ReceiptRemoteReader.preferred(local: local, remote: remote).items.first?.name
+        }
+        XCTAssertEqual(name(adds, remoteAdds), "R")
+        XCTAssertEqual(name(adds, nil), "L")
+        XCTAssertEqual(name(off, ParsedReceipt()), "L")
+        XCTAssertEqual(name(adds, remoteOff), "L")
+        XCTAssertEqual(name(off, remoteOff), "R")
+        XCTAssertEqual(ReceiptRemoteReader.preferred(local: adds, remote: remoteAdds).merchant, "Local")
+    }
+
+    func testTheUploadedPhotoIsScaledDown() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 3600), format: format).image { _ in }
+        let sent = try XCTUnwrap(ReceiptRemoteReader.jpeg(photo).flatMap(UIImage.init(data:)))
+        XCTAssertEqual(sent.size, CGSize(width: 600, height: 1800))
+    }
+
+    func testTheDailyLimitAndAFailedPageLeaveTheReceiptToTheDevice() {
+        let page = ReceiptRemoteReader.Outcome.read(ParsedReceipt(items: [.init(name: "Tea", amountMinor: 350)]))
+        guard case .read(let both) = ReceiptRemoteReader.joined([page, page]) else { return XCTFail("Not joined") }
+        XCTAssertEqual(both.items.count, 2)
+        guard case .unavailable = ReceiptRemoteReader.joined([page, .unavailable]) else { return XCTFail("A page was lost") }
+        guard case .limitReached = ReceiptRemoteReader.joined([.unavailable, .limitReached]) else { return XCTFail("Limit lost") }
+        guard case .limitReached = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 429, data: Data())),
+              case .unavailable = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 503, data: Data()))
+        else { return XCTFail("Status misread") }
     }
 
     func testScannedItemsReplaceBlankRowsAndAreMarkedAsScanned() {

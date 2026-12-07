@@ -3,7 +3,8 @@ import SwiftUI
 import VisionKit
 
 /// "Scan receipt": the document camera, or a photo of a receipt from the library. Reads it on the
-/// device and hands back what it found.
+/// device, also asks the server's model when the member agreed to that, and hands back the better
+/// reading.
 struct ReceiptScanMenu<MenuLabel: View>: View {
     let onScanned: (ParsedReceipt) -> Void
     let onFailure: (String) -> Void
@@ -14,6 +15,12 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
     @Binding var task: Task<Void, Never>?
     @ViewBuilder let label: () -> MenuLabel
 
+    private enum Source { case camera, library }
+
+    @EnvironmentObject private var authSession: AuthSession
+    /// What to open once the member has said whether a model may read the photo.
+    @State private var sourceAwaitingChoice: Source?
+    @State private var asksAboutAI = false
     @State private var showsCamera = false
     @State private var showsLibrary = false
     @State private var photo: PhotosPickerItem?
@@ -21,11 +28,11 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
     var body: some View {
         Menu {
             if VNDocumentCameraViewController.isSupported {
-                Button { showsCamera = true } label: {
+                Button { open(.camera) } label: {
                     Label("Scan with camera", systemImage: "camera")
                 }
             }
-            Button { showsLibrary = true } label: {
+            Button { open(.library) } label: {
                 Label("Choose from photos", systemImage: "photo")
             }
         } label: {
@@ -36,15 +43,22 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
             }
         }
         .disabled(isReading)
+        .alert("Read receipts with AI?", isPresented: $asksAboutAI) {
+            Button("Use AI") { choose(allowsAI: true) }
+            Button("Keep on device") { choose(allowsAI: false) }
+        } message: {
+            Text("The photo of the receipt is sent securely to Loam's server and read by Google's Gemini model. Loam doesn't keep it; Google may keep it for a limited time to detect abuse. You can change this in Settings.")
+        }
         .photosPicker(isPresented: $showsLibrary, selection: $photo, matching: .images)
         .fullScreenCover(isPresented: $showsCamera) {
             DocumentCameraView { images in
                 showsCamera = false
                 guard !images.isEmpty, !isReading else { return }
                 isReading = true
+                let account = remoteUserId
                 task = Task {
                     defer { isReading = false }
-                    await read(images)
+                    await read(images, account: account)
                 }
             } onError: {
                 showsCamera = false
@@ -57,19 +71,46 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
             photo = nil
             guard !isReading else { return }
             isReading = true
+            let account = remoteUserId
             task = Task {
                 defer { isReading = false }
                 guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
                     onFailure(String(localized: "Couldn't open that photo."))
                     return
                 }
-                await read([image])
+                await read([image], account: account)
             }
         }
     }
 
+    /// The account that can use the server's model, or nil when only the device can read.
+    private var remoteUserId: UUID? {
+        guard SupabaseClientProvider.shared != nil, !authSession.usesDemoMode else { return nil }
+        return authSession.userId
+    }
+
+    /// Asks once, before the first photo could leave the phone.
+    private func open(_ source: Source) {
+        if let userId = remoteUserId, AppPreferences.receiptAIChoice(for: userId) == nil {
+            sourceAwaitingChoice = source
+            asksAboutAI = true
+            return
+        }
+        switch source {
+        case .camera: showsCamera = true
+        case .library: showsLibrary = true
+        }
+    }
+
+    private func choose(allowsAI: Bool) {
+        guard let userId = remoteUserId, let source = sourceAwaitingChoice else { return }
+        AppPreferences.setReceiptAIChoice(allowsAI, for: userId)
+        sourceAwaitingChoice = nil
+        open(source)
+    }
+
     /// Pages are read in order and their items joined, for a receipt that took more than one shot.
-    private func read(_ images: [UIImage]) async {
+    private func read(_ images: [UIImage], account: UUID?) async {
         var rows: [ReceiptRow] = []
         var unreadPages = 0
         for image in images {
@@ -80,7 +121,21 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
             }
         }
         guard !Task.isCancelled else { return }
-        let combined = ReceiptParser.parse(layout: rows, calendar: AppPreferences.calendar)
+        var combined = ReceiptParser.parse(layout: rows, calendar: AppPreferences.calendar)
+        var limitReached = false
+        var usedServer = false
+        // The photo only leaves the phone for the account that scanned it and agreed to that.
+        if let account, account == remoteUserId, AppPreferences.receiptAIChoice(for: account) == true {
+            switch await ReceiptRemoteReader.read(images) {
+            case .read(let remote):
+                let local = combined
+                combined = ReceiptRemoteReader.preferred(local: local, remote: remote)
+                usedServer = combined != local
+            case .limitReached: limitReached = true
+            case .unavailable: break
+            }
+            guard !Task.isCancelled else { return }
+        }
         guard !combined.isEmpty else {
             onFailure(unreadPages == images.count
                 ? String(localized: "Couldn't read that receipt.")
@@ -89,8 +144,10 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
         }
         LoamFeedback.success()
         onScanned(combined)
-        if unreadPages > 0 {
+        if unreadPages > 0, !usedServer {
             onFailure(String(localized: "Part of the receipt couldn't be read. Check the items."))
+        } else if limitReached {
+            onFailure(String(localized: "You've used all of today's AI scans, so this receipt was read on your phone."))
         }
     }
 }
