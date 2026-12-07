@@ -123,19 +123,28 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
         guard !Task.isCancelled else { return }
         var combined = ReceiptParser.parse(layout: rows, calendar: AppPreferences.calendar)
         var limitReached = false
-        var usedServer = false
+        var setAside: String?
         // The photo only leaves the phone for the account that scanned it and agreed to that.
-        if let account, account == remoteUserId, AppPreferences.receiptAIChoice(for: account) == true {
-            switch await ReceiptRemoteReader.read(images) {
-            case .read(let remote):
-                let local = combined
-                combined = ReceiptRemoteReader.preferred(local: local, remote: remote)
-                usedServer = combined != local
-            case .limitReached: limitReached = true
-            case .unavailable: break
+        if let account, account == remoteUserId {
+            if AppPreferences.receiptAIChoice(for: account) == true {
+                switch await ReceiptRemoteReader.read(images) {
+                case .read(let remote):
+                    setAside = ReceiptRemoteReader.rejection(local: combined, remote: remote)
+                    combined = ReceiptRemoteReader.preferred(local: combined, remote: remote)
+                case .limitReached:
+                    limitReached = true
+                    setAside = "AI failed: daily limit"
+                case .unavailable(let reason):
+                    setAside = "AI failed: \(reason)"
+                }
+                guard !Task.isCancelled else { return }
+            } else {
+                setAside = "AI declined"
             }
-            guard !Task.isCancelled else { return }
+        } else {
+            setAside = account == nil ? "not signed in" : "account changed"
         }
+        combined.readBy = setAside.map { "Scan: on-device (\($0))" } ?? "Scan: Gemini"
         guard !combined.isEmpty else {
             onFailure(unreadPages == images.count
                 ? String(localized: "Couldn't read that receipt.")
@@ -144,7 +153,7 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
         }
         LoamFeedback.success()
         onScanned(combined)
-        if unreadPages > 0, !usedServer {
+        if unreadPages > 0, setAside != nil {
             onFailure(String(localized: "Part of the receipt couldn't be read. Check the items."))
         } else if limitReached {
             onFailure(String(localized: "You've used all of today's AI scans, so this receipt was read on your phone."))

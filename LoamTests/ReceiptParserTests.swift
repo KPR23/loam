@@ -360,11 +360,20 @@ final class ReceiptParserTests: XCTestCase {
         let page = ReceiptRemoteReader.Outcome.read(ParsedReceipt(items: [.init(name: "Tea", amountMinor: 350)]))
         guard case .read(let both) = ReceiptRemoteReader.joined([page, page]) else { return XCTFail("Not joined") }
         XCTAssertEqual(both.items.count, 2)
-        guard case .unavailable = ReceiptRemoteReader.joined([page, .unavailable]) else { return XCTFail("A page was lost") }
-        guard case .limitReached = ReceiptRemoteReader.joined([.unavailable, .limitReached]) else { return XCTFail("Limit lost") }
+        guard case .unavailable = ReceiptRemoteReader.joined([page, .unavailable("timeout")]) else { return XCTFail("A page was lost") }
+        guard case .limitReached = ReceiptRemoteReader.joined([.unavailable("timeout"), .limitReached]) else { return XCTFail("Limit lost") }
         guard case .limitReached = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 429, data: Data())),
               case .unavailable = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 503, data: Data()))
         else { return XCTFail("Status misread") }
+        guard case .unavailable("server error 503") = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 503, data: Data())),
+              case .unavailable("offline") = ReceiptRemoteReader.outcome(for: URLError(.notConnectedToInternet))
+        else { return XCTFail("Reason misread") }
+        let adds = ParsedReceipt(totalMinor: 350, items: [.init(name: "Tea", amountMinor: 350)])
+        var short = adds
+        short.totalMinor = 400
+        XCTAssertEqual(ReceiptRemoteReader.rejection(local: adds, remote: short), "AI result didn't match the total")
+        XCTAssertEqual(ReceiptRemoteReader.rejection(local: adds, remote: ParsedReceipt()), "AI found no items")
+        XCTAssertNil(ReceiptRemoteReader.rejection(local: short, remote: adds))
     }
 
     func testScannedItemsReplaceBlankRowsAndAreMarkedAsScanned() {

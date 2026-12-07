@@ -37,6 +37,8 @@ struct ParsedReceipt: Equatable, Sendable {
     var items: [Item] = []
     /// Deposits paid that belong to no particular item. They are part of the total but never an item.
     var depositMinor = 0
+    /// Which reading this is and why, shown by Dev and RC builds only.
+    var readBy: String?
 
     var isEmpty: Bool { items.isEmpty && totalMinor == nil }
     var itemsMinor: Int { items.reduce(0) { $0 + $1.amountMinor } }
