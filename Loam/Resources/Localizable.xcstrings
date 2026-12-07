@@ -5260,6 +5260,16 @@
         }
       }
     },
+    "Keep on device": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko na urządzeniu"
+          }
+        }
+      }
+    },
     "Know when a friend adds a bill or pays you back.": {
       "localizations": {
         "pl": {
@@ -6830,12 +6840,42 @@
         }
       }
     },
+    "Read receipts with AI": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czytaj paragony za pomocą AI"
+          }
+        }
+      }
+    },
+    "Read receipts with AI?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czytać paragony za pomocą AI?"
+          }
+        }
+      }
+    },
     "Read the privacy policy": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Przeczytaj politykę prywatności"
+          }
+        }
+      }
+    },
+    "Receipt photos are sent to Loam's server and read by Google's Gemini model.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdjęcia paragonów trafiają na serwer Loam i są odczytywane przez model Gemini od Google."
           }
         }
       }
@@ -8542,6 +8582,16 @@
         }
       }
     },
+    "The photo of the receipt is sent securely to Loam's server and read by Google's Gemini model. Loam doesn't keep it; Google may keep it for a limited time to detect abuse. You can change this in Settings.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdjęcie paragonu jest bezpiecznie wysyłane na serwer Loam i odczytywane przez model Gemini od Google. Loam go nie przechowuje; Google może je przechowywać przez ograniczony czas, aby wykrywać nadużycia. Możesz to zmienić w Ustawieniach."
+          }
+        }
+      }
+    },
     "The same as last month": {
       "localizations": {
         "pl": {
@@ -9308,6 +9358,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Użyj nazwy o długości do 100 znaków."
+          }
+        }
+      }
+    },
+    "Use AI": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Użyj AI"
           }
         }
       }
@@ -11277,6 +11337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udało się zeskanować aparatem."
+          }
+        }
+      }
+    },
+    "You've used all of today's AI scans, so this receipt was read on your phone.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzisiejszy limit odczytów AI się wyczerpał, więc ten paragon odczytał telefon."
           }
         }
       }

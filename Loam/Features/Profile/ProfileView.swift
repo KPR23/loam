@@ -533,6 +533,29 @@ private struct AnalyticsToggle: View {
     }
 }
 
+private struct ReceiptAIToggle: View {
+    let userId: UUID
+    @State private var allowed = false
+    /// Redraws the accent-tinted controls when the accent changes in Settings.
+    @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
+
+    var body: some View {
+        Toggle(isOn: $allowed) {
+            ProfileRow("Read receipts with AI", symbol: "doc.text.viewfinder", color: .teal)
+        }
+        .tint(HomeTheme.accentFill)
+        .task(id: userId) {
+            allowed = AppPreferences.receiptAIChoice(for: userId) == true
+        }
+        .onChange(of: allowed) { _, newValue in
+            // Showing an unanswered choice as off must not count as answering it.
+            if newValue || AppPreferences.receiptAIChoice(for: userId) != nil {
+                AppPreferences.setReceiptAIChoice(newValue, for: userId)
+            }
+        }
+    }
+}
+
 private struct CrashReportsToggle: View {
     @State private var enabled = Telemetry.crashReportsEnabled
     /// Redraws the accent-tinted controls when the accent changes in Settings.
@@ -737,6 +760,15 @@ private struct AppSettingsView: View {
                     AutoAcceptExpensesToggle()
                 } footer: {
                     Text("Accept every expense a friend shares with you automatically, without reviewing it first.")
+                }
+                .listRowBackground(HomeTheme.surface)
+            }
+
+            if let userId = authSession.userId, !authSession.usesDemoMode, SupabaseClientProvider.shared != nil {
+                Section {
+                    ReceiptAIToggle(userId: userId)
+                } footer: {
+                    Text("Receipt photos are sent to Loam's server and read by Google's Gemini model.")
                 }
                 .listRowBackground(HomeTheme.surface)
             }

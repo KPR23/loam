@@ -1,6 +1,6 @@
 # Data collection
 
-What Loam's analytics and crash tools receive. Keep this in sync with `Telemetry.swift`,
+What Loam's analytics, crash tools and receipt reading receive. Keep this in sync with `Telemetry.swift`,
 `site/privacy/index.html` and the App Store privacy label.
 
 ## Identity
@@ -40,6 +40,30 @@ time PostHog flushes, so they can arrive late.
 
 Every TestFlight and App Store user who has not turned crash reports off. Crash diagnostics (device model, iOS and app version, stack
 traces), not tied to an account (no `setUser`, `sendDefaultPii` off). The SDK only adds its own random per-install ID, so the privacy manifest and the App Store label declare Crash, Performance and Other Diagnostic Data as not linked to the user. Settings > "Send crash reports" turns them off (stored as `loam.crashReports.enabled`, on by default). No PII, no session replay.
+
+## Receipt reading (Google Gemini)
+
+Only after the member agrees: the app asks before the first scan, per account on that device
+(`loam.receiptAI.<account id>`), and Settings > "Read receipts with AI" changes it. Without consent a
+receipt is read on the device and the photo goes nowhere.
+
+With consent the app sends each page, scaled to at most 1800 px and compressed to JPEG, to the
+`scan-receipt` edge function, which passes it to the Gemini API and returns the shop, date, total and
+items. The function does not store or log the photo or what was read; it logs how long the model took,
+the token counts and the number of items. The request to Google carries no
+account details; whatever is printed on the receipt is in the photo.
+
+An account can have 30 photos read per UTC day. `receipt_scan_usage` keeps that day's count per account
+(no photo, nothing from the receipt); earlier days are deleted at the next scan and everything goes with
+the account. Anonymous accounts are refused.
+
+Google's terms for paid Gemini API use: content is not used to improve their products, and is logged
+for a limited time (55 days according to the usage policies) to detect abuse. The API key must belong
+to a billed Cloud project: the free tier uses content for training, and offering it to users in the EEA
+is not allowed.
+
+App Store privacy label: covered by Photos or Videos (linked, App Functionality), already declared in
+`PrivacyInfo.xcprivacy`.
 
 ## Dashboard
 
