@@ -2052,6 +2052,16 @@
         }
       }
     },
+    "An expense can have at most 100 items. Left out from the receipt: %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek może mieć najwyżej 100 pozycji. Pominięte z paragonu: %lld"
+          }
+        }
+      }
+    },
     "An import is already running.": {
       "localizations": {
         "pl": {
@@ -11227,6 +11237,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie zapisano „%@”. %@"
+          }
+        }
+      }
+    },
+    "Scan receipt": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skanuj paragon"
+          }
+        }
+      }
+    },
+    "Scan with camera": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeskanuj aparatem"
+          }
+        }
+      }
+    },
+    "Choose from photos": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz ze zdjęć"
+          }
+        }
+      }
+    },
+    "Couldn't scan with the camera.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zeskanować aparatem."
+          }
+        }
+      }
+    },
+    "Couldn't open that photo.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się otworzyć tego zdjęcia."
+          }
+        }
+      }
+    },
+    "Couldn't read that receipt.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się odczytać tego paragonu."
+          }
+        }
+      }
+    },
+    "Part of the receipt couldn't be read. Check the items.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Części paragonu nie udało się odczytać. Sprawdź pozycje."
+          }
+        }
+      }
+    },
+    "No items found on that receipt. Try again with the whole receipt in view.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znaleziono pozycji na tym paragonie. Spróbuj ponownie, mając na zdjęciu cały paragon."
+          }
+        }
+      }
+    },
+    "Fills in the items from a photo of a receipt": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzupełnia pozycje na podstawie zdjęcia paragonu"
           }
         }
       }

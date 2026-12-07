@@ -61,6 +61,8 @@
 	<string>$(LOAM_TEST_SUPABASE_URL)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Loam uses the camera to scan receipts into expense items.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Loam uses Face ID to unlock the app when App Lock is on.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

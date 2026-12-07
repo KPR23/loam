@@ -29,6 +29,13 @@ struct ExpenseItemsSection: View {
     /// Everyone in the expense, in the order `ItemSplitDraft.participants` gives.
     let participants: [ItemParticipant]
     @Binding var draft: ItemSplitDraft
+    /// Where a scanned receipt's items go. Without it the section has no scan row.
+    var onScanned: ((ParsedReceipt) -> Void)?
+    var onScanFailure: (String) -> Void = { _ in }
+    var isScanning: Binding<Bool> = .constant(false)
+    var scanTask: Binding<Task<Void, Never>?> = .constant(nil)
+
+    static let scrollId = "expense-items"
 
     @FocusState private var focusedItem: UUID?
 
@@ -110,6 +117,14 @@ struct ExpenseItemsSection: View {
             }
             .disabled(draft.items.count >= ItemSplitDraft.maxItems)
 
+            if let onScanned, draft.items.count < ItemSplitDraft.maxItems {
+                ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
+                    Label("Scan receipt", systemImage: "doc.text.viewfinder")
+                        .foregroundStyle(Color.accentColor)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
             ForEach($draft.items) { $item in
                 ExpenseItemRow(
                     item: $item,
@@ -132,6 +147,7 @@ struct ExpenseItemsSection: View {
             footer
         }
         .listRowBackground(HomeTheme.surface)
+        .id(Self.scrollId)
 
         if draft.isSplit, totalMinor > 0, !overTotal, draft.unlistedPercentages == nil || percentagesValid {
             Section("Per person") {
