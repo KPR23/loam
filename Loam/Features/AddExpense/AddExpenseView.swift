@@ -45,6 +45,7 @@ struct AddExpenseView: View {
     @State private var openedDate = Date()
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var scanNote: String?
     @State private var showsPaywall = false
     /// The people page's own paywall, which presents from that page rather than the form under it.
     @State private var showsSplitPaywall = false
@@ -355,7 +356,8 @@ struct AddExpenseView: View {
                     onScanned: applyScan,
                     onScanFailure: { errorMessage = $0 },
                     isScanning: $isScanning,
-                    scanTask: $scanTask
+                    scanTask: $scanTask,
+                    scanNote: scanNote
                 )
             }
 
@@ -591,6 +593,8 @@ struct AddExpenseView: View {
 
     /// Fills the form from a scanned receipt and opens the items, ready to be given out.
     private func applyScan(_ receipt: ParsedReceipt) {
+        // App Store builds carry no stamp and never say who read a receipt.
+        if BuildStamp.current != nil { scanNote = receipt.readBy }
         let typed = parsedMoney?.amountMinor ?? 0
         let kept = split.items.reduce(0) { $0 + $1.amountMinor }
         let omitted = split.addScannedItems(receipt)

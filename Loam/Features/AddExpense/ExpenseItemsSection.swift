@@ -34,6 +34,8 @@ struct ExpenseItemsSection: View {
     var onScanFailure: (String) -> Void = { _ in }
     var isScanning: Binding<Bool> = .constant(false)
     var scanTask: Binding<Task<Void, Never>?> = .constant(nil)
+    /// Who read the last scanned receipt. Only Dev and RC builds pass it, so it isn't translated.
+    var scanNote: String?
 
     static let scrollId = "expense-items"
 
@@ -145,7 +147,13 @@ struct ExpenseItemsSection: View {
         } header: {
             Text("Items")
         } footer: {
-            footer
+            // One view, so the note sits under the hint instead of being dropped.
+            VStack(alignment: .leading, spacing: 6) {
+                footer
+                if let scanNote {
+                    Text(verbatim: scanNote)
+                }
+            }
         }
         .listRowBackground(HomeTheme.surface)
         .id(Self.scrollId)

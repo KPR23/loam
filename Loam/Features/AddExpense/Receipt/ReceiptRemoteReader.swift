@@ -47,17 +47,17 @@ enum ReceiptRemoteReader {
 
     enum Outcome: Sendable {
         case read(ParsedReceipt)
-        /// The server can't be reached, failed or took too long.
-        case unavailable
+        /// The server can't be reached, failed or took too long, with the reason in a few words.
+        case unavailable(String)
         /// The account has had all of today's scans.
         case limitReached
     }
 
     /// Pages are sent together, each with its own time to answer, and joined in order.
     static func read(_ images: [UIImage], calendar: Calendar = AppPreferences.calendar) async -> Outcome {
-        guard let client = SupabaseClientProvider.shared else { return .unavailable }
+        guard let client = SupabaseClientProvider.shared else { return .unavailable("no server configured") }
         let pages = images.compactMap(jpeg)
-        guard pages.count == images.count else { return .unavailable }
+        guard pages.count == images.count else { return .unavailable("couldn't prepare the photo") }
         let answers = await withTaskGroup(of: (Int, Outcome).self) { group in
             for (index, page) in pages.enumerated() {
                 group.addTask {
@@ -72,10 +72,10 @@ enum ReceiptRemoteReader {
                             return outcome(for: error)
                         }
                     }
-                    return (index, answer ?? .unavailable)
+                    return (index, answer ?? .unavailable("timeout"))
                 }
             }
-            var answers = [Outcome](repeating: .unavailable, count: pages.count)
+            var answers = [Outcome](repeating: .unavailable("timeout"), count: pages.count)
             for await (index, answer) in group { answers[index] = answer }
             return answers
         }
@@ -83,22 +83,28 @@ enum ReceiptRemoteReader {
     }
 
     static func outcome(for error: any Error) -> Outcome {
-        if let error = error as? FunctionsError, case .httpError(429, _) = error { return .limitReached }
-        return .unavailable
+        if let error = error as? FunctionsError, case .httpError(let status, _) = error {
+            return status == 429 ? .limitReached : .unavailable("server error \(status)")
+        }
+        switch (error as? URLError)?.code {
+        case .timedOut: return .unavailable("timeout")
+        case .notConnectedToInternet, .networkConnectionLost: return .unavailable("offline")
+        default: return .unavailable("request failed")
+        }
     }
 
     /// One reading from all the pages. A page that wasn't read leaves the whole receipt to the device.
     static func joined(_ pages: [Outcome]) -> Outcome {
         var combined = ParsedReceipt()
-        var failed = false
+        var failure: String?
         for page in pages {
             switch page {
             case .read(let receipt): combined.append(receipt)
-            case .unavailable: failed = true
+            case .unavailable(let reason): failure = reason
             case .limitReached: return .limitReached
             }
         }
-        return failed ? .unavailable : .read(combined)
+        return failure.map { .unavailable($0) } ?? .read(combined)
     }
 
     /// The photo scaled down to what the model needs, so the upload stays small.
@@ -114,10 +120,17 @@ enum ReceiptRemoteReader {
         }
     }
 
+    /// Why the server's reading is set aside for the one made on the device, or nil to use it.
+    static func rejection(local: ParsedReceipt, remote: ParsedReceipt) -> String? {
+        if remote.items.isEmpty { return "AI found no items" }
+        if !remote.isReconciled, local.isReconciled { return "AI result didn't match the total" }
+        return nil
+    }
+
     /// The server's reading unless it failed, found nothing, or doesn't add up while the one made
     /// on the device does.
     static func preferred(local: ParsedReceipt, remote: ParsedReceipt?) -> ParsedReceipt {
-        guard var remote, !remote.items.isEmpty, remote.isReconciled || !local.isReconciled else { return local }
+        guard var remote, rejection(local: local, remote: remote) == nil else { return local }
         remote.merchant = remote.merchant ?? local.merchant
         remote.date = remote.date ?? local.date
         return remote
