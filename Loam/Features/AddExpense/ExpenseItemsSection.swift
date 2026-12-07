@@ -127,6 +127,7 @@ struct ExpenseItemsSection: View {
 
             ForEach($draft.items) { $item in
                 ExpenseItemRow(
+                    number: (draft.items.firstIndex { $0.id == item.id } ?? 0) + 1,
                     item: $item,
                     currencyCode: currencyCode,
                     participants: participants,
@@ -199,6 +200,7 @@ struct ExpenseItemsSection: View {
             }
         }
         .padding(.vertical, 2)
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .accessibilityElement(children: .contain)
     }
 
@@ -313,6 +315,7 @@ private struct AmountRow: View {
 
 /// One item: its name and amount, and who shares it.
 private struct ExpenseItemRow: View {
+    let number: Int
     @Binding var item: ExpenseItemRecord
     let currencyCode: String
     let participants: [ItemParticipant]
@@ -321,8 +324,12 @@ private struct ExpenseItemRow: View {
     let onEveryone: () -> Void
 
     @State private var amountText: String
+    /// Room for two digits, so the names line up from the first item to the last.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var numberWidth = 20
 
     init(
+        number: Int,
         item: Binding<ExpenseItemRecord>,
         currencyCode: String,
         participants: [ItemParticipant],
@@ -330,6 +337,7 @@ private struct ExpenseItemRow: View {
         onToggle: @escaping (UUID) -> Void,
         onEveryone: @escaping () -> Void
     ) {
+        self.number = number
         _item = item
         self.currencyCode = currencyCode
         self.participants = participants
@@ -343,31 +351,49 @@ private struct ExpenseItemRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                TextField("Item", text: $item.name)
-                    .textInputAutocapitalization(.sentences)
-                    .focused(focus, equals: item.id)
-                    .submitLabel(.next)
-                TextField("0,00", text: amountBinding)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .monospacedDigit()
-                    .frame(maxWidth: 96)
-                Text(currencyCode)
-                    .foregroundStyle(.secondary)
-            }
-            if participants.count > 1 {
-                AssigneeChips(
-                    participants: participants,
-                    assignees: item.assigneeIds,
-                    keepsCustomSplit: false,
-                    onEveryone: onEveryone,
-                    onToggle: onToggle
-                )
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(number, format: .number)
+                .font(.subheadline)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: numberWidth, alignment: .leading)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 10) {
+                // At accessibility text sizes a line of its own keeps both readable.
+                let fields = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                fields {
+                    TextField("Item", text: $item.name)
+                        .textInputAutocapitalization(.sentences)
+                        .focused(focus, equals: item.id)
+                        .submitLabel(.next)
+                    HStack(spacing: 12) {
+                        TextField("0,00", text: amountBinding)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .monospacedDigit()
+                            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 84)
+                        Text(currencyCode)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if participants.count > 1 {
+                    AssigneeChips(
+                        participants: participants,
+                        assignees: item.assigneeIds,
+                        keepsCustomSplit: false,
+                        onEveryone: onEveryone,
+                        onToggle: onToggle
+                    )
+                }
             }
         }
         .padding(.vertical, 2)
+        // Without this the line under the row starts at its first Text.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 
     private var amountBinding: Binding<String> {
