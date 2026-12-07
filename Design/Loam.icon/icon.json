@@ -1,20 +1,29 @@
 {
-  "fill" : "automatic",
+  "fill-specializations" : [
+    {
+      "value" : "automatic"
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "solid" : "srgb:0.10980,0.11373,0.13333,1.00000"
+      }
+    }
+  ],
   "groups" : [
     {
       "layers" : [
         {
-          "fill-specializations" : [
-            {
-              "value" : "system-dark"
-            },
-            {
-              "appearance" : "dark",
-              "value" : "system-light"
-            }
-          ],
-          "image-name" : "final.svg",
-          "name" : "final"
+          "hidden" : false,
+          "image-name" : "rolka-mini-bez-ust.svg",
+          "name" : "rolka-mini-bez-ust",
+          "position" : {
+            "scale" : 2.75,
+            "translation-in-points" : [
+              28,
+              0.5985950516196681
+            ]
+          }
         }
       ],
       "shadow" : {
