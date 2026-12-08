@@ -61,22 +61,18 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
     }
 
-    /// From iOS 26 the form is its own tab: Cancel returns to the tab it was opened from, Save goes to Expenses,
-    /// and each visit starts empty.
-    func testAddTabReturnsToTheRightTabAndStartsEmpty() throws {
-        guard #available(iOS 26.0, *) else { throw XCTSkip("Add expense is a sheet before iOS 26") }
+    func testExpenseSheetReturnsToTheRightTabAndStartsEmpty() {
         signInToDemo()
 
         tab("Balances").tap()
         XCTAssertTrue(app.staticTexts["No balances yet"].waitForExistence(timeout: 5))
-        tab("Add expense").tap()
-        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
+        openAddExpense()
+        XCTAssertTrue(app.navigationBars.buttons["Scan receipt"].exists)
         typeAmount("40")
         cancelButton.tap()
         XCTAssertTrue(app.staticTexts["No balances yet"].waitForExistence(timeout: 5), "Cancel left Balances")
 
-        tab("Add expense").tap()
-        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
+        openAddExpense()
         XCTAssertFalse(app.buttons["Add now"].isEnabled, "The cancelled amount was kept")
         typeAmount("15")
         app.buttons["Add now"].tap()
@@ -84,6 +80,36 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5), "Save didn't land on Expenses")
         XCTAssertTrue(monthlyTotal(containing: "15").exists)
     }
+
+    func testQuickActionsShowRepaymentFromActivity() {
+        signInToDemo()
+        tab("Activity").tap()
+        XCTAssertTrue(app.staticTexts["You’re all caught up"].waitForExistence(timeout: 5))
+
+        quickActionsButton.tap()
+        XCTAssertTrue(app.buttons["Scan receipt"].waitForExistence(timeout: 5))
+        app.buttons["Record repayment"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing left to settle"].waitForExistence(timeout: 5))
+        cancelButton.tap()
+
+        XCTAssertTrue(app.staticTexts["You’re all caught up"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Scan receipt"].exists)
+    }
+
+    #if targetEnvironment(simulator)
+    func testScanReceiptOpensPhotoPickerFromProfile() {
+        signInToDemo()
+        tab("Profile").tap()
+        quickActionsButton.tap()
+        let scanReceipt = app.buttons["Scan receipt"]
+        XCTAssertTrue(scanReceipt.waitForExistence(timeout: 5))
+        scanReceipt.tap()
+
+        // The simulator has no document camera, so the shortcut should go straight to Photos.
+        let photos = app.descendants(matching: .any)["Photos"].firstMatch
+        XCTAssertTrue(photos.waitForExistence(timeout: 8), app.debugDescription)
+    }
+    #endif
 
     func testDemoExpensesSurviveARelaunchAndCanBeDeleted() {
         signInToDemo()
@@ -139,17 +165,19 @@ final class LoamUITests: XCTestCase {
         let demo = app.buttons["Continue without account (demo)"]
         XCTAssertTrue(demo.waitForExistence(timeout: 10), "Demo sign-in is missing; is the app in demo mode?")
         demo.tap()
-        XCTAssertTrue(addExpenseButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(quickActionsButton.waitForExistence(timeout: 10))
     }
 
     private func openAddExpense() {
-        addExpenseButton.tap()
+        quickActionsButton.tap()
+        let addExpense = app.buttons["Add expense"]
+        XCTAssertTrue(addExpense.waitForExistence(timeout: 5))
+        addExpense.tap()
         XCTAssertTrue(amountField.waitForExistence(timeout: 5))
     }
 
-    /// The floating button, or the empty month's own button while no expenses exist.
-    private var addExpenseButton: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label IN %@", ["Add expense", "Add an expense"])).firstMatch
+    private var quickActionsButton: XCUIElement {
+        app.buttons["quickActions"]
     }
 
     /// "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
@@ -170,7 +198,7 @@ final class LoamUITests: XCTestCase {
         openAddExpense()
         typeAmount(amount)
         app.buttons["Add now"].tap()
-        XCTAssertTrue(addExpenseButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5))
     }
 
     private func expenseRow(containing text: String) -> XCUIElement {

@@ -16,10 +16,7 @@ enum RequestedScreens {
             try test.capture("home")
         },
         "add-expense": { test in
-            let addExpense = test.app.buttons["Add expense"].firstMatch
-            XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "Add expense button is missing")
-            addExpense.tap()
-            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.openExpenseForm()
             test.app.textFields["Amount"].tap()
             test.app.textFields["Amount"].typeText("42")
             try test.capture("add-expense")
@@ -325,13 +322,10 @@ final class PolishScreenshots: ScreenshotTestCase {
         settle(3)
         try capture("pl-01-home")
 
-        let addExpense = app.buttons["Dodaj wydatek"].firstMatch
-        if addExpense.waitForExistence(timeout: 5) {
-            addExpense.tap()
-            settle(1.5)
-            try capture("pl-02-add-expense")
-            app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Anuluj", "Zamknij", "Close"])).firstMatch.tap()
-        }
+        openExpenseForm(actionTitle: "Dodaj wydatek")
+        settle(1.5)
+        try capture("pl-02-add-expense")
+        app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Anuluj", "Zamknij", "Close"])).firstMatch.tap()
 
         for (index, name) in ["pl-03-balances", "pl-04-activity", "pl-05-profile"].enumerated() {
             app.tabBars.buttons.element(boundBy: index + 1).tap()

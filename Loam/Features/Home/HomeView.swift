@@ -10,15 +10,12 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var arcReloadToken: Int = 0
-    /// Off on iOS 26 and later, where Add expense has its own button at the end of the tab bar.
-    var showsAddExpenseButton = true
     var onAddExpense: () -> Void = {}
     var recurringReminderRoute: NotificationRoute?
 
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
     @State private var isTopBarCollapsed = false
-    @State private var showsAddExpenseButtonDuringMonthLoad = false
     @State private var listWidth: CGFloat?
     @State private var arcReveal: Double = 0
     @State private var actionRequest: ExpenseActionRequest?
@@ -57,15 +54,6 @@ struct HomeView: View {
                     .listRowInsets(EdgeInsets(top: -2, leading: 0, bottom: 0, trailing: 0))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
-
-                    // The hero's top inset (-2) cancels the 2pt content margin, leaving no gap above the graph;
-                    // the button adds 14pt below so it doesn't crowd the graph.
-                    if showsStandaloneAddExpenseButton {
-                        addExpenseButton
-                            .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 0, trailing: 0))
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
                 }
 
                 pendingAcceptanceSection
@@ -141,7 +129,6 @@ struct HomeView: View {
         .sheet(isPresented: $showMonthPicker) {
             MonthPickerSheet(period: expenseStore.period) { newPeriod in
                 guard let userId = authSession.userId, newPeriod != expenseStore.period else { return }
-                showsAddExpenseButtonDuringMonthLoad = showsStandaloneAddExpenseButton
                 withAnimation(monthChangeAnimation) {
                     _ = expenseStore.applyPeriod(newPeriod)
                 }
@@ -357,22 +344,6 @@ struct HomeView: View {
         }
     }
 
-    /// Matches Record repayment on Balances: a full-width accent capsule with subheadline text.
-    private var addExpenseButton: some View {
-        Button {
-            onAddExpense()
-        } label: {
-            Label("Add expense", systemImage: "plus")
-                .labelStyle(.titleAndIcon)
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(HomeTheme.accentFill)
-        .buttonBorderShape(.capsule)
-        .padding(.horizontal, 20)
-    }
-
     @ViewBuilder
     private var pendingAcceptanceSection: some View {
         if !isLoadingMonth, let userId = authSession.userId {
@@ -572,12 +543,6 @@ struct HomeView: View {
     private var isLoadingMonth: Bool {
         // Keep the skeleton until the active month has fully loaded; the dots reveal starts then.
         expenseStore.isLoading && !expenseStore.hasLoadedPeriod
-    }
-
-    private var showsStandaloneAddExpenseButton: Bool {
-        guard showsAddExpenseButton else { return false }
-        if isLoadingMonth { return showsAddExpenseButtonDuringMonthLoad }
-        return expenseStore.period != .currentMonth || !expenseStore.expenses.isEmpty
     }
 
     private var monthContentTransition: AnyTransition {

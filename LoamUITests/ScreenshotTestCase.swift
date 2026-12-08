@@ -66,6 +66,16 @@ class ScreenshotTestCase: XCTestCase {
         app.tabBars.buttons[name].firstMatch
     }
 
+    func openExpenseForm(actionTitle: String = "Add expense") {
+        let quickActions = app.buttons["quickActions"]
+        XCTAssertTrue(quickActions.waitForExistence(timeout: 5))
+        quickActions.tap()
+        let addExpense = app.buttons[actionTitle]
+        XCTAssertTrue(addExpense.waitForExistence(timeout: 5))
+        addExpense.tap()
+        XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
+    }
+
     /// Lets lists and loading states settle before a capture.
     func settle(_ seconds: TimeInterval = 1.5) {
         Thread.sleep(forTimeInterval: seconds)
