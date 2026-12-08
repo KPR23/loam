@@ -194,6 +194,16 @@ enum RequestedScreens {
             try test.capture("pending-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
         },
+        "quick-actions-menu": { test in
+            let button = test.app.buttons["quickActions"]
+            XCTAssertTrue(button.waitForExistence(timeout: 5), "The Add button is missing")
+            button.tap()
+            XCTAssertTrue(test.app.buttons["Scan receipt"].waitForExistence(timeout: 5), "The Add menu didn't open")
+            test.settle(1)
+            try test.capture("quick-actions-menu")
+            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.1)).tap()
+            test.settle(1)
+        },
         "expense-menu": { test in
             let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
