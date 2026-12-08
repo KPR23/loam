@@ -6,6 +6,7 @@ struct MainTabView: View {
         case balances
         case activity
         case profile
+        case add
     }
 
     private enum QuickAction: CaseIterable, Identifiable {
@@ -15,11 +16,11 @@ struct MainTabView: View {
 
         var id: Self { self }
 
-        var label: LocalizedStringKey {
+        var title: String {
             switch self {
-            case .expense: "Add expense"
-            case .repayment: "Record repayment"
-            case .receipt: "Scan receipt"
+            case .expense: String(localized: "Add expense")
+            case .repayment: String(localized: "Record repayment")
+            case .receipt: String(localized: "Scan receipt")
             }
         }
 
@@ -37,13 +38,10 @@ struct MainTabView: View {
     @EnvironmentObject private var pushStore: PushNotificationStore
     @EnvironmentObject private var navigator: AppNavigator
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: AppTab = .expenses
-    @State private var showsQuickActions = false
+    /// Counts taps on the Add tab; each one opens its menu.
+    @State private var addMenuRequests = 0
     @State private var presentedAction: QuickAction?
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    // The tab bar's labels grow with Dynamic Type, so the clearance above it does too.
-    @ScaledMetric(relativeTo: .caption2) private var tabBarClearance = 62
     @State private var expensesReloadToken = 0
     @State private var showsAnalyticsPrompt = false
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
@@ -56,24 +54,11 @@ struct MainTabView: View {
                 legacyTabView
             }
         }
-        .accessibilityHidden(showsQuickActions)
-        .overlay {
-            if showsQuickActions {
-                Color.black.opacity(0.14)
-                    .ignoresSafeArea()
-                    .onTapGesture { showsQuickActions = false }
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-            }
-        }
-        .overlay(alignment: .bottomTrailing) { quickActions }
-        .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.34, bounce: 0.24), value: showsQuickActions)
         .tint(accentColor.color)
         .onChange(of: selection) { _, newValue in
             if newValue == .expenses {
                 expensesReloadToken += 1
             }
-            showsQuickActions = false
         }
         .sensoryFeedback(.selection, trigger: selection)
         .overlay(alignment: .top) { SplitwiseImportOverlay() }
@@ -134,75 +119,31 @@ struct MainTabView: View {
         return route
     }
 
-    private var quickActions: some View {
-        VStack(alignment: .trailing, spacing: 10) {
-            if showsQuickActions {
-                quickActionMenu
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottomTrailing)
-                        .combined(with: .offset(y: 12))
-                        .combined(with: .opacity))
-            }
-
-            Button {
+    /// The Add tab is never selected: tapping it opens a menu over the tab the member is on.
+    private var tabSelection: Binding<AppTab> {
+        Binding {
+            selection
+        } set: { tab in
+            if tab == .add {
                 LoamFeedback.tap()
-                showsQuickActions.toggle()
-            } label: {
-                Image(systemName: reduceMotion && showsQuickActions ? "xmark" : "plus")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .rotationEffect(.degrees(!reduceMotion && showsQuickActions ? 45 : 0))
-                    .frame(width: 54, height: 54)
-                    .background(HomeTheme.accentFill, in: Circle())
-                    .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
+                addMenuRequests += 1
+            } else {
+                selection = tab
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(showsQuickActions ? Text("Close") : Text("Add"))
-            .accessibilityIdentifier("quickActions")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityAction(.escape) { showsQuickActions = false }
-        .padding(.trailing, 16)
-        // The native tab bar occupies the lower edge of the safe area. In the regular width (iPad) it
-        // moves to the top, so only a small margin is needed.
-        .padding(.bottom, horizontalSizeClass == .regular ? 16 : tabBarClearance)
     }
 
-    private var quickActionMenu: some View {
-        VStack(spacing: 2) {
-            ForEach(QuickAction.allCases) { action in
-                Button {
-                    LoamFeedback.tap()
-                    showsQuickActions = false
-                    presentedAction = action
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: action.symbol)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(accentColor.color)
-                            .frame(width: 32, height: 32)
-                            .background(accentColor.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
-                            .accessibilityHidden(true)
-                        Text(action.label)
-                            .font(.subheadline.weight(.semibold))
-                            .multilineTextAlignment(.leading)
-                    }
-                    .padding(.horizontal, 8)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
+    @available(iOS 17.4, *)
+    private var addMenuItems: [SystemMenuAnchor.Item] {
+        QuickAction.allCases.map { action in
+            SystemMenuAnchor.Item(title: action.title, systemImage: action.symbol) {
+                presentedAction = action
             }
         }
-        .padding(6)
-        .frame(width: 234)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
-        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.1), lineWidth: 1) }
-        .shadow(color: .black.opacity(0.14), radius: 14, y: 4)
     }
 
     /// A screen Siri was asked to open.
     private func show(_ screen: LoamScreen) {
-        showsQuickActions = false
         switch screen {
         case .expenses: selection = .expenses
         case .balances: selection = .balances
@@ -213,15 +154,50 @@ struct MainTabView: View {
         }
     }
 
+    /// From iOS 26 the tab bar sets one tab apart at its trailing end, and Loam gives that slot to adding.
+    /// Earlier systems draw a role tab inline with the others, so they keep the button in Home's list.
+    private static var usesAddTab: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }
+
     @available(iOS 18.0, *)
     @ViewBuilder
     private var modernTabView: some View {
         if #available(iOS 26.0, *) {
-            TabView(selection: $selection) { mainTabs }
-                .tabBarMinimizeBehavior(.onScrollDown)
+            TabView(selection: tabSelection) {
+                mainTabs
+                Tab(value: AppTab.add, role: addTabRole) {
+                    Color.clear
+                } label: {
+                    tabLabel("Add", systemImage: "plus")
+                }
+            }
+            .tabBarMinimizeBehavior(.onScrollDown)
+            // A tab can't hold a menu, so one hangs from an invisible button. The system draws a menu over its
+            // source, so the source sits just above the Add tab, which keeps the menu clear of it.
+            .overlay(alignment: .bottomTrailing) {
+                SystemMenuAnchor(items: addMenuItems, requests: addMenuRequests)
+                    .frame(width: 62, height: 1)
+                    .padding(.trailing, 21)
+                    // The tab's 62pt circle ends 21pt above the screen's bottom edge.
+                    .padding(.bottom, 21 + 62 + 8)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea()
+            }
         } else {
             TabView(selection: $selection) { mainTabs }
         }
+    }
+
+    /// iOS 27 has a `.prominent` role for the separated slot at the end of the tab bar. On iOS 26 only the search
+    /// role gets it. Xcode 26 can't build against the iOS 27 SDK, so the compiler check keeps it building there.
+    @available(iOS 26.0, *)
+    private var addTabRole: TabRole {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return .prominent }
+        #endif
+        return .search
     }
 
     @available(iOS 18.0, *)
@@ -230,7 +206,10 @@ struct MainTabView: View {
         Tab(value: AppTab.expenses) {
             HomeView(
                 arcReloadToken: expensesReloadToken,
+                showsAddExpenseButton: !Self.usesAddTab,
                 onAddExpense: { presentedAction = .expense },
+                onRecordRepayment: { presentedAction = .repayment },
+                onScanReceipt: { presentedAction = .receipt },
                 recurringReminderRoute: recurringReminderRoute
             )
         } label: {
@@ -275,6 +254,8 @@ struct MainTabView: View {
             HomeView(
                 arcReloadToken: expensesReloadToken,
                 onAddExpense: { presentedAction = .expense },
+                onRecordRepayment: { presentedAction = .repayment },
+                onScanReceipt: { presentedAction = .receipt },
                 recurringReminderRoute: recurringReminderRoute
             )
                 .tabItem {
