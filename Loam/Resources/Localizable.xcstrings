@@ -11182,6 +11182,386 @@
           }
         }
       }
+    },
+    "Add a Memoji": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj Memoji"
+          }
+        }
+      }
+    },
+    "Airplane": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samolot"
+          }
+        }
+      }
+    },
+    "Background": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tło"
+          }
+        }
+      }
+    },
+    "Bicycle": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rower"
+          }
+        }
+      }
+    },
+    "Bird": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ptak"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparat"
+          }
+        }
+      }
+    },
+    "Car": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samochód"
+          }
+        }
+      }
+    },
+    "Choose a different Memoji": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz inne Memoji"
+          }
+        }
+      }
+    },
+    "Choose from library": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz z biblioteki"
+          }
+        }
+      }
+    },
+    "Cloud": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chmura"
+          }
+        }
+      }
+    },
+    "Couldn’t create that picture. Try another one.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się utworzyć tego zdjęcia. Spróbuj innego."
+          }
+        }
+      }
+    },
+    "Crown": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korona"
+          }
+        }
+      }
+    },
+    "Cup": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filiżanka"
+          }
+        }
+      }
+    },
+    "Cyan": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Błękitny"
+          }
+        }
+      }
+    },
+    "Emoji": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emoji"
+          }
+        }
+      }
+    },
+    "Emoji, symbol or Memoji": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emoji, symbol lub Memoji"
+          }
+        }
+      }
+    },
+    "Fish": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ryba"
+          }
+        }
+      }
+    },
+    "Flame": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płomień"
+          }
+        }
+      }
+    },
+    "Fork and knife": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widelec i nóż"
+          }
+        }
+      }
+    },
+    "Game controller": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pad do gier"
+          }
+        }
+      }
+    },
+    "Gift": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prezent"
+          }
+        }
+      }
+    },
+    "Globe": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Globus"
+          }
+        }
+      }
+    },
+    "Gray": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szary"
+          }
+        }
+      }
+    },
+    "Heart": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serce"
+          }
+        }
+      }
+    },
+    "Leaf": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liść"
+          }
+        }
+      }
+    },
+    "Lightning bolt": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Błyskawica"
+          }
+        }
+      }
+    },
+    "Memoji": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoji"
+          }
+        }
+      }
+    },
+    "Moon": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Księżyc"
+          }
+        }
+      }
+    },
+    "Music note": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuta"
+          }
+        }
+      }
+    },
+    "Paw print": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łapa"
+          }
+        }
+      }
+    },
+    "Profile picture": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdjęcie profilowe"
+          }
+        }
+      }
+    },
+    "Shopping cart": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koszyk"
+          }
+        }
+      }
+    },
+    "Star": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gwiazda"
+          }
+        }
+      }
+    },
+    "Sun": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Słońce"
+          }
+        }
+      }
+    },
+    "Symbol": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol"
+          }
+        }
+      }
+    },
+    "Tap the row, then choose a Memoji sticker from the emoji keyboard.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotknij wiersza i wybierz naklejkę Memoji z klawiatury emoji."
+          }
+        }
+      }
+    },
+    "Tortoise": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żółw"
+          }
+        }
+      }
+    },
+    "Type an emoji": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpisz emoji"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
