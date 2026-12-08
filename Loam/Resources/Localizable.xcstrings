@@ -1772,6 +1772,17 @@
         }
       }
     },
+    "Add “%@”": {
+      "comment": "Menu item that adds a category another person used on a shared expense to the member's own categories. %@ is its name.",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj „%@”"
+          }
+        }
+      }
+    },
     "Add category": {
       "localizations": {
         "pl": {
