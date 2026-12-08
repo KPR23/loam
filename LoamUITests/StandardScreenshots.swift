@@ -10,16 +10,12 @@ final class StandardScreenshots: ScreenshotTestCase {
         settle(3)
         try capture("01-home")
 
-        let addExpense = app.buttons["Add expense"].firstMatch
-        if addExpense.waitForExistence(timeout: 5) {
-            addExpense.tap()
-            XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
-            app.textFields["Amount"].tap()
-            app.textFields["Amount"].typeText("42")
-            try capture("02-add-expense")
-            // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
-            app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
-        }
+        openExpenseForm()
+        app.textFields["Amount"].tap()
+        app.textFields["Amount"].typeText("42")
+        try capture("02-add-expense")
+        // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
+        app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
 
         tab("Balances").tap()
         settle(2.5)

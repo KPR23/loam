@@ -19,8 +19,12 @@ final class BalanceStore: ObservableObject {
 
     /// Loads once per account; later visits keep what is on screen until a pull to refresh.
     func loadIfNeeded(userId: UUID?) async {
-        guard !(hasLoaded && accountId == userId && !isStale) else { return }
+        guard !hasLoadedBalances(for: userId) || isStale else { return }
         await refresh(userId: userId)
+    }
+
+    func hasLoadedBalances(for userId: UUID?) -> Bool {
+        hasLoaded && accountId == userId
     }
 
     /// A person's history as last loaded in this run, shown at once while a newer one loads.

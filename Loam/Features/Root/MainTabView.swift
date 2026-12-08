@@ -6,8 +6,30 @@ struct MainTabView: View {
         case balances
         case activity
         case profile
-        /// The Add expense form, set apart at the end of the tab bar on iOS 26 and later.
-        case addExpense
+    }
+
+    private enum QuickAction: CaseIterable, Identifiable {
+        case expense
+        case repayment
+        case receipt
+
+        var id: Self { self }
+
+        var label: LocalizedStringKey {
+            switch self {
+            case .expense: "Add expense"
+            case .repayment: "Record repayment"
+            case .receipt: "Scan receipt"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .expense: "creditcard"
+            case .repayment: RepaymentRecord.symbolName
+            case .receipt: "doc.text.viewfinder"
+            }
+        }
     }
 
     @EnvironmentObject private var authSession: AuthSession
@@ -15,12 +37,13 @@ struct MainTabView: View {
     @EnvironmentObject private var pushStore: PushNotificationStore
     @EnvironmentObject private var navigator: AppNavigator
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection: AppTab = .expenses
-    @State private var showAddExpense = false
-    /// The tab to return to when the Add expense tab is cancelled.
-    @State private var lastContentTab: AppTab = .expenses
-    /// A new value gives the Add expense tab a fresh, empty form.
-    @State private var addExpenseFormID = UUID()
+    @State private var showsQuickActions = false
+    @State private var presentedAction: QuickAction?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    // The tab bar's labels grow with Dynamic Type, so the clearance above it does too.
+    @ScaledMetric(relativeTo: .caption2) private var tabBarClearance = 62
     @State private var expensesReloadToken = 0
     @State private var showsAnalyticsPrompt = false
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
@@ -33,19 +56,26 @@ struct MainTabView: View {
                 legacyTabView
             }
         }
+        .accessibilityHidden(showsQuickActions)
+        .overlay {
+            if showsQuickActions {
+                Color.black.opacity(0.14)
+                    .ignoresSafeArea()
+                    .onTapGesture { showsQuickActions = false }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) { quickActions }
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.34, bounce: 0.24), value: showsQuickActions)
         .tint(accentColor.color)
         .onChange(of: selection) { _, newValue in
             if newValue == .expenses {
                 expensesReloadToken += 1
             }
-            if newValue != .addExpense {
-                lastContentTab = newValue
-            }
+            showsQuickActions = false
         }
-        // Opening Add expense gets a firmer tap than moving between tabs.
-        .sensoryFeedback(trigger: selection) { _, newValue in
-            newValue == .addExpense ? .impact(weight: .medium) : .selection
-        }
+        .sensoryFeedback(.selection, trigger: selection)
         .overlay(alignment: .top) { SplitwiseImportOverlay() }
         .onChange(of: selection, initial: true) { _, tab in
             // Opening Activity marks its events seen; elsewhere, pick up events that arrived meanwhile.
@@ -78,8 +108,15 @@ struct MainTabView: View {
             else { return }
             showsAnalyticsPrompt = true
         }
-        .sheet(isPresented: $showAddExpense) {
-            AddExpenseView()
+        .sheet(item: $presentedAction) { action in
+            switch action {
+            case .expense, .receipt:
+                AddExpenseView(startsWithReceiptScan: action == .receipt) {
+                    selection = .expenses
+                }
+            case .repayment:
+                RepaymentSheet()
+            }
         }
         .sheet(isPresented: $showsAnalyticsPrompt) {
             AnalyticsConsentSheet { granted in
@@ -92,75 +129,96 @@ struct MainTabView: View {
     }
 
     private var recurringReminderRoute: NotificationRoute? {
-        guard selection == .expenses, !showAddExpense, !showsAnalyticsPrompt,
+        guard selection == .expenses, presentedAction == nil, !showsAnalyticsPrompt,
               let route = pushStore.pendingRoute, route.recurringReminder != nil else { return nil }
         return route
     }
 
-    private func openAddExpense() {
-        if Self.usesAddExpenseTab {
-            guard selection != .addExpense else { return }
-            selection = .addExpense
-        } else {
-            showAddExpense = true
+    private var quickActions: some View {
+        VStack(alignment: .trailing, spacing: 10) {
+            if showsQuickActions {
+                quickActionMenu
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.9, anchor: .bottomTrailing)
+                        .combined(with: .offset(y: 12))
+                        .combined(with: .opacity))
+            }
+
+            Button {
+                LoamFeedback.tap()
+                showsQuickActions.toggle()
+            } label: {
+                Image(systemName: reduceMotion && showsQuickActions ? "xmark" : "plus")
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .rotationEffect(.degrees(!reduceMotion && showsQuickActions ? 45 : 0))
+                    .frame(width: 54, height: 54)
+                    .background(HomeTheme.accentFill, in: Circle())
+                    .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(showsQuickActions ? Text("Close") : Text("Add"))
+            .accessibilityIdentifier("quickActions")
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { showsQuickActions = false }
+        .padding(.trailing, 16)
+        // The native tab bar occupies the lower edge of the safe area. In the regular width (iPad) it
+        // moves to the top, so only a small margin is needed.
+        .padding(.bottom, horizontalSizeClass == .regular ? 16 : tabBarClearance)
     }
 
-    /// Cancel goes back to the tab the form was opened from; Save goes to Expenses to show the new expense.
-    /// Either way the next visit starts with an empty form. A save finishes asynchronously, so if something else
-    /// (say, a notification) has moved to another tab meanwhile, that tab stays.
-    private func closeAddExpenseTab(saved: Bool) {
-        if selection == .addExpense {
-            selection = saved ? .expenses : lastContentTab
+    private var quickActionMenu: some View {
+        VStack(spacing: 2) {
+            ForEach(QuickAction.allCases) { action in
+                Button {
+                    LoamFeedback.tap()
+                    showsQuickActions = false
+                    presentedAction = action
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: action.symbol)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(accentColor.color)
+                            .frame(width: 32, height: 32)
+                            .background(accentColor.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                            .accessibilityHidden(true)
+                        Text(action.label)
+                            .font(.subheadline.weight(.semibold))
+                            .multilineTextAlignment(.leading)
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
-        addExpenseFormID = UUID()
+        .padding(6)
+        .frame(width: 234)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+        .overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.1), lineWidth: 1) }
+        .shadow(color: .black.opacity(0.14), radius: 14, y: 4)
     }
 
     /// A screen Siri was asked to open.
     private func show(_ screen: LoamScreen) {
+        showsQuickActions = false
         switch screen {
         case .expenses: selection = .expenses
         case .balances: selection = .balances
         case .activity: selection = .activity
         case .profile: selection = .profile
         case .newExpense:
-            if !Self.usesAddExpenseTab { selection = .expenses }
-            openAddExpense()
+            presentedAction = .expense
         }
-    }
-
-    /// From iOS 26 the tab bar sets one tab apart at its trailing end, and Loam gives that slot to Add expense.
-    /// Earlier systems draw a role tab inline with the others, so they keep the button in Home's list.
-    static var usesAddExpenseTab: Bool {
-        if #available(iOS 26.0, *) { return true }
-        return false
-    }
-
-    /// iOS 27 has a `.prominent` role for the separated slot. On iOS 26 only the search role gets it, so the Add
-    /// tab borrows that role, which means Loam can't also have a real search tab there. Xcode 26 can't build
-    /// against the iOS 27 SDK, so the compiler check keeps it building there.
-    @available(iOS 26.0, *)
-    private var addExpenseTabRole: TabRole {
-        #if compiler(>=6.4)
-        if #available(iOS 27.0, *) { return .prominent }
-        #endif
-        return .search
     }
 
     @available(iOS 18.0, *)
     @ViewBuilder
     private var modernTabView: some View {
         if #available(iOS 26.0, *) {
-            TabView(selection: $selection) {
-                mainTabs
-                Tab(value: AppTab.addExpense, role: addExpenseTabRole) {
-                    AddExpenseView(onClose: closeAddExpenseTab)
-                        .id(addExpenseFormID)
-                } label: {
-                    tabLabel("Add expense", systemImage: "plus")
-                }
-            }
-            .tabBarMinimizeBehavior(.onScrollDown)
+            TabView(selection: $selection) { mainTabs }
+                .tabBarMinimizeBehavior(.onScrollDown)
         } else {
             TabView(selection: $selection) { mainTabs }
         }
@@ -172,8 +230,7 @@ struct MainTabView: View {
         Tab(value: AppTab.expenses) {
             HomeView(
                 arcReloadToken: expensesReloadToken,
-                showsAddExpenseButton: !Self.usesAddExpenseTab,
-                onAddExpense: openAddExpense,
+                onAddExpense: { presentedAction = .expense },
                 recurringReminderRoute: recurringReminderRoute
             )
         } label: {
@@ -217,7 +274,7 @@ struct MainTabView: View {
         TabView(selection: $selection) {
             HomeView(
                 arcReloadToken: expensesReloadToken,
-                onAddExpense: openAddExpense,
+                onAddExpense: { presentedAction = .expense },
                 recurringReminderRoute: recurringReminderRoute
             )
                 .tabItem {
