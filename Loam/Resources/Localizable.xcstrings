@@ -11791,6 +11791,26 @@
           }
         }
       }
+    },
+    "Open Loam to sign in.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz Loam, aby się zalogować."
+          }
+        }
+      }
+    },
+    "Signed in as %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zalogowano jako: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

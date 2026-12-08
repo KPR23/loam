@@ -5,8 +5,8 @@ String Catalog, so a new language is a new column in the catalog, not a code cha
 
 ## Where strings live
 
-- `Loam/Resources/Localizable.xcstrings`: everything the app shows, plus App Intent titles,
-  descriptions and Siri dialogs.
+- `Loam/Resources/Localizable.xcstrings`: everything the app and its iMessage extension
+  (`LoamMessages`) show, plus App Intent titles, descriptions and Siri dialogs.
 - `Loam/Resources/InfoPlist.xcstrings`: permission prompts from `Info.plist`.
 
 `SWIFT_EMIT_LOC_STRINGS` is on, so Xcode adds each new string to the catalog when it builds.

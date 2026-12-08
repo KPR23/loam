@@ -7,7 +7,7 @@ arguments as the English text. Adding a language is adding it to knownRegions an
 its column in Xcode's String Catalog editor; this check then lists whatever is still missing.
 
 With --stringsdata DIR (a DerivedData folder after a build), it also lists strings the compiler
-extracted from Loam's Swift code that the catalog doesn't have yet, so a new or changed
+extracted from the Swift code of Loam and its extension that the catalog doesn't have yet, so a new or changed
 sentence can't ship untranslated.
 
     python3 scripts/check-localizations.py
@@ -154,7 +154,7 @@ def read_stringsdata(path):
 def extracted_keys(derived_data):
     """Keys the compiler extracted from Loam's own Swift files, by table."""
     keys = {}
-    app_sources = str(ROOT / "Loam") + "/"
+    app_sources = (str(ROOT / "Loam") + "/", str(ROOT / "LoamMessages") + "/")
     for path in Path(derived_data).rglob("*.stringsdata"):
         data = read_stringsdata(path)
         source = str(data.get("source", ""))
