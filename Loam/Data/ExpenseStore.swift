@@ -32,6 +32,12 @@ final class ExpenseStore: ObservableObject {
     var pendingAcceptanceLookup: ((UUID) async throws -> [ExpenseRecord])?
     /// Keeps changes made offline until they sync; tests use their own.
     var sync: OfflineSync = .shared
+    /// Files the member's share of other people's expenses under their own categories once it is
+    /// accepted. Tests turn it on for themselves, since it changes what they load.
+    var filesShareCategories = !LaunchEnvironment.isAutomatedTest
+    private var isFilingShares = false
+    /// A refresh asked for filing while a pass was running; one more pass follows it.
+    private var needsAnotherFilingPass = false
     /// How long a new expense waits for the server before it is saved on the device and sent in the background.
     var createTimeout: Duration = .seconds(5)
 
@@ -264,6 +270,112 @@ final class ExpenseStore: ObservableObject {
         let resolvedDetachedExpenses = await refreshDetachedExpenses(userId: userId)
         guard refreshID == requestID else { return }
         detachedExpenses = withStagedChanges(withPendingChanges(resolvedDetachedExpenses, userId: userId, addsMissing: false))
+        saveCopy(userId: userId)
+        scheduleShareFiling(userId: userId)
+    }
+
+    // MARK: Categories of shared expenses
+
+    /// Files accepted shares that have no category of their own yet, in the background: the
+    /// on-device model can take a while, and the expense already shows under the sender's category meanwhile.
+    private func scheduleShareFiling(userId: UUID) {
+        guard filesShareCategories else { return }
+        guard !isFilingShares else {
+            needsAnotherFilingPass = true
+            return
+        }
+        isFilingShares = true
+        Task {
+            repeat {
+                needsAnotherFilingPass = false
+                await fileUnfiledShares(userId: userId)
+            } while needsAnotherFilingPass && currentUserId == userId
+            isFilingShares = false
+        }
+    }
+
+    private func fileUnfiledShares(userId: UUID) async {
+        var seen = Set<UUID>()
+        let unfiled = (expenses + detachedExpenses).filter { expense in
+            guard expense.createdBy != userId,
+                  let share = expense.shareRecord(for: userId),
+                  share.status == .accepted, share.ownCategory == nil else { return false }
+            return seen.insert(expense.id).inserted
+        }
+        // Custom categories must be loaded first, or a Pro member's own would never be offered.
+        if CategoryCustomizer.shared.isActive { await CustomCategoryStore.shared.loadIfNeeded(userId: userId) }
+        // A few per pass, so the model never keeps working for long; the rest follow on the next refresh.
+        for expense in unfiled.prefix(20) {
+            guard currentUserId == userId, isUsableOnline else { return }
+            let category = await ShareCategoryResolver.current.resolve(expense, for: userId)
+            // The member may have filed it themselves while the model was thinking.
+            guard currentUserId == userId,
+                  let latest = knownExpense(id: expense.id),
+                  latest.shareRecord(for: userId)?.ownCategory == nil else { continue }
+            do {
+                let filed = try await repository(for: latest).setShareCategory(
+                    expenseId: latest.id, userId: userId, category: category, onlyIfUnfiled: true
+                )
+                // Skipped when the member (or another device) filed it meanwhile; the next refresh shows theirs.
+                if filed { applyShareCategory(category, expenseId: latest.id, userId: userId) }
+            } catch where Connectivity.isOfflineError(error) {
+                return
+            } catch {
+                LoamErrorCapture.capture("expense.share_category_failed")
+            }
+        }
+    }
+
+    /// The member's own choice for their share of someone else's expense. It also teaches
+    /// the next expense filed under the same category by that sender.
+    func fileOwnCategory(of expense: ExpenseRecord, as category: SpendCategory, userId: UUID) async {
+        guard expense.createdBy != userId, expense.shareRecord(for: userId)?.status == .accepted else { return }
+        guard isUsableOnline else {
+            lastError = OfflineError.requiresConnection.localizedDescription
+            return
+        }
+        do {
+            let activeRepository = repository(for: expense)
+            try await LoamErrorCapture.withCapture("expense.share_category_failed") {
+                try await activeRepository.setShareCategory(
+                    expenseId: expense.id, userId: userId, category: category, onlyIfUnfiled: false
+                )
+            }
+            ShareCategoryMemory.standard.remember(category, forSender: expense.spendCategory, userId: userId)
+            applyShareCategory(category, expenseId: expense.id, userId: userId)
+        } catch {
+            lastError = UserFacingError.message(for: error)
+        }
+    }
+
+    /// Pro: adds the category the sender filed the expense under to the member's own and files their share there.
+    func addSenderCategory(for expense: ExpenseRecord, userId: UUID) async {
+        guard let sender = expense.customCategory, sender.ownerId != userId else { return }
+        let copy = CustomCategory(id: UUID(), ownerId: userId, name: sender.name, symbol: sender.symbol, colorHex: sender.colorHex)
+        do {
+            try await CustomCategoryStore.shared.save(copy)
+        } catch {
+            lastError = UserFacingError.message(for: error)
+            return
+        }
+        await fileOwnCategory(of: expense, as: .custom(copy), userId: userId)
+    }
+
+    private func applyShareCategory(_ category: SpendCategory, expenseId: UUID, userId: UUID) {
+        // A write that finishes after the account changed must not touch the new account's state.
+        guard currentUserId == userId else { return }
+        func apply(_ list: inout [ExpenseRecord]) {
+            guard let index = list.firstIndex(where: { $0.id == expenseId }),
+                  let shareIndex = list[index].shares.firstIndex(where: { $0.userId == userId }) else { return }
+            list[index].shares[shareIndex].category = category.builtInCategory
+            list[index].shares[shareIndex].customCategory = category.customCategory
+        }
+        apply(&expenses)
+        apply(&detachedExpenses)
+        apply(&proposalExpenses)
+        summary = makeSummary(expenses, userId: userId)
+        // Search rows are saved copies, so a search on screen reloads to show the new icon.
+        searchRevision += 1
         saveCopy(userId: userId)
     }
 
@@ -1834,7 +1946,7 @@ final class ExpenseStore: ObservableObject {
             fronted += frontedHere
             total += mine
             if mine > 0 {
-                byCategory[expense.spendCategory, default: 0] += mine
+                byCategory[expense.spendCategory(for: userId), default: 0] += mine
             }
             if expense.isSharedWithOthers(for: userId) {
                 shared += mine

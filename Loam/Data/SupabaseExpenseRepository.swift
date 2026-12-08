@@ -8,8 +8,9 @@ actor SupabaseExpenseRepository: ExpenseRepository {
         self.client = client
     }
 
-    /// Custom categories are embedded so everyone on an expense sees its name, icon and color.
-    private static let expenseColumns = "*, expense_share(*), expense_item(*), custom_category(id, owner_id, name, symbol, color_hex)"
+    /// Custom categories are embedded so everyone on an expense sees its name, icon and color; a share's
+    /// own custom category is embedded the same way, though only its owner can read it.
+    private static let expenseColumns = "*, expense_share(*, custom_category(id, owner_id, name, symbol, color_hex)), expense_item(*), custom_category(id, owner_id, name, symbol, color_hex)"
     private static let ruleColumns = "*, custom_category(id, owner_id, name, symbol, color_hex)"
 
     func fetchExpenses(for userId: UUID, in period: DatePeriod) async throws -> [ExpenseRecord] {
@@ -272,6 +273,38 @@ actor SupabaseExpenseRepository: ExpenseRepository {
                 params: RespondToShareParams(expenseId: expenseId, action: action.rawValue)
             )
             .execute()
+    }
+
+    @discardableResult
+    func setShareCategory(expenseId: UUID, userId: UUID, category: SpendCategory, onlyIfUnfiled: Bool) async throws -> Bool {
+        struct Params: Encodable {
+            let pExpenseId: UUID
+            let pCategory: ExpenseCategory
+            let pCustomCategoryId: UUID?
+            let pOnlyIfUnfiled: Bool
+            enum CodingKeys: String, CodingKey {
+                case pExpenseId = "p_expense_id", pCategory = "p_category", pCustomCategoryId = "p_custom_category_id"
+                case pOnlyIfUnfiled = "p_only_if_unfiled"
+            }
+            func encode(to encoder: Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(pExpenseId, forKey: .pExpenseId)
+                try container.encode(pCategory, forKey: .pCategory)
+                try container.encode(pCustomCategoryId, forKey: .pCustomCategoryId)
+                try container.encode(pOnlyIfUnfiled, forKey: .pOnlyIfUnfiled)
+            }
+        }
+        // The RPC files the signed-in member's own share, whatever `userId` says.
+        _ = userId
+        return try await client
+            .rpc("set_share_category", params: Params(
+                pExpenseId: expenseId,
+                pCategory: category.builtInCategory,
+                pCustomCategoryId: category.customCategory?.id,
+                pOnlyIfUnfiled: onlyIfUnfiled
+            ))
+            .execute()
+            .value
     }
 
     func fetchExpenses(ids: [UUID]) async throws -> [ExpenseRecord] {

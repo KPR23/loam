@@ -7,6 +7,10 @@ struct ExpenseShareRecord: Identifiable, Codable, Hashable, Sendable {
     var status: ExpenseShareStatus
     var respondedAt: Date?
     var acceptedViaTrust: Bool
+    /// This person's own category for their share; nil until they file it, when the
+    /// expense's category stands in. A custom one is filed under `.other`, like on the expense.
+    var category: ExpenseCategory?
+    var customCategory: CustomCategory?
 
     init(
         id: UUID = UUID(),
@@ -14,7 +18,9 @@ struct ExpenseShareRecord: Identifiable, Codable, Hashable, Sendable {
         amountMinor: Int,
         status: ExpenseShareStatus = .accepted,
         respondedAt: Date? = nil,
-        acceptedViaTrust: Bool = false
+        acceptedViaTrust: Bool = false,
+        category: ExpenseCategory? = nil,
+        customCategory: CustomCategory? = nil
     ) {
         self.id = id
         self.userId = userId
@@ -22,6 +28,14 @@ struct ExpenseShareRecord: Identifiable, Codable, Hashable, Sendable {
         self.status = status
         self.respondedAt = respondedAt
         self.acceptedViaTrust = acceptedViaTrust
+        self.category = customCategory == nil ? category : .other
+        self.customCategory = customCategory
+    }
+
+    /// The category this person filed their share under, if they did.
+    var ownCategory: SpendCategory? {
+        if let customCategory { return .custom(customCategory) }
+        return category.map(SpendCategory.builtIn)
     }
 
     var countsInSummary: Bool { status.isCountedInSummary }
@@ -34,6 +48,8 @@ struct ExpenseShareRecord: Identifiable, Codable, Hashable, Sendable {
         status = try container.decodeIfPresent(ExpenseShareStatus.self, forKey: .status) ?? .accepted
         respondedAt = try container.decodeIfPresent(Date.self, forKey: .respondedAt)
         acceptedViaTrust = try container.decodeIfPresent(Bool.self, forKey: .acceptedViaTrust) ?? false
+        category = try container.decodeIfPresent(ExpenseCategory.self, forKey: .category)
+        customCategory = try container.decodeIfPresent(CustomCategory.self, forKey: .customCategory)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -43,6 +59,8 @@ struct ExpenseShareRecord: Identifiable, Codable, Hashable, Sendable {
         case status
         case respondedAt
         case acceptedViaTrust
+        case category
+        case customCategory
     }
 }
 
@@ -208,6 +226,12 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
             category = newValue.builtInCategory
             customCategory = newValue.customCategory
         }
+    }
+
+    /// The category `userId` sees: the one they filed their own share under, else the expense's.
+    func spendCategory(for userId: UUID?) -> SpendCategory {
+        if let userId, let own = shareRecord(for: userId)?.ownCategory { return own }
+        return spendCategory
     }
 
     var hasCustomTitle: Bool {

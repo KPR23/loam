@@ -154,8 +154,8 @@ struct HomeExpenseRow: View {
 
     private var categoryIcon: some View {
         CategoryIconTile(
-            systemImage: expense.spendCategory.systemImage,
-            color: expense.spendCategory.color,
+            systemImage: expense.spendCategory(for: myUserId).systemImage,
+            color: expense.spendCategory(for: myUserId).color,
             cornerRadius: HomeTheme.rowTileRadius
         )
     }
