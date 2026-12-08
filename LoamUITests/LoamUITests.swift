@@ -61,7 +61,8 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
     }
 
-    func testExpenseSheetReturnsToTheRightTabAndStartsEmpty() {
+    func testExpenseSheetReturnsToTheRightTabAndStartsEmpty() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Only the Add tab opens the form from other tabs") }
         signInToDemo()
 
         tab("Balances").tap()
@@ -81,12 +82,13 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(monthlyTotal(containing: "15").exists)
     }
 
-    func testQuickActionsShowRepaymentFromActivity() {
+    func testAddMenuRecordsARepaymentFromActivity() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("The Add tab needs iOS 26") }
         signInToDemo()
         tab("Activity").tap()
         XCTAssertTrue(app.staticTexts["You’re all caught up"].waitForExistence(timeout: 5))
 
-        quickActionsButton.tap()
+        addMenuButton.tap()
         XCTAssertTrue(app.buttons["Scan receipt"].waitForExistence(timeout: 5))
         app.buttons["Record repayment"].tap()
         XCTAssertTrue(app.staticTexts["Nothing left to settle"].waitForExistence(timeout: 5))
@@ -97,10 +99,11 @@ final class LoamUITests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
-    func testScanReceiptOpensPhotoPickerFromProfile() {
+    func testScanReceiptOpensPhotoPickerFromProfile() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("The Add tab needs iOS 26") }
         signInToDemo()
         tab("Profile").tap()
-        quickActionsButton.tap()
+        addMenuButton.tap()
         let scanReceipt = app.buttons["Scan receipt"]
         XCTAssertTrue(scanReceipt.waitForExistence(timeout: 5))
         scanReceipt.tap()
@@ -110,6 +113,39 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(photos.waitForExistence(timeout: 8), app.debugDescription)
     }
     #endif
+
+    /// The menu can be opened again after it was dismissed without a choice.
+    func testAddMenuOpensAgainAfterBeingDismissed() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("The Add tab needs iOS 26") }
+        signInToDemo()
+
+        addMenuButton.tap()
+        XCTAssertTrue(app.buttons["Record repayment"].waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
+        XCTAssertTrue(app.buttons["Record repayment"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No expenses this month yet"].exists, "The Add tab was selected")
+
+        openAddExpense()
+    }
+
+    /// Before iOS 26 the menu hangs from Home's button, which a past month always shows.
+    func testHomeAddMenuBeforeTheAddTab() throws {
+        if #available(iOS 26.0, *) { throw XCTSkip("Adding has its own tab from iOS 26") }
+        signInToDemo()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Selected month")).firstMatch.tap()
+        let year = app.pickerWheels.element(boundBy: 1)
+        XCTAssertTrue(year.waitForExistence(timeout: 5))
+        year.adjust(toPickerWheelValue: String(Calendar.current.component(.year, from: Date()) - 1))
+        app.buttons["Done"].tap()
+        XCTAssertTrue(addMenuButton.waitForExistence(timeout: 8))
+        // A tap while the month picker is still leaving is lost.
+        XCTAssertTrue(year.waitForNonExistence(timeout: 5))
+
+        addMenuButton.tap()
+        XCTAssertTrue(app.buttons["Scan receipt"].waitForExistence(timeout: 5))
+        app.buttons["Record repayment"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing left to settle"].waitForExistence(timeout: 5))
+    }
 
     func testDemoExpensesSurviveARelaunchAndCanBeDeleted() {
         signInToDemo()
@@ -165,19 +201,26 @@ final class LoamUITests: XCTestCase {
         let demo = app.buttons["Continue without account (demo)"]
         XCTAssertTrue(demo.waitForExistence(timeout: 10), "Demo sign-in is missing; is the app in demo mode?")
         demo.tap()
-        XCTAssertTrue(quickActionsButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons.firstMatch.waitForExistence(timeout: 10))
     }
 
     private func openAddExpense() {
-        quickActionsButton.tap()
-        let addExpense = app.buttons["Add expense"]
-        XCTAssertTrue(addExpense.waitForExistence(timeout: 5))
-        addExpense.tap()
+        if addMenuButton.waitForExistence(timeout: 2) {
+            addMenuButton.tap()
+            let addExpense = app.buttons["Add expense"]
+            XCTAssertTrue(addExpense.waitForExistence(timeout: 5))
+            addExpense.tap()
+        } else {
+            // Before iOS 26 an empty month has only its own button.
+            app.buttons["Add an expense"].tap()
+        }
         XCTAssertTrue(amountField.waitForExistence(timeout: 5))
     }
 
-    private var quickActionsButton: XCUIElement {
-        app.buttons["quickActions"]
+    /// The tab at the end of the tab bar from iOS 26, and Home's button before it.
+    private var addMenuButton: XCUIElement {
+        if #available(iOS 26.0, *) { return app.tabBars.buttons["Add"] }
+        return app.buttons["Add"]
     }
 
     /// "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.

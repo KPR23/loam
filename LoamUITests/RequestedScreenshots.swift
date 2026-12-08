@@ -24,6 +24,13 @@ enum RequestedScreens {
             test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
             test.settle(1)
         },
+        "add-menu": { test in
+            test.openAddMenu()
+            XCTAssertTrue(test.app.buttons["Record repayment"].waitForExistence(timeout: 5))
+            try test.capture("add-menu")
+            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
+            test.settle(1)
+        },
         "balances": { test in
             test.tab("Balances").tap()
             test.settle(2.5)

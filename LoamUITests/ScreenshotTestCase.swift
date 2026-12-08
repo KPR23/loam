@@ -67,13 +67,23 @@ class ScreenshotTestCase: XCTestCase {
     }
 
     func openExpenseForm(actionTitle: String = "Add expense") {
-        let quickActions = app.buttons["quickActions"]
-        XCTAssertTrue(quickActions.waitForExistence(timeout: 5))
-        quickActions.tap()
+        openAddMenu(buttonTitle: actionTitle == "Add expense" ? "Add" : "Dodaj")
         let addExpense = app.buttons[actionTitle]
         XCTAssertTrue(addExpense.waitForExistence(timeout: 5))
         addExpense.tap()
         XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
+    }
+
+    /// Taps the Add tab, or Home's Add button before iOS 26. `buttonTitle` is its title in the flow's language.
+    func openAddMenu(buttonTitle: String = "Add") {
+        let button: XCUIElement
+        if #available(iOS 26.0, *) {
+            button = app.tabBars.buttons[buttonTitle]
+        } else {
+            button = app.buttons[buttonTitle]
+        }
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        button.tap()
     }
 
     /// Lets lists and loading states settle before a capture.
