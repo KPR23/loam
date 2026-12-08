@@ -99,6 +99,7 @@ targets:
             echo "warning: sentry-cli not installed, download from https://github.com/getsentry/sentry-cli/releases"
           fi
     dependencies:
+      - target: LoamMessages
       - package: posthog-ios
         product: PostHog
       - package: purchases-ios-spm
@@ -118,6 +119,46 @@ targets:
         aps-environment: development
         # The app's own group stays first, so everything saved without naming a group stays private
         # to the app. The second one holds the sign-in, which extensions read.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+          - $(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared
+  # The iMessage extension. It shares only what it needs to read the app's sign-in, and links none of
+  # the app's analytics, purchases or crash reporting.
+  LoamMessages:
+    type: app-extension.messages
+    platform: iOS
+    sources:
+      - path: LoamMessages
+        excludes:
+          - Info.plist
+      - path: Loam/Data/SharedAuthStorage.swift
+      - path: Loam/Data/SupabaseConfig.swift
+      - path: Loam/Resources/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LOAM_BUNDLE_ID).messages
+        INFOPLIST_FILE: LoamMessages/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: LoamMessages/LoamMessages.entitlements
+        # An iMessage icon set per variant, named like the app's icons.
+        ASSETCATALOG_COMPILER_APPICON_NAME: $(LOAM_APP_ICON)
+        TARGETED_DEVICE_FAMILY: "1"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        # The build stamp reads git, outside the script sandbox.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      - name: Stamp build version
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        script: |
+          "$SRCROOT/scripts/build-stamp.sh"
+    dependencies:
+      - package: supabase-swift
+        product: Supabase
+    entitlements:
+      path: LoamMessages/LoamMessages.entitlements
+      properties:
         keychain-access-groups:
           - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
           - $(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared

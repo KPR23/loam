@@ -17,6 +17,10 @@ Each build type is its own app, so all three install side by side on one iPhone 
 
 Debug builds register **sandbox** APNs tokens (`PushEnvironment.current` in `Loam/Data/NotificationRepository.swift` keys off `#if DEBUG`); TestFlight and App Store builds register **production** tokens. Only App Store builds send analytics (only `Production.xcconfig` sets the PostHog keys).
 
+## iMessage extension
+
+`LoamMessages` is embedded in all three apps as `$(LOAM_BUNDLE_ID).messages`, with an iMessage icon set per variant in `LoamMessages/Assets.xcassets`, named like the app's icon. It reads the app's sign-in from the keychain group `$(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared`, listed in both entitlements after each target's own group (`Loam/Data/SharedAuthStorage.swift`). Automatic signing registers the `.messages` App IDs and keychain sharing needs no capability on them.
+
 ## Which build is installed
 
 `scripts/build-stamp.sh` runs as the "Stamp build info" build phase and writes branch, short commit (`*` = uncommitted changes), checkout folder and build time into the Info.plist of Dev and RC builds (`LoamBuild*` keys); App Store builds are skipped. The line shows at the bottom of Profile. Local Debug builds also get a unique `CFBundleVersion` (`<CURRENT_PROJECT_VERSION>.<unix time>`) and a line in `~/Library/Logs/Loam/builds.tsv`, so `scripts/which-build.sh` can name the build on every booted simulator and connected iPhone (`--log N` lists recent builds).

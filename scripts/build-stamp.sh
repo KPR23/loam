@@ -5,6 +5,7 @@
 #
 # Keys: LoamBuildBranch, LoamBuildCommit (short SHA), LoamBuildDirty (uncommitted changes), LoamBuildWorktree
 # (checkout folder name), LoamBuildDate (ISO 8601, UTC).
+# The iMessage extension runs this too, only to get the app's CFBundleVersion.
 # Debug builds also get a unique CFBundleVersion (<CURRENT_PROJECT_VERSION>.<unix time>), which devicectl
 # reports for an app on a phone, and a line in ~/Library/Logs/Loam/builds.tsv that maps it back to the build.
 
@@ -41,6 +42,18 @@ date="$(date -u -r "$now" +%Y-%m-%dT%H:%M:%SZ)"
 
 # A half-written stamp would name the wrong build, so a failed write fails the build.
 set_string() { plutil -replace "$1" -string "$2" "$PLIST" || { echo "error: build-stamp: could not write $1 to $PLIST"; exit 1; }; }
+
+# An extension's CFBundleVersion has to match the app's. The extension builds first, so it picks the
+# number and leaves it for the app.
+version_file="${BUILT_PRODUCTS_DIR:-$TARGET_BUILD_DIR}/loam-build-version"
+if [ "${WRAPPER_EXTENSION:-}" = appex ]; then
+  if [ "${CONFIGURATION:-}" = Debug ] && [ -z "${CI:-}" ]; then
+    build_version="${CURRENT_PROJECT_VERSION:-1}.$now"
+    set_string CFBundleVersion "$build_version"
+    echo "$build_version" > "$version_file" || { echo "error: build-stamp: could not write $version_file"; exit 1; }
+  fi
+  exit 0
+fi
 set_string LoamBuildBranch "$branch"
 set_string LoamBuildCommit "$commit"
 set_string LoamBuildWorktree "$worktree"
@@ -48,7 +61,7 @@ set_string LoamBuildDate "$date"
 plutil -replace LoamBuildDirty -bool "$dirty" "$PLIST" || { echo "error: build-stamp: could not write LoamBuildDirty to $PLIST"; exit 1; }
 
 if [ "${CONFIGURATION:-}" = Debug ] && [ -z "${CI:-}" ]; then
-  build_version="${CURRENT_PROJECT_VERSION:-1}.$now"
+  build_version="$(cat "$version_file" 2>/dev/null || echo "${CURRENT_PROJECT_VERSION:-1}.$now")"
   set_string CFBundleVersion "$build_version"
   log_dir="$HOME/Library/Logs/Loam"
   mkdir -p "$log_dir" 2>/dev/null \
