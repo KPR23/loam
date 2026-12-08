@@ -116,6 +116,11 @@ targets:
           - Default
         # Xcode swaps this for "production" when signing for TestFlight and the App Store.
         aps-environment: development
+        # The app's own group stays first, so everything saved without naming a group stays private
+        # to the app. The second one holds the sign-in, which extensions read.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+          - $(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared
   LoamTests:
     type: bundle.unit-test
     platform: iOS
