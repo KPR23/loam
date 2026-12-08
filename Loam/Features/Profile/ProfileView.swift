@@ -1113,6 +1113,8 @@ private struct PersonalDetailsView: View {
     @State private var deletionAuthorization = AppleDeletionAuthorization()
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isUploadingPhoto = false
+    @State private var showsPhotoLibrary = false
+    @State private var showsAvatarComposer = false
     @State private var photoError: String?
     @FocusState private var nameFocused: Bool
     @Environment(\.dismiss) private var dismiss
@@ -1208,6 +1210,15 @@ private struct PersonalDetailsView: View {
                 } catch { photoError = UserFacingError.message(for: error) }
             }
         }
+        .photosPicker(isPresented: $showsPhotoLibrary, selection: $selectedPhoto, matching: .images)
+        .sheet(isPresented: $showsAvatarComposer) {
+            AvatarComposerSheet { data in
+                guard let userId = authSession.userId else {
+                    throw NSError(domain: "LoamAvatar", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Sign in to add a profile photo.")])
+                }
+                try await AvatarStore.shared.upload(data, for: userId)
+            }
+        }
         .errorToast($photoError)
         .errorToast($error)
         .confirmationDialog("Delete your account?", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
@@ -1278,7 +1289,10 @@ private extension PersonalDetailsView {
                 if authSession.usesDemoMode {
                     avatar
                 } else {
-                    PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                    Menu {
+                        Button("Choose from library", systemImage: "photo.on.rectangle") { showsPhotoLibrary = true }
+                        Button("Emoji, symbol or Memoji", systemImage: "face.smiling") { showsAvatarComposer = true }
+                    } label: {
                         VStack(spacing: 12) {
                             avatar
                             Text(isUploadingPhoto ? "Uploading…" : "Edit photo")
