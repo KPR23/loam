@@ -26,6 +26,9 @@
 		03D450B1F293CE7B1F650960 /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CD835D39E131CEAA0B24E8 /* Money.swift */; };
 		03F95FD08C3EB115517F9DA2 /* CustomCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56D68BA9EE7A91D6D0BBDA2 /* CustomCategory.swift */; };
 		07F4700B2A2911B8E34B5A68 /* LoamArcMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4090C96B64F2484BBED4C783 /* LoamArcMark.swift */; };
+		B8D4F2E3C5A6172839405B6D /* AvatarRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D4F2E3C5A6172839405B6C /* AvatarRenderer.swift */; };
+		C9E5A3F4D6B7283940516C7E /* MemojiField.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E5A3F4D6B7283940516C7D /* MemojiField.swift */; };
+		A7C3E1D2B4F5061728394A5C /* AvatarComposerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E1D2B4F5061728394A5B /* AvatarComposerSheet.swift */; };
 		094C1BE9805A819C5B7384FE /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31EC9FEA936CD6D772BB91A9 /* ProfileView.swift */; };
 		7C1E5A2B9D4F3E6A8B0C1D30 /* BuildStamp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A2B9D4F3E6A8B0C1D31 /* BuildStamp.swift */; };
 		095A6A39CCEE8E5A13CB9C30 /* ExpenseRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F54A64AD769F2698E87F475 /* ExpenseRepository.swift */; };
@@ -259,6 +262,9 @@
 		2FBD57F055920C1DB5ACF292 /* OnboardingMonthPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingMonthPreview.swift; sourceTree = "<group>"; };
 		311E61CE00D043E5896AF6E2 /* BalancesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalancesView.swift; sourceTree = "<group>"; };
 		7C1E5A2B9D4F3E6A8B0C1D31 /* BuildStamp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildStamp.swift; sourceTree = "<group>"; };
+		B8D4F2E3C5A6172839405B6C /* AvatarRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarRenderer.swift; sourceTree = "<group>"; };
+		C9E5A3F4D6B7283940516C7D /* MemojiField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemojiField.swift; sourceTree = "<group>"; };
+		A7C3E1D2B4F5061728394A5B /* AvatarComposerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarComposerSheet.swift; sourceTree = "<group>"; };
 		31EC9FEA936CD6D772BB91A9 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		3408CE057B81668CC45F1E68 /* NotificationPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferences.swift; sourceTree = "<group>"; };
 		3503DF18D70C53D65E9FAC9A /* ExpenseCategoryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCategoryPicker.swift; sourceTree = "<group>"; };
@@ -733,6 +739,9 @@
 				AF290EC92A50724391BA76F5 /* ApplePayAutomationView.swift */,
 				B5DF03684963376A0DF44675 /* NotificationSettingsView.swift */,
 				7C1E5A2B9D4F3E6A8B0C1D31 /* BuildStamp.swift */,
+				B8D4F2E3C5A6172839405B6C /* AvatarRenderer.swift */,
+				C9E5A3F4D6B7283940516C7D /* MemojiField.swift */,
+				A7C3E1D2B4F5061728394A5B /* AvatarComposerSheet.swift */,
 				31EC9FEA936CD6D772BB91A9 /* ProfileView.swift */,
 			);
 			path = Profile;
@@ -1167,6 +1176,9 @@
 				8DA69CF70DA4F7B2FA86D3F2 /* PlaceSearchController.swift in Sources */,
 				AB48FC73157D6F0E678978C5 /* ProPaywall.swift in Sources */,
 				7C1E5A2B9D4F3E6A8B0C1D30 /* BuildStamp.swift in Sources */,
+				B8D4F2E3C5A6172839405B6D /* AvatarRenderer.swift in Sources */,
+				C9E5A3F4D6B7283940516C7E /* MemojiField.swift in Sources */,
+				A7C3E1D2B4F5061728394A5C /* AvatarComposerSheet.swift in Sources */,
 				094C1BE9805A819C5B7384FE /* ProfileView.swift in Sources */,
 				492940B3AEF2AA1E876FFC40 /* ProposeEditSheet.swift in Sources */,
 				B33A3689396BC774061E3F84 /* PushNotificationStore.swift in Sources */,
