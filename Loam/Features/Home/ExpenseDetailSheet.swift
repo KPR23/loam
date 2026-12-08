@@ -87,6 +87,34 @@ struct ExpenseDetailSheet: View {
         return expense.share(for: myUserId)
     }
 
+    /// The category this person sees: their own for their share, else the expense's.
+    private var viewerCategory: SpendCategory { expense.spendCategory(for: myUserId) }
+
+    /// Someone else's expense this person accepted: its category is theirs to change.
+    private var canFileOwnCategory: Bool {
+        guard let myUserId, !isOwner, pendingActions == nil else { return false }
+        return expense.shareRecord(for: myUserId)?.status == .accepted
+    }
+
+    private var ownCategoryBinding: Binding<SpendCategory> {
+        Binding(
+            get: { viewerCategory },
+            set: { category in
+                guard let myUserId, category != viewerCategory else { return }
+                Task { await expenseStore.fileOwnCategory(of: expense, as: category, userId: myUserId) }
+            }
+        )
+    }
+
+    /// Pro: the sender's own category, offered as one to add when this person has nothing by that name.
+    private var addableSenderCategory: CustomCategory? {
+        guard CategoryCustomizer.shared.isActive, let sender = expense.customCategory, sender.ownerId != myUserId,
+              CustomCategoryStore.shared.categories.count < CustomCategoryStore.maxCount else { return nil }
+        let name = ShareCategoryMemory.normalized(sender.name)
+        let hasOne = CustomCategoryStore.shared.categories.contains { ShareCategoryMemory.normalized($0.name) == name }
+        return hasOne ? nil : sender
+    }
+
     private var canEdit: Bool {
         pendingActions == nil && onEdit != nil && !expense.isRefunded
     }
@@ -124,8 +152,8 @@ struct ExpenseDetailSheet: View {
                 Section {
                     VStack(spacing: 0) {
                         CategoryIconTile(
-                            systemImage: expense.spendCategory.systemImage,
-                            color: expense.spendCategory.color,
+                            systemImage: viewerCategory.systemImage,
+                            color: viewerCategory.color,
                             size: 64
                         )
 
@@ -148,7 +176,7 @@ struct ExpenseDetailSheet: View {
                                 .padding(.top, 4)
                         }
 
-                        Text(expense.spendCategory.displayName)
+                        Text(viewerCategory.displayName)
                             .font(.system(.headline, design: .rounded))
                             .foregroundStyle(HomeTheme.secondary)
                             .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
@@ -185,19 +213,30 @@ struct ExpenseDetailSheet: View {
                         }
                     }
 
-                    LabeledContent("Category") {
-                        HStack(spacing: 6) {
-                            Image(systemName: expense.spendCategory.systemImage)
-                            Text(expense.spendCategory.displayName)
-                                .font(.system(.body, design: .rounded))
-                            if expense.categoryCorrectedByAI == true {
-                                Image(systemName: "sparkles")
-                                    .font(.system(.footnote, design: .rounded).weight(.semibold))
-                                    .foregroundStyle(HomeTheme.accent)
-                                    .accessibilityLabel("Category chosen by Apple Intelligence")
+                    if canFileOwnCategory {
+                        ExpenseCategoryPicker(
+                            category: ownCategoryBinding,
+                            addable: addableSenderCategory,
+                            onAdd: { _ in
+                                guard let myUserId else { return }
+                                Task { await expenseStore.addSenderCategory(for: expense, userId: myUserId) }
                             }
+                        )
+                    } else {
+                        LabeledContent("Category") {
+                            HStack(spacing: 6) {
+                                Image(systemName: viewerCategory.systemImage)
+                                Text(viewerCategory.displayName)
+                                    .font(.system(.body, design: .rounded))
+                                if expense.categoryCorrectedByAI == true, isOwner {
+                                    Image(systemName: "sparkles")
+                                        .font(.system(.footnote, design: .rounded).weight(.semibold))
+                                        .foregroundStyle(HomeTheme.accent)
+                                        .accessibilityLabel("Category chosen by Apple Intelligence")
+                                }
+                            }
+                            .foregroundStyle(viewerCategory.color)
                         }
-                        .foregroundStyle(expense.spendCategory.color)
                     }
 
                     if FeatureFlags.places, let location = expense.location {

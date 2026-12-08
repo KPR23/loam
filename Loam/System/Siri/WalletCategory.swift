@@ -176,7 +176,13 @@ enum OnDeviceCategoryModel {
     static let timeout: Duration = .seconds(60)
 
     @MainActor
-    static func category(for merchant: String, money: Money, options: [SpendCategory]) async -> SpendCategory? {
+    static func category(
+        for merchant: String,
+        money: Money,
+        options: [SpendCategory],
+        senderCategory: String? = nil,
+        timeout: Duration = OnDeviceCategoryModel.timeout
+    ) async -> SpendCategory? {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             // Each choice is a name the model can answer with; the first of two equal names wins.
@@ -191,7 +197,9 @@ enum OnDeviceCategoryModel {
             guard labels.count > 1 else { return nil }
             let amount = MoneyFormatter.string(from: money)
             let label = await firstAnswer(within: timeout) {
-                await FoundationModelCategorizer.label(merchant: merchant, amount: amount, labels: labels)
+                await FoundationModelCategorizer.label(
+                    merchant: merchant, amount: amount, senderCategory: senderCategory, labels: labels
+                )
             }
             return label.flatMap { byLabel[$0] }
         }
@@ -246,11 +254,22 @@ private enum FoundationModelCategorizer {
         You file card payments into a personal budget. Given the merchant name from a card \
         payment and its amount, answer with the one category the payment most likely belongs to. \
         Merchant names are often shortened or include a store number or city. If no category \
-        clearly fits, answer Other.
+        clearly fits, answer Other. You may also be told the category someone else filed it under; \
+        treat it as a hint about what it was, since their category names are not among your answers.
         """
 
+    /// The sender's category is only a hint: the person who shared the expense filed it that way, in
+    /// words that may not match any of `labels`.
+    static func prompt(merchant: String, amount: String, senderCategory: String?) -> String {
+        var prompt = "Merchant: \(merchant)\nAmount: \(amount)"
+        if let senderCategory {
+            prompt += "\nThe person who shared this expense filed it under: \(senderCategory)"
+        }
+        return prompt
+    }
+
     /// One of `labels`, or nil when the model can't run here or fails.
-    static func label(merchant: String, amount: String, labels: [String]) async -> String? {
+    static func label(merchant: String, amount: String, senderCategory: String?, labels: [String]) async -> String? {
         let model = SystemLanguageModel.default
         guard case .available = model.availability else { return nil }
         do {
@@ -258,7 +277,7 @@ private enum FoundationModelCategorizer {
             let schema = try GenerationSchema(root: choice, dependencies: [])
             let session = LanguageModelSession(model: model, instructions: instructions)
             let response = try await session.respond(
-                to: "Merchant: \(merchant)\nAmount: \(amount)",
+                to: prompt(merchant: merchant, amount: amount, senderCategory: senderCategory),
                 schema: schema,
                 options: GenerationOptions(sampling: .greedy)
             )

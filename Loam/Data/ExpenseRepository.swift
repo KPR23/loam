@@ -38,6 +38,12 @@ protocol ExpenseRepository: Sendable {
     #endif
     func deleteFutureRecurringExpenses(recurringId: UUID, after date: Date) async throws
     func respondToShare(expenseId: UUID, userId: UUID, action: ExpenseShareResponseAction) async throws
+    /// Files `userId`'s own accepted share of someone else's expense under `category`. Only their
+    /// share changes: the expense, its version and everyone else's category stay as they are.
+    /// With `onlyIfUnfiled` (Loam filing it on its own) a category already chosen, here or on another
+    /// device, is left alone; the result says whether this call filed the share.
+    @discardableResult
+    func setShareCategory(expenseId: UUID, userId: UUID, category: SpendCategory, onlyIfUnfiled: Bool) async throws -> Bool
     func fetchPendingProposals(for userId: UUID) async throws -> [ExpenseEditProposal]
     func createEditProposal(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws -> ExpenseEditProposal
     func respondToProposal(proposalId: UUID, accept: Bool) async throws

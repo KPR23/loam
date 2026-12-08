@@ -132,6 +132,12 @@ final class CustomCategoryStore {
         apply(loaded)
     }
 
+    /// Loads this account's categories unless they are already in memory.
+    func loadIfNeeded(userId: UUID) async {
+        guard self.userId != userId || !categoriesLoaded else { return }
+        await load(userId: userId)
+    }
+
     /// Fills in the copy saved at the last load, without reaching the server, when this account's
     /// categories aren't loaded yet. A Wallet payment can arrive before any screen has loaded them.
     func loadSavedCopyIfNeeded(userId: UUID) {

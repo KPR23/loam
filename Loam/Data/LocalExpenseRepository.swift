@@ -277,6 +277,20 @@ actor LocalExpenseRepository: ExpenseRepository {
         try saveProposals(proposals)
     }
 
+    @discardableResult
+    func setShareCategory(expenseId: UUID, userId: UUID, category: SpendCategory, onlyIfUnfiled: Bool) async throws -> Bool {
+        var all = try load()
+        guard let index = all.firstIndex(where: { $0.id == expenseId }),
+              all[index].createdBy != userId,
+              let shareIndex = all[index].shares.firstIndex(where: { $0.userId == userId && $0.status == .accepted })
+        else { throw ExpenseRepositoryError.notFound }
+        if onlyIfUnfiled, all[index].shares[shareIndex].ownCategory != nil { return false }
+        all[index].shares[shareIndex].category = category.builtInCategory
+        all[index].shares[shareIndex].customCategory = category.customCategory
+        try save(all)
+        return true
+    }
+
     func respondToShare(expenseId: UUID, userId: UUID, action: ExpenseShareResponseAction) async throws {
         var all = try load()
         guard let index = all.firstIndex(where: { $0.id == expenseId }) else {

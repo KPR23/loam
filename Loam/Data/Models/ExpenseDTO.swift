@@ -9,6 +9,9 @@ struct ExpenseShareDTO: Codable, Sendable, Hashable {
     var status: ExpenseShareStatus?
     var respondedAt: Date?
     var acceptedViaTrust: Bool?
+    var category: ExpenseCategory?
+    /// Embedded `custom_category` row; only its owner can read it.
+    var customCategory: CustomCategory?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -18,6 +21,8 @@ struct ExpenseShareDTO: Codable, Sendable, Hashable {
         case status
         case respondedAt = "responded_at"
         case acceptedViaTrust = "accepted_via_trust"
+        case category
+        case customCategory = "custom_category"
     }
 
     func toRecord() -> ExpenseShareRecord {
@@ -27,7 +32,9 @@ struct ExpenseShareDTO: Codable, Sendable, Hashable {
             amountMinor: amountMinor,
             status: status ?? .accepted,
             respondedAt: respondedAt,
-            acceptedViaTrust: acceptedViaTrust ?? false
+            acceptedViaTrust: acceptedViaTrust ?? false,
+            category: category,
+            customCategory: customCategory
         )
     }
 }

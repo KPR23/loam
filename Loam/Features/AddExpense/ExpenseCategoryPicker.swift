@@ -14,6 +14,9 @@ struct ExpenseCategoryPicker: View {
     var style: Style = .formRow
     /// Defaults to the member's own: built-in categories they haven't removed, then theirs.
     var options: [SpendCategory]? = nil
+    /// Someone else's custom category the member can add to their own (Pro); the last item of the menu.
+    var addable: CustomCategory? = nil
+    var onAdd: ((CustomCategory) -> Void)? = nil
 
     /// The current choice stays listed even when it is hidden or Pro has lapsed.
     private var menuOptions: [SpendCategory] {
@@ -97,6 +100,18 @@ struct ExpenseCategoryPicker: View {
                         Text(item.displayName)
                     } icon: {
                         Image(uiImage: item.menuIcon)
+                    }
+                }
+            }
+            if let addable, let onAdd {
+                Divider()
+                Button {
+                    onAdd(addable)
+                } label: {
+                    SwiftUI.Label {
+                        Text("Add “\(addable.name)”")
+                    } icon: {
+                        Image(uiImage: SpendCategory.custom(addable).menuIcon)
                     }
                 }
             }
