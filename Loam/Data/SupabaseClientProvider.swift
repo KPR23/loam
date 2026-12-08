@@ -54,10 +54,8 @@ enum SupabaseClientProvider {
             return nil
         }
 
-        let storageKey = storageSuffix.map { suffix in
-            let projectRef = url.host?.split(separator: ".").first.map(String.init) ?? "project"
-            return "sb-\(projectRef)-auth-token-\(suffix)"
-        }
+        let storageKey = storageSuffix.map { "\(SupabaseConfig.sessionStorageKey)-\($0)" }
+            ?? SupabaseConfig.sessionStorageKey
 
         return SupabaseClient(
             supabaseURL: url,
@@ -66,7 +64,7 @@ enum SupabaseClientProvider {
         )
     }
 
-    private static func authOptions(storageKey: String?) -> SupabaseClientOptions.AuthOptions {
+    private static func authOptions(storageKey: String) -> SupabaseClientOptions.AuthOptions {
         #if DEBUG
         // The Keychain refuses writes from the unsigned builds CI makes, so a UI-test run keeps the session in memory.
         if LaunchEnvironment.isUITesting {
@@ -77,7 +75,11 @@ enum SupabaseClientProvider {
             )
         }
         #endif
-        return .init(storageKey: storageKey, emitLocalSessionAsInitialSession: true)
+        return .init(
+            storage: SharedAuthStorage.forApp(),
+            storageKey: storageKey,
+            emitLocalSessionAsInitialSession: true
+        )
     }
 }
 

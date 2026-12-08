@@ -41,10 +41,14 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LOAM_APP_KEYCHAIN_GROUP</key>
+	<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>LOAM_APPLE_PAY_SHORTCUT_URL</key>
 	<string>$(LOAM_APPLE_PAY_SHORTCUT_URL)</string>
 	<key>LOAM_ENVIRONMENT</key>
 	<string>$(LOAM_ENVIRONMENT)</string>
+	<key>LOAM_SHARED_KEYCHAIN_GROUP</key>
+	<string>$(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared</string>
 	<key>LOAM_TEST_JULIA_EMAIL</key>
 	<string>$(LOAM_TEST_JULIA_EMAIL)</string>
 	<key>LOAM_TEST_JULIA_PASSWORD</key>

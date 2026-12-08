@@ -20,6 +20,13 @@ enum SupabaseConfig {
         return raw.trimmingCharacters(in: .whitespacesAndNewlines)
     }()
 
+    /// The keychain name of the session: supabase-swift's default, spelled out so that an extension
+    /// reads exactly what the app writes.
+    static var sessionStorageKey: String {
+        let projectRef = URL(string: url)?.host?.split(separator: ".").first.map(String.init) ?? "project"
+        return "sb-\(projectRef)-auth-token"
+    }
+
     static var isConfigured: Bool {
         configurationIssue == nil
     }
