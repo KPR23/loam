@@ -434,7 +434,7 @@ struct AddExpenseView: View {
         }
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
-        .proPaywall(isPresented: $showsPaywall)
+        .proPaywall(isPresented: $showsPaywall, source: "add_expense")
         .onAppear {
             // Never wipe partners while editing — Release has no partner picker, and clearing
             // would demote shared expenses to personal on Save.
@@ -678,7 +678,7 @@ struct AddExpenseView: View {
         .disabled(isSaving)
         .navigationTitle("People")
         .navigationBarTitleDisplayMode(.inline)
-        .proPaywall(isPresented: $showsSplitPaywall)
+        .proPaywall(isPresented: $showsSplitPaywall, source: "split_expense")
         .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
             split.partnerIds.insert(friend.userId)
         }
@@ -729,6 +729,7 @@ struct AddExpenseView: View {
                 }
             }
             LoamFeedback.success()
+            let createdSplit = existingExpense == nil && isSplit
             if isTab {
                 amountFocused = false
                 titleFocused = false
@@ -740,6 +741,8 @@ struct AddExpenseView: View {
                 try? await Task.sleep(for: .milliseconds(700))
             }
             close(saved: true)
+            // A friend's answer is what notifications are for, so ask once the first split is out.
+            if createdSplit { await PushNotificationStore.shared.requestPermissionInContext(trigger: "shared_expense") }
         } catch {
             errorMessage = UserFacingError.message(for: error)
         }

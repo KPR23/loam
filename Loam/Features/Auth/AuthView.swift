@@ -13,7 +13,15 @@ struct AuthView: View {
                     Spacer(minLength: 0)
 
                     VStack(spacing: 12) {
-                        LoamArcMark()
+                        if let video = LoamVideo.signInLoop {
+                            LoopingVideoView(url: video)
+                                .aspectRatio(9 / 19.5, contentMode: .fit)
+                                .frame(maxHeight: 360)
+                                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                                .accessibilityHidden(true)
+                        } else {
+                            LoamArcMark()
+                        }
                         Text("Track your spending.\nSplit bills with friends.")
                             .font(.system(.title3, design: .rounded).weight(.medium))
                             .foregroundStyle(HomeTheme.secondary)

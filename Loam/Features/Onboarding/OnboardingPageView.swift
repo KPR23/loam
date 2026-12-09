@@ -3,7 +3,6 @@ import SwiftUI
 struct OnboardingPageView: View {
     var page: OnboardingPage
     var isCurrent: Bool
-    @ObservedObject var permissions: OnboardingPermissions
 
     var body: some View {
         // Centered on tall phones; scrolls instead of clipping at large text sizes.
@@ -12,7 +11,15 @@ struct OnboardingPageView: View {
                 VStack(spacing: 32) {
                     switch page {
                     case .welcome:
-                        LoamArcMark()
+                        if let video = LoamVideo.onboardingPreview {
+                            LoopingVideoView(url: video, isPlaying: isCurrent)
+                                .aspectRatio(9 / 19.5, contentMode: .fit)
+                                .frame(maxHeight: 420)
+                                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                                .accessibilityHidden(true)
+                        } else {
+                            LoamArcMark()
+                        }
                         OnboardingPageHeader(page: page)
                     case .month:
                         OnboardingMonthPreview(isCurrent: isCurrent)
@@ -20,9 +27,6 @@ struct OnboardingPageView: View {
                     case .split:
                         OnboardingSplitPreview(isCurrent: isCurrent)
                         OnboardingPageHeader(page: page)
-                    case .permissions:
-                        OnboardingPageHeader(page: page)
-                        OnboardingPermissionList(permissions: permissions)
                     }
                 }
                 .padding(.horizontal, 24)
@@ -36,6 +40,6 @@ struct OnboardingPageView: View {
 }
 
 #Preview {
-    OnboardingPageView(page: .split, isCurrent: true, permissions: OnboardingPermissions())
+    OnboardingPageView(page: .split, isCurrent: true)
         .background(HomeTheme.background)
 }
