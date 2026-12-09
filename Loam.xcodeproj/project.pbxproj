@@ -93,9 +93,11 @@
 		5385DE5F359781E589AADE85 /* BudgetArcLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED9EDABD88B51F9CFEA82A58 /* BudgetArcLayout.swift */; };
 		53AED4FFFBB986CB7B4B2DDC /* HomeExpenseRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914274A331517EC93002CE6C /* HomeExpenseRow.swift */; };
 		543F69BEE3C867F7FB1ED90F /* ExpenseCategoryPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3503DF18D70C53D65E9FAC9A /* ExpenseCategoryPicker.swift */; };
+		54C7D8DAC62E122139E54973 /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CD835D39E131CEAA0B24E8 /* Money.swift */; };
 		56B5F3D7C0915B265B5C7938 /* SplitExpenseMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA8FD22752CACE19C604B0FD /* SplitExpenseMode.swift */; };
 		56C180CB00E60F110F0C5FD9 /* OnboardingPageHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E65040300B62601566B3542 /* OnboardingPageHeader.swift */; };
 		5CD1F3E9DE25A6B8697D8F8F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = BCF0CCDD270EFAA240D80205 /* Supabase */; };
+		5D1B225D822CDC718B2A4F65 /* ExpenseMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7193E8411D8E3A9482FF8D0 /* ExpenseMessage.swift */; };
 		61B7AF3D80465B3F6F508F58 /* CalendarDateCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E27CDECAD1AC0216EB7FC75 /* CalendarDateCodec.swift */; };
 		654413FF7956D9DB29DD830D /* BudgetArcLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B664DBA46BD536B44E5F73 /* BudgetArcLayoutTests.swift */; };
 		65D547A7C01F992870BB3DEC /* BalanceRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E27EAC7F362A51A408D0EC /* BalanceRepository.swift */; };
@@ -109,6 +111,7 @@
 		6D59E7B0C7ED8ABF5459ABAD /* AppLockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16D0DAC4EFEA5F99D175C15A /* AppLockTests.swift */; };
 		6D74BA9F6F938393C56F953C /* MessagesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01B0F331FBBACCC0CEAB16A /* MessagesModel.swift */; };
 		6EDEAC6D3C1288015F254D22 /* OnboardingPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91EF8A33477674847BDE93AF /* OnboardingPermissions.swift */; };
+		71EAB892B7100D1EFA6A0AC0 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230D7634A0B21CFBD5ABD83B /* AppPreferences.swift */; };
 		7326C39296D12B70AB7C7609 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 21BC58A6AC60D3347EDFACC0 /* Supabase */; };
 		7357708B87A25731ACE86CC7 /* MemojiField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28293CE1F7363502AA86D188 /* MemojiField.swift */; };
 		75048EA416908B8FDB918686 /* ItemSplitDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A8AA7A6C01CC1BACEB57E2 /* ItemSplitDraftTests.swift */; };
@@ -144,6 +147,7 @@
 		A1DE2E876D6F44DEF0CA76D6 /* OfflineCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C65FF793CC9C8F96FB743FD /* OfflineCache.swift */; };
 		A2C54520C6CE47726CC2C827 /* ToastCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69D38CE129D80D88E65F52AE /* ToastCenter.swift */; };
 		A385DC89F56B32C668A7375C /* AddExpenseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BD805CDE31A24AD630A9703 /* AddExpenseView.swift */; };
+		A3A5B16690FA2312CFBB194A /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74E2AB24186B00FD500CE4D /* Formatters.swift */; };
 		A3D3837FCD2233B631CAD203 /* LoamUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0074DD56D78CF70693398156 /* LoamUITests.swift */; };
 		A5132B6C21AC8FDFF1CE911A /* LoamApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C15AD0F34F080CB70FB979F /* LoamApp.swift */; };
 		A78741AF07C3F1BCDAC00470 /* ExpenseDTO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB962B524FB4DB50BDBCECD /* ExpenseDTO.swift */; };
@@ -174,6 +178,7 @@
 		D02FC6D36FA2D65A11C60DBA /* AuthSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A6B1F3FF6967DADF72F0E5 /* AuthSession.swift */; };
 		D0354C61A6E7B9B07D68531D /* SplitwiseImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E9E80A79F734D370CEC719 /* SplitwiseImportTests.swift */; };
 		D0664FAE4C2311269CBD8628 /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = A74E2AB24186B00FD500CE4D /* Formatters.swift */; };
+		D376DF862797A3B62291B51C /* ExpenseShareStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EFB1F919E67DF4B88ECEC1 /* ExpenseShareStatus.swift */; };
 		D407CCA926C8FF9CF9801992 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51C4DC62775095984B18594E /* AppServices.swift */; };
 		D4AD144CD2DC5F49AE17B6F2 /* PersonBalanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF46868479457BB127DFBF4 /* PersonBalanceView.swift */; };
 		D5198E9063F112C1765093E2 /* HomeCollapsingTopBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73CC2C0E31AA168F61ABFED /* HomeCollapsingTopBar.swift */; };
@@ -1219,13 +1224,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				71EAB892B7100D1EFA6A0AC0 /* AppPreferences.swift in Sources */,
 				A792F4471E2B5F4F7E3C4DDF /* ExpenseBackend.swift in Sources */,
 				41EDC82D8EF6050E59F437F9 /* ExpenseBubble.swift in Sources */,
 				87A38B042BEB533E02656927 /* ExpenseCardView.swift in Sources */,
 				9AAE95F5714CEBBB0F89E0F2 /* ExpenseListView.swift in Sources */,
+				5D1B225D822CDC718B2A4F65 /* ExpenseMessage.swift in Sources */,
+				D376DF862797A3B62291B51C /* ExpenseShareStatus.swift in Sources */,
+				A3A5B16690FA2312CFBB194A /* Formatters.swift in Sources */,
 				6D74BA9F6F938393C56F953C /* MessagesModel.swift in Sources */,
 				C922F76DA4B0DAF1ADAF4A48 /* MessagesRootView.swift in Sources */,
 				1E6625748450AFAB3A0A5CF1 /* MessagesViewController.swift in Sources */,
+				54C7D8DAC62E122139E54973 /* Money.swift in Sources */,
 				47DC14D35CFD74E5D0CB7005 /* SharedAuthStorage.swift in Sources */,
 				E777665B662918D9489006DB /* SignInStatusView.swift in Sources */,
 				F0D16C63F1CF7A19E71AF951 /* SignedInAccount.swift in Sources */,
