@@ -1,6 +1,17 @@
 import Foundation
 import Supabase
 
+/// Money the signed-in person owes someone, in one currency.
+struct Debt: Equatable, Sendable, Identifiable {
+    var personId: UUID
+    var name: String
+    var amountMinor: Int
+    var currency: String
+
+    var id: String { "\(personId)-\(currency)" }
+    var money: Money { Money(amountMinor: amountMinor, currencyCode: currency) }
+}
+
 /// The few things the extension asks of the backend. Row access policies decide what it may read:
 /// an expense is visible only to whoever made it or holds a share of it.
 struct ExpenseBackend {
@@ -86,6 +97,104 @@ struct ExpenseBackend {
         _ = try await client
             .rpc("respond_to_expense_share", params: Params(expenseId: expenseId, action: action.rawValue))
             .execute()
+    }
+
+    /// Expenses someone else made that wait for the signed-in person's answer, newest first.
+    func pendingExpenses(for userId: UUID) async throws -> [SharedExpenseSummary] {
+        let rows: [Row] = try await client
+            .from("expense")
+            .select("id, title, merchant, amount_minor, currency, spent_at, paid_by, created_by, refunded_at, expense_share!inner(user_id, amount_minor, status)")
+            .eq("expense_share.user_id", value: userId)
+            .eq("expense_share.status", value: "pending")
+            .neq("created_by", value: userId)
+            .is("refunded_at", value: nil)
+            .order("spent_at", ascending: false)
+            .order("created_at", ascending: false)
+            .limit(40)
+            .execute()
+            .value
+        return rows.map(\.summary)
+    }
+
+    /// What the signed-in person owes others, as the app's balances confirm it.
+    func debts() async throws -> [Debt] {
+        struct BalanceRow: Decodable {
+            let personId: UUID
+            let displayName: String
+            let currency: String
+            let amountMinor: Int
+            enum CodingKeys: String, CodingKey {
+                case personId = "person_id"
+                case displayName = "display_name"
+                case currency
+                case amountMinor = "amount_minor"
+            }
+        }
+        let rows: [BalanceRow] = try await client.rpc("balance_snapshot").execute().value
+        return rows.filter { $0.amountMinor < 0 }.map {
+            Debt(personId: $0.personId, name: $0.displayName, amountMinor: -$0.amountMinor, currency: $0.currency)
+        }
+    }
+
+    /// The same call as the app's "Record repayment". The operation ID makes a retry safe.
+    func recordRepayment(of debt: Debt, operationId: UUID) async throws -> UUID {
+        struct Params: Encodable {
+            let to: UUID
+            let amountMinor: Int
+            let currency: String
+            let note: String?
+            let paidAt: String
+            let operationId: UUID
+            enum CodingKeys: String, CodingKey {
+                case to = "p_to_user_id"
+                case amountMinor = "p_amount_minor"
+                case currency = "p_currency"
+                case note = "p_note"
+                case paidAt = "p_paid_at"
+                case operationId = "p_operation_id"
+            }
+        }
+        return try await client
+            .rpc("create_repayment", params: Params(
+                to: debt.personId, amountMinor: debt.amountMinor, currency: debt.currency.uppercased(),
+                note: nil, paidAt: CalendarDateCodec.string(from: Date()), operationId: operationId
+            ))
+            .execute()
+            .value
+    }
+
+    /// The repayment, or nil when it doesn't exist or the signed-in person is neither side of it.
+    func repayment(id: UUID) async throws -> RepaymentSummary? {
+        struct RepaymentRow: Decodable {
+            let id: UUID
+            let fromUser: UUID
+            let toUser: UUID
+            let amountMinor: Int
+            let currency: String
+            let paidAt: String
+            let reversedAt: String?
+            enum CodingKeys: String, CodingKey {
+                case id, currency
+                case fromUser = "from_user"
+                case toUser = "to_user"
+                case amountMinor = "amount_minor"
+                case paidAt = "paid_at"
+                case reversedAt = "reversed_at"
+            }
+        }
+        let rows: [RepaymentRow] = try await client
+            .from("repayment")
+            .select("id, from_user, to_user, amount_minor, currency, paid_at, reversed_at")
+            .eq("id", value: id)
+            .limit(1)
+            .execute()
+            .value
+        return rows.first.map {
+            RepaymentSummary(
+                id: $0.id, fromUser: $0.fromUser, toUser: $0.toUser, amountMinor: $0.amountMinor,
+                currency: $0.currency, paidAt: $0.paidAt, isReversed: $0.reversedAt != nil
+            )
+        }
     }
 
     private struct Row: Decodable {
