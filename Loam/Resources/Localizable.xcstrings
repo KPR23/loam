@@ -11722,6 +11722,26 @@
         }
       }
     },
+    "Couldn't load this expense.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wczytać tego wydatku."
+          }
+        }
+      }
+    },
+    "Couldn't load your expenses.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wczytać wydatków."
+          }
+        }
+      }
+    },
     "Couldn't scan with the camera.": {
       "localizations": {
         "pl": {
@@ -11762,6 +11782,16 @@
         }
       }
     },
+    "Couldn't send your answer. Try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wysłać odpowiedzi. Spróbuj ponownie."
+          }
+        }
+      }
+    },
     "Part of the receipt couldn't be read. Check the items.": {
       "localizations": {
         "pl": {
@@ -11792,6 +11822,26 @@
         }
       }
     },
+    "No shared expenses yet. Split an expense with a friend in Loam first.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma jeszcze wspólnych wydatków. Najpierw podziel wydatek ze znajomym w Loam."
+          }
+        }
+      }
+    },
+    "Open Loam to refresh your sign-in.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz Loam, aby odświeżyć logowanie."
+          }
+        }
+      }
+    },
     "Open Loam to sign in.": {
       "localizations": {
         "pl": {
@@ -11802,12 +11852,112 @@
         }
       }
     },
-    "Signed in as %@": {
+    "Paid by: %@": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zalogowano jako: %@"
+            "value": "Zapłacone przez: %@"
+          }
+        }
+      }
+    },
+    "Reject": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odrzuć"
+          }
+        }
+      }
+    },
+    "Rejected": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odrzucono"
+          }
+        }
+      }
+    },
+    "Shared expense: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wspólny wydatek: %@"
+          }
+        }
+      }
+    },
+    "Tap to accept or reject": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotknij, aby zaakceptować lub odrzucić"
+          }
+        }
+      }
+    },
+    "This expense isn't for you.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten wydatek nie jest dla Ciebie."
+          }
+        }
+      }
+    },
+    "This expense was refunded.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten wydatek został zwrócony."
+          }
+        }
+      }
+    },
+    "This is your expense.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Twój wydatek."
+          }
+        }
+      }
+    },
+    "You accepted this expense.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaakceptowano ten wydatek."
+          }
+        }
+      }
+    },
+    "You rejected this expense.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odrzucono ten wydatek."
+          }
+        }
+      }
+    },
+    "Your share": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja część"
           }
         }
       }

@@ -1,21 +1,17 @@
 import SwiftUI
 
-/// A placeholder until the extension can send expenses.
+/// Shown when the app has no sign-in to share.
 struct SignInStatusView: View {
-    let account: SignedInAccount?
+    var needsRefresh = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                Image(systemName: account == nil ? "person.crop.circle.badge.questionmark" : "person.crop.circle.badge.checkmark")
+                Image(systemName: "person.crop.circle.badge.questionmark")
                     .font(.largeTitle)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                if let account {
-                    Text("Signed in as \(account.name)")
-                } else {
-                    Text("Open Loam to sign in.")
-                }
+                Text(needsRefresh ? "Open Loam to refresh your sign-in." : "Open Loam to sign in.")
             }
             .font(.headline)
             .multilineTextAlignment(.center)
