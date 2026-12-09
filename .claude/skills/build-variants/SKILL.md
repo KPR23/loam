@@ -46,6 +46,8 @@ Debug builds register **sandbox** APNs tokens (`PushEnvironment.current` in `Loa
 - Push Notifications.
 - Sign in with Apple, with `.rc` and `.dev` set to "Group with an existing primary App ID" → `app.loam.Loam`, so a user's Apple ID maps to the same account across apps.
 
+- One more explicit App ID per extension: `app.loam.Loam.messages`, `app.loam.Loam.rc.messages`, `app.loam.Loam.dev.messages`. No capabilities: the keychain group in its entitlements is covered by the team prefix, and there is no App Group. Automatic signing registers a missing one on the first Xcode build, but the Xcode Cloud and `upload-rc-archive.sh` signing can't be counted on to, so register them in the portal before the first rc tag. The extension needs no App Store Connect record.
+
 **App Store Connect.** A separate app record, **Loam RC**, for `app.loam.Loam.rc`. TestFlight builds upload there, not to the Loam record.
 
 **Xcode Cloud** (configured in App Store Connect). Xcode Cloud allows one product per repository, so both workflows live under the **Loam** product (`app.loam.Loam`, ASC app 6809904711) and Loam RC (ASC app 6835553681) has no product.
@@ -79,4 +81,5 @@ Because the client secret is for `.rc`, deleting an Apple-linked account from a 
 - After `scripts/run-sim.sh`: `plutil -p "$(xcrun simctl get_app_container booted app.loam.Loam.dev)/Info.plist" | grep -E 'CFBundleIdentifier|CFBundleDisplayName|CFBundleIconName|LOAM_ENVIRONMENT'` shows `.dev`, `Loam Dev`, `AppIcon-Dev`, `testing`. The home screen shows the blue icon.
 - Loam RC from TestFlight: orange icon, named Loam RC, installs beside Loam; Sign in with Apple works; a push arrives (proves `APNS_BUNDLE_ID`).
 - Loam Dev on a device: Sign in with Apple works and a push arrives (proves the Client IDs list and `APNS_SANDBOX_BUNDLE_ID`).
+- `asc bundle-ids list --output table` (needs the `ASC_*` variables) lists the three `.messages` App IDs next to the app ones.
 - Apple Developer: all three App IDs have Push and Sign in with Apple, `.rc` and `.dev` grouped under `app.loam.Loam`. App Store Connect has the Loam RC record and the latest `rc/*` build lands there.
