@@ -174,14 +174,16 @@ struct MainTabView: View {
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
-            // A tab can't hold a menu, so one hangs from an invisible button. The system draws a menu over its
-            // source, so the source sits just above the Add tab, which keeps the menu clear of it.
+            // A tab can't hold a menu, so one hangs from an invisible button. The system opens the menu above its
+            // source, so the source sits at the top edge of the Add tab. How far it sits above or below that edge
+            // sets how close the menu opens to the tab bar.
             .overlay(alignment: .bottomTrailing) {
                 SystemMenuAnchor(items: addMenuItems, requests: addMenuRequests)
                     .frame(width: 62, height: 1)
                     .padding(.trailing, 21)
-                    // The tab's 62pt circle ends 21pt above the screen's bottom edge.
-                    .padding(.bottom, 21 + 62 + 8)
+                    // The tab's 62pt circle spans 21pt to 83pt above the screen's bottom edge. The source reaches
+                    // 2pt into its top on purpose, so the menu opens close to the tab.
+                    .padding(.bottom, 21 + 62 - 2)
                     .allowsHitTesting(false)
                     .ignoresSafeArea()
             }
