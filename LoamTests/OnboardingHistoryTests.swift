@@ -27,6 +27,7 @@ final class OnboardingHistoryTests: XCTestCase {
     func testKeysEveryLaunchWritesDoNotCountAsHistory() {
         defaults.set(true, forKey: "loam.demo.fixtures.removed")
         defaults.set(false, forKey: OnboardingView.completedKey)
+        defaults.set(Date(), forKey: "loam.installedAt")
         defaults.set("other", forKey: "com.revenuecat.userdefaults.appUserID.new")
 
         XCTAssertFalse(hasUsedLoam())

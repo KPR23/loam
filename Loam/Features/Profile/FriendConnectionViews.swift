@@ -268,7 +268,7 @@ struct ShareConnectionCodeView: View {
         .navigationTitle("Share my code")
         .navigationBarTitleDisplayMode(.inline)
         .task { if invitation == nil { await loadOrCreate() } }
-        .proPaywall(isPresented: $showsPaywall)
+        .proPaywall(isPresented: $showsPaywall, source: "friend_invite")
         .onChange(of: subscriptions.isPro) { _, isPro in
             if isPro, requiresPro { requiresPro = false; Task { await create() } }
         }
@@ -404,6 +404,7 @@ private struct ConnectionCodePrompt: ViewModifier {
             let friend = try await connectionStore.redeem(code: normalizedCode)
             isPresented = false
             onConnected?(friend)
+            await PushNotificationStore.shared.requestPermissionInContext(trigger: "friend_connected")
         } catch { self.error = UserFacingError.message(for: error) }
     }
 }
@@ -440,7 +441,7 @@ private struct PlaceholderFriendPrompt: ViewModifier {
                         .onAppear { isFocused = true }
                 }
             }
-            .proPaywall(isPresented: $showsPaywall) {
+            .proPaywall(isPresented: $showsPaywall, source: "placeholder_friend") {
                 // Upgraded on the paywall: carry on to the name sheet now that it's gone.
                 if subscriptions.isPro { isPresented = true }
             }
@@ -512,7 +513,7 @@ private struct RenamePlaceholderPrompt: ViewModifier {
                         .onAppear { isFocused = true }
                 }
             }
-            .proPaywall(isPresented: $showsPaywall) {
+            .proPaywall(isPresented: $showsPaywall, source: "friend_rename") {
                 // Upgraded on the paywall: carry on to the rename sheet now that it's gone.
                 if subscriptions.isPro { friend = pendingFriend }
                 pendingFriend = nil

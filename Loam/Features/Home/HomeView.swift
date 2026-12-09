@@ -68,6 +68,13 @@ struct HomeView: View {
                     }
                 }
 
+                if expenseStore.period == .currentMonth && !isLoadingMonth {
+                    FirstStepsCard(
+                        onAddExpense: onAddExpense,
+                        onInviteFriend: { navigator.pendingScreen = .profile },
+                        onSeeBalances: { navigator.pendingScreen = .balances }
+                    )
+                }
                 pendingAcceptanceSection
                 incomingProposalsSection
                 expenseList
@@ -769,4 +776,5 @@ struct HomeView: View {
         .environmentObject(ExpenseStore())
         .environmentObject(PushNotificationStore.shared)
         .environmentObject(AppNavigator())
+        .environmentObject(ConnectionStore())
 }

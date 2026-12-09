@@ -5,22 +5,24 @@ import RevenueCat
 extension View {
     /// Presents the Loam Pro paywall. Its packages (yearly, monthly) and prices
     /// come from the current RevenueCat offering; the layout and copy live here.
-    /// `onDismiss` runs once the sheet is fully gone, so it can present another one.
-    func proPaywall(isPresented: Binding<Bool>, onDismiss: (() -> Void)? = nil) -> some View {
-        modifier(ProPaywallModifier(isPresented: isPresented, onDismiss: onDismiss))
+    /// `onDismiss` runs once the sheet is fully gone, so it can present another one. `source` names the
+    /// screen that opened it, for the paywall analytics events.
+    func proPaywall(isPresented: Binding<Bool>, source: String, onDismiss: (() -> Void)? = nil) -> some View {
+        modifier(ProPaywallModifier(isPresented: isPresented, source: source, onDismiss: onDismiss))
     }
 }
 
 private struct ProPaywallModifier: ViewModifier {
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @Binding var isPresented: Bool
+    let source: String
     let onDismiss: (() -> Void)?
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
             Group {
                 if subscriptions.isAvailable {
-                    ProPaywallView()
+                    ProPaywallView(source: source)
                 } else {
                     PurchasesUnavailableView()
                 }
@@ -31,8 +33,10 @@ private struct ProPaywallModifier: ViewModifier {
 }
 
 private struct ProPaywallView: View {
+    let source: String
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @Environment(\.dismiss) private var dismiss
+    @State private var didUnlockPro = false
 
     @State private var packages: [Package] = []
     @State private var selectedId: String?
@@ -88,6 +92,11 @@ private struct ProPaywallView: View {
         }
         .interactiveDismissDisabled(isBusy)
         .task { await loadPackages() }
+        .onAppear { Telemetry.capture(.paywallViewed(source: source)) }
+        .onDisappear {
+            // A purchase or restore is already in RevenueCat's events; this is only people who left.
+            if !didUnlockPro { Telemetry.capture(.paywallDismissed(source: source)) }
+        }
     }
 
     // MARK: Sections
@@ -337,6 +346,7 @@ private struct ProPaywallView: View {
             let result = try await Purchases.shared.purchase(package: package)
             guard !result.userCancelled else { return }
             LoamFeedback.success()
+            didUnlockPro = true
             dismiss()
             await subscriptions.didUpdate(result.customerInfo)
         } catch {
@@ -354,6 +364,7 @@ private struct ProPaywallView: View {
             let info = try await Purchases.shared.restorePurchases()
             if info.entitlements.active[SubscriptionStore.entitlementId] != nil {
                 LoamFeedback.success()
+                didUnlockPro = true
                 dismiss()
                 await subscriptions.didUpdate(info)
             } else {

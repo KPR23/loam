@@ -155,7 +155,7 @@ struct ProposeEditSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
-            .proPaywall(isPresented: $showsPaywall)
+            .proPaywall(isPresented: $showsPaywall, source: "propose_edit")
             .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
                 formState.selectedPartnerUserIds.insert(friend.userId)
             }

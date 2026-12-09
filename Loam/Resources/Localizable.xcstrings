@@ -2073,16 +2073,6 @@
         }
       }
     },
-    "Allow %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zezwól: %@"
-          }
-        }
-      }
-    },
     "Allow notifications": {
       "localizations": {
         "pl": {
@@ -5373,16 +5363,6 @@
         }
       }
     },
-    "It's optional. You can change it anytime in Settings.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To opcjonalne. Możesz to zmienić w dowolnej chwili w Ustawieniach."
-          }
-        }
-      }
-    },
     "Its expenses move to Other, for you and for friends you shared them with.": {
       "localizations": {
         "pl": {
@@ -5409,16 +5389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Julia ma Ci do oddania"
-          }
-        }
-      }
-    },
-    "Know when a friend adds a bill or pays you back.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dowiedz się, gdy znajomy doda rachunek lub odda Ci pieniądze."
           }
         }
       }
@@ -8311,16 +8281,6 @@
         }
       }
     },
-    "Stay in the loop": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bądź na bieżąco"
-          }
-        }
-      }
-    },
     "Subscribe": {
       "localizations": {
         "pl": {
@@ -9540,16 +9500,6 @@
         }
       }
     },
-    "Turn on %@ in Settings": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Włącz %@ w Ustawieniach"
-          }
-        }
-      }
-    },
     "Turn on Allow Notifications in iOS Settings to hear about activity. Your choices below are kept.": {
       "localizations": {
         "pl": {
@@ -9856,16 +9806,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Po zbliżeniu karty"
-          }
-        }
-      }
-    },
-    "When you open the app, how onboarding went, and actions like adding an expense, repaying or connecting a friend.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiedy otwierasz aplikację, jak przebiegło wprowadzenie oraz czynności takie jak dodanie wydatku, spłata czy połączenie ze znajomym."
           }
         }
       }
@@ -11570,6 +11510,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cofnij zwrot, zanim odpowiesz."
+          }
+        }
+      }
+    },
+    "First steps": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pierwsze kroki"
+          }
+        }
+      }
+    },
+    "Hide first steps": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj pierwsze kroki"
+          }
+        }
+      }
+    },
+    "Invite a friend": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaproś znajomego"
+          }
+        }
+      }
+    },
+    "See who owes whom": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobacz, kto komu wisi"
+          }
+        }
+      }
+    },
+    "Three quick steps to get started.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trzy szybkie kroki na start."
+          }
+        }
+      }
+    },
+    "When you open the app, how onboarding went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiedy otwierasz aplikację, jak przebiegło wprowadzenie oraz czynności takie jak dodanie wydatku, spłata, zaproszenie lub połączenie ze znajomym czy otwarcie ekranu Pro."
           }
         }
       }

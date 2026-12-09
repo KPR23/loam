@@ -51,7 +51,7 @@ struct AnalyticsConsentSheet: View {
             .multilineTextAlignment(.center)
 
             VStack(alignment: .leading, spacing: 14) {
-                point("checkmark.circle.fill", .green, "When you open the app, how onboarding went, and actions like adding an expense, repaying or connecting a friend.")
+                point("checkmark.circle.fill", .green, "When you open the app, how onboarding went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.")
                 point("xmark.circle.fill", .red, "Never amounts, descriptions, notes, names or photos.")
                 point("slider.horizontal.3", .secondary, "Change your mind any time in Settings. Crash reports (device model, iOS and app version, never your expenses) are sent unless you turn them off there.")
             }

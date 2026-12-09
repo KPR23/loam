@@ -111,6 +111,15 @@ final class PushNotificationStore: ObservableObject {
         return permission == .allowed
     }
 
+    /// Asks for permission right after something happened that notifications are for, such as a
+    /// friend's first shared expense. Does nothing once the person has answered, so it never nags.
+    func requestPermissionInContext(trigger: String) async {
+        await refreshPermission()
+        guard permission == .notDetermined else { return }
+        let allowed = await requestPermission()
+        Telemetry.capture(.notificationsPromptAnswered(trigger: trigger, allowed: allowed))
+    }
+
     func didRegister(deviceToken data: Data) async {
         deviceToken = Self.hex(data)
         await syncRegistration()

@@ -113,7 +113,7 @@ struct SplitwiseImportView: View {
         }
         .safeAreaInset(edge: .bottom) { importBar }
         .errorToast($error)
-        .proPaywall(isPresented: $showsPaywall)
+        .proPaywall(isPresented: $showsPaywall, source: "splitwise_import")
         .task { await connectionStore.refresh(userId: authSession.userId) }
         .onAppear {
             guard !hasSuggestedMe else { return }

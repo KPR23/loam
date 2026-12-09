@@ -101,7 +101,7 @@ struct SplitExpenseSheet: View {
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .task { await connectionStore.refresh(userId: myUserId) }
-            .proPaywall(isPresented: $showsPaywall)
+            .proPaywall(isPresented: $showsPaywall, source: "split_expense")
             .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
                 formState.selectedPartnerUserIds.insert(friend.userId)
             }

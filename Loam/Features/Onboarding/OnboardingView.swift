@@ -1,21 +1,20 @@
 import SwiftUI
 
-/// Shown once before the first sign-in: what Loam does, then the optional permissions.
+/// Shown once before the first sign-in: what Loam does in three short pages. Notifications are asked
+/// for later, in context, once there's something to be notified about.
 struct OnboardingView: View {
     static let completedKey = "loam.onboardingCompleted"
 
     var onFinish: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @StateObject private var permissions = OnboardingPermissions()
     @State private var page: OnboardingPage = .welcome
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Spacer()
-                if page != .permissions {
+                if page.next != nil {
                     Button("Skip", action: skip)
                         .font(.body.weight(.medium))
                         .tint(.secondary)
@@ -28,7 +27,7 @@ struct OnboardingView: View {
 
             TabView(selection: $page) {
                 ForEach(OnboardingPage.allCases) { item in
-                    OnboardingPageView(page: item, isCurrent: item == page, permissions: permissions)
+                    OnboardingPageView(page: item, isCurrent: item == page)
                         .tag(item)
                 }
             }
@@ -51,13 +50,9 @@ struct OnboardingView: View {
         .animation(reduceMotion ? nil : .snappy, value: page)
         .task {
             OnboardingProgress.begin()
-            await permissions.refresh()
+            OnboardingProgress.reached(.welcome)
         }
         .onChange(of: page) { _, newPage in OnboardingProgress.reached(newPage) }
-        .onChange(of: scenePhase) { _, phase in
-            // People who turned notifications on in Settings come back to a checkmark.
-            if phase == .active { Task { await permissions.refresh() } }
-        }
     }
 
     private func advance() {
@@ -65,16 +60,16 @@ struct OnboardingView: View {
         if let next = page.next {
             page = next
         } else {
-            OnboardingProgress.finished(notificationsAllowed: permissions.notifications == .allowed)
+            OnboardingProgress.finished()
             onFinish()
         }
     }
 
-    /// Skipping the story still lands on permissions, which people can then decline in one tap.
     private func skip() {
         LoamFeedback.tap()
         OnboardingProgress.skipped(from: page)
-        page = .permissions
+        OnboardingProgress.finished()
+        onFinish()
     }
 }
 

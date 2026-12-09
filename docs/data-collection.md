@@ -20,7 +20,14 @@ setup screens below, sent by hand.
 | Event | Properties | Why |
 | --- | --- | --- |
 | Application Installed / Opened / Updated / Backgrounded (SDK lifecycle) | app version, build | Activity and retention |
-| `onboarding finished` | `furthest_page`, `skipped`, `notifications_allowed` | How onboarding went |
+| `onboarding finished` | `furthest_page`, `skipped` | How onboarding went |
+| `onboarding page viewed` | `page`, `position`, `seconds_in` | Where in onboarding people stop. One per page reached, sent with the summary after sign-in and opt-in |
+| `onboarding skipped` | `from_page` | Skip was tapped on this page |
+| `first expense created` | `shared`, `source`, `hours_since_install` | Activation: the account's first expense, once per account. Only on installs made after this shipped, so older accounts don't report an old expense as their first |
+| `invite created` | none | A friend invitation code was made. Not whether it was shared or used; `friend connected` shows that |
+| `paywall viewed` | `source` (the screen that opened it) | Top of the Pro purchase funnel; purchases come from RevenueCat |
+| `paywall dismissed` | `source` | The paywall was closed without a purchase or restore |
+| `notifications prompt answered` | `trigger` (`shared_expense`, `friend_connected`), `allowed` | Loam asks for notification permission in context, once; the answer to iOS's prompt |
 | `expense created` | `shared`, `recurring`, `participant_count`, `source` (`app`, `siri`, `apple_pay`) | Core action; first one is activation |
 | `repayment recorded` | none | Uses the split feature |
 | `friend connected` | none | Uses the split feature |
@@ -31,7 +38,7 @@ setup screens below, sent by hand.
 | `apple pay payment received` | `mode` (`add_now`, `ask_first`), `result` (`added`, `asked`, `refund_skipped`, `missing_amount`, `unsupported_currency`, `failed`) | The automation is set up and runs. Never the amount, currency or merchant |
 
 PostHog also attaches standard device properties (model, OS and app version, locale). Onboarding runs
-before sign-in, so its progress is saved on the device and sent once, after the user opts in.
+before sign-in, so its progress (which pages, and seconds into onboarding) is saved on the device and sent once, after the user opts in. `hours_since_install` comes from a date stored on the device at the first launch of a fresh install.
 People who leave before sign-in or decline analytics are not counted. The Apple Pay automation runs
 in the background, often with the app closed: its events wait on the device and are sent the next
 time PostHog flushes, so they can arrive late.
