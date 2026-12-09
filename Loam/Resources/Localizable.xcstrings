@@ -2043,16 +2043,6 @@
         }
       }
     },
-    "Allow %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zezwól: %@"
-          }
-        }
-      }
-    },
     "Allow notifications": {
       "localizations": {
         "pl": {
@@ -4645,6 +4635,16 @@
         }
       }
     },
+    "First steps": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pierwsze kroki"
+          }
+        }
+      }
+    },
     "Fish": {
       "localizations": {
         "pl": {
@@ -5055,6 +5055,16 @@
         }
       }
     },
+    "Hide first steps": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj pierwsze kroki"
+          }
+        }
+      }
+    },
     "Hide keyboard": {
       "localizations": {
         "pl": {
@@ -5421,6 +5431,16 @@
         }
       }
     },
+    "Invite a friend": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaproś znajomego"
+          }
+        }
+      }
+    },
     "Invite more people": {
       "localizations": {
         "pl": {
@@ -5477,16 +5497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zostało rozliczone lub zmienione pod Twoją nieobecność. Wybierz, z kim była spłata."
-          }
-        }
-      }
-    },
-    "It's optional. You can change it anytime in Settings.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To opcjonalne. Możesz to zmienić w dowolnej chwili w Ustawieniach."
           }
         }
       }
@@ -5557,16 +5567,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tylko na urządzeniu"
-          }
-        }
-      }
-    },
-    "Know when a friend adds a bill or pays you back.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dowiedz się, gdy znajomy doda rachunek lub odda Ci pieniądze."
           }
         }
       }
@@ -7891,6 +7891,16 @@
         }
       }
     },
+    "See who owes whom": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobacz, kto komu wisi"
+          }
+        }
+      }
+    },
     "Select at least one person to share this expense with.": {
       "localizations": {
         "pl": {
@@ -8539,16 +8549,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status chwilowo niedostępny"
-          }
-        }
-      }
-    },
-    "Stay in the loop": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bądź na bieżąco"
           }
         }
       }
@@ -9453,6 +9453,16 @@
         }
       }
     },
+    "Three quick steps to get started.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trzy szybkie kroki na start."
+          }
+        }
+      }
+    },
     "Time zone": {
       "localizations": {
         "pl": {
@@ -9659,16 +9669,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wyłącz blokadę aplikacji"
-          }
-        }
-      }
-    },
-    "Turn on %@ in Settings": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Włącz %@ w Ustawieniach"
           }
         }
       }
@@ -10033,12 +10033,12 @@
         }
       }
     },
-    "When you open the app, how onboarding went, and actions like adding an expense, repaying or connecting a friend.": {
+    "When you open the app, how onboarding went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kiedy otwierasz aplikację, jak przebiegło wprowadzenie oraz czynności takie jak dodanie wydatku, spłata czy połączenie ze znajomym."
+            "value": "Kiedy otwierasz aplikację, jak przebiegło wprowadzenie oraz czynności takie jak dodanie wydatku, spłata, zaproszenie lub połączenie ze znajomym czy otwarcie ekranu Pro."
           }
         }
       }

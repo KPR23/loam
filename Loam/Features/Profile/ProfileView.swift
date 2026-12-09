@@ -890,7 +890,7 @@ private struct ProUpgradeSection: View {
                     ProUpgradeCard()
                 }
                 .buttonStyle(.plain)
-                .proPaywall(isPresented: $showsPaywall)
+                .proPaywall(isPresented: $showsPaywall, source: "profile_upgrade")
                 .listRowBackground(ProUpgradeCard.background)
             }
         }
@@ -970,7 +970,7 @@ private struct CategoriesRow: View {
                 }
             }
             .accessibilityHint("Custom categories need Loam Pro")
-            .proPaywall(isPresented: $showsPaywall)
+            .proPaywall(isPresented: $showsPaywall, source: "custom_categories")
         }
     }
 }
@@ -1044,7 +1044,7 @@ private struct SubscriptionView: View {
         .background(HomeTheme.background)
         .navigationTitle("Subscription")
         .navigationBarTitleDisplayMode(.inline)
-        .proPaywall(isPresented: $showsPaywall)
+        .proPaywall(isPresented: $showsPaywall, source: "profile_subscription")
         .presentCustomerCenter(isPresented: $showsCustomerCenter)
     }
 

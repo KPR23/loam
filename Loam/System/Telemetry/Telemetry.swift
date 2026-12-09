@@ -14,12 +14,16 @@ enum Telemetry {
     private static let analyticsConsentKeyPrefix = "loam.analyticsConsent."
     private static let analyticsAnsweredKeyPrefix = "loam.analyticsAnswered."
 
+    private static let firstExpenseKeyPrefix = "loam.firstExpenseReported."
+    private static let installedAtKey = "loam.installedAt"
+
     private static let crashReportsKey = "loam.crashReports.enabled"
 
     private static var postHogStarted = false
     private static var userId: String?
 
     static func start() {
+        recordInstallDateIfNeeded()
         // Xcode already shows a Debug build's crashes, and its debugger pauses would reach
         // Sentry as app hangs, so only TestFlight and App Store builds report.
         #if !DEBUG
@@ -83,6 +87,34 @@ enum Telemetry {
     static func capture(_ event: ProductEvent) {
         guard postHogStarted else { return }
         PostHogSDK.shared.capture(event.name, properties: event.properties)
+    }
+
+    /// Sends `first expense created` the first time this account saves an expense. Nothing is
+    /// stored or sent without analytics consent, so the check stays local.
+    static func captureExpenseCreated(shared: Bool, source: ExpenseSource) {
+        guard postHogStarted, let userId, hasAnalyticsConsent(forNormalizedId: userId) else { return }
+        // Only fresh installs carry the install date. Accounts that used Loam before it existed
+        // would report an old expense as their first, so they are left out.
+        guard let installedAt = UserDefaults.standard.object(forKey: installedAtKey) as? Date else { return }
+        let key = firstExpenseKeyPrefix + userId
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let hours = max(0, Int(Date().timeIntervalSince(installedAt) / 3600))
+        capture(.firstExpenseCreated(shared: shared, source: source, hoursSinceInstall: hours))
+    }
+
+    /// Remembers when a fresh install first opened, for `hours_since_install`. Installs that were
+    /// already in use before this existed get no date.
+    private static func recordInstallDateIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: installedAtKey) == nil,
+              !defaults.bool(forKey: OnboardingView.completedKey),
+              !OnboardingHistory.hasUsedLoam() else { return }
+        defaults.set(Date(), forKey: installedAtKey)
+    }
+
+    private static func hasAnalyticsConsent(forNormalizedId id: String) -> Bool {
+        UserDefaults.standard.bool(forKey: analyticsConsentKey(for: id))
     }
 
     private static func startSentry() {
@@ -176,7 +208,23 @@ enum ProductEvent {
     case repaymentRecorded
     case friendConnected
     /// How far onboarding got. Recorded on the device before sign-in and sent once, after opt-in.
-    case onboardingFinished(furthestPage: String, skipped: Bool, notificationsAllowed: Bool)
+    case onboardingFinished(furthestPage: String, skipped: Bool)
+    /// One per onboarding page the person reached, sent with the summary. `secondsIn` is how long
+    /// after onboarding opened the page appeared, since the events themselves are sent after sign-in.
+    case onboardingPageViewed(page: String, position: Int, secondsIn: Int)
+    /// Skip was tapped on `page`. Sent with the summary.
+    case onboardingSkipped(fromPage: String)
+    /// The account's first expense on a fresh install, once per account. `hoursSinceInstall` is nil
+    /// only in tests.
+    case firstExpenseCreated(shared: Bool, source: ExpenseSource, hoursSinceInstall: Int?)
+    /// A friend invitation (code) was created. Not whether it was then sent or used.
+    case inviteCreated
+    /// The Pro paywall appeared. `source` is the screen that opened it.
+    case paywallViewed(source: String)
+    /// The paywall was closed without a purchase.
+    case paywallDismissed(source: String)
+    /// Loam asked for notification permission in context. `trigger` is what led to it.
+    case notificationsPromptAnswered(trigger: String, allowed: Bool)
     /// The Apple Pay automation's intro in Profile.
     case applePayIntroViewed
     /// The setup steps. `readyMadeShortcut` is true when this build and iOS offer Loam's shortcut.
@@ -196,6 +244,13 @@ enum ProductEvent {
         case .repaymentRecorded: "repayment recorded"
         case .friendConnected: "friend connected"
         case .onboardingFinished: "onboarding finished"
+        case .onboardingPageViewed: "onboarding page viewed"
+        case .onboardingSkipped: "onboarding skipped"
+        case .firstExpenseCreated: "first expense created"
+        case .inviteCreated: "invite created"
+        case .paywallViewed: "paywall viewed"
+        case .paywallDismissed: "paywall dismissed"
+        case .notificationsPromptAnswered: "notifications prompt answered"
         case .applePayIntroViewed: "apple pay intro viewed"
         case .applePaySetupViewed: "apple pay setup viewed"
         case .applePaySetupButtonTapped: "apple pay setup button tapped"
@@ -208,17 +263,35 @@ enum ProductEvent {
         switch self {
         case let .expenseCreated(shared, recurring, participantCount, source):
             ["shared": shared, "recurring": recurring, "participant_count": participantCount, "source": source.rawValue]
-        case let .onboardingFinished(furthestPage, skipped, notificationsAllowed):
-            ["furthest_page": furthestPage, "skipped": skipped, "notifications_allowed": notificationsAllowed]
+        case let .onboardingFinished(furthestPage, skipped):
+            ["furthest_page": furthestPage, "skipped": skipped]
+        case let .onboardingPageViewed(page, position, secondsIn):
+            ["page": page, "position": position, "seconds_in": secondsIn]
+        case let .onboardingSkipped(fromPage):
+            ["from_page": fromPage]
+        case let .firstExpenseCreated(shared, source, hoursSinceInstall):
+            Self.firstExpenseProperties(shared: shared, source: source, hoursSinceInstall: hoursSinceInstall)
+        case let .paywallViewed(source), let .paywallDismissed(source):
+            ["source": source]
+        case let .notificationsPromptAnswered(trigger, allowed):
+            ["trigger": trigger, "allowed": allowed]
         case let .applePaySetupViewed(readyMadeShortcut):
             ["ready_made_shortcut": readyMadeShortcut]
         case let .applePaySetupButtonTapped(readyMadeShortcut, linkOpened):
             ["ready_made_shortcut": readyMadeShortcut, "link_opened": linkOpened]
         case let .applePayPaymentReceived(mode, result):
             ["mode": mode.analyticsValue, "result": result.rawValue]
-        case .repaymentRecorded, .friendConnected, .applePayIntroViewed, .applePayManualStepsOpened:
+        case .repaymentRecorded, .friendConnected, .inviteCreated, .applePayIntroViewed, .applePayManualStepsOpened:
             nil
         }
+    }
+}
+
+private extension ProductEvent {
+    static func firstExpenseProperties(shared: Bool, source: ExpenseSource, hoursSinceInstall: Int?) -> [String: Any] {
+        var properties: [String: Any] = ["shared": shared, "source": source.rawValue]
+        if let hoursSinceInstall { properties["hours_since_install"] = hoursSinceInstall }
+        return properties
     }
 }
 

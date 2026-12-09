@@ -44,7 +44,12 @@ final class ConnectionStore: ObservableObject {
             }
         } catch { guard requestID == token else { return }; lastError = UserFacingError.message(for: error) }
     }
-    func createInvitation() async throws -> ConnectionInvitation { guard let client = SupabaseClientProvider.shared else { throw ConnectionError.unavailable }; return try await LoamErrorCapture.withCapture("connections.invitation_create_failed") { try await SupabaseConnectionRepository(client: client).createInvitation() } }
+    func createInvitation() async throws -> ConnectionInvitation {
+        guard let client = SupabaseClientProvider.shared else { throw ConnectionError.unavailable }
+        let invitation = try await LoamErrorCapture.withCapture("connections.invitation_create_failed") { try await SupabaseConnectionRepository(client: client).createInvitation() }
+        Telemetry.capture(.inviteCreated)
+        return invitation
+    }
     func activeInvitation() async throws -> ConnectionInvitation? { guard let client = SupabaseClientProvider.shared else { throw ConnectionError.unavailable }; return try await SupabaseConnectionRepository(client: client).activeInvitation() }
     func revokeInvitation() async throws { guard let client = SupabaseClientProvider.shared else { throw ConnectionError.unavailable }; try await LoamErrorCapture.withCapture("connections.invitation_revoke_failed") { try await SupabaseConnectionRepository(client: client).revokeInvitation() } }
     func preview(code: String) async throws -> String { guard let client = SupabaseClientProvider.shared else { throw ConnectionError.unavailable }; return try await SupabaseConnectionRepository(client: client).preview(code: code) }
