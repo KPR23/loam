@@ -1,9 +1,13 @@
 import SwiftUI
 
-/// The expenses someone can send into the conversation.
+/// A list of expenses to pick one from: to send into the conversation, or to answer.
 struct ExpenseListView: View {
     let load: Load<[SharedExpenseSummary]>
-    let send: (SharedExpenseSummary) -> Void
+    let emptyText: LocalizedStringKey
+    let emptyImage: String
+    /// The symbol at the end of each row, which says what picking it does.
+    let rowImage: String
+    let pick: (SharedExpenseSummary) -> Void
     let retry: () -> Void
 
     var body: some View {
@@ -16,13 +20,10 @@ struct ExpenseListView: View {
                 Button("Try again", action: retry)
             }
         case .loaded(let expenses) where expenses.isEmpty:
-            StatusMessage(
-                text: "No shared expenses yet. Split an expense with a friend in Loam first.",
-                systemImage: "tray"
-            ) { EmptyView() }
+            StatusMessage(text: emptyText, systemImage: emptyImage) { EmptyView() }
         case .loaded(let expenses):
             List(expenses) { expense in
-                Button { send(expense) } label: { ExpenseRow(expense: expense) }
+                Button { pick(expense) } label: { ExpenseRow(expense: expense, image: rowImage) }
                     .buttonStyle(.plain)
             }
             .listStyle(.plain)
@@ -32,6 +33,7 @@ struct ExpenseListView: View {
 
 private struct ExpenseRow: View {
     let expense: SharedExpenseSummary
+    let image: String
 
     var body: some View {
         HStack(spacing: 12) {
@@ -49,7 +51,7 @@ private struct ExpenseRow: View {
             Text(MoneyFormatter.string(from: Money(amountMinor: expense.amountMinor, currencyCode: expense.currency)))
                 .font(.headline)
                 .monospacedDigit()
-            Image(systemName: "paperplane")
+            Image(systemName: image)
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
         }

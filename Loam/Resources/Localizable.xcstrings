@@ -80,6 +80,16 @@
         }
       }
     },
+    "%@ paid you back.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ oddał(a) Ci pieniądze."
+          }
+        }
+      }
+    },
     "%@ The App Store had a problem. Try again.": {
       "localizations": {
         "pl": {
@@ -3207,6 +3217,26 @@
         }
       }
     },
+    "Couldn't load this payment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wczytać tej płatności."
+          }
+        }
+      }
+    },
+    "Couldn't load your balances.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się wczytać Twoich sald."
+          }
+        }
+      }
+    },
     "Couldn't load your notification settings.": {
       "localizations": {
         "pl": {
@@ -3243,6 +3273,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udało się odczytać tego zdjęcia. Wybierz inne."
+          }
+        }
+      }
+    },
+    "Couldn't record the payment. Try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zapisać płatności. Spróbuj ponownie."
           }
         }
       }
@@ -5891,6 +5931,16 @@
         }
       }
     },
+    "Mark as paid": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznacz jako zapłacone"
+          }
+        }
+      }
+    },
     "Mark as read": {
       "localizations": {
         "pl": {
@@ -6417,6 +6467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brak wspólnych wydatków"
+          }
+        }
+      }
+    },
+    "Nothing waiting for your answer.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic nie czeka na Twoją odpowiedź."
           }
         }
       }
@@ -7951,6 +8011,16 @@
         }
       }
     },
+    "Settle up": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozlicz"
+          }
+        }
+      }
+    },
     "Settle up before removing this friend.": {
       "localizations": {
         "pl": {
@@ -8077,6 +8147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aplikacja Skróty nie jest zainstalowana"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż"
           }
         }
       }
@@ -8639,6 +8719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stuknij, aby zobaczyć lub zmienić."
+          }
+        }
+      }
+    },
+    "Tap to see the details": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij, aby zobaczyć szczegóły"
           }
         }
       }
@@ -9253,6 +9343,26 @@
         }
       }
     },
+    "This payment isn't for you.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta płatność nie jest dla Ciebie."
+          }
+        }
+      }
+    },
+    "This payment was taken back.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta płatność została cofnięta."
+          }
+        }
+      }
+    },
     "This permanently removes your on-device demo data. This can’t be undone.": {
       "localizations": {
         "pl": {
@@ -9399,6 +9509,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dla: %@"
+          }
+        }
+      }
+    },
+    "To accept": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do akceptacji"
           }
         }
       }
@@ -10303,6 +10423,16 @@
         }
       }
     },
+    "You don't owe anyone right now.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nikomu teraz nic nie jesteś winien(-na)."
+          }
+        }
+      }
+    },
     "You edited %@": {
       "localizations": {
         "pl": {
@@ -10423,6 +10553,16 @@
         }
       }
     },
+    "You owe %@. Record it as paid and let them know in this conversation.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jesteś winien(-na): %@. Zapisz to jako zapłacone i daj znać w tej rozmowie."
+          }
+        }
+      }
+    },
     "You owe overall": {
       "localizations": {
         "pl": {
@@ -10449,6 +10589,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oddajesz pieniądze: %@"
+          }
+        }
+      }
+    },
+    "You paid %@ back.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oddałeś(-aś) pieniądze: %@."
           }
         }
       }

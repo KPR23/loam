@@ -9,6 +9,10 @@ final class MessagesViewController: MSMessagesAppViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         model.didAnswer = { [weak self] expense, status in self?.updateBubble(for: expense, status: status) }
+        model.didSettle = { [weak self] id in
+            self?.activeConversation?.insert(RepaymentBubble.message(repaymentId: id)) { _ in }
+            self?.dismiss()
+        }
         let host = UIHostingController(rootView: MessagesRootView(model: model, send: { [weak self] in self?.send($0) }))
         addChild(host)
         host.view.frame = view.bounds
@@ -28,9 +32,13 @@ final class MessagesViewController: MSMessagesAppViewController {
         open(message)
     }
 
-    /// A tapped bubble opens its expense; anything else opens the list to send from.
+    /// A tapped bubble opens its expense or repayment; anything else opens the list to send from.
     private func open(_ message: MSMessage?) {
-        if let id = ExpenseMessageLink.expenseId(from: message?.url) {
+        if let id = RepaymentMessageLink.repaymentId(from: message?.url) {
+            openedSession = nil
+            requestPresentationStyle(.expanded)
+            model.showRepayment(id: id)
+        } else if let id = ExpenseMessageLink.expenseId(from: message?.url) {
             openedSession = message?.session
             requestPresentationStyle(.expanded)
             model.showExpense(id: id)

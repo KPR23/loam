@@ -134,8 +134,10 @@ targets:
       - path: Loam/Core/AppPreferences.swift
       - path: Loam/Core/ExpenseMessage.swift
       - path: Loam/Core/ExpenseShareStatus.swift
+      - path: Loam/Core/CalendarDateCodec.swift
       - path: Loam/Core/Formatters.swift
       - path: Loam/Core/Money.swift
+      - path: Loam/Core/RepaymentMessage.swift
       - path: Loam/Data/SharedAuthStorage.swift
       - path: Loam/Data/SupabaseConfig.swift
       - path: Loam/Resources/Localizable.xcstrings

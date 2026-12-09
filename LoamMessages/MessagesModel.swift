@@ -23,6 +23,34 @@ final class MessagesModel {
         var content: Load<Content> = .loading
         var isAnswering = false
         var answerFailed = false
+        /// Opened from the list of expenses waiting for an answer, so it can go back there.
+        var cameFromList = false
+    }
+
+    /// A debt about to be recorded as paid.
+    struct SettleCard {
+        var debt: Debt
+        /// Kept for the life of the screen, so a retry after a lost response records one repayment.
+        var operationId = UUID()
+        var isSaving = false
+        var failed = false
+    }
+
+    struct RepaymentCard {
+        struct Content {
+            var summary: RepaymentSummary?
+            /// The other side's name, when the profile policy lets this account see it.
+            var otherName: String?
+            var state: RepaymentCardState
+        }
+
+        var id: UUID
+        var content: Load<Content> = .loading
+    }
+
+    /// The lists the extension opens on.
+    enum Tab: Hashable {
+        case send, pending, debts
     }
 
     enum Screen {
@@ -30,13 +58,29 @@ final class MessagesModel {
         /// The app's sign-in has lapsed; only the app renews it.
         case sessionExpired
         case expenses(Load<[SharedExpenseSummary]>)
+        case pending(Load<[SharedExpenseSummary]>)
+        case debts(Load<[Debt]>)
         case expense(ExpenseCard)
+        case settle(SettleCard)
+        case repayment(RepaymentCard)
+    }
+
+    /// The list on screen, nil on a screen that isn't one.
+    var tab: Tab? {
+        switch screen {
+        case .expenses: .send
+        case .pending: .pending
+        case .debts: .debts
+        default: nil
+        }
     }
 
     private(set) var screen: Screen = .expenses(.loading)
 
     /// Called once an answer is saved, so the bubble can say what was answered.
     var didAnswer: ((SharedExpenseSummary, ExpenseBubbleStatus) -> Void)?
+    /// Called once a repayment is recorded, so a bubble can tell the other person.
+    var didSettle: ((UUID) -> Void)?
 
     private var work: Task<Void, Never>?
 
@@ -56,9 +100,101 @@ final class MessagesModel {
         }
     }
 
-    func showExpense(id: UUID) {
+    func show(_ tab: Tab) {
+        switch tab {
+        case .send: showExpenses()
+        case .pending: showPending()
+        case .debts: showDebts()
+        }
+    }
+
+    func showPending() {
         guard let (account, backend) = start() else { return }
-        screen = .expense(ExpenseCard(id: id))
+        screen = .pending(.loading)
+        work?.cancel()
+        work = Task {
+            do {
+                let expenses = try await backend.pendingExpenses(for: account.userId)
+                guard !Task.isCancelled else { return }
+                screen = .pending(.loaded(expenses))
+            } catch {
+                guard !Task.isCancelled else { return }
+                screen = .pending(.failed)
+            }
+        }
+    }
+
+    func showDebts() {
+        guard let (_, backend) = start() else { return }
+        screen = .debts(.loading)
+        work?.cancel()
+        work = Task {
+            do {
+                let debts = try await backend.debts()
+                guard !Task.isCancelled else { return }
+                screen = .debts(.loaded(debts))
+            } catch {
+                guard !Task.isCancelled else { return }
+                screen = .debts(.failed)
+            }
+        }
+    }
+
+    func showSettle(_ debt: Debt) {
+        work?.cancel()
+        screen = .settle(SettleCard(debt: debt))
+    }
+
+    /// Records the debt as paid, then lets the bubble know.
+    func settle() {
+        guard case .settle(var card) = screen, !card.isSaving, let (_, backend) = start() else { return }
+        card.isSaving = true
+        card.failed = false
+        screen = .settle(card)
+        let debt = card.debt
+        let operationId = card.operationId
+        Task {
+            do {
+                let id = try await backend.recordRepayment(of: debt, operationId: operationId)
+                // Nothing is left to confirm; the list shows what is still owed.
+                if case .settle(let current) = screen, current.operationId == operationId { showDebts() }
+                didSettle?(id)
+            } catch {
+                guard case .settle(var failed) = screen, failed.operationId == operationId else { return }
+                failed.isSaving = false
+                failed.failed = true
+                screen = .settle(failed)
+            }
+        }
+    }
+
+    func showRepayment(id: UUID) {
+        guard let (account, backend) = start() else { return }
+        screen = .repayment(RepaymentCard(id: id))
+        work?.cancel()
+        work = Task {
+            do {
+                let summary = try await backend.repayment(id: id)
+                let name: String?
+                if let summary {
+                    name = await backend.displayName(of: summary.counterparty(of: account.userId))
+                } else {
+                    name = nil
+                }
+                guard !Task.isCancelled else { return }
+                screen = .repayment(RepaymentCard(id: id, content: .loaded(.init(
+                    summary: summary, otherName: name, state: .state(of: summary, for: account.userId)
+                ))))
+            } catch {
+                guard !Task.isCancelled else { return }
+                screen = .repayment(RepaymentCard(id: id, content: .failed))
+            }
+        }
+    }
+
+    func showExpense(id: UUID, fromList: Bool = false) {
+        guard let (account, backend) = start() else { return }
+        screen = .expense(ExpenseCard(id: id, cameFromList: fromList))
         work?.cancel()
         work = Task { await loadCard(id: id, userId: account.userId, backend: backend) }
     }
@@ -67,7 +203,11 @@ final class MessagesModel {
         switch screen {
         case .signedOut, .sessionExpired: showExpenses()
         case .expenses: showExpenses()
-        case .expense(let card): showExpense(id: card.id)
+        case .pending: showPending()
+        case .debts: showDebts()
+        case .settle: settle()
+        case .expense(let card): showExpense(id: card.id, fromList: card.cameFromList)
+        case .repayment(let card): showRepayment(id: card.id)
         }
     }
 
@@ -83,7 +223,7 @@ final class MessagesModel {
         Task {
             do {
                 try await backend.respond(to: card.id, action: action)
-                if let status = ExpenseBubbleStatus(answer: action) { didAnswer?(summary, status) }
+                if let status = ExpenseBubbleStatus(answer: action), !card.cameFromList { didAnswer?(summary, status) }
                 await loadCard(id: card.id, userId: account.userId, backend: backend)
             } catch {
                 guard case .expense(var failed) = screen, failed.id == card.id else { return }
@@ -104,16 +244,17 @@ final class MessagesModel {
             } else {
                 payer = nil
             }
-            guard !Task.isCancelled else { return }
+            // The answer may finish after the person has moved on to another screen.
+            guard !Task.isCancelled, case .expense(let current) = screen, current.id == id else { return }
             screen = .expense(ExpenseCard(id: id, content: .loaded(.init(
                 summary: summary,
                 payerName: payer,
                 ownShareMinor: summary?.share(for: userId)?.amountMinor,
                 state: .state(of: summary, for: userId)
-            ))))
+            )), cameFromList: current.cameFromList))
         } catch {
-            guard !Task.isCancelled else { return }
-            screen = .expense(ExpenseCard(id: id, content: .failed))
+            guard !Task.isCancelled, case .expense(let current) = screen, current.id == id else { return }
+            screen = .expense(ExpenseCard(id: id, content: .failed, cameFromList: current.cameFromList))
         }
     }
 
