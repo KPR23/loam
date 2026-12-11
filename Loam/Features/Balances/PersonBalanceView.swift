@@ -54,6 +54,7 @@ struct PersonBalanceView: View {
 
             historySections
         }
+        .readableContentWidth()
         .listStyle(.insetGrouped)
         .contentMargins(.top, 2, for: .scrollContent)
         .scrollContentBackground(.hidden)

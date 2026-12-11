@@ -124,6 +124,7 @@ struct FriendsView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Friends")
@@ -263,6 +264,7 @@ struct ShareConnectionCodeView: View {
                 .listRowBackground(HomeTheme.surface)
             }
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Share my code")
@@ -585,6 +587,7 @@ struct AddFriendView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Add friend").navigationBarTitleDisplayMode(.inline)

@@ -132,6 +132,7 @@ struct AddExpenseView: View {
         .hidesFloatingKeyboardButton()
         .sensoryFeedback(.selection, trigger: isRepeating)
         .sensoryFeedback(.selection, trigger: repeatHasEndDate)
+        .adaptiveSheetSizing(.form)
     }
 
     private var navigationTitle: String {
@@ -206,7 +207,9 @@ struct AddExpenseView: View {
             AmountKeypad(text: $amountText)
                 .padding(.bottom, 8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // On wide windows the amount and its buttons stay together in a centred column.
+        .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
+        .frame(maxHeight: .infinity)
         .background(HomeTheme.background.ignoresSafeArea())
     }
 
@@ -428,6 +431,7 @@ struct AddExpenseView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
         .proPaywall(isPresented: $showsPaywall, source: "add_expense")
         .onAppear {
@@ -662,6 +666,7 @@ struct AddExpenseView: View {
             )
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
         .disabled(isSaving)
         .navigationTitle("People")

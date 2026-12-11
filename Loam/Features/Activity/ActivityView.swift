@@ -48,6 +48,7 @@ struct ActivityView: View {
                     }
                 }
             }
+            .readableContentWidth()
             .listStyle(.insetGrouped)
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
@@ -238,6 +239,8 @@ struct ActivityView: View {
                 row
             }
             .buttonStyle(.plain)
+            // A plain button in a list row gets no highlight of its own under a pointer on iPad.
+            .hoverEffect(.highlight)
             .accessibilityHint("Opens the expense")
         }
     }

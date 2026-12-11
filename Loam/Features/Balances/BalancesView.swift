@@ -92,6 +92,7 @@ struct BalancesView: View {
                     }
                 }
             }
+            .readableContentWidth()
             .listStyle(.insetGrouped)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: showsSkeleton)
             .contentMargins(.top, 2, for: .scrollContent)
