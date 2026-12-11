@@ -6,31 +6,8 @@ struct MainTabView: View {
         case balances
         case activity
         case profile
-        case add
-    }
-
-    private enum QuickAction: CaseIterable, Identifiable {
-        case expense
-        case repayment
-        case receipt
-
-        var id: Self { self }
-
-        var title: String {
-            switch self {
-            case .expense: String(localized: "Add expense")
-            case .repayment: String(localized: "Record repayment")
-            case .receipt: String(localized: "Scan receipt")
-            }
-        }
-
-        var symbol: String {
-            switch self {
-            case .expense: "creditcard"
-            case .repayment: RepaymentRecord.symbolName
-            case .receipt: "doc.text.viewfinder"
-            }
-        }
+        /// The Add expense form, set apart at the end of the tab bar on iOS 26 and later.
+        case addExpense
     }
 
     @EnvironmentObject private var authSession: AuthSession
@@ -39,9 +16,11 @@ struct MainTabView: View {
     @EnvironmentObject private var navigator: AppNavigator
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection: AppTab = .expenses
-    /// Counts taps on the Add tab; each one opens its menu.
-    @State private var addMenuRequests = 0
-    @State private var presentedAction: QuickAction?
+    @State private var showAddExpense = false
+    /// The tab to return to when the Add expense tab is cancelled.
+    @State private var lastContentTab: AppTab = .expenses
+    /// A new value gives the Add expense tab a fresh, empty form.
+    @State private var addExpenseFormID = UUID()
     @State private var expensesReloadToken = 0
     @State private var showsAnalyticsPrompt = false
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
@@ -59,8 +38,14 @@ struct MainTabView: View {
             if newValue == .expenses {
                 expensesReloadToken += 1
             }
+            if newValue != .addExpense {
+                lastContentTab = newValue
+            }
         }
-        .sensoryFeedback(.selection, trigger: selection)
+        // Opening Add expense gets a firmer tap than moving between tabs.
+        .sensoryFeedback(trigger: selection) { _, newValue in
+            newValue == .addExpense ? .impact(weight: .medium) : .selection
+        }
         .overlay(alignment: .top) { SplitwiseImportOverlay() }
         .onChange(of: selection, initial: true) { _, tab in
             // Opening Activity marks its events seen; elsewhere, pick up events that arrived meanwhile.
@@ -93,15 +78,8 @@ struct MainTabView: View {
             else { return }
             showsAnalyticsPrompt = true
         }
-        .sheet(item: $presentedAction) { action in
-            switch action {
-            case .expense, .receipt:
-                AddExpenseView(startsWithReceiptScan: action == .receipt) {
-                    selection = .expenses
-                }
-            case .repayment:
-                RepaymentSheet()
-            }
+        .sheet(isPresented: $showAddExpense) {
+            AddExpenseView()
         }
         .sheet(isPresented: $showsAnalyticsPrompt) {
             AnalyticsConsentSheet { granted in
@@ -114,32 +92,28 @@ struct MainTabView: View {
     }
 
     private var recurringReminderRoute: NotificationRoute? {
-        guard selection == .expenses, presentedAction == nil, !showsAnalyticsPrompt,
+        guard selection == .expenses, !showAddExpense, !showsAnalyticsPrompt,
               let route = pushStore.pendingRoute, route.recurringReminder != nil else { return nil }
         return route
     }
 
-    /// The Add tab is never selected: tapping it opens a menu over the tab the member is on.
-    private var tabSelection: Binding<AppTab> {
-        Binding {
-            selection
-        } set: { tab in
-            if tab == .add {
-                LoamFeedback.tap()
-                addMenuRequests += 1
-            } else {
-                selection = tab
-            }
+    private func openAddExpense() {
+        if Self.usesAddExpenseTab {
+            guard selection != .addExpense else { return }
+            selection = .addExpense
+        } else {
+            showAddExpense = true
         }
     }
 
-    @available(iOS 17.4, *)
-    private var addMenuItems: [SystemMenuAnchor.Item] {
-        QuickAction.allCases.map { action in
-            SystemMenuAnchor.Item(title: action.title, systemImage: action.symbol) {
-                presentedAction = action
-            }
+    /// Cancel goes back to the tab the form was opened from; Save goes to Expenses to show the new expense.
+    /// Either way the next visit starts with an empty form. A save finishes asynchronously, so if something else
+    /// (say, a notification) has moved to another tab meanwhile, that tab stays.
+    private func closeAddExpenseTab(saved: Bool) {
+        if selection == .addExpense {
+            selection = saved ? .expenses : lastContentTab
         }
+        addExpenseFormID = UUID()
     }
 
     /// A screen Siri was asked to open.
@@ -150,56 +124,46 @@ struct MainTabView: View {
         case .activity: selection = .activity
         case .profile: selection = .profile
         case .newExpense:
-            presentedAction = .expense
+            if !Self.usesAddExpenseTab { selection = .expenses }
+            openAddExpense()
         }
     }
 
-    /// From iOS 26 the tab bar sets one tab apart at its trailing end, and Loam gives that slot to adding.
+    /// From iOS 26 the tab bar sets one tab apart at its trailing end, and Loam gives that slot to Add expense.
     /// Earlier systems draw a role tab inline with the others, so they keep the button in Home's list.
-    private static var usesAddTab: Bool {
+    static var usesAddExpenseTab: Bool {
         if #available(iOS 26.0, *) { return true }
         return false
+    }
+
+    /// iOS 27 has a `.prominent` role for the separated slot. On iOS 26 only the search role gets it, so the Add
+    /// tab borrows that role, which means Loam can't also have a real search tab there. Xcode 26 can't build
+    /// against the iOS 27 SDK, so the compiler check keeps it building there.
+    @available(iOS 26.0, *)
+    private var addExpenseTabRole: TabRole {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return .prominent }
+        #endif
+        return .search
     }
 
     @available(iOS 18.0, *)
     @ViewBuilder
     private var modernTabView: some View {
         if #available(iOS 26.0, *) {
-            TabView(selection: tabSelection) {
+            TabView(selection: $selection) {
                 mainTabs
-                Tab(value: AppTab.add, role: addTabRole) {
-                    Color.clear
+                Tab(value: AppTab.addExpense, role: addExpenseTabRole) {
+                    AddExpenseView(onClose: closeAddExpenseTab)
+                        .id(addExpenseFormID)
                 } label: {
-                    tabLabel("Add", systemImage: "plus")
+                    tabLabel("Add expense", systemImage: "plus")
                 }
             }
             .tabBarMinimizeBehavior(.onScrollDown)
-            // A tab can't hold a menu, so one hangs from an invisible button. The system opens the menu above its
-            // source, so the source sits at the top edge of the Add tab. How far it sits above or below that edge
-            // sets how close the menu opens to the tab bar.
-            .overlay(alignment: .bottomTrailing) {
-                SystemMenuAnchor(items: addMenuItems, requests: addMenuRequests)
-                    .frame(width: 62, height: 1)
-                    .padding(.trailing, 21)
-                    // The tab's 62pt circle spans 21pt to 83pt above the screen's bottom edge. The source reaches
-                    // 2pt into its top on purpose, so the menu opens close to the tab.
-                    .padding(.bottom, 21 + 62 - 2)
-                    .allowsHitTesting(false)
-                    .ignoresSafeArea()
-            }
         } else {
             TabView(selection: $selection) { mainTabs }
         }
-    }
-
-    /// iOS 27 has a `.prominent` role for the separated slot at the end of the tab bar. On iOS 26 only the search
-    /// role gets it. Xcode 26 can't build against the iOS 27 SDK, so the compiler check keeps it building there.
-    @available(iOS 26.0, *)
-    private var addTabRole: TabRole {
-        #if compiler(>=6.4)
-        if #available(iOS 27.0, *) { return .prominent }
-        #endif
-        return .search
     }
 
     @available(iOS 18.0, *)
@@ -208,10 +172,8 @@ struct MainTabView: View {
         Tab(value: AppTab.expenses) {
             HomeView(
                 arcReloadToken: expensesReloadToken,
-                showsAddExpenseButton: !Self.usesAddTab,
-                onAddExpense: { presentedAction = .expense },
-                onRecordRepayment: { presentedAction = .repayment },
-                onScanReceipt: { presentedAction = .receipt },
+                showsAddExpenseButton: !Self.usesAddExpenseTab,
+                onAddExpense: openAddExpense,
                 recurringReminderRoute: recurringReminderRoute
             )
         } label: {
@@ -255,9 +217,7 @@ struct MainTabView: View {
         TabView(selection: $selection) {
             HomeView(
                 arcReloadToken: expensesReloadToken,
-                onAddExpense: { presentedAction = .expense },
-                onRecordRepayment: { presentedAction = .repayment },
-                onScanReceipt: { presentedAction = .receipt },
+                onAddExpense: openAddExpense,
                 recurringReminderRoute: recurringReminderRoute
             )
                 .tabItem {

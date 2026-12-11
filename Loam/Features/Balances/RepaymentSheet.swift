@@ -4,14 +4,14 @@ import SwiftUI
 /// to the viewer by someone who owes them. Laid out like the amount step of
 /// Add expense: who it's for, a large amount, then actions.
 struct RepaymentSheet: View {
-    /// Limits the picker to one person when opened from their balance history.
-    let personId: UUID?
+    /// Open balances in either direction; each is one person in one currency.
+    let balances: [PersonBalance]
 
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
     @Environment(\.dismiss) private var dismiss
 
-    @State private var selectedId = ""
+    @State private var selectedId: String
     @State private var amountText = ""
     @State private var note = ""
     @State private var paidAt = Date()
@@ -21,26 +21,17 @@ struct RepaymentSheet: View {
     @FocusState private var amountFocused: Bool
     @FocusState private var noteFocused: Bool
 
-    init(personId: UUID? = nil) {
-        self.personId = personId
-    }
-
-    private var hasLoadedBalances: Bool {
-        balanceStore.hasLoadedBalances(for: authSession.userId)
-    }
-
-    private var balances: [PersonBalance] {
-        guard hasLoadedBalances else { return [] }
-        let open = balanceStore.snapshot.balances
-        guard let personId else { return open }
-        return open.filter { $0.personId == personId }
+    init(balances: [PersonBalance], selected: PersonBalance? = nil) {
+        self.balances = balances
+        let initial = selected ?? balances.first
+        _selectedId = State(initialValue: initial?.id ?? "")
+        _amountText = State(initialValue: initial.map { MoneyFormatter.editableAmount(from: $0.money) } ?? "")
     }
 
     /// Nil once the chosen balance is gone (settled elsewhere, say). Never falls back to someone
     /// else, or an amount typed for one person could be recorded against another.
     private var target: PersonBalance? {
-        if selectedId.isEmpty { return balances.first }
-        return balances.first { $0.id == selectedId }
+        balances.first { $0.id == selectedId }
     }
 
     /// The other person owes the viewer, so the money came in rather than went out.
@@ -88,9 +79,6 @@ struct RepaymentSheet: View {
                     controls
                         .padding(.horizontal, 16)
                         .padding(.bottom, 16)
-                } else if !hasLoadedBalances {
-                    ProgressView("Loading balances")
-                        .frame(maxHeight: .infinity)
                 } else {
                     LoamEmptyState(
                         title: balances.isEmpty ? String(localized: "Nothing left to settle") : String(localized: "That balance changed"),
@@ -127,21 +115,13 @@ struct RepaymentSheet: View {
                     .disabled(isSaving)
                 }
             }
-            .task(id: authSession.userId) {
-                guard personId == nil else { return }
-                await balanceStore.loadIfNeeded(userId: authSession.userId)
-            }
-            .task(id: target != nil) {
-                guard target != nil else { return }
+            .task {
                 try? await Task.sleep(for: .milliseconds(400))
                 guard !Task.isCancelled else { return }
                 amountFocused = true
             }
             // A new recipient or currency, or the old one disappearing, restarts at the full balance.
-            .onChange(of: target?.id, initial: true) { _, id in
-                if selectedId.isEmpty, let id { selectedId = id }
-                amountText = fullAmountText
-            }
+            .onChange(of: target?.id) { _, _ in amountText = fullAmountText }
             .errorToast($errorMessage)
         }
         // Like Add expense, the keyboard stays up under the actions, so the floating hide button

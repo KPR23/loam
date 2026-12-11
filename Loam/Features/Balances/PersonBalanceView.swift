@@ -84,7 +84,7 @@ struct PersonBalanceView: View {
             await loadHistory()
         }
         .sheet(isPresented: $showsRepayment) {
-            RepaymentSheet(personId: person.personId)
+            RepaymentSheet(balances: balances)
         }
     }
 
