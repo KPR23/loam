@@ -9853,16 +9853,6 @@
         }
       }
     },
-    "Uploading…": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wysyłanie…"
-          }
-        }
-      }
-    },
     "Use a name up to 100 characters.": {
       "localizations": {
         "pl": {
