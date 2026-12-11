@@ -35,6 +35,14 @@ struct PersonBalanceView: View {
         balanceStore.snapshot.balances.filter { $0.personId == person.personId }
     }
 
+    /// What this person hasn't accepted yet. Balances leave it out, so it can't be repaid until they accept.
+    private var awaitingText: String? {
+        let awaiting = balanceStore.snapshot.awaiting(from: person.personId)
+        guard !awaiting.isEmpty else { return nil }
+        let amounts = awaiting.map { MoneyFormatter.string(from: $0.money) }.joined(separator: " + ")
+        return String(localized: "\(amounts) awaiting acceptance")
+    }
+
     var body: some View {
         List {
             Section {
@@ -115,7 +123,9 @@ struct PersonBalanceView: View {
 
     @ViewBuilder
     private var standing: some View {
-        if balances.isEmpty {
+        if balances.isEmpty, let awaitingText {
+            awaitingBadge(awaitingText)
+        } else if balances.isEmpty {
             HStack(spacing: 5) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 17, weight: .semibold))
@@ -151,9 +161,29 @@ struct PersonBalanceView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(balance.direction) \(MoneyFormatter.string(from: balance.money))")
                 }
+                if let awaitingText {
+                    awaitingBadge(awaitingText)
+                }
             }
             .animation(.smooth, value: balances)
         }
+    }
+
+    private func awaitingBadge(_ text: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "hourglass")
+                .font(.system(size: 15, weight: .semibold))
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .multilineTextAlignment(.leading)
+        }
+        .foregroundStyle(.orange)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(Color.orange.opacity(0.12), in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Not counted in balances until accepted")
     }
 
     // MARK: - History
