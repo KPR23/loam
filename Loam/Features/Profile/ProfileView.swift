@@ -1212,13 +1212,16 @@ private struct PersonalDetailsView: View {
                     .accessibilityLabel("Back")
                 }
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button {
-                    save()
-                } label: {
-                    if isSaving { ProgressView() } else { Text("Save") }
+            // Only while the name is being edited, so a saved photo never leaves a greyed-out Save behind.
+            if hasUnsavedChanges || isSaving {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        save()
+                    } label: {
+                        if isSaving { ProgressView() } else { Text("Save") }
+                    }
+                    .disabled(!canSave)
                 }
-                .disabled(!canSave)
             }
         }
     }
