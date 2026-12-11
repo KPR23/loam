@@ -11573,6 +11573,16 @@
           }
         }
       }
+    },
+    "Undo the refund before answering.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofnij zwrot, zanim odpowiesz."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
