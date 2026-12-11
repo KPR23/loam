@@ -730,6 +730,7 @@ struct ProfileView: View {
                     }
                 }
             }
+            .readableContentWidth()
             .listStyle(.insetGrouped)
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
@@ -817,6 +818,7 @@ private struct AppSettingsView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background)
@@ -852,6 +854,7 @@ private struct AboutAndLegalView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background)
@@ -1065,6 +1068,7 @@ private struct SubscriptionView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background)
@@ -1205,6 +1209,7 @@ private struct PersonalDetailsView: View {
                 }
             }
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Personal details")
@@ -1422,6 +1427,7 @@ private struct DefaultCurrencySettingsView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Default currency")
@@ -1463,6 +1469,7 @@ private struct TimeZoneSettingsView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .searchable(text: $searchText, prompt: "Search city or time zone")
@@ -1529,6 +1536,7 @@ private struct ProfileInfoView: View {
             .padding(32)
             .padding(.top, 48)
         }
+        .readableContentWidth()
         .background(HomeTheme.background)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
@@ -1615,6 +1623,7 @@ private struct ProfileDeveloperView: View {
                 }
                 .listRowBackground(HomeTheme.surface)
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Developer")
