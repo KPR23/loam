@@ -14,6 +14,8 @@ class ScreenshotTestCase: XCTestCase {
         try XCTSkipUnless(Self.outputDirectory != nil, "Screenshot flows only run in the screenshots workflow")
         continueAfterFailure = false
         XCUIDevice.shared.appearance = .light
+        // Every flow starts upright, whatever the last one left the simulator in.
+        XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-resetLocalData"] + Self.languageArguments
         // The backend's address is only known once the workflow's tunnel is up, which is after the app is
@@ -54,16 +56,16 @@ class ScreenshotTestCase: XCTestCase {
 
     /// Launches the app and signs in as the seeded sample user. `buttonTitle` is the sign-in button's
     /// title in the flow's language.
-    func signIn(as name: String = "Julia", buttonTitle: String? = nil) {
+    func signIn(as name: String = "Julia", buttonTitle: String? = nil, firstTabTitle: String = "Expenses") {
         app.launch()
         let button = app.buttons[buttonTitle ?? "Continue as \(name)"]
         XCTAssertTrue(button.waitForExistence(timeout: 15), "No test account button; is the app pointed at the local backend?")
         button.tap()
-        XCTAssertTrue(app.tabBars.buttons.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.waitForMainTabs(firstTabTitle: firstTabTitle, timeout: 20))
     }
 
     func tab(_ name: String) -> XCUIElement {
-        app.tabBars.buttons[name].firstMatch
+        app.mainTab(name)
     }
 
     /// Lets lists and loading states settle before a capture.
@@ -73,17 +75,31 @@ class ScreenshotTestCase: XCTestCase {
 
     /// Saves the current screen as `<name>-light.png` and `<name>-dark.png`, switching the app's appearance
     /// in place so one run covers both. SCREENSHOT_APPEARANCE (`light` or `dark`) limits it to one.
+    /// SCREENSHOT_ORIENTATION (`landscape` or `both`, for an iPad) also rotates the simulator and adds
+    /// `-landscape` to those files; portrait files keep their names.
     func capture(_ name: String) throws {
         let directory = try XCTUnwrap(Self.outputDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        for appearance in Self.appearances {
-            setAppearance(appearance == "dark" ? .dark : .light)
-            settle(0.8)
-            let data = XCUIScreen.main.screenshot().pngRepresentation
-            let fileName = [name, Self.scenario, appearance].compactMap { $0 }.joined(separator: "-")
-            try data.write(to: directory.appending(path: "\(fileName).png"))
+        for orientation in Self.orientations {
+            let isLandscape = orientation == "landscape"
+            if XCUIDevice.shared.orientation.isLandscape != isLandscape {
+                XCUIDevice.shared.orientation = isLandscape ? .landscapeLeft : .portrait
+                settle(1)
+            }
+            for appearance in Self.appearances {
+                setAppearance(appearance == "dark" ? .dark : .light)
+                settle(0.8)
+                let data = XCUIScreen.main.screenshot().pngRepresentation
+                let fileName = [name, Self.scenario, isLandscape ? "landscape" : nil, appearance]
+                    .compactMap { $0 }.joined(separator: "-")
+                try data.write(to: directory.appending(path: "\(fileName).png"))
+            }
         }
-        // Back to light, so the next screen's setup always starts from the same state.
+        // Back to portrait and light, so the next screen's setup always starts from the same state.
+        if XCUIDevice.shared.orientation != .portrait {
+            XCUIDevice.shared.orientation = .portrait
+            settle(1)
+        }
         if Self.appearances.last != "light" {
             setAppearance(.light)
             settle(0.5)
@@ -99,6 +115,14 @@ class ScreenshotTestCase: XCTestCase {
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
         )
+    }
+
+    private static var orientations: [String] {
+        switch ProcessInfo.processInfo.environment["SCREENSHOT_ORIENTATION"] {
+        case "landscape": ["landscape"]
+        case "both": ["portrait", "landscape"]
+        default: ["portrait"]
+        }
     }
 
     private static var appearances: [String] {
