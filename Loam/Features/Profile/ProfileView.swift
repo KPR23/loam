@@ -1304,7 +1304,9 @@ private extension PersonalDetailsView {
                     avatar
                 } else {
                     Menu {
-                        Button("Choose from library", systemImage: "photo.on.rectangle") { showsPhotoLibrary = true }
+                        Button("Choose from library", systemImage: "photo.on.rectangle") {
+                            if let sample = Self.samplePhoto { pendingPhoto = PendingAvatarPhoto(jpeg: sample) } else { showsPhotoLibrary = true }
+                        }
                         Button("Emoji, symbol or Memoji", systemImage: "face.smiling") { showsAvatarComposer = true }
                     } label: {
                         VStack(spacing: 12) {
@@ -1336,6 +1338,13 @@ private extension PersonalDetailsView {
                         .overlay { ProgressView().tint(.white) }
                 }
             }
+    }
+
+    /// Screenshot runs can't drive the system photo picker, so `-avatarPhotoSample` skips it and opens
+    /// the preview with this built-in picture instead.
+    static var samplePhoto: Data? {
+        guard LaunchEnvironment.isUITesting, ProcessInfo.processInfo.arguments.contains("-avatarPhotoSample") else { return nil }
+        return AvatarRenderer.jpeg(symbol: "leaf.fill", background: AvatarRenderer.backgrounds[7])
     }
 
     static func avatarJPEG(from image: UIImage) -> Data? {
