@@ -130,6 +130,11 @@ enum RequestedScreens {
             test.app.navigationBars.firstMatch.swipeDown()
             test.settle(1)
         },
+        // Home with the two newest expenses marked as new from Apple Pay, once per highlight style. The app
+        // relaunches with the debug override (signed-in state is kept, so local data isn't reset).
+        "home-unseen-dot": { test in try test.captureUnseenHome(style: "dot") },
+        "home-unseen-tint": { test in try test.captureUnseenHome(style: "tint") },
+        "home-unseen-summary": { test in try test.captureUnseenHome(style: "summary") },
         "home-scrolled": { test in
             // A slow drag with no fling, far enough past the point where the amount moves into the top bar.
             let start = test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
@@ -411,5 +416,16 @@ private extension ScreenshotTestCase {
         let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5))
         edge.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         settle(1)
+    }
+}
+
+extension ScreenshotTestCase {
+    func captureUnseenHome(style: String) throws {
+        app.terminate()
+        // A fresh launch signs in again, and the debug override marks the two newest expenses as new.
+        app.launchArguments += ["-unseenStyle", style, "-seedUnseen", "2"]
+        signIn()
+        settle(3)
+        try capture("home-unseen-\(style)")
     }
 }
