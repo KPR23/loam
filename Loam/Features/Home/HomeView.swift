@@ -34,6 +34,9 @@ struct HomeView: View {
     @State private var isSearching = false
     @State private var lastSearchedQuery = ""
     @FocusState private var isSearchFieldFocused: Bool
+    /// Apple Pay expenses on screen that the member hasn't seen yet; cleared a moment after they show.
+    @State private var unseenApplePayIds: Set<UUID> = []
+    @State private var isHomeVisible = false
 
     private let homePendingPreviewLimit = 2
 
@@ -116,6 +119,14 @@ struct HomeView: View {
             // The month-over-month comparison moves on a day at midnight in Loam's time zone, which can
             // differ from the device's, and catches up on coming back to Loam after one passed.
             .task { await recomputeAtEachMidnight() }
+            .onAppear { isHomeVisible = true }
+            .onDisappear { isHomeVisible = false }
+            .task(id: UnseenTrigger(
+                userId: authSession.userId, expenseCount: expenseStore.expenses.count,
+                isLoading: isLoadingMonth, isActive: scenePhase == .active && isHomeVisible
+            )) {
+                await highlightUnseenApplePayExpenses()
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { expenseStore.recomputeSummary() }
             }
@@ -167,6 +178,35 @@ struct HomeView: View {
             guard !showMonthPicker, !showAllPendingExpenses, let id = navigator.pendingExpenseId else { return }
             await openPendingExpense(id)
         }
+    }
+
+    private struct UnseenTrigger: Equatable {
+        let userId: UUID?
+        let expenseCount: Int
+        let isLoading: Bool
+        let isActive: Bool
+    }
+
+    /// Marks the new Apple Pay expenses once they've been on screen for a few seconds, so paying
+    /// twice without opening Loam shows both, once, and the next visit is back to normal.
+    private func highlightUnseenApplePayExpenses() async {
+        guard let userId = authSession.userId, !isLoadingMonth,
+              scenePhase == .active, isHomeVisible else { return }
+        var unseen = UnseenApplePayExpenses.unseen(among: expenseStore.expenses.map(\.id), userId: userId)
+        #if DEBUG
+        if let held = UnseenHighlight.debugSeedCount {
+            unseenApplePayIds = Set(expenseStore.expenses.prefix(held).map(\.id))
+            return
+        }
+        #endif
+        if unseen.isEmpty, unseenApplePayIds.isEmpty { return }
+        unseen.formUnion(unseenApplePayIds.intersection(expenseStore.expenses.map(\.id)))
+        withAnimation(.easeOut(duration: 0.3)) { unseenApplePayIds = unseen }
+        guard !unseen.isEmpty else { return }
+        try? await Task.sleep(for: .seconds(3))
+        guard !Task.isCancelled else { return }
+        UnseenApplePayExpenses.markSeen(unseen, userId: userId)
+        withAnimation(.easeOut(duration: 0.8)) { unseenApplePayIds.subtract(unseen) }
     }
 
     private func openRecurringReminder(_ route: NotificationRoute) async {
@@ -525,6 +565,14 @@ struct HomeView: View {
             }
             .listRowBackground(HomeTheme.surface)
         } else {
+            if UnseenHighlight.style == .summary, !unseenApplePayIds.isEmpty {
+                Section {
+                    newFromApplePayLine
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: HomeTheme.rowPadding, bottom: 0, trailing: HomeTheme.rowTrailingPadding))
+                        .transition(.opacity)
+                }
+            }
             ForEach(expensesByDay, id: \.date) { section in
                 Section {
                     ForEach(section.expenses) { expense in
@@ -699,6 +747,15 @@ struct HomeView: View {
         .textCase(nil)
     }
 
+    private var newFromApplePayLine: some View {
+        let count = unseenApplePayIds.count
+        return Label("\(count) new from Apple Pay", systemImage: "wallet.pass")
+            .font(.system(.footnote, design: .rounded).weight(.medium))
+            .foregroundStyle(HomeTheme.accent)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isStaticText)
+    }
+
     private func daySectionTitle(for date: Date) -> String {
         DaySectionTitle.string(for: date)
     }
@@ -721,19 +778,34 @@ struct HomeView: View {
         return String(localized: "\(count) expenses in another currency aren't counted in \(currency) totals until exchange rates load.")
     }
 
+    @ViewBuilder
+    private func rowBackground(for expense: ExpenseRecord) -> some View {
+        ZStack {
+            HomeTheme.surface
+            if UnseenHighlight.style == .tint, unseenApplePayIds.contains(expense.id) {
+                HomeTheme.accent.opacity(0.12)
+            }
+        }
+    }
+
     private func expenseRow(_ expense: ExpenseRecord) -> some View {
         HomeExpenseRow(
             expense: expense,
             myUserId: authSession.userId,
             highlightsRecurringIcon: expenseStore.isInitialRecurringOccurrence(expense),
-            isWaitingToSync: offlineSync.pendingExpenseIds.contains(expense.id)
+            isWaitingToSync: offlineSync.pendingExpenseIds.contains(expense.id),
+            isNewFromApplePay: unseenApplePayIds.contains(expense.id) && UnseenHighlight.style != .tint
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .listRowInsets(HomeTheme.rowInsets)
+        .listRowBackground(rowBackground(for: expense))
         // End the separator exactly where the amount ends, whatever the device's list margin.
         .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
         .onTapGesture {
+            if unseenApplePayIds.remove(expense.id) != nil, let userId = authSession.userId {
+                UnseenApplePayExpenses.markSeen([expense.id], userId: userId)
+            }
             selectedExpense = expense
         }
         .contextMenu {

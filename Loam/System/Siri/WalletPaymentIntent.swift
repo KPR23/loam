@@ -118,6 +118,7 @@ struct LogWalletPaymentIntent: AppIntent {
             reloads: false,
             source: .applePay
         )
+        UnseenApplePayExpenses.remember(id, userId: userId)
         if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest {
             // Remember first so a lock-screen run that is suspended mid-flight can finish when Loam opens.
             if payment.modelPending == true {
