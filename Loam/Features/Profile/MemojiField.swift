@@ -12,6 +12,8 @@ struct MemojiField: UIViewRepresentable {
         view.supportsAdaptiveImageGlyph = true
         view.delegate = context.coordinator
         view.backgroundColor = .clear
+        // The field only summons the emoji keyboard, so it shouldn't show a caret over the button.
+        view.tintColor = .clear
         view.font = .preferredFont(forTextStyle: .body)
         view.textAlignment = .center
         view.textContainerInset = UIEdgeInsets(top: 10, left: 0, bottom: 10, right: 0)
