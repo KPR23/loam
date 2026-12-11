@@ -20,6 +20,7 @@ struct HomeView: View {
     @State private var isTopBarCollapsed = false
     @State private var showsAddExpenseButtonDuringMonthLoad = false
     @State private var listWidth: CGFloat?
+    @State private var listMinX: CGFloat = 0
     @State private var arcReveal: Double = 0
     @State private var actionRequest: ExpenseActionRequest?
     @State private var selectedExpense: ExpenseRecord?
@@ -73,9 +74,14 @@ struct HomeView: View {
                 expenseList
             }
             .listStyle(.insetGrouped)
+            .readableContentWidth()
             .coordinateSpace(name: "homeScroll")
             .trackHomeScrollCollapse($collapseProgress)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listWidth = $0 }
+            // The whole list, not its readable column: the top bar centres its title on the bar.
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                listWidth = frame.width
+                listMinX = frame.minX
+            }
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
@@ -95,7 +101,8 @@ struct HomeView: View {
                         amount: expenseStore.summary.totalMine,
                         isCollapsed: isTopBarCollapsed,
                         isLoading: isLoadingMonth,
-                        containerWidth: listWidth
+                        containerWidth: listWidth,
+                        containerMinX: listMinX
                     )
                 }
                 // Adjacent trailing items share one glass capsule on iOS 26, so calendar and search read as a group.
@@ -309,6 +316,8 @@ struct HomeView: View {
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 12)
+            // Lines up with the results' readable column below it.
+            .frame(maxWidth: ReadableContentWidth.standard)
         }
     }
 
@@ -329,6 +338,7 @@ struct HomeView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .scrollDismissesKeyboard(.interactively)
@@ -692,6 +702,8 @@ struct HomeView: View {
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        // A pointer on iPad lights up the row it would open.
+        .hoverEffect(.highlight)
         .listRowInsets(HomeTheme.rowInsets)
         // End the separator exactly where the amount ends, whatever the device's list margin.
         .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }

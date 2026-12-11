@@ -80,6 +80,8 @@ private struct PlacePickerSheet: View {
                     }
                     Spacer(minLength: 0)
                 }
+                // Over a wide map the search field and its suggestions keep a readable width.
+                .adaptiveColumn()
             }
             .navigationTitle("Location")
             .navigationBarTitleDisplayMode(.inline)
@@ -109,6 +111,8 @@ private struct PlacePickerSheet: View {
         .onChange(of: search.focusGeneration) { _, _ in
             applyFocusedRegion()
         }
+        // The map gets the larger sheet on regular width; a form-sized card would crop it.
+        .adaptiveSheetSizing(.page)
     }
 
     private func applyFocusedRegion() {
@@ -250,6 +254,7 @@ private struct PlacePickerSheet: View {
             Spacer(minLength: 0)
         }
         .padding(16)
+        .adaptiveColumn()
         .background(.regularMaterial)
     }
 }

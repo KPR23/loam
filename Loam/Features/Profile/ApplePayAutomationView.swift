@@ -162,6 +162,7 @@ struct ApplePaySetupView: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
+        .readableContentWidth()
         .safeAreaInset(edge: .bottom) {
             ApplePayPrimaryButton(
                 Self.presetURL != nil ? "Install shortcut" : "Open Shortcuts",
@@ -338,6 +339,7 @@ private struct ApplePayIntroPage<Art: View>: View {
                 .padding(.horizontal, 24)
                 .frame(minHeight: proxy.size.height)
             }
+            .readableContentWidth()
             .scrollBounceBehavior(.basedOnSize)
         }
     }

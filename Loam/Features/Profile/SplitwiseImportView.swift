@@ -104,6 +104,7 @@ struct SplitwiseImportView: View {
             }
 
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Import from Splitwise")
