@@ -9773,6 +9773,16 @@
         }
       }
     },
+    "Undo the refund before answering.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofnij zwrot, zanim odpowiesz."
+          }
+        }
+      }
+    },
     "Undo the refund before editing.": {
       "localizations": {
         "pl": {

@@ -330,7 +330,8 @@ struct ExpenseDetailSheet: View {
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(MoneyFormatter.string(from: shareMoney(for: share)))
                                         .monospacedDigit()
-                                    if share.userId != expense.createdBy {
+                                    // A refunded expense can't be answered anymore, so a pending share isn't waiting on anyone.
+                                    if share.userId != expense.createdBy, !(expense.isRefunded && share.status == .pending) {
                                         responseLabel(for: share.status, compact: true)
                                     }
                                 }
