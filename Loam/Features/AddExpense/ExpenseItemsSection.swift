@@ -45,6 +45,11 @@ struct ExpenseItemsSection: View {
     private var canAssign: Bool { participants.count > 1 }
     private var unlistedMinor: Int { draft.unlistedMinor(totalMinor: totalMinor) }
     private var overTotal: Bool { totalMinor > 0 && unlistedMinor < 0 }
+    /// Nothing is left for the row to hold once the items cover the whole amount. A remainder with its own
+    /// percentages stays, since those still have to total 100.
+    private var showsUnlistedRow: Bool {
+        !(totalMinor > 0 && !draft.items.isEmpty && unlistedMinor == 0 && draft.unlistedPercentages == nil)
+    }
 
     var body: some View {
         if canAssign {
@@ -143,7 +148,9 @@ struct ExpenseItemsSection: View {
                 draft.items.remove(atOffsets: offsets)
             }
 
-            unlistedRow
+            if showsUnlistedRow {
+                unlistedRow
+            }
         } header: {
             Text("Items")
         } footer: {
@@ -251,7 +258,7 @@ struct ExpenseItemsSection: View {
             Text("Percentage shares must total 100%.")
                 .foregroundStyle(.red)
         } else if canAssign {
-            if draft.keepsCustomSplit(myUserId: myUserId, creatorId: creatorId) {
+            if showsUnlistedRow, draft.keepsCustomSplit(myUserId: myUserId, creatorId: creatorId) {
                 Text("This expense keeps the uneven split it was saved with. Pick people to change it.")
             } else {
                 Text("Everyone shares an item equally. Tap people to share it with just them.")
