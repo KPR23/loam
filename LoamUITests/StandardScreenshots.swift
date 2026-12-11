@@ -10,7 +10,10 @@ final class StandardScreenshots: ScreenshotTestCase {
         settle(3)
         try capture("01-home")
 
-        openExpenseForm()
+        let addExpense = app.buttons["Add expense"].firstMatch
+        XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "The Add expense control is missing")
+        addExpense.tap()
+        XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
         app.textFields["Amount"].tap()
         app.textFields["Amount"].typeText("42")
         try capture("02-add-expense")

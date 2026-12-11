@@ -10,19 +10,15 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var arcReloadToken: Int = 0
-    /// Off on iOS 26 and later, where adding has its own button at the end of the tab bar.
+    /// Off on iOS 26 and later, where Add expense has its own button at the end of the tab bar.
     var showsAddExpenseButton = true
     var onAddExpense: () -> Void = {}
-    var onRecordRepayment: () -> Void = {}
-    var onScanReceipt: () -> Void = {}
     var recurringReminderRoute: NotificationRoute?
 
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
     @State private var isTopBarCollapsed = false
     @State private var showsAddExpenseButtonDuringMonthLoad = false
-    /// Counts taps on the Add button before iOS 26; each one opens its menu.
-    @State private var addMenuRequests = 0
     @State private var listWidth: CGFloat?
     @State private var arcReveal: Double = 0
     @State private var actionRequest: ExpenseActionRequest?
@@ -65,7 +61,7 @@ struct HomeView: View {
                     // The hero's top inset (-2) cancels the 2pt content margin, leaving no gap above the graph;
                     // the button adds 14pt below so it doesn't crowd the graph.
                     if showsStandaloneAddExpenseButton {
-                        addMenuButton
+                        addExpenseButton
                             .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 0, trailing: 0))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
@@ -362,53 +358,19 @@ struct HomeView: View {
     }
 
     /// Matches Record repayment on Balances: a full-width accent capsule with subheadline text.
-    /// A `Menu` in this list row never opens on iOS 18, so a plain button asks for a system menu instead.
-    @ViewBuilder
-    private var addMenuButton: some View {
-        if #available(iOS 17.4, *) {
-            Button {
-                LoamFeedback.tap()
-                addMenuRequests += 1
-            } label: {
-                addMenuLabel
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(HomeTheme.accentFill)
-            .buttonBorderShape(.capsule)
-            .background {
-                SystemMenuAnchor(items: addMenuItems, requests: addMenuRequests)
-            }
-            .padding(.horizontal, 20)
-        } else {
-            Menu {
-                Button("Add expense", systemImage: "creditcard", action: onAddExpense)
-                Button("Record repayment", systemImage: RepaymentRecord.symbolName, action: onRecordRepayment)
-                Button("Scan receipt", systemImage: "doc.text.viewfinder", action: onScanReceipt)
-            } label: {
-                addMenuLabel
-            }
-            .menuOrder(.fixed)
-            .buttonStyle(.borderedProminent)
-            .tint(HomeTheme.accentFill)
-            .buttonBorderShape(.capsule)
-            .padding(.horizontal, 20)
+    private var addExpenseButton: some View {
+        Button {
+            onAddExpense()
+        } label: {
+            Label("Add expense", systemImage: "plus")
+                .labelStyle(.titleAndIcon)
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
         }
-    }
-
-    private var addMenuLabel: some View {
-        Label("Add", systemImage: "plus")
-            .labelStyle(.titleAndIcon)
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 44)
-    }
-
-    @available(iOS 17.4, *)
-    private var addMenuItems: [SystemMenuAnchor.Item] {
-        [
-            .init(title: String(localized: "Add expense"), systemImage: "creditcard", action: onAddExpense),
-            .init(title: String(localized: "Record repayment"), systemImage: RepaymentRecord.symbolName, action: onRecordRepayment),
-            .init(title: String(localized: "Scan receipt"), systemImage: "doc.text.viewfinder", action: onScanReceipt)
-        ]
+        .buttonStyle(.borderedProminent)
+        .tint(HomeTheme.accentFill)
+        .buttonBorderShape(.capsule)
+        .padding(.horizontal, 20)
     }
 
     @ViewBuilder

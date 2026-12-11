@@ -15,7 +15,10 @@ struct AddExpenseView: View {
 
     /// When set, the form edits this expense instead of creating a new one.
     private let existingExpense: ExpenseRecord?
-    private let onSaved: () -> Void
+    /// Set when the form is a tab rather than a sheet: Cancel and Save call it with whether the expense was saved,
+    /// instead of dismissing.
+    private let onClose: ((_ saved: Bool) -> Void)?
+    private var isTab: Bool { onClose != nil }
 
     @State private var step: AddExpenseStep = .amount
     @State private var amountText = ""
@@ -36,7 +39,6 @@ struct AddExpenseView: View {
     @State private var showsPlaceholderPrompt = false
     /// Set after a receipt scan, to bring the items into view once the details are showing.
     @State private var scrollsToItems = false
-    @State private var startsWithReceiptScan: Bool
     @State private var isScanning = false
     @State private var scanTask: Task<Void, Never>?
     /// The date the form opened with: a scan may replace it only while it is still this one.
@@ -47,6 +49,10 @@ struct AddExpenseView: View {
     @State private var showsPaywall = false
     /// The people page's own paywall, which presents from that page rather than the form under it.
     @State private var showsSplitPaywall = false
+    /// Drives the amount's entrance each time the Add tab is shown. A sheet brings its own motion, so it starts shown.
+    @State private var isShown: Bool
+    /// A tab has no dismiss animation of its own, so a saved expense gets a short checkmark before the tab closes.
+    @State private var showsSavedConfirmation = false
     @FocusState private var amountFocused: Bool
     @FocusState private var titleFocused: Bool
     @FocusState private var merchantFocused: Bool
@@ -58,12 +64,11 @@ struct AddExpenseView: View {
 
     init(
         existingExpense: ExpenseRecord? = nil,
-        startsWithReceiptScan: Bool = false,
-        onSaved: @escaping () -> Void = {}
+        onClose: ((_ saved: Bool) -> Void)? = nil
     ) {
         self.existingExpense = existingExpense
-        self.onSaved = onSaved
-        _startsWithReceiptScan = State(initialValue: startsWithReceiptScan)
+        self.onClose = onClose
+        _isShown = State(initialValue: onClose == nil)
         let now = Date()
         _spentAt = State(initialValue: now)
         _openedDate = State(initialValue: now)
@@ -107,16 +112,28 @@ struct AddExpenseView: View {
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
+            // As a tab, the form takes the whole screen like a sheet would: the tab bar would otherwise sit under
+            // the buttons and show through the keyboard. The close button leads back.
+            .toolbar(isTab ? .hidden : .automatic, for: .tabBar)
             .task(id: step) {
-                guard step == .amount, !startsWithReceiptScan else { return }
+                guard step == .amount else { return }
                 await focusAmountField()
             }
             .errorToast($errorMessage)
         }
+        .onAppear {
+            guard isTab else { return }
+            isShown = true
+            if step == .amount { amountFocused = true }
+        }
         .onDisappear {
             // A receipt still being read has no form left to fill.
             scanTask?.cancel()
+            guard isTab else { return }
+            isShown = false
+            amountFocused = false
         }
+        .overlay { savedConfirmation }
         .hidesFloatingKeyboardButton()
         .sensoryFeedback(.selection, trigger: isRepeating)
         .sensoryFeedback(.selection, trigger: repeatHasEndDate)
@@ -137,7 +154,7 @@ struct AddExpenseView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
 
-            AmountEntryField(text: $amountText, currencyCode: currencyCode, focus: $amountFocused)
+            amountDisplay
 
             Spacer(minLength: 0)
 
@@ -196,6 +213,35 @@ struct AddExpenseView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Reaching under the keyboard keeps its rounded top corners on this color instead of the window's.
         .background(HomeTheme.background.ignoresSafeArea())
+    }
+
+    private var amountDisplay: some View {
+        AmountEntryField(text: $amountText, currencyCode: currencyCode, focus: $amountFocused)
+            .scaleEffect(isShown ? 1 : 0.9)
+            .opacity(isShown ? 1 : 0)
+            .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: isShown)
+    }
+
+    /// Covers the form while the keyboard drops, then the tab hands over to Expenses.
+    @ViewBuilder
+    private var savedConfirmation: some View {
+        ZStack {
+            if showsSavedConfirmation {
+                HomeTheme.background
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+            }
+            if showsSavedConfirmation {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 76, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(HomeTheme.accentFill)
+                    .symbolEffect(.bounce, value: showsSavedConfirmation)
+                    .transition(.scale(scale: 0.5).combined(with: .opacity))
+                    .accessibilityLabel("Expense added")
+            }
+        }
+        .allowsHitTesting(showsSavedConfirmation)
     }
 
     // MARK: - Details step
@@ -410,13 +456,7 @@ struct AddExpenseView: View {
 
             if !isEditing, authSession.userId != nil {
                 ToolbarItem(placement: .primaryAction) {
-                    ReceiptScanMenu(
-                        onScanned: applyScan,
-                        onFailure: { errorMessage = $0 },
-                        isReading: $isScanning,
-                        task: $scanTask,
-                        startsScanning: $startsWithReceiptScan
-                    ) {
+                    ReceiptScanMenu(onScanned: applyScan, onFailure: { errorMessage = $0 }, isReading: $isScanning, task: $scanTask) {
                         Label("Scan receipt", systemImage: "doc.text.viewfinder")
                     }
                     .accessibilityHint("Fills in the items from a photo of a receipt")
@@ -459,13 +499,21 @@ struct AddExpenseView: View {
         if #available(iOS 26.0, *) {
             Button(role: .close) {
                 LoamFeedback.tap()
-                dismiss()
+                close(saved: false)
             }
         } else {
             Button("Cancel") {
                 LoamFeedback.tap()
-                dismiss()
+                close(saved: false)
             }
+        }
+    }
+
+    private func close(saved: Bool) {
+        if let onClose {
+            onClose(saved)
+        } else {
+            dismiss()
         }
     }
 
@@ -601,7 +649,8 @@ struct AddExpenseView: View {
     }
 
     private func focusAmountField() async {
-        try? await Task.sleep(for: .milliseconds(400))
+        // A sheet waits for its presentation to settle; a tab is already in place.
+        if !isTab { try? await Task.sleep(for: .milliseconds(400)) }
         guard !Task.isCancelled else { return }
         amountFocused = true
     }
@@ -680,8 +729,17 @@ struct AddExpenseView: View {
                 }
             }
             LoamFeedback.success()
-            dismiss()
-            onSaved()
+            if isTab {
+                amountFocused = false
+                titleFocused = false
+                merchantFocused = false
+                noteFocused = false
+                withAnimation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.35)) {
+                    showsSavedConfirmation = true
+                }
+                try? await Task.sleep(for: .milliseconds(700))
+            }
+            close(saved: true)
         } catch {
             errorMessage = UserFacingError.message(for: error)
         }

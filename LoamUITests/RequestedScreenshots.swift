@@ -16,19 +16,15 @@ enum RequestedScreens {
             try test.capture("home")
         },
         "add-expense": { test in
-            test.openExpenseForm()
+            let addExpense = test.app.buttons["Add expense"].firstMatch
+            XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "Add expense button is missing")
+            addExpense.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
             test.app.textFields["Amount"].tap()
             test.app.textFields["Amount"].typeText("42")
             try test.capture("add-expense")
             // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
             test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
-            test.settle(1)
-        },
-        "add-menu": { test in
-            test.openAddMenu()
-            XCTAssertTrue(test.app.buttons["Record repayment"].waitForExistence(timeout: 5))
-            try test.capture("add-menu")
-            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
             test.settle(1)
         },
         "balances": { test in
@@ -329,7 +325,9 @@ final class PolishScreenshots: ScreenshotTestCase {
         settle(3)
         try capture("pl-01-home")
 
-        openExpenseForm(actionTitle: "Dodaj wydatek")
+        let addExpense = app.buttons["Dodaj wydatek"].firstMatch
+        XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "The Dodaj wydatek control is missing")
+        addExpense.tap()
         settle(1.5)
         try capture("pl-02-add-expense")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Anuluj", "Zamknij", "Close"])).firstMatch.tap()

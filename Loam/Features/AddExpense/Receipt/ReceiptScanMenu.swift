@@ -13,7 +13,6 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
     @Binding var isReading: Bool
     /// The reading in progress, so that the form can cancel it when it is closed.
     @Binding var task: Task<Void, Never>?
-    var startsScanning: Binding<Bool> = .constant(false)
     @ViewBuilder let label: () -> MenuLabel
 
     private enum Source { case camera, library }
@@ -28,7 +27,7 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
 
     var body: some View {
         Menu {
-            if canScanWithCamera {
+            if VNDocumentCameraViewController.isSupported {
                 Button { open(.camera) } label: {
                     Label("Scan with camera", systemImage: "camera")
                 }
@@ -44,13 +43,6 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
             }
         }
         .disabled(isReading)
-        .task {
-            guard startsScanning.wrappedValue else { return }
-            // Let the expense sheet finish presenting before opening the camera or photo picker.
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled, startsScanning.wrappedValue else { return }
-            open(canScanWithCamera ? .camera : .library)
-        }
         .alert("Read receipts with AI?", isPresented: $asksAboutAI) {
             Button("Use AI") { choose(allowsAI: true) }
             Button("Keep on device") { choose(allowsAI: false) }
@@ -91,15 +83,6 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
         }
     }
 
-    private var canScanWithCamera: Bool {
-        #if targetEnvironment(simulator)
-        // VisionKit can report support on simulators where the shutter is disabled.
-        false
-        #else
-        VNDocumentCameraViewController.isSupported
-        #endif
-    }
-
     /// The account that can use the server's model, or nil when only the device can read.
     private var remoteUserId: UUID? {
         guard SupabaseClientProvider.shared != nil, !authSession.usesDemoMode else { return nil }
@@ -108,7 +91,6 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
 
     /// Asks once, before the first photo could leave the phone.
     private func open(_ source: Source) {
-        startsScanning.wrappedValue = false
         if let userId = remoteUserId, AppPreferences.receiptAIChoice(for: userId) == nil {
             sourceAwaitingChoice = source
             asksAboutAI = true
