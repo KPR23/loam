@@ -137,6 +137,7 @@ struct AddExpenseView: View {
         .hidesFloatingKeyboardButton()
         .sensoryFeedback(.selection, trigger: isRepeating)
         .sensoryFeedback(.selection, trigger: repeatHasEndDate)
+        .adaptiveSheetSizing(.form)
     }
 
     private var navigationTitle: String {
@@ -210,7 +211,9 @@ struct AddExpenseView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // On wide windows the amount and its buttons stay together in a centred column.
+        .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
+        .frame(maxHeight: .infinity)
         // Reaching under the keyboard keeps its rounded top corners on this color instead of the window's.
         .background(HomeTheme.background.ignoresSafeArea())
     }
@@ -433,6 +436,7 @@ struct AddExpenseView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
         .proPaywall(isPresented: $showsPaywall)
         .onAppear {
@@ -674,6 +678,7 @@ struct AddExpenseView: View {
             )
         }
         .scrollContentBackground(.hidden)
+        .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
         .disabled(isSaving)
         .navigationTitle("People")

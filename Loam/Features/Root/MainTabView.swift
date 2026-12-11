@@ -15,6 +15,8 @@ struct MainTabView: View {
     @EnvironmentObject private var pushStore: PushNotificationStore
     @EnvironmentObject private var navigator: AppNavigator
     @Environment(\.scenePhase) private var scenePhase
+    /// Regular on iPad (unless the window is narrow) and on a foldable iPhone's inner screen.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var selection: AppTab = .expenses
     @State private var showAddExpense = false
     /// The tab to return to when the Add expense tab is cancelled.
@@ -34,6 +36,11 @@ struct MainTabView: View {
             }
         }
         .tint(accentColor.color)
+        .background { newExpenseShortcut }
+        .onChange(of: horizontalSizeClass) {
+            // A wide window has no Add expense tab, so a form open in it closes with the tab.
+            if selection == .addExpense, !showsAddTab { selection = lastContentTab }
+        }
         .onChange(of: selection) { _, newValue in
             if newValue == .expenses {
                 expensesReloadToken += 1
@@ -97,8 +104,36 @@ struct MainTabView: View {
         return route
     }
 
+    /// Wide windows get a sidebar instead of the bottom tab bar, and adding moves out of the bar.
+    private var isRegularWidth: Bool {
+        horizontalSizeClass == .regular
+    }
+
+    /// Only the bottom tab bar has the Add expense tab. In a wide window adding sits in Home's list and at
+    /// the foot of the sidebar instead, and opens as a sheet.
+    private var showsAddTab: Bool {
+        Self.usesAddExpenseTab && !isRegularWidth
+    }
+
+    /// ⌘N with a hardware keyboard, wherever the member is. The button only carries the shortcut, so it
+    /// takes no space, taps or VoiceOver focus.
+    private var newExpenseShortcut: some View {
+        // No label, so UI tests looking for the "Add expense" button never find this one.
+        Button {
+            guard !showAddExpense, !showsAnalyticsPrompt else { return }
+            openAddExpense()
+        } label: {
+            EmptyView()
+        }
+        .keyboardShortcut("n", modifiers: .command)
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     private func openAddExpense() {
-        if Self.usesAddExpenseTab {
+        if showsAddTab {
             guard selection != .addExpense else { return }
             selection = .addExpense
         } else {
@@ -124,7 +159,7 @@ struct MainTabView: View {
         case .activity: selection = .activity
         case .profile: selection = .profile
         case .newExpense:
-            if !Self.usesAddExpenseTab { selection = .expenses }
+            if !showsAddTab { selection = .expenses }
             openAddExpense()
         }
     }
@@ -150,20 +185,42 @@ struct MainTabView: View {
     @available(iOS 18.0, *)
     @ViewBuilder
     private var modernTabView: some View {
+        // One TabView whatever the width, so resizing a window on iPad keeps each tab's state. The sidebar
+        // style draws the same bottom tab bar in compact widths, and a sidebar in regular ones.
         if #available(iOS 26.0, *) {
             TabView(selection: $selection) {
                 mainTabs
-                Tab(value: AppTab.addExpense, role: addExpenseTabRole) {
-                    AddExpenseView(onClose: closeAddExpenseTab)
-                        .id(addExpenseFormID)
-                } label: {
-                    tabLabel("Add expense", systemImage: "plus")
+                if showsAddTab {
+                    Tab(value: AppTab.addExpense, role: addExpenseTabRole) {
+                        AddExpenseView(onClose: closeAddExpenseTab)
+                            .id(addExpenseFormID)
+                    } label: {
+                        tabLabel("Add expense", systemImage: "plus")
+                    }
                 }
             }
+            .tabViewStyle(.sidebarAdaptable)
+            .tabViewSidebarBottomBar { sidebarAddButton }
             .tabBarMinimizeBehavior(.onScrollDown)
         } else {
             TabView(selection: $selection) { mainTabs }
+                .tabViewStyle(.sidebarAdaptable)
+                .tabViewSidebarBottomBar { sidebarAddButton }
         }
+    }
+
+    /// Adding from the sidebar.
+    @available(iOS 18.0, *)
+    private var sidebarAddButton: some View {
+        Button(action: openAddExpense) {
+            Label("Add expense", systemImage: "plus")
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
     }
 
     @available(iOS 18.0, *)
@@ -172,7 +229,7 @@ struct MainTabView: View {
         Tab(value: AppTab.expenses) {
             HomeView(
                 arcReloadToken: expensesReloadToken,
-                showsAddExpenseButton: !Self.usesAddExpenseTab,
+                showsAddExpenseButton: !showsAddTab,
                 onAddExpense: openAddExpense,
                 recurringReminderRoute: recurringReminderRoute
             )
@@ -201,13 +258,18 @@ struct MainTabView: View {
     }
 
     /// The bar draws every symbol filled. Liquid Glass gives the bar its own material, so icons can stand
-    /// alone; earlier systems draw no bar background, so titles stay.
+    /// alone; earlier systems draw no bar background, so titles stay. A sidebar, and the bar at the top of
+    /// a wide window, always need their titles.
     @available(iOS 18.0, *)
     @ViewBuilder
     private func tabLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
         if #available(iOS 26.0, *) {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.iconOnly)
+            if isRegularWidth {
+                Label(title, systemImage: systemImage)
+            } else {
+                Label(title, systemImage: systemImage)
+                    .labelStyle(.iconOnly)
+            }
         } else {
             Label(title, systemImage: systemImage)
         }

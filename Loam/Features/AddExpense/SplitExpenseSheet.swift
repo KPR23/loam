@@ -81,6 +81,7 @@ struct SplitExpenseSheet: View {
                 )
             }
             .scrollContentBackground(.hidden)
+            .readableContentWidth(AdaptiveLayout.formColumnWidth)
             .background(HomeTheme.background.ignoresSafeArea())
             .task { await connectionStore.refresh(userId: myUserId) }
             .proPaywall(isPresented: $showsPaywall)
@@ -108,6 +109,7 @@ struct SplitExpenseSheet: View {
             }
             .errorToast($errorMessage)
         }
+        .adaptiveSheetSizing(.form)
     }
 
     private func save() async {

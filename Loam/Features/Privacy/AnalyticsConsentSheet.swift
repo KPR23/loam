@@ -29,9 +29,12 @@ struct AnalyticsConsentSheet: View {
             }
         }
         .padding(24)
+        .adaptiveColumn()
         .background(HomeTheme.background)
         .interactiveDismissDisabled()
         .presentationDetents([.large])
+        // A centred card on regular width (iPad, iPhone Duo's inner display) rather than a full-width page.
+        .adaptiveSheetSizing(.form)
     }
 
     private var explanation: some View {

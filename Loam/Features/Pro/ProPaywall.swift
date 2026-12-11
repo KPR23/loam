@@ -26,6 +26,7 @@ private struct ProPaywallModifier: ViewModifier {
                 }
             }
             .environmentObject(subscriptions)
+            .adaptiveSheetSizing(.form)
         }
     }
 }
@@ -75,6 +76,7 @@ private struct ProPaywallView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 8)
                 .padding(.bottom, 16)
+                .adaptiveColumn()
             }
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .bottom) { purchaseBar }
@@ -213,6 +215,8 @@ private struct ProPaywallView: View {
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 4)
+        // The bar's background stays full width; its controls line up with the column above.
+        .adaptiveColumn()
         .background {
             // Content scrolls under the purchase bar and fades out rather than being cut off.
             HomeTheme.background

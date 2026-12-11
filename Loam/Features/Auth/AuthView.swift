@@ -57,7 +57,9 @@ struct AuthView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
                 .padding(.bottom, 8)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                // A phone-width column on wide windows (iPad, iPhone Duo's inner display), centred.
+                .adaptiveColumn()
+                .frame(minHeight: geometry.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollIndicators(.hidden)

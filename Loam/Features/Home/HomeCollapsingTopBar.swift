@@ -9,6 +9,8 @@ struct HomeCollapsingTopBar: View {
     var isLoading = false
     /// The width of the screen Home fills, measured on the list.
     var containerWidth: CGFloat?
+    /// Where that list starts in the window. Past 0 when a sidebar or another app sits on its leading side.
+    var containerMinX: CGFloat = 0
 
     /// What the trailing calendar and search buttons, with the bar's edge margin, take (about 117pt, and
     /// 130pt at accessibility text sizes), mirrored on the leading side so the text stays centered.
@@ -16,18 +18,30 @@ struct HomeCollapsingTopBar: View {
     /// Used before the list is measured: what's left on a 393pt-wide iPhone.
     private static let fallbackWidth: CGFloat = 130
     private static let minWidth: CGFloat = 80
+    /// A month or an amount never needs more; a wider slot on iPad would only crowd the bar's own items.
+    private static let maxWidth: CGFloat = 320
 
     /// The widest the text can be and still sit centered on the screen, clear of the buttons.
     private var centeredWidth: CGFloat {
         guard let containerWidth, containerWidth > 0 else { return Self.fallbackWidth }
-        return max(Self.minWidth, containerWidth - 2 * Self.trailingReserve)
+        return min(Self.maxWidth, max(Self.minWidth, containerWidth - 2 * Self.trailingReserve))
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Where the slot's center is in the window, as last measured.
+    @State private var slotMidX: CGFloat?
+
     /// How far to move the text so its center meets the screen's. Before iOS 26 the bar centers the
     /// item on the screen and this stays 0; from iOS 26 the bar starts it at its leading margin.
-    @State private var centeringOffset: CGFloat = 0
+    /// Derived from the last measured slot, so it follows the container as the window resizes even when
+    /// the slot itself doesn't move.
+    private var centeringOffset: CGFloat {
+        guard let slotMidX, let containerWidth, containerWidth > 0 else { return 0 }
+        let offset = containerMinX + containerWidth / 2 - slotMidX
+        // Ignore mid-transition frames that would push the text off the bar.
+        return abs(offset) <= containerWidth / 2 ? offset : 0
+    }
 
     var body: some View {
         // The item is a fixed-width slot the bar places; the text moves inside it. Only the slot is
@@ -41,12 +55,7 @@ struct HomeCollapsingTopBar: View {
                     .frame(width: centeredWidth)
                     .offset(x: centeringOffset)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { slotMidX in
-                guard let containerWidth, containerWidth > 0 else { return }
-                let offset = containerWidth / 2 - slotMidX
-                // Ignore mid-transition frames that would push the text off the bar.
-                centeringOffset = abs(offset) <= containerWidth / 2 ? offset : 0
-            }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midX } action: { slotMidX = $0 }
     }
 
     private var content: some View {
