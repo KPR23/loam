@@ -79,6 +79,8 @@ jobs:
       run: ${{ steps.decide.outputs.run }}
       screens: ${{ steps.decide.outputs.screens }}
       scenario: ${{ steps.decide.outputs.scenario }}
+      device: ${{ steps.decide.outputs.device }}
+      orientation: ${{ steps.decide.outputs.orientation }}
       pr: ${{ steps.decide.outputs.pr }}
       sha: ${{ steps.decide.outputs.sha }}
       # Empty for pull_request events (checkout's default, the merge commit); the head commit for a manual run.
@@ -112,9 +114,11 @@ jobs:
             [[ $SAME_REPO == true ]] || { echo "PR #$PR_NUMBER comes from a fork; screenshots run only for branches in this repo" >&2; exit 1; }
             HEAD_SHA="$(jq -r .head.sha <<< "$pr")"
             PR_BODY="$(jq -r '.body // ""' <<< "$pr")"
+            # The screens and scenario inputs replace the body below; the device and orientation lines stay.
+            PR_LAYOUT_LINES="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | grep -iE '^(device|orientation):' || true)"
             # Inputs override the PR's own lines; an empty input keeps the PR's line.
             body_scenario="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | grep -iE '^scenario:' | tail -1 || true)"
-            [[ -n $INPUT_SCREENS ]] && PR_BODY="Screenshots: $INPUT_SCREENS"$'\n'"$body_scenario"
+            [[ -n $INPUT_SCREENS ]] && PR_BODY="Screenshots: $INPUT_SCREENS"$'\n'"$body_scenario"$'\n'"$PR_LAYOUT_LINES"
             [[ -n $INPUT_SCENARIO ]] && PR_BODY="$PR_BODY"$'\n'"Scenario: $INPUT_SCENARIO"
             ref="$HEAD_SHA"
             run=true
@@ -143,6 +147,18 @@ jobs:
           scenario="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^[Ss]cenario:[[:space:]]*//p' | tail -1 | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"
           echo "Scenario: ${scenario:-baseline}"
           echo "scenario=$scenario" >> "$GITHUB_OUTPUT"
+          # A `Device: ipad` line runs on an iPad simulator (its regular width is also what the foldable iPhone's
+          # inner display reports); an `Orientation: both` line adds landscape captures. Anything else is the iPhone
+          # in portrait.
+          device="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^[Dd]evice:[[:space:]]*//p' | tail -1 | tr 'A-Z' 'a-z' | tr -cd 'a-z')"
+          [[ $device == ipad ]] || device=iphone
+          orientation="$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^[Oo]rientation:[[:space:]]*//p' | tail -1 | tr 'A-Z' 'a-z' | tr -cd 'a-z')"
+          [[ $orientation == landscape || $orientation == both ]] || orientation=portrait
+          # Loam on iPhone is portrait-only, so landscape captures only make sense on an iPad.
+          [[ $device == ipad ]] || orientation=portrait
+          echo "Device: $device, orientation: $orientation"
+          echo "device=$device" >> "$GITHUB_OUTPUT"
+          echo "orientation=$orientation" >> "$GITHUB_OUTPUT"
           echo "screens=$screens" >> "$GITHUB_OUTPUT"
           echo "pr=$PR_NUMBER" >> "$GITHUB_OUTPUT"
           echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
@@ -251,18 +267,24 @@ jobs:
       # (booting after the build was tried: the build took 1 min, then the capture waited 7 min for the boot).
       - name: Start the simulator
         if: github.event_name != 'push'
+        env:
+          DEVICE_KIND: ${{ needs.gate.outputs.device }}
         run: |
           python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
-          import json, subprocess, sys
+          import json, os, subprocess, sys
           data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
           runtimes = sorted(r for r in data["devices"] if "SimRuntime.iOS" in r)
-          for name in ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16"]:
+          if os.environ.get("DEVICE_KIND") == "ipad":
+              names = ["iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)", "iPad Air 13-inch (M3)", "iPad Air 13-inch (M2)", "iPad Pro 11-inch (M5)", "iPad Pro 11-inch (M4)"]
+          else:
+              names = ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro", "iPhone 16"]
+          for name in names:
               for runtime in reversed(runtimes):
                   for device in data["devices"][runtime]:
                       if device.get("isAvailable") and device["name"] == name:
                           print(device["udid"])
                           sys.exit(0)
-          sys.exit("No suitable iPhone simulator found on runner")
+          sys.exit("No suitable simulator found on runner")
           PY
           nohup xcrun simctl bootstatus "$(cat "$RUNNER_TEMP/device.txt")" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
 
@@ -382,6 +404,7 @@ jobs:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
           TEST_RUNNER_SCREENSHOT_SCREENS: ${{ needs.gate.outputs.screens }}
           TEST_RUNNER_SCREENSHOT_SCENARIO: ${{ needs.gate.outputs.scenario }}
+          TEST_RUNNER_SCREENSHOT_ORIENTATION: ${{ needs.gate.outputs.orientation }}
           TEST_RUNNER_SCREENSHOT_BACKEND_URL: ${{ steps.backend.outputs.url }}
           TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY: ${{ steps.backend.outputs.anon_key }}
         run: |
