@@ -202,7 +202,7 @@ final class LoamUITests: XCTestCase {
     }
 
     private func tab(_ name: String) -> XCUIElement {
-        app.tabBars.buttons[name].firstMatch
+        app.mainTab(name)
     }
 }
 
