@@ -84,6 +84,22 @@ enum RequestedScreens {
             test.swipeBack()
             test.swipeBack()
         },
+        "avatar-photo-preview": { test in
+            test.tab("Profile").tap()
+            test.settle(1.5)
+            test.openProfileRow("Personal details")
+            let edit = test.app.buttons["Edit photo"].firstMatch
+            XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit photo is missing")
+            edit.tap()
+            let library = test.app.buttons["Choose from library"].firstMatch
+            XCTAssertTrue(library.waitForExistence(timeout: 5), "Choose from library is missing")
+            library.tap()
+            test.settle(1.5)
+            try test.capture("avatar-photo-preview")
+            test.app.buttons["Cancel"].firstMatch.tap()
+            test.settle(1)
+            test.swipeBack()
+        },
         "profile-settings": { test in
             test.tab("Profile").tap()
             test.settle(1.5)
@@ -303,7 +319,7 @@ final class RequestedScreenshots: ScreenshotTestCase {
         let screens = names.filter { RequestedScreens.steps[$0] != nil }
         try XCTSkipIf(screens.isEmpty, "Only whole flows were requested")
 
-        app.launchArguments.append("-splitwiseSample")
+        app.launchArguments += ["-splitwiseSample", "-avatarPhotoSample"]
         signIn()
         settle(3)
         for name in screens {
