@@ -1100,6 +1100,11 @@ struct ProfileRow: View {
     }
 }
 
+private struct PendingAvatarPhoto: Identifiable {
+    let id = UUID()
+    let jpeg: Data
+}
+
 private struct PersonalDetailsView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var appLock: AppLock
@@ -1112,7 +1117,8 @@ private struct PersonalDetailsView: View {
     @State private var error: String?
     @State private var deletionAuthorization = AppleDeletionAuthorization()
     @State private var selectedPhoto: PhotosPickerItem?
-    @State private var isUploadingPhoto = false
+    @State private var isLoadingPhoto = false
+    @State private var pendingPhoto: PendingAvatarPhoto?
     @State private var showsPhotoLibrary = false
     @State private var showsAvatarComposer = false
     @State private var photoError: String?
@@ -1195,29 +1201,27 @@ private struct PersonalDetailsView: View {
             hasLoadedName = true
         }
         .onChange(of: selectedPhoto) { _, photo in
-            guard let photo, let userId = authSession.userId else { return }
-            isUploadingPhoto = true
+            guard let photo else { return }
+            isLoadingPhoto = true
             photoError = nil
             Task {
-                defer { isUploadingPhoto = false; selectedPhoto = nil }
+                defer { isLoadingPhoto = false; selectedPhoto = nil }
                 do {
                     guard let data = try await photo.loadTransferable(type: Data.self),
                           let image = UIImage(data: data),
                           let jpeg = Self.avatarJPEG(from: image) else {
                         throw NSError(domain: "LoamAvatar", code: 2, userInfo: [NSLocalizedDescriptionKey: String(localized: "Couldn't read that photo. Try another one.")])
                     }
-                    try await AvatarStore.shared.upload(jpeg, for: userId)
+                    pendingPhoto = PendingAvatarPhoto(jpeg: jpeg)
                 } catch { photoError = UserFacingError.message(for: error) }
             }
         }
         .photosPicker(isPresented: $showsPhotoLibrary, selection: $selectedPhoto, matching: .images)
         .sheet(isPresented: $showsAvatarComposer) {
-            AvatarComposerSheet { data in
-                guard let userId = authSession.userId else {
-                    throw NSError(domain: "LoamAvatar", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Sign in to add a profile photo.")])
-                }
-                try await AvatarStore.shared.upload(data, for: userId)
-            }
+            AvatarComposerSheet(onSave: uploadAvatar)
+        }
+        .sheet(item: $pendingPhoto) { photo in
+            AvatarPhotoPreviewSheet(jpeg: photo.jpeg, onSave: uploadAvatar)
         }
         .errorToast($photoError)
         .errorToast($error)
@@ -1266,6 +1270,13 @@ private struct PersonalDetailsView: View {
         }
     }
 
+    private func uploadAvatar(_ data: Data) async throws {
+        guard let userId = authSession.userId else {
+            throw NSError(domain: "LoamAvatar", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "Sign in to add a profile photo.")])
+        }
+        try await AvatarStore.shared.upload(data, for: userId)
+    }
+
     private func save() {
         nameFocused = false
         isSaving = true
@@ -1295,14 +1306,14 @@ private extension PersonalDetailsView {
                     } label: {
                         VStack(spacing: 12) {
                             avatar
-                            Text(isUploadingPhoto ? "Uploading…" : "Edit photo")
+                            Text("Edit photo")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.tint)
                         }
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .disabled(isUploadingPhoto)
+                    .disabled(isLoadingPhoto)
                     .accessibilityLabel("Edit photo")
                 }
             }
@@ -1316,7 +1327,7 @@ private extension PersonalDetailsView {
     var avatar: some View {
         AvatarView(userId: authSession.userId, size: 104, name: trimmedName.isEmpty ? authSession.displayName : trimmedName)
             .overlay {
-                if isUploadingPhoto {
+                if isLoadingPhoto {
                     Circle()
                         .fill(.black.opacity(0.35))
                         .overlay { ProgressView().tint(.white) }
