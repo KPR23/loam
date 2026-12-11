@@ -337,7 +337,7 @@ final class PolishScreenshots: ScreenshotTestCase {
 
     func testPolishScreens() throws {
         try XCTSkipUnless(Self.requestedNames.contains("polish"), "Polish screens weren't requested")
-        signIn(buttonTitle: "Kontynuuj jako Julia")
+        signIn(buttonTitle: "Kontynuuj jako Julia", firstTabTitle: "Wydatki")
         settle(3)
         try capture("pl-01-home")
 
@@ -348,8 +348,8 @@ final class PolishScreenshots: ScreenshotTestCase {
         try capture("pl-02-add-expense")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Anuluj", "Zamknij", "Close"])).firstMatch.tap()
 
-        for (index, name) in ["pl-03-balances", "pl-04-activity", "pl-05-profile"].enumerated() {
-            app.tabBars.buttons.element(boundBy: index + 1).tap()
+        for (tabTitle, name) in [("Salda", "pl-03-balances"), ("Aktywność", "pl-04-activity"), ("Profil", "pl-05-profile")] {
+            tab(tabTitle).tap()
             settle(2)
             try capture(name)
         }

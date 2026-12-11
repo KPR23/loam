@@ -46,6 +46,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 8)
+            .adaptiveColumn()
         }
         .background(HomeTheme.background)
         .animation(reduceMotion ? nil : .snappy, value: page)

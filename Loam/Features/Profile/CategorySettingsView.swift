@@ -96,6 +96,7 @@ struct CategorySettingsView: View {
                 .listRowBackground(HomeTheme.surface)
             }
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Categories")
@@ -147,6 +148,7 @@ private struct CategoryOrderView: View {
                 }
             }
         }
+        .readableContentWidth()
         .environment(\.editMode, .constant(.active))
         .navigationTitle("Reorder")
         .navigationBarTitleDisplayMode(.inline)
@@ -218,6 +220,7 @@ private struct CustomCategoryEditorView: View {
             CategoryColorSection(colorHex: $colorHex, defaultColor: nil)
             CategoryIconSection(symbol: $symbol, options: CategoryStyleOptions.symbols, color: Color(hex: colorHex) ?? .gray)
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle(category == nil ? "New category" : "Edit category")
@@ -314,6 +317,7 @@ private struct CategoryEditorView: View {
                 .listRowBackground(HomeTheme.surface)
             }
         }
+        .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle(category.defaultDisplayName)

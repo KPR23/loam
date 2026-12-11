@@ -42,6 +42,7 @@ struct NotificationSettingsView: View {
                 .listRowBackground(HomeTheme.surface)
             }
         }
+        .readableContentWidth()
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())

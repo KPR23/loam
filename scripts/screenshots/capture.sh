@@ -11,10 +11,16 @@
 #   scripts/screenshots/capture.sh                       # the standard set (Expenses, Add expense, Balances, Activity, Profile)
 #   scripts/screenshots/capture.sh profile-bottom friends # only those screens (add `standard` to keep the standard set)
 #   scripts/screenshots/capture.sh --list                 # the screens that can be named
+#   scripts/screenshots/capture.sh --ipad --orientation both  # the standard set on an iPad, portrait and landscape
 #
 # Options:
 #   --out DIR          Where the PNGs go (default build/screenshots/out). Emptied first.
 #   --device NAME      Simulator device type to use (default: iPhone 17 Pro, or the first iPhone 1x that exists).
+#                      An iPad name, such as "iPad Pro 13-inch (M5)", falls back to the newest large iPad that exists.
+#                      SCREENSHOT_DEVICE sets it too.
+#   --ipad             Same as --device "iPad Pro 13-inch (M5)".
+#   --orientation O    portrait, landscape or both (default portrait). Landscape files end in -landscape, so
+#                      portrait ones keep their names. Use landscape only on an iPad; iPhone Loam is portrait-only.
 #   --appearance A     light, dark or both (default both).
 #   --scenario NAME    Sample data to show: a name from scenarios.tsv (pending, month-up, …; --list shows
 #                      them) instead of Julia's baseline. Files are named <screen>-<scenario>-light.png.
@@ -30,6 +36,7 @@ cd "$(dirname "$0")/../.."
 OUT="build/screenshots/out"
 DEVICE="${SCREENSHOT_DEVICE:-iPhone 17 Pro}"
 APPEARANCE=both
+ORIENTATION="${SCREENSHOT_ORIENTATION:-portrait}"
 RESEED=false
 SCENARIO=""
 KEEP=false
@@ -48,6 +55,10 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --out) OUT="$2"; shift 2 ;;
     --device) DEVICE="$2"; shift 2 ;;
+    --ipad) DEVICE="iPad Pro 13-inch (M5)"; shift ;;
+    --orientation)
+      case "$2" in portrait|landscape|both) ORIENTATION="$2" ;; *) echo "--orientation takes portrait, landscape or both" >&2; exit 2 ;; esac
+      shift 2 ;;
     --appearance)
       case "$2" in light|dark|both) APPEARANCE="$2" ;; *) echo "--appearance takes light, dark or both" >&2; exit 2 ;; esac
       shift 2 ;;
@@ -62,7 +73,7 @@ while [ $# -gt 0 ]; do
       echo; echo "Scenarios (--scenario):"; echo "  baseline  Julia's everyday data (default)"
       grep -v '^#' scripts/screenshots/scenarios.tsv | awk -F'\t' '{ printf "  %-20s %s\n", $1, $3 }'
       exit 0 ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Unknown option $1" >&2; exit 2 ;;
     *) SCREENS+=("$(printf '%s' "$1" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"); shift ;;
   esac
@@ -146,12 +157,16 @@ import json, re, sys
 data = json.load(sys.stdin)
 want = sys.argv[1]
 runtimes = sorted((r for r in data['devices'] if 'SimRuntime.iOS' in r), key=lambda r: [int(n) for n in re.findall(r'\d+', r.rsplit('.', 1)[-1])], reverse=True)
-for name in [want, 'iPhone 17 Pro', 'iPhone 16 Pro']:
+if want.startswith('iPad'):
+    fallbacks = ['iPad Pro 13-inch (M5)', 'iPad Pro 13-inch (M4)', 'iPad Air 13-inch (M3)', 'iPad Air 13-inch (M2)', 'iPad Pro 11-inch (M5)', 'iPad Pro 11-inch (M4)']
+else:
+    fallbacks = ['iPhone 17 Pro', 'iPhone 16 Pro']
+for name in [want] + fallbacks:
     for runtime in runtimes:
         for d in data['devices'][runtime]:
             if d['name'] == name:
                 print(d['deviceTypeIdentifier'], runtime); sys.exit(0)
-sys.exit('No suitable iPhone simulator found')
+sys.exit('No suitable simulator found for ' + want)
 " "$DEVICE")"
   UDID="$(xcrun simctl create "$SIM_NAME" "$TYPE" "$RUNTIME")"
 fi
@@ -190,6 +205,7 @@ TEST_RUNNER_SCREENSHOT_SCREENS="$SCREENS_CSV" \
 TEST_RUNNER_SCREENSHOT_BACKEND_URL="$API_URL" \
 TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY="$ANON_KEY" \
 TEST_RUNNER_SCREENSHOT_APPEARANCE="$APPEARANCE" \
+TEST_RUNNER_SCREENSHOT_ORIENTATION="$ORIENTATION" \
 TEST_RUNNER_SCREENSHOT_SCENARIO="$SCENARIO" \
 TEST_RUNNER_SCREENSHOT_SCENARIO_USER_ID="$SCENARIO_ID" \
 xcodebuild test-without-building \
