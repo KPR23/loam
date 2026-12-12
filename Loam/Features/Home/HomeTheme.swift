@@ -314,3 +314,30 @@ struct CategoryIconTile: View {
             .accessibilityHidden(true)
     }
 }
+
+/// How Home marks Apple Pay expenses the member hasn't seen yet.
+enum UnseenHighlight: String {
+    /// A small accent dot on the category tile.
+    case dot
+    /// A soft accent wash behind the row.
+    case tint
+    /// A dot, plus one line above the list counting the new ones.
+    case summary
+
+    static var style: UnseenHighlight {
+        #if DEBUG
+        if let raw = UserDefaults.standard.string(forKey: "unseenStyle"), let style = UnseenHighlight(rawValue: raw) {
+            return style
+        }
+        #endif
+        return .dot
+    }
+
+    #if DEBUG
+    /// `-seedUnseen N` shows the N newest expenses as new and never clears them, for screenshots.
+    static var debugSeedCount: Int? {
+        let count = UserDefaults.standard.integer(forKey: "seedUnseen")
+        return count > 0 ? count : nil
+    }
+    #endif
+}
