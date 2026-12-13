@@ -11434,6 +11434,26 @@
         }
       }
     },
+    "You set your share’s category to “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawiasz kategorię swojego udziału na „%@”"
+          }
+        }
+      }
+    },
+    "You changed your share’s category from “%@” to “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmieniasz kategorię swojego udziału z „%1$@” na „%2$@”"
+          }
+        }
+      }
+    },
     "Cup": {
       "localizations": {
         "pl": {
