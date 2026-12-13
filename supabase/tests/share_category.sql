@@ -1,7 +1,7 @@
 -- TAP-compatible, rollback-only integration tests. Use supabase test db.
 begin;
 set local plpgsql.check_asserts=on;
-select '1..5' as plan;
+select '1..6' as plan;
 select set_config('test.a',gen_random_uuid()::text,true),set_config('test.b',gen_random_uuid()::text,true),
  set_config('test.e',gen_random_uuid()::text,true),set_config('test.cat',gen_random_uuid()::text,true),
  set_config('test.mine',gen_random_uuid()::text,true);
@@ -80,4 +80,22 @@ do $$ declare denied boolean:=false; begin
 end $$;
 select 'ok 4 - a Pro member files a share under their own category' as result;
 select 'ok 5 - background filing never overwrites a choice' as result;
+
+-- Filing a share is recorded in the filer's own history only: assigned the first time, changed after that,
+-- nothing when the category stays the same.
+do $$ declare e uuid:=current_setting('test.e')::uuid; begin
+ assert (select count(*)=2 from public.expense_activity(e) where kind='share_category_changed'),'Filing was not recorded once per change';
+ assert exists(select 1 from public.expense_activity(e) where kind='share_category_changed'
+   and previous_category_label is null and category_label='groceries'),'The first filing has a previous category';
+ assert exists(select 1 from public.expense_activity(e) where kind='share_category_changed'
+   and previous_category_label='groceries' and category_label='Cafes'),'The change does not name both categories';
+ perform public.set_share_category(e,'other');
+ assert (select count(*)=2 from public.expense_activity(e) where kind='share_category_changed'),'Filing the same category was recorded';
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+do $$ begin
+ assert not exists(select 1 from public.expense_activity(current_setting('test.e')::uuid) where kind='share_category_changed'),
+   'The creator sees the participant''s filing';
+end $$;
+select 'ok 6 - filing a share is recorded for the filer only' as result;
 rollback;
