@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct MainTabView: View {
@@ -15,6 +16,7 @@ struct MainTabView: View {
     @EnvironmentObject private var pushStore: PushNotificationStore
     @EnvironmentObject private var navigator: AppNavigator
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @State private var selection: AppTab = .expenses
     @State private var showAddExpense = false
     /// The tab to return to when the Add expense tab is cancelled.
@@ -26,6 +28,7 @@ struct MainTabView: View {
     /// The release notes to show once after an update.
     @State private var whatsNewRelease: WhatsNewRelease?
     @State private var hasShownWhatsNew = false
+    @State private var homeHasSheetOpen = false
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
 
     var body: some View {
@@ -72,6 +75,9 @@ struct MainTabView: View {
             guard let screen else { return }
             navigator.pendingScreen = nil
             show(screen)
+        }
+        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || homeHasSheetOpen || whatsNewRelease != nil, isActive: scenePhase == .active)) {
+            await askForReviewIfGoodMoment()
         }
         .task(id: authSession.userId) {
             guard let userId = authSession.userId,
@@ -133,6 +139,30 @@ struct MainTabView: View {
             return nil
         }
         return release
+    }
+
+    private struct ReviewTrigger: Equatable {
+        let tab: AppTab
+        let isBusy: Bool
+        let isActive: Bool
+    }
+
+    /// Asks for a rating once a person is back on Home after something went well. The pause lets a
+    /// toast or sheet from that moment finish first; leaving Home or opening a sheet cancels it.
+    private var canAskForReview: Bool {
+        scenePhase == .active && selection == .expenses && !showAddExpense && !showsAnalyticsPrompt && !homeHasSheetOpen
+            && whatsNewRelease == nil && !authSession.usesDemoMode
+    }
+
+    private func askForReviewIfGoodMoment() async {
+        guard canAskForReview else { return }
+        let version = ReviewPrompt.currentVersion
+        guard ReviewPrompt.standard.shouldAsk(version: version) else { return }
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled, canAskForReview, ToastCenter.shared.current == nil,
+              ReviewPrompt.standard.shouldAsk(version: version) else { return }
+        ReviewPrompt.standard.markAsked(version: version)
+        requestReview()
     }
 
     private func openAddExpense() {
@@ -212,7 +242,8 @@ struct MainTabView: View {
                 arcReloadToken: expensesReloadToken,
                 showsAddExpenseButton: !Self.usesAddExpenseTab,
                 onAddExpense: openAddExpense,
-                recurringReminderRoute: recurringReminderRoute
+                recurringReminderRoute: recurringReminderRoute,
+                hasSheetOpen: $homeHasSheetOpen
             )
         } label: {
             tabLabel("Expenses", systemImage: "creditcard")
@@ -256,7 +287,8 @@ struct MainTabView: View {
             HomeView(
                 arcReloadToken: expensesReloadToken,
                 onAddExpense: openAddExpense,
-                recurringReminderRoute: recurringReminderRoute
+                recurringReminderRoute: recurringReminderRoute,
+                hasSheetOpen: $homeHasSheetOpen
             )
                 .tabItem {
                     Label("Expenses", systemImage: "creditcard")

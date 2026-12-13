@@ -100,6 +100,7 @@ final class BalanceStore: ObservableObject {
             }
         }
         Telemetry.capture(.repaymentRecorded)
+        ReviewPrompt.standard.record(.repaymentRecorded)
         guard sent else { return }
         await recordLocalRepayment(kind: .repaymentRecorded, userId: userId, personId: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note)
         await refresh(userId: userId)
@@ -114,6 +115,7 @@ final class BalanceStore: ObservableObject {
             }
         }
         Telemetry.capture(.repaymentRecorded)
+        ReviewPrompt.standard.record(.repaymentRecorded)
         guard sent else { return }
         await recordLocalRepayment(kind: .repaymentReceived, userId: userId, personId: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note)
         await refresh(userId: userId)
