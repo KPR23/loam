@@ -10,24 +10,25 @@ enum UserFacingError {
     /// Nil when nothing should be shown, such as a cancelled request or sign-in.
     static func message(for error: Error) -> String? {
         if isCancellation(error) { return nil }
-        if let error = error as? URLError { return message(for: error) }
+        // Apple sign-in errors have their own answer, so they are settled before the backend cases.
+        if let error = error as? ASAuthorizationError {
+            return error.code == .canceled ? nil : String(localized: "Sign in with Apple didn't finish. Try again.")
+        }
+        if let error = error as? URLError { return urlMessage(for: error) }
         if let error = error as? PostgrestError { return message(postgrestCode: error.code, text: error.message) }
         if let error = error as? HTTPError { return message(status: error.response.statusCode) }
-        if let error = error as? AuthError { return message(for: error) }
+        if let error = error as? AuthError { return authMessage(for: error) }
         if let error = error as? FunctionsError {
             if case let .httpError(code, _) = error { return message(status: code) }
             return unreachable
         }
         if error is DecodingError || error is EncodingError { return unexpectedResponse }
-        if let error = error as? ASAuthorizationError {
-            return error.code == .canceled ? nil : String(localized: "Sign in with Apple didn't finish. Try again.")
-        }
         if let error = error as? LocalizedError, let description = error.errorDescription, !description.isEmpty {
             // Loam's own errors are written for people; known backend wording is reworded.
             return serverMessages[normalized(description)] ?? description
         }
         let nsError = error as NSError
-        if nsError.domain == NSURLErrorDomain { return message(for: URLError(URLError.Code(rawValue: nsError.code))) }
+        if nsError.domain == NSURLErrorDomain { return urlMessage(for: URLError(URLError.Code(rawValue: nsError.code))) }
         // Loam's own NSErrors carry sentences written for people.
         if nsError.domain.hasPrefix("Loam"), let description = nsError.userInfo[NSLocalizedDescriptionKey] as? String {
             return description
@@ -47,7 +48,7 @@ enum UserFacingError {
     static let unexpectedResponse = String(localized: "Loam got an unexpected response. Try again.")
     static let sessionExpired = String(localized: "Your session expired. Sign in again.")
 
-    private static func message(for error: URLError) -> String? {
+    private static func urlMessage(for error: URLError) -> String? {
         switch error.code {
         case .cancelled: return nil
         case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
@@ -75,7 +76,7 @@ enum UserFacingError {
         }
     }
 
-    private static func message(for error: AuthError) -> String {
+    private static func authMessage(for error: AuthError) -> String {
         switch error.errorCode {
         case .sessionNotFound, .sessionExpired, .refreshTokenNotFound, .refreshTokenAlreadyUsed, .badJWT, .invalidJWT:
             return sessionExpired

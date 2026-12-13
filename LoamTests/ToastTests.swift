@@ -1,3 +1,5 @@
+import AuthenticationServices
+import Supabase
 import XCTest
 @testable import Loam
 
@@ -134,6 +136,15 @@ final class UserFacingErrorTests: XCTestCase {
     func testCancellationsShowNothing() {
         XCTAssertNil(UserFacingError.message(for: CancellationError()))
         XCTAssertNil(UserFacingError.message(for: URLError(.cancelled)))
+    }
+
+    func testSupabaseAuthErrorsGetAMessageInsteadOfRecursing() {
+        XCTAssertNotNil(UserFacingError.message(for: AuthError.sessionMissing))
+    }
+
+    func testAppleSignInErrors() {
+        XCTAssertNil(UserFacingError.message(for: ASAuthorizationError(.canceled)))
+        XCTAssertEqual(UserFacingError.message(for: ASAuthorizationError(.failed)), "Sign in with Apple didn't finish. Try again.")
     }
 
     func testKnownBackendReasonsAreReworded() {
