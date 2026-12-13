@@ -168,6 +168,7 @@
 		FC41BF6EF404674A922E2D42 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5950FD4B0A003B32224F60B /* HomeView.swift */; };
 		FC4A1FAF6F7BE333CFB3523B /* NotificationPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3408CE057B81668CC45F1E68 /* NotificationPreferences.swift */; };
 		FDF41AA79A0BDAB289F21E58 /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */; };
+		B46C5E74DB5F431890D90B55 /* WalletInputDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */; };
 		E0C5B7367EE0F2E2EBF5F59C /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21363752A9770E523A548AAE /* AppLock.swift */; };
 		F50C9A595705F5CC230E5925 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67F255357FFEE1179BDFAEF2 /* AppLockView.swift */; };
 		7534F780698EFC70E52229F3 /* AppLockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E19210E5B98CB2B4EC76B11E /* AppLockTests.swift */; };
@@ -337,6 +338,7 @@
 		BB43591E8F047EE99CE88B12 /* CalendarDateCodecTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarDateCodecTests.swift; sourceTree = "<group>"; };
 		BDC87E4454EB50A4BB3CDF92 /* SubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStore.swift; sourceTree = "<group>"; };
 		C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Telemetry.swift; sourceTree = "<group>"; };
+		C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletInputDiagnostics.swift; sourceTree = "<group>"; };
 		C5858412D24B38A4853B26DB /* SupabaseClientProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseClientProvider.swift; sourceTree = "<group>"; };
 		D044ABEA612ACF723FCB7589 /* SupabaseBalanceRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseBalanceRepository.swift; sourceTree = "<group>"; };
 		D0FEDAFE978A8FB4E4306121 /* AppleDeletionAuthorization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleDeletionAuthorization.swift; sourceTree = "<group>"; };
@@ -586,6 +588,7 @@
 			isa = PBXGroup;
 			children = (
 				C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */,
+				C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */,
 			);
 			path = Telemetry;
 			sourceTree = "<group>";
@@ -1170,6 +1173,7 @@
 				104F31D5F05457A0D33CB546 /* SyncNotifier.swift in Sources */,
 				A7E3F1C82D4B9A1000E0C001 /* RecurringExpenseNotifier.swift in Sources */,
 				FDF41AA79A0BDAB289F21E58 /* Telemetry.swift in Sources */,
+				B46C5E74DB5F431890D90B55 /* WalletInputDiagnostics.swift in Sources */,
 				B5333E2BC9ABA402B8BCE74A /* ToastCenter.swift in Sources */,
 				3838CA4EFC4883586C21FE8E /* ToastView.swift in Sources */,
 				C9F0D906C34F98D9DCAB1725 /* UserFacingError.swift in Sources */,

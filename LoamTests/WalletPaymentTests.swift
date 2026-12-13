@@ -569,4 +569,13 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(again.first?.category, .entertainment)
         XCTAssertEqual(again.first?.version, 2)
     }
+
+    func testAmountProblemDescribesShapeOnly() {
+        XCTAssertEqual(WalletPayment.amountProblem(nil), "nil")
+        XCTAssertEqual(WalletPayment.amountProblem(0), "zero")
+        XCTAssertEqual(WalletPayment.amountProblem(.nan), "nan")
+        XCTAssertEqual(WalletPayment.amountProblem(-3), "negative")
+        XCTAssertEqual(WalletPayment.amountProblem(0.004), "rounds_to_zero")
+        XCTAssertEqual(WalletPayment.amountProblem(12.5), "usable")
+    }
 }
