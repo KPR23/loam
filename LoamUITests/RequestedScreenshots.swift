@@ -223,6 +223,19 @@ enum RequestedScreens {
             try test.capture("expense-long-details")
             test.closeSheet(titled: ["Expense"])
         },
+        // Needs `Scenario: paid-for-others`, where Philip paid for you ("Your pizza").
+        "swipe-suggest-changes": { test in
+            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Your pizza")).firstMatch
+            _ = row.waitForExistence(timeout: 10)
+            for _ in 0..<3 where !row.isHittable { test.app.swipeUp() }
+            XCTAssertTrue(row.isHittable, "Your pizza row is missing; use `Scenario: paid-for-others`")
+            row.swipeRight()
+            XCTAssertTrue(test.app.buttons["Suggest changes"].firstMatch.waitForExistence(timeout: 5), "Suggest changes swipe action is missing")
+            test.settle(1)
+            try test.capture("swipe-suggest-changes")
+            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+            test.settle(1)
+        },
         "expense-menu": { test in
             let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
