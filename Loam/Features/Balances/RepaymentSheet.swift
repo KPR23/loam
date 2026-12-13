@@ -18,7 +18,6 @@ struct RepaymentSheet: View {
     @State private var isSaving = false
     @State private var showsDatePicker = false
     @State private var errorMessage: String?
-    @FocusState private var amountFocused: Bool
     @FocusState private var noteFocused: Bool
 
     init(balances: [PersonBalance], selected: PersonBalance? = nil) {
@@ -65,7 +64,6 @@ struct RepaymentSheet: View {
                     AmountEntryField(
                         text: $amountText,
                         currencyCode: target.currencyCode,
-                        focus: $amountFocused,
                         isInvalid: exceedsDebt
                     )
                     debtCaption(target)
@@ -78,7 +76,13 @@ struct RepaymentSheet: View {
 
                     controls
                         .padding(.horizontal, 16)
-                        .padding(.bottom, 16)
+                        .padding(.bottom, 8)
+
+                    if !noteFocused {
+                        AmountKeypad(text: $amountText)
+                            .padding(.bottom, 8)
+                            .transition(.opacity)
+                    }
                 } else {
                     LoamEmptyState(
                         title: balances.isEmpty ? String(localized: "Nothing left to settle") : String(localized: "That balance changed"),
@@ -101,6 +105,7 @@ struct RepaymentSheet: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.easeInOut(duration: 0.2), value: noteFocused)
             .background(HomeTheme.background)
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
@@ -115,17 +120,12 @@ struct RepaymentSheet: View {
                     .disabled(isSaving)
                 }
             }
-            .task {
-                try? await Task.sleep(for: .milliseconds(400))
-                guard !Task.isCancelled else { return }
-                amountFocused = true
-            }
             // A new recipient or currency, or the old one disappearing, restarts at the full balance.
             .onChange(of: target?.id) { _, _ in amountText = fullAmountText }
             .errorToast($errorMessage)
         }
-        // Like Add expense, the keyboard stays up under the actions, so the floating hide button
-        // would sit on Record repayment. Tapping outside the fields still hides the keyboard.
+        // The note field's keyboard stays up under the actions, so the floating hide button
+        // would sit on Record repayment. Tapping outside the field still hides the keyboard.
         .hidesFloatingKeyboardButton()
     }
 
@@ -245,7 +245,6 @@ struct RepaymentSheet: View {
 
     private func openDatePicker() {
         LoamFeedback.tap()
-        amountFocused = false
         noteFocused = false
         showsDatePicker = true
     }
@@ -281,7 +280,6 @@ struct RepaymentSheet: View {
             }
 
             Button {
-                amountFocused = false
                 noteFocused = false
                 Task { await save() }
             } label: {
