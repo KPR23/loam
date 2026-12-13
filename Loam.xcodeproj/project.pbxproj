@@ -169,6 +169,9 @@
 		FC4A1FAF6F7BE333CFB3523B /* NotificationPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3408CE057B81668CC45F1E68 /* NotificationPreferences.swift */; };
 		FDF41AA79A0BDAB289F21E58 /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */; };
 		B46C5E74DB5F431890D90B55 /* WalletInputDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */; };
+		00ADCE0B25C153A6A3FF8358 /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */; };
+		7B5EB46C97275F6B93F29196 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */; };
+		D1732533D9CD4E04B2851DEC /* WhatsNewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92E34203FE1246064E10422 /* WhatsNewTests.swift */; };
 		E0C5B7367EE0F2E2EBF5F59C /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21363752A9770E523A548AAE /* AppLock.swift */; };
 		F50C9A595705F5CC230E5925 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67F255357FFEE1179BDFAEF2 /* AppLockView.swift */; };
 		7534F780698EFC70E52229F3 /* AppLockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E19210E5B98CB2B4EC76B11E /* AppLockTests.swift */; };
@@ -191,6 +194,7 @@
 			remoteGlobalIDString = 8AAF55F2B1E62FB9443C5270;
 			remoteInfo = Loam;
 		};
+		64292B1C2B2E13EAD8788FC8 /* WhatsNew */ = {
 		DED1D7C494B6DC4047360103 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = AD162B8856C34D5401E79BCB /* Project object */;
@@ -366,6 +370,9 @@
 		FB5855509A815413C1C6AFA1 /* ActivityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityStore.swift; sourceTree = "<group>"; };
 		FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyTests.swift; sourceTree = "<group>"; };
 		FE507A81DBF873171B9032A1 /* Loam.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Loam.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
+		26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
+		E92E34203FE1246064E10422 /* WhatsNewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewTests.swift; sourceTree = "<group>"; };
 		21363752A9770E523A548AAE /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		67F255357FFEE1179BDFAEF2 /* AppLockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockView.swift; sourceTree = "<group>"; };
 		E19210E5B98CB2B4EC76B11E /* AppLockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockTests.swift; sourceTree = "<group>"; };
@@ -393,6 +400,7 @@
 				9381E1880681F62CA1F55033 /* Sentry in Frameworks */,
 				7326C39296D12B70AB7C7609 /* Supabase in Frameworks */,
 			);
+			path = WhatsNew;
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -401,6 +409,7 @@
 		00C5FC9B4ADC4F1ADA441288 /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */,
 				ED9EDABD88B51F9CFEA82A58 /* BudgetArcLayout.swift */,
 				E59F4DFD2111F9F2BB55AABA /* BudgetArcMosaic.swift */,
 				A15EBCA64BB0DC3FC7F19BF3 /* EditProposalReviewCard.swift */,
@@ -469,6 +478,7 @@
 				BA8FD22752CACE19C604B0FD /* SplitExpenseMode.swift */,
 				11E474D29CB80F3C7ABC8EB9 /* SplitPartnerOption.swift */,
 				9D15723F1C7A5EE473CA2889 /* TestAccount.swift */,
+				9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -688,6 +698,7 @@
 				2F0DE1D0BCC3A80DCC995B92 /* LocalExpenseRepositoryTests.swift */,
 				FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */,
 				231E56B918703E9B73785D41 /* OnboardingHistoryTests.swift */,
+				E92E34203FE1246064E10422 /* WhatsNewTests.swift */,
 				32151FAE850158773D772266 /* OnboardingTrackingTests.swift */,
 				6F812C3738610E6C47F417F4 /* PushNotificationTests.swift */,
 				8076A22183ED487CFDEF936D /* RecurringMaterializerTests.swift */,
@@ -785,6 +796,7 @@
 				00C5FC9B4ADC4F1ADA441288 /* Home */,
 				30AC75807E5C3897B875CBB2 /* Onboarding */,
 				DBC4A22A4E3B9AC250EE5719 /* Privacy */,
+				64292B1C2B2E13EAD8788FC8 /* WhatsNew */,
 				7259E0E2DCDAF031EAEB77DB /* Pro */,
 				C52490EC258E788E4090D312 /* Profile */,
 				368706140AA70A6F0620FF3F /* Root */,
@@ -1018,6 +1030,7 @@
 				2D442E3D2E9D1E5EB68049B5 /* LocalExpenseRepositoryTests.swift in Sources */,
 				1423F9D1B80E8BA997D419E8 /* MoneyTests.swift in Sources */,
 				91A289D6F829468E37008928 /* OnboardingHistoryTests.swift in Sources */,
+				D1732533D9CD4E04B2851DEC /* WhatsNewTests.swift in Sources */,
 				071863A1B7D76BD82B7CD264 /* OnboardingTrackingTests.swift in Sources */,
 				D88E4BD0E07ED1DFC9DEF247 /* PushNotificationTests.swift in Sources */,
 				E5D2898F8D1E846C5E04C821 /* RecurringMaterializerTests.swift in Sources */,
@@ -1056,6 +1069,7 @@
 				A385DC89F56B32C668A7375C /* AddExpenseView.swift in Sources */,
 				467725D06126E3596075B358 /* AmountEntryField.swift in Sources */,
 				B15A5DE17E5C3637738DD0C8 /* AnalyticsConsentSheet.swift in Sources */,
+				7B5EB46C97275F6B93F29196 /* WhatsNewView.swift in Sources */,
 				D65A26025578725DA81C1FB5 /* AppDelegate.swift in Sources */,
 				E0C5B7367EE0F2E2EBF5F59C /* AppLock.swift in Sources */,
 				F50C9A595705F5CC230E5925 /* AppLockView.swift in Sources */,
@@ -1178,6 +1192,7 @@
 				3838CA4EFC4883586C21FE8E /* ToastView.swift in Sources */,
 				C9F0D906C34F98D9DCAB1725 /* UserFacingError.swift in Sources */,
 				A155F15886F6FED9D59F1145 /* TestAccount.swift in Sources */,
+				00ADCE0B25C153A6A3FF8358 /* WhatsNew.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

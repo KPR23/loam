@@ -397,18 +397,20 @@ jobs:
           if [[ -z $screens ]]; then
             only=(-only-testing:LoamUITests/StandardScreenshots/testMainScreens)
           else
-            has_standard=false has_polish=false has_requested=false
+            has_standard=false has_polish=false has_whats_new=false has_requested=false
             IFS=, read -ra parts <<< "$screens"
             for name in "${parts[@]}"; do
               [[ -z $name ]] && continue
               case "$name" in
                 standard) has_standard=true ;;
                 polish) has_polish=true ;;
+                whats-new) has_whats_new=true ;;
                 *) has_requested=true ;;
               esac
             done
             [[ $has_standard == true ]] && only+=(-only-testing:LoamUITests/StandardScreenshots/testMainScreens)
             [[ $has_polish == true ]] && only+=(-only-testing:LoamUITests/PolishScreenshots/testPolishScreens)
+            [[ $has_whats_new == true ]] && only+=(-only-testing:LoamUITests/WhatsNewScreenshots/testWhatsNew)
             [[ $has_requested == true ]] && only+=(-only-testing:LoamUITests/RequestedScreenshots/testRequestedScreens)
           fi
           echo "Selected tests: ${only[*]}"

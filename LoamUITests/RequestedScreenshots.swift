@@ -7,7 +7,7 @@ import XCTest
 /// long-press a row) and calls `capture`. It should leave the app on a tab screen again.
 enum RequestedScreens {
     /// Names that run a whole flow of their own instead of one screen, such as `polish`.
-    static let flows = ["polish"]
+    static let flows = ["polish", "whats-new"]
 
     static let steps: [String: (ScreenshotTestCase) throws -> Void] = [
         // The standard screens one by one, for PRs that change just one of them.
@@ -304,6 +304,21 @@ final class RequestedScreenshots: ScreenshotTestCase {
             settle(1)
             try RequestedScreens.steps[name]?(self)
         }
+    }
+}
+
+/// The What's New screen shown after an update: `Screenshots: whats-new`. UI tests skip it unless asked, so the
+/// app gets `-showWhatsNew` and shows it a moment after Home appears.
+final class WhatsNewScreenshots: ScreenshotTestCase {
+    func testWhatsNew() throws {
+        try XCTSkipUnless(Self.requestedNames.contains("whats-new"), "What's New wasn't requested")
+        app.launchArguments += ["-showWhatsNew"]
+        signIn()
+        XCTAssertTrue(app.buttons["Continue"].firstMatch.waitForExistence(timeout: 10), "What's New didn't appear")
+        settle(1.5)
+        try capture("whats-new")
+        app.buttons["Continue"].firstMatch.tap()
+        settle(1)
     }
 }
 

@@ -202,6 +202,9 @@ enum LaunchEnvironment {
     /// UI tests launch the app with this argument so test runs never report to Sentry.
     static let isUITesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
 
+    /// Screenshot runs pass this to see the What's New screen, which UI tests otherwise skip.
+    static let showsWhatsNew = ProcessInfo.processInfo.arguments.contains("-showWhatsNew")
+
     /// UI tests pass this to start from empty demo storage (Debug builds only).
     static let resetsLocalData = ProcessInfo.processInfo.arguments.contains("-resetLocalData")
 

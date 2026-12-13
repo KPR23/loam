@@ -1,0 +1,99 @@
+import Foundation
+
+struct WhatsNewItem: Identifiable {
+    let symbol: String
+    let title: LocalizedStringResource
+    let detail: LocalizedStringResource
+
+    var id: String { symbol }
+}
+
+struct WhatsNewRelease: Identifiable {
+    let version: String
+    let items: [WhatsNewItem]
+    /// Adds a line about fixes and polish under the list.
+    var mentionsFixes = true
+
+    var id: String { version }
+}
+
+/// What the app shows once, after an update. To announce a release, add a `WhatsNewRelease` for its
+/// version to `releases` (newest last) with each line's English text; Polish goes in
+/// `Localizable.xcstrings` like any other string. A version with no entry shows nothing.
+enum WhatsNew {
+    static let lastSeenKey = "loam.whatsNew.lastSeenVersion"
+
+    static let releases: [WhatsNewRelease] = [
+        WhatsNewRelease(version: "1.2.2", items: [
+            WhatsNewItem(
+                symbol: "arrow.uturn.backward.circle",
+                title: "Refunded expenses",
+                detail: "Mark an expense as refunded. The other person gets a notification."
+            ),
+            WhatsNewItem(
+                symbol: "square.grid.2x2",
+                title: "Your own category for your share",
+                detail: "Each person can file their share of a split expense under their own category."
+            ),
+            WhatsNewItem(
+                symbol: "wave.3.right.circle",
+                title: "Smarter Apple Pay",
+                detail: "Categories learn from your past choices, and merchant names are tidier."
+            ),
+            WhatsNewItem(
+                symbol: "storefront",
+                title: "A field for the merchant",
+                detail: "The merchant now has its own field next to the title."
+            ),
+            WhatsNewItem(
+                symbol: "face.smiling",
+                title: "Emoji profile picture",
+                detail: "Pick an emoji or Memoji as your profile picture."
+            ),
+            WhatsNewItem(
+                symbol: "calendar",
+                title: "Home follows your expense",
+                detail: "After you save an expense, Home jumps to the month it belongs to."
+            ),
+            WhatsNewItem(
+                symbol: "map",
+                title: "A quick start for new users",
+                detail: "A short guide on first launch and a “First steps” card on Home."
+            )
+        ])
+    ]
+
+    /// The version in Info.plist, such as "1.2.2".
+    static var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+    }
+
+    /// The newest release this person hasn't seen: later than `lastSeen` and no later than the running
+    /// version, so someone who skipped a release still hears about it. Nil when nothing is new.
+    static func release(
+        lastSeen: String?,
+        current: String,
+        in releases: [WhatsNewRelease] = WhatsNew.releases
+    ) -> WhatsNewRelease? {
+        releases
+            .filter { isOrdered($0.version, before: current, orEqual: true) }
+            .filter { release in lastSeen.map { isOrdered($0, before: release.version, orEqual: false) } ?? true }
+            .max { isOrdered($0.version, before: $1.version, orEqual: false) }
+    }
+
+    /// The release to show now, if any.
+    static func pendingRelease(defaults: UserDefaults = .standard) -> WhatsNewRelease? {
+        release(lastSeen: defaults.string(forKey: lastSeenKey), current: currentVersion)
+    }
+
+    /// Records the running version so nothing older is announced again. A fresh install calls this when
+    /// onboarding ends, since a new user has nothing to compare with; an update calls it as it shows the screen.
+    static func markSeen(version: String = currentVersion, defaults: UserDefaults = .standard) {
+        defaults.set(version, forKey: lastSeenKey)
+    }
+
+    private static func isOrdered(_ lhs: String, before rhs: String, orEqual: Bool) -> Bool {
+        let order = lhs.compare(rhs, options: .numeric)
+        return order == .orderedAscending || (orEqual && order == .orderedSame)
+    }
+}
