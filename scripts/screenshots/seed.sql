@@ -54,7 +54,9 @@ select pg_temp.add_expense(0, 4850,  'groceries',     'Weekly shop',        2425
        pg_temp.add_expense(3, 1550,  'dining',        'Coffee and cake',    0),
        pg_temp.add_expense(4, 5600,  'health',        'Pharmacy',           0),
        pg_temp.add_expense(5, 21000, 'travel',        'Weekend trip',       10500),
-       pg_temp.add_expense(6, 6400,  'groceries',     'Farmers market',     3200);
+       pg_temp.add_expense(6, 6400,  'groceries',     'Farmers market',     3200),
+       pg_temp.add_expense(2, 7000,  'entertainment', 'Cinema night with the whole team and a very large popcorn', 3500,
+                           'Multikino Złote Tarasy, Warszawa, Sala numer 7');
 
 -- A split with items: Philip had the beer, Julia the salad, and the rest (the unlisted part) is shared.
 -- Shares follow the items: sausages 2400 split two ways, beer 1800 Philip's, salad 1000 Julia's, 1800 shared.

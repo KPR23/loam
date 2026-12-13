@@ -213,6 +213,16 @@ enum RequestedScreens {
             try test.capture("pending-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
         },
+        "expense-long-details": { test in
+            // Seeded "Cinema night with the whole team ...": a title and merchant too long for one line.
+            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Cinema night with the whole team")).firstMatch
+            test.app.swipeUp()
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "The seeded long-title expense is missing")
+            row.tap()
+            test.settle(1.5)
+            try test.capture("expense-long-details")
+            test.closeSheet(titled: ["Expense"])
+        },
         "expense-menu": { test in
             let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
