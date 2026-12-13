@@ -10,6 +10,12 @@ struct RootView: View {
         UserDefaults.standard.object(forKey: OnboardingView.completedKey) != nil
     }
 
+    /// A new user has nothing to compare with, so the version they start on isn't announced as news.
+    private func finishOnboarding() {
+        WhatsNew.markSeen()
+        hasCompletedOnboarding = true
+    }
+
     var body: some View {
         Group {
             switch authSession.state {
@@ -21,7 +27,7 @@ struct RootView: View {
                     AuthView()
                         .transition(.opacity)
                 } else {
-                    OnboardingView { hasCompletedOnboarding = true }
+                    OnboardingView { finishOnboarding() }
                         .transition(.opacity)
                 }
             case .signedIn:
@@ -30,7 +36,7 @@ struct RootView: View {
                 if hasCompletedOnboarding || !hasRecordedOnboarding || LaunchEnvironment.isUITesting {
                     MainTabView()
                 } else {
-                    OnboardingView { hasCompletedOnboarding = true }
+                    OnboardingView { finishOnboarding() }
                         .transition(.opacity)
                 }
             }

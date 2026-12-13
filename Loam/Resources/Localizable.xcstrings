@@ -620,6 +620,126 @@
         }
       }
     },
+    "A field for the merchant": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pole na sprzedawcę"
+          }
+        }
+      }
+    },
+    "A quick start for new users": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybki start dla nowych użytkowników"
+          }
+        }
+      }
+    },
+    "A short guide on first launch and a “First steps” card on Home.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krótki przewodnik po pierwszym uruchomieniu i karta „Pierwsze kroki” na ekranie głównym."
+          }
+        }
+      }
+    },
+    "After you save an expense, Home jumps to the month it belongs to.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po zapisaniu wydatku ekran główny przechodzi do miesiąca, którego dotyczy."
+          }
+        }
+      }
+    },
+    "Categories learn from your past choices, and merchant names are tidier.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorie uczą się na Twoich wyborach, a nazwy sprzedawców są czytelniejsze."
+          }
+        }
+      }
+    },
+    "Each person can file their share of a split expense under their own category.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każdy może przypisać swoją część wspólnego wydatku do własnej kategorii."
+          }
+        }
+      }
+    },
+    "Emoji profile picture": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emoji jako zdjęcie profilu"
+          }
+        }
+      }
+    },
+    "Home follows your expense": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran główny podąża za wydatkiem"
+          }
+        }
+      }
+    },
+    "Mark an expense as refunded. The other person gets a notification.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oznacz wydatek jako zwrócony. Druga osoba dostanie powiadomienie."
+          }
+        }
+      }
+    },
+    "Pick an emoji or Memoji as your profile picture.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz emoji lub Memoji jako zdjęcie profilu."
+          }
+        }
+      }
+    },
+    "Plus fixes and polish.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do tego poprawki i szlify."
+          }
+        }
+      }
+    },
+    "Refunded expenses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwroty wydatków"
+          }
+        }
+      }
+    },
     "%@'s changes to %@ were replaced": {
       "localizations": {
         "pl": {
@@ -8323,6 +8443,16 @@
         }
       }
     },
+    "Smarter Apple Pay": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mądrzejszy Apple Pay"
+          }
+        }
+      }
+    },
     "Some details aren't valid. Check them and try again.": {
       "localizations": {
         "pl": {
@@ -9019,6 +9149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pozycje sumują się do więcej niż kwota wydatku."
+          }
+        }
+      }
+    },
+    "The merchant now has its own field next to the title.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprzedawca ma teraz własne pole obok tytułu."
           }
         }
       }
@@ -9903,6 +10043,16 @@
         }
       }
     },
+    "Version %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wersja %@"
+          }
+        }
+      }
+    },
     "Version %@ (%@)": {
       "localizations": {
         "pl": {
@@ -10009,6 +10159,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tygodnie"
+          }
+        }
+      }
+    },
+    "What’s New in Loam": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowości w Loam"
           }
         }
       }
@@ -10789,6 +10949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie podzielisz nowych wydatków, dopóki nie połączycie się ponownie. Wspólne wydatki zostaną w historii."
+          }
+        }
+      }
+    },
+    "Your own category for your share": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Własna kategoria dla Twojej części"
           }
         }
       }
