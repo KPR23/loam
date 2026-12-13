@@ -533,6 +533,19 @@ private struct AnalyticsToggle: View {
     }
 }
 
+private struct SmartApplePayToggle: View {
+    @AppStorage(AppPreferences.smartApplePayKey) private var enabled = true
+    /// Redraws the accent-tinted controls when the accent changes in Settings.
+    @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
+
+    var body: some View {
+        Toggle(isOn: $enabled) {
+            ProfileRow("Smart Apple Pay suggestions", symbol: "wand.and.stars", color: .purple)
+        }
+        .tint(HomeTheme.accentFill)
+    }
+}
+
 private struct CrashReportsToggle: View {
     @State private var enabled = Telemetry.crashReportsEnabled
     /// Redraws the accent-tinted controls when the accent changes in Settings.
@@ -741,6 +754,15 @@ private struct AppSettingsView: View {
                     AutoAcceptExpensesToggle()
                 } footer: {
                     Text("Accept every expense a friend shares with you automatically, without reviewing it first.")
+                }
+                .listRowBackground(HomeTheme.surface)
+            }
+
+            if !authSession.usesDemoMode {
+                Section {
+                    SmartApplePayToggle()
+                } footer: {
+                    Text("Apple Pay payments pick a category from your past choices and Apple's on-device model, and tidy the shop's name. Turn off to keep the name from Wallet and a category from keywords only.")
                 }
                 .listRowBackground(HomeTheme.surface)
             }
