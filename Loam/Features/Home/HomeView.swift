@@ -24,6 +24,7 @@ struct HomeView: View {
     @State private var listWidth: CGFloat?
     @State private var arcReveal: Double = 0
     @State private var actionRequest: ExpenseActionRequest?
+    @State private var isPresentingExpenseAction = false
     @State private var selectedExpense: ExpenseRecord?
     @State private var showAllPendingExpenses = false
     @State private var searchText = ""
@@ -165,7 +166,7 @@ struct HomeView: View {
                 PendingExpensesSheet(myUserId: userId)
             }
         }
-        .expenseActionsHost(selectedExpense: $selectedExpense, request: $actionRequest)
+        .expenseActionsHost(selectedExpense: $selectedExpense, request: $actionRequest, isPresentingAction: $isPresentingExpenseAction)
         .task(id: showMonthPicker || showAllPendingExpenses ? nil : recurringReminderRoute) {
             guard !showMonthPicker, !showAllPendingExpenses, let recurringReminderRoute else { return }
             await openRecurringReminder(recurringReminderRoute)
@@ -547,6 +548,19 @@ struct HomeView: View {
                                     }
                                     .tint(HomeTheme.accentFill)
                                 }
+                                if canPropose(expense) {
+                                    Button {
+                                        presentProposeEdit(for: expense)
+                                    } label: {
+                                        Label {
+                                            Text("Suggest changes")
+                                                .fontWeight(.semibold)
+                                        } icon: {
+                                            Image(systemName: "square.and.pencil")
+                                        }
+                                    }
+                                    .tint(HomeTheme.accentFill)
+                                }
                             }
                     }
                 } header: {
@@ -756,6 +770,19 @@ struct HomeView: View {
 
     private func canEdit(_ expense: ExpenseRecord) -> Bool {
         isCreator(of: expense) && !expense.isRefunded
+    }
+
+    /// Participants who already answered a shared expense can suggest changes;
+    /// pending ones get the same option from the pending actions bar.
+    private func canPropose(_ expense: ExpenseRecord) -> Bool {
+        guard let userId = authSession.userId,
+              expense.createdBy != userId,
+              expense.shareRecord(for: userId) != nil else { return false }
+        return !expense.isPendingAcceptance(for: userId) && !expense.isRefunded
+    }
+
+    private func presentProposeEdit(for expense: ExpenseRecord) {
+        actionRequest = .proposeEdit(expense)
     }
 
     private func canDelete(_ expense: ExpenseRecord) -> Bool {

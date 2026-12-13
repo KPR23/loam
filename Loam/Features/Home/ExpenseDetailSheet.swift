@@ -814,15 +814,19 @@ extension View {
     /// expense offers the same actions wherever it is opened.
     func expenseActionsHost(
         selectedExpense: Binding<ExpenseRecord?>,
-        request: Binding<ExpenseActionRequest?> = .constant(nil)
+        request: Binding<ExpenseActionRequest?> = .constant(nil),
+        isPresentingAction: Binding<Bool> = .constant(false)
     ) -> some View {
-        modifier(ExpenseActionsHost(selectedExpense: selectedExpense, request: request))
+        modifier(ExpenseActionsHost(selectedExpense: selectedExpense, request: request, isPresentingAction: isPresentingAction))
     }
 }
 
 private struct ExpenseActionsHost: ViewModifier {
     @Binding var selectedExpense: ExpenseRecord?
     @Binding var request: ExpenseActionRequest?
+    /// True while an action sheet or the delete confirmation started from `request` is showing, so the
+    /// screen behind knows something is still open after the request itself was consumed.
+    @Binding var isPresentingAction: Bool
 
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -834,9 +838,14 @@ private struct ExpenseActionsHost: ViewModifier {
     @State private var detailSheet: ExpenseActionSheet?
     @State private var expensePendingDelete: ExpenseRecord?
 
-    init(selectedExpense: Binding<ExpenseRecord?>, request: Binding<ExpenseActionRequest?>) {
+    init(
+        selectedExpense: Binding<ExpenseRecord?>,
+        request: Binding<ExpenseActionRequest?>,
+        isPresentingAction: Binding<Bool>
+    ) {
         _selectedExpense = selectedExpense
         _request = request
+        _isPresentingAction = isPresentingAction
     }
 
     func body(content: Content) -> some View {
@@ -854,6 +863,9 @@ private struct ExpenseActionsHost: ViewModifier {
                 .sheet(item: $detailSheet) { ExpenseActionSheetContent(sheet: $0) }
             }
             .sheet(item: $sheet) { ExpenseActionSheetContent(sheet: $0) }
+            .onChange(of: sheet != nil || expensePendingDelete != nil) { _, isOpen in
+                isPresentingAction = isOpen
+            }
             .onChange(of: request) { _, newValue in
                 guard let newValue else { return }
                 request = nil
