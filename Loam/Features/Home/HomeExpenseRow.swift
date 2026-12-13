@@ -20,6 +20,8 @@ struct HomeExpenseRow: View {
     var highlightsRecurringIcon: Bool = false
     /// Changed offline and not on the server yet.
     var isWaitingToSync: Bool = false
+    /// Added by the Apple Pay automation and not seen on Home yet: a small dot on the category tile.
+    var isNewFromApplePay: Bool = false
 
     private var myShare: Money {
         guard let myUserId else { return expense.money }
@@ -158,6 +160,17 @@ struct HomeExpenseRow: View {
             color: expense.spendCategory(for: myUserId).color,
             cornerRadius: HomeTheme.rowTileRadius
         )
+        .overlay(alignment: .topTrailing) {
+            if isNewFromApplePay {
+                Circle()
+                    .fill(HomeTheme.accent)
+                    .frame(width: 10, height: 10)
+                    .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 2))
+                    .offset(x: 4, y: -4)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityHidden(true)
+            }
+        }
     }
 
     /// Shared size/weight/spacing chrome for every glyph beside the amount.
@@ -189,6 +202,9 @@ struct HomeExpenseRow: View {
         }
         if isWaitingToSync {
             parts.append(String(localized: "waiting to sync"))
+        }
+        if isNewFromApplePay {
+            parts.append(String(localized: "new from Apple Pay"))
         }
         return parts.joined(separator: ", ")
     }
