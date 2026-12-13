@@ -23,6 +23,8 @@ enum ActivityEventKind: String, Codable, Sendable, CaseIterable {
     case repaymentReceived = "repayment_received"
     case refunded = "refunded"
     case refundUndone = "refund_undone"
+    /// The viewer filed their own share of a shared expense under a category. Only they see it.
+    case shareCategoryChanged = "share_category_changed"
 
     /// A change Apple Pay's automation made to an expense after saving it.
     var isWalletCorrection: Bool {
@@ -216,6 +218,11 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             return byViewer
                 ? String(localized: "You undid the refund")
                 : String(localized: "\(actor) undid the refund")
+        case .shareCategoryChanged:
+            let new = Self.categoryName(categoryLabel ?? category.rawValue)
+            guard let previousCategoryLabel else { return String(localized: "You set your share’s category to “\(new)”") }
+            let previous = Self.categoryName(previousCategoryLabel)
+            return String(localized: "You changed your share’s category from “\(previous)” to “\(new)”")
         }
     }
 
@@ -255,7 +262,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             }
         case .edited:
             text = byViewer ? String(localized: "You edited \(title)") : String(localized: "\(actor) edited \(title)")
-        case .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected:
+        case .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected, .shareCategoryChanged:
             return AttributedString(sentence(viewerId: viewerId))
         case .participantRemoved:
             if byViewer {
@@ -342,6 +349,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .repaymentReversed: return "arrow.uturn.backward.circle.fill"
         case .refunded: return "arrow.uturn.backward.circle.fill"
         case .refundUndone: return "arrow.uturn.forward.circle.fill"
+        case .shareCategoryChanged: return "tag.circle.fill"
         }
     }
 }
