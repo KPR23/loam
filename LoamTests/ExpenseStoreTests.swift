@@ -615,4 +615,11 @@ final class ActivitySentenceTests: XCTestCase {
         let removed = event(.participantRemoved, actor: julia, actorName: "Julia", recipientIds: [me], recipientNames: ["Kacper Z"])
         XCTAssertEqual(removed.sentence(viewerId: me), "Julia removed you from an expense")
     }
+
+    func testShareCategoryChangeNamesBothCategories() {
+        let first = ActivityEvent(kind: .shareCategoryChanged, actorId: me, actorName: "Kacper Z", expenseTitle: "Hostel", categoryLabel: "housing", category: .housing, affectedShareMinor: 7000, expenseTotalMinor: 21000, currency: "EUR")
+        XCTAssertEqual(first.sentence(viewerId: me), "You set your share’s category to “Housing”")
+        let changed = ActivityEvent(kind: .shareCategoryChanged, actorId: me, actorName: "Kacper Z", expenseTitle: "Hostel", previousCategoryLabel: "housing", categoryLabel: "Trip", category: .other, affectedShareMinor: 7000, expenseTotalMinor: 21000, currency: "EUR")
+        XCTAssertEqual(changed.sentence(viewerId: me), "You changed your share’s category from “Housing” to “Trip”")
+    }
 }

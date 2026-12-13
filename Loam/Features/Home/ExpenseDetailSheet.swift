@@ -74,7 +74,7 @@ struct ExpenseDetailSheet: View {
     /// Changes whenever something the history could show has changed.
     private var historyReloadKey: String {
         let responses = expense.shares
-            .map { "\($0.userId.uuidString):\($0.status.rawValue)" }
+            .map { "\($0.userId.uuidString):\($0.status.rawValue):\($0.category?.rawValue ?? ""):\($0.customCategory?.id.uuidString ?? "")" }
             .sorted()
             .joined(separator: ",")
         let proposalIds = proposals.map(\.id.uuidString).joined(separator: ",")
