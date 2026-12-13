@@ -191,25 +191,25 @@ struct ExpenseDetailSheet: View {
 
                 Section("Details") {
                     if expense.hasCustomTitle {
-                        LabeledContent("Title") {
+                        DetailValueRow(label: "Title") { alignment in
                             ExpenseTitleLabel(
                                 title: expense.displayTitle,
                                 showsAI: expense.titleCorrectedByAI == true,
-                                inDetails: true
+                                alignment: alignment
                             )
-                                .font(.system(.body, design: .rounded))
+                            .font(.system(.body, design: .rounded))
                         }
                     }
 
                     if let merchant = ExpenseName.trimmed(expense.merchant) {
-                        LabeledContent("Merchant") {
+                        DetailValueRow(label: "Merchant") { alignment in
                             ExpenseTitleLabel(
                                 title: merchant,
                                 showsAI: expense.merchantCorrectedByAI == true,
                                 aiAccessibilityLabel: ExpenseTitleLabel.merchantAILabel,
-                                inDetails: true
+                                alignment: alignment
                             )
-                                .font(.system(.body, design: .rounded))
+                            .font(.system(.body, design: .rounded))
                         }
                     }
 
@@ -271,9 +271,8 @@ struct ExpenseDetailSheet: View {
                     }
 
                     if let note = expense.note, !note.isEmpty {
-                        LabeledContent("Note") {
+                        DetailValueRow(label: "Note") { _ in
                             Text(note)
-                                .multilineTextAlignment(.trailing)
                         }
                     }
                 }
