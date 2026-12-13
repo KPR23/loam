@@ -48,6 +48,18 @@ struct WalletPayment: Equatable, Codable, Sendable {
         )
     }
 
+    /// Why an amount can't be used, for diagnostics only. Never carries the amount itself, just its shape.
+    static func amountProblem(_ amount: Double?) -> String {
+        guard let amount else { return "nil" }
+        if amount.isNaN { return "nan" }
+        if amount.isInfinite { return "infinite" }
+        if amount == 0 { return "zero" }
+        if amount < 0 { return "negative" }
+        if amount * 100 < 0.5 { return "rounds_to_zero" }
+        if amount > Double(SiriAmount.maximumMinor) / 100 { return "too_large" }
+        return "usable"
+    }
+
     func merchantTitleCorrection(
         using suggest: (String) async -> String? = WalletMerchantName.suggest
     ) async -> WalletTitleCorrection? {

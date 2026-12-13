@@ -219,6 +219,7 @@
 		FC41BF6EF404674A922E2D42 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5950FD4B0A003B32224F60B /* HomeView.swift */; };
 		FC4A1FAF6F7BE333CFB3523B /* NotificationPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3408CE057B81668CC45F1E68 /* NotificationPreferences.swift */; };
 		FDF41AA79A0BDAB289F21E58 /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */; };
+		B46C5E74DB5F431890D90B55 /* WalletInputDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */; };
 		FE56CA5ABE11078DB4B3C998 /* StandardScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E867FFF176C74DC7F5F653A /* StandardScreenshots.swift */; };
 /* End PBXBuildFile section */
 
@@ -427,6 +428,7 @@
 		BF3D6EEB1A9DA27A29050FCA /* WalletPaymentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletPaymentTests.swift; sourceTree = "<group>"; };
 		C0CFAFE7D8D4AACAD945D00D /* ExpenseItemsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseItemsSection.swift; sourceTree = "<group>"; };
 		C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Telemetry.swift; sourceTree = "<group>"; };
+		C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletInputDiagnostics.swift; sourceTree = "<group>"; };
 		C5858412D24B38A4853B26DB /* SupabaseClientProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseClientProvider.swift; sourceTree = "<group>"; };
 		C89979F5CEFB68C5CF195D36 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C9772EE0701AA936C05ADF55 /* ItemSplitDraft+Receipt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ItemSplitDraft+Receipt.swift"; sourceTree = "<group>"; };
@@ -734,6 +736,7 @@
 			isa = PBXGroup;
 			children = (
 				C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */,
+				C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */,
 			);
 			path = Telemetry;
 			sourceTree = "<group>";
@@ -1410,6 +1413,7 @@
 				EC885C4695DC4841AD1668D2 /* SupabaseExpenseRepository.swift in Sources */,
 				104F31D5F05457A0D33CB546 /* SyncNotifier.swift in Sources */,
 				FDF41AA79A0BDAB289F21E58 /* Telemetry.swift in Sources */,
+				B46C5E74DB5F431890D90B55 /* WalletInputDiagnostics.swift in Sources */,
 				A155F15886F6FED9D59F1145 /* TestAccount.swift in Sources */,
 				A2C54520C6CE47726CC2C827 /* ToastCenter.swift in Sources */,
 				3BCDCA3429A253C31EA0E72D /* ToastView.swift in Sources */,
