@@ -23,6 +23,9 @@ struct MainTabView: View {
     @State private var addExpenseFormID = UUID()
     @State private var expensesReloadToken = 0
     @State private var showsAnalyticsPrompt = false
+    /// The release notes to show once after an update.
+    @State private var whatsNewRelease: WhatsNewRelease?
+    @State private var hasShownWhatsNew = false
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
 
     var body: some View {
@@ -78,8 +81,16 @@ struct MainTabView: View {
             else { return }
             showsAnalyticsPrompt = true
         }
+        .task(id: whatsNewIsReady) {
+            await showWhatsNewIfDue()
+        }
         .sheet(isPresented: $showAddExpense) {
             AddExpenseView()
+        }
+        .sheet(item: $whatsNewRelease) { release in
+            WhatsNewView(release: release) { whatsNewRelease = nil }
+                // Recorded once the sheet is on screen, so one that couldn't open over a child tab's sheet comes back next launch.
+                .onAppear { WhatsNew.markSeen() }
         }
         .sheet(isPresented: $showsAnalyticsPrompt) {
             AnalyticsConsentSheet { granted in
@@ -95,6 +106,33 @@ struct MainTabView: View {
         guard selection == .expenses, !showAddExpense, !showsAnalyticsPrompt,
               let route = pushStore.pendingRoute, route.recurringReminder != nil else { return nil }
         return route
+    }
+
+    /// Shows what's new once after an update, after the analytics question and never over another sheet.
+    /// The pause lets Home settle first; anything that makes the moment busy cancels it, and the task
+    /// starts again when the app is free.
+    private func showWhatsNewIfDue() async {
+        guard whatsNewIsReady, let release = pendingWhatsNew() else { return }
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled, whatsNewIsReady else { return }
+        hasShownWhatsNew = true
+        whatsNewRelease = release
+    }
+
+    private var whatsNewIsReady: Bool {
+        authSession.userId != nil && !authSession.usesDemoMode && !showsAnalyticsPrompt && !showAddExpense
+            && pushStore.pendingRoute == nil && navigator.pendingScreen == nil && scenePhase == .active
+            && !hasShownWhatsNew
+    }
+
+    /// Releases nobody announced still move the recorded version forward, so a later one compares against it.
+    private func pendingWhatsNew() -> WhatsNewRelease? {
+        if LaunchEnvironment.isUITesting { return LaunchEnvironment.showsWhatsNew ? WhatsNew.releases.last : nil }
+        guard let release = WhatsNew.pendingRelease() else {
+            WhatsNew.markSeen()
+            return nil
+        }
+        return release
     }
 
     private func openAddExpense() {

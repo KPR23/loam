@@ -221,6 +221,9 @@
 		FDF41AA79A0BDAB289F21E58 /* Telemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */; };
 		B46C5E74DB5F431890D90B55 /* WalletInputDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */; };
 		FE56CA5ABE11078DB4B3C998 /* StandardScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E867FFF176C74DC7F5F653A /* StandardScreenshots.swift */; };
+		00ADCE0B25C153A6A3FF8358 /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */; };
+		7B5EB46C97275F6B93F29196 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */; };
+		D1732533D9CD4E04B2851DEC /* WhatsNewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92E34203FE1246064E10422 /* WhatsNewTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -471,6 +474,9 @@
 		FDA4FCD011AA5721A5F6E403 /* ReceiptScanMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptScanMenu.swift; sourceTree = "<group>"; };
 		FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyTests.swift; sourceTree = "<group>"; };
 		FE507A81DBF873171B9032A1 /* Loam.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Loam.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
+		26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
+		E92E34203FE1246064E10422 /* WhatsNewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -571,6 +577,7 @@
 				BA8FD22752CACE19C604B0FD /* SplitExpenseMode.swift */,
 				11E474D29CB80F3C7ABC8EB9 /* SplitPartnerOption.swift */,
 				9D15723F1C7A5EE473CA2889 /* TestAccount.swift */,
+				9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -824,6 +831,7 @@
 				FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */,
 				A24FAE17B10CD98D2E7A1710 /* OfflineSyncTests.swift */,
 				231E56B918703E9B73785D41 /* OnboardingHistoryTests.swift */,
+				E92E34203FE1246064E10422 /* WhatsNewTests.swift */,
 				32151FAE850158773D772266 /* OnboardingTrackingTests.swift */,
 				6F812C3738610E6C47F417F4 /* PushNotificationTests.swift */,
 				917B5C21597A1BD15DF6B4D4 /* ReceiptParserTests.swift */,
@@ -888,6 +896,14 @@
 			path = Security;
 			sourceTree = "<group>";
 		};
+		64292B1C2B2E13EAD8788FC8 /* WhatsNew */ = {
+			isa = PBXGroup;
+			children = (
+				26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */,
+			);
+			path = WhatsNew;
+			sourceTree = "<group>";
+		};
 		DBC4A22A4E3B9AC250EE5719 /* Privacy */ = {
 			isa = PBXGroup;
 			children = (
@@ -939,6 +955,7 @@
 				00C5FC9B4ADC4F1ADA441288 /* Home */,
 				30AC75807E5C3897B875CBB2 /* Onboarding */,
 				DBC4A22A4E3B9AC250EE5719 /* Privacy */,
+				64292B1C2B2E13EAD8788FC8 /* WhatsNew */,
 				7259E0E2DCDAF031EAEB77DB /* Pro */,
 				C52490EC258E788E4090D312 /* Profile */,
 				368706140AA70A6F0620FF3F /* Root */,
@@ -1219,6 +1236,7 @@
 				1423F9D1B80E8BA997D419E8 /* MoneyTests.swift in Sources */,
 				30F52EAE997BEEC47D8A6E04 /* OfflineSyncTests.swift in Sources */,
 				91A289D6F829468E37008928 /* OnboardingHistoryTests.swift in Sources */,
+				D1732533D9CD4E04B2851DEC /* WhatsNewTests.swift in Sources */,
 				071863A1B7D76BD82B7CD264 /* OnboardingTrackingTests.swift in Sources */,
 				D88E4BD0E07ED1DFC9DEF247 /* PushNotificationTests.swift in Sources */,
 				2E8574A9D4BB84F18AD7129D /* ReceiptParserTests.swift in Sources */,
@@ -1288,6 +1306,7 @@
 				A385DC89F56B32C668A7375C /* AddExpenseView.swift in Sources */,
 				467725D06126E3596075B358 /* AmountEntryField.swift in Sources */,
 				B15A5DE17E5C3637738DD0C8 /* AnalyticsConsentSheet.swift in Sources */,
+				7B5EB46C97275F6B93F29196 /* WhatsNewView.swift in Sources */,
 				D65A26025578725DA81C1FB5 /* AppDelegate.swift in Sources */,
 				2EE3A155F1EDEE50B47903E6 /* AppLock.swift in Sources */,
 				35D86DBF7C96D8D480B3FF15 /* AppLockView.swift in Sources */,
@@ -1415,6 +1434,7 @@
 				FDF41AA79A0BDAB289F21E58 /* Telemetry.swift in Sources */,
 				B46C5E74DB5F431890D90B55 /* WalletInputDiagnostics.swift in Sources */,
 				A155F15886F6FED9D59F1145 /* TestAccount.swift in Sources */,
+				00ADCE0B25C153A6A3FF8358 /* WhatsNew.swift in Sources */,
 				A2C54520C6CE47726CC2C827 /* ToastCenter.swift in Sources */,
 				3BCDCA3429A253C31EA0E72D /* ToastView.swift in Sources */,
 				2D8EE471A1976CDEAD38B769 /* UserFacingError.swift in Sources */,
