@@ -85,6 +85,7 @@ enum Telemetry {
     }
 
     static func capture(_ event: ProductEvent) {
+        recordCrumb(for: event)
         guard postHogStarted else { return }
         PostHogSDK.shared.capture(event.name, properties: event.properties)
     }
@@ -236,7 +237,7 @@ enum ProductEvent {
     /// "Didn't work? Set it up by hand" expanded.
     case applePayManualStepsOpened
     /// The automation passed a payment to Loam. Never carries the payment itself.
-    case applePayPaymentReceived(mode: WalletPaymentMode, result: ApplePayPaymentResult)
+    case applePayPaymentReceived(mode: WalletPaymentMode, result: ApplePayPaymentResult, diagnostics: WalletInputDiagnostics? = nil)
 
     var name: String {
         switch self {
@@ -279,10 +280,28 @@ enum ProductEvent {
             ["ready_made_shortcut": readyMadeShortcut]
         case let .applePaySetupButtonTapped(readyMadeShortcut, linkOpened):
             ["ready_made_shortcut": readyMadeShortcut, "link_opened": linkOpened]
-        case let .applePayPaymentReceived(mode, result):
-            ["mode": mode.analyticsValue, "result": result.rawValue]
+        case let .applePayPaymentReceived(mode, result, diagnostics):
+            ["mode": mode.analyticsValue, "result": result.rawValue].merging(diagnostics?.properties ?? [:]) { $1 }
         case .repaymentRecorded, .friendConnected, .inviteCreated, .applePayIntroViewed, .applePayManualStepsOpened:
             nil
+        }
+    }
+}
+
+private extension Telemetry {
+    /// Apple Pay runs without Loam on screen, so a breadcrumb trail is what a later Sentry event
+    /// (or a crash in the same run) can show about what the automation did.
+    static func recordCrumb(for event: ProductEvent) {
+        guard case let .applePayPaymentReceived(_, result, diagnostics) = event else { return }
+        let crumb = Breadcrumb(level: result == .added || result == .asked ? .info : .warning, category: "apple_pay")
+        crumb.message = "payment received: \(result.rawValue)"
+        crumb.data = event.properties
+        SentrySDK.addBreadcrumb(crumb)
+        // A payment Loam can't use is worth a Sentry event of its own, with what it received.
+        guard diagnostics != nil, result == .missingAmount || result == .failed else { return }
+        SentrySDK.capture(message: "Apple Pay payment \(result.rawValue)") { scope in
+            scope.setLevel(.warning)
+            scope.setContext(value: event.properties ?? [:], key: "apple_pay_input")
         }
     }
 }

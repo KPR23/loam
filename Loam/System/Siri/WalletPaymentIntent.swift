@@ -74,11 +74,18 @@ struct LogWalletPaymentIntent: AppIntent {
             Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .unsupportedCurrency))
             await notifier.postProblem(title: merchant ?? String(localized: "Apple Pay payment"), body: text, userId: userId)
             return .result(dialog: "\(text)")
-        } catch {
+        } catch LoamIntentError.invalidAmount {
             // Wallet sometimes sends an empty amount; don't lose the payment, ask for it.
-            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .missingAmount))
+            Telemetry.capture(.applePayPaymentReceived(
+                mode: mode, result: .missingAmount, diagnostics: .init(amount: amount, currencyCode: currencyCode, merchant: merchant)
+            ))
             await notifier.postMissingAmount(merchant: merchant, userId: userId)
             return .result(dialog: "\(WalletPaymentText.missingAmount)")
+        } catch {
+            Telemetry.capture(.applePayPaymentReceived(
+                mode: mode, result: .failed, diagnostics: .init(amount: amount, currencyCode: currencyCode, merchant: merchant)
+            ))
+            throw error
         }
         // No category in the automation: remembered, then keywords, then the on-device model.
         if category == nil, let merchant = payment.merchant {
@@ -89,14 +96,19 @@ struct LogWalletPaymentIntent: AppIntent {
         // show a prompt, so the payment is added rather than lost.
         if mode == .askFirst, await notifier.canNotify() {
             let asked = await notifier.postAsk(payment, userId: userId)
-            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: asked ? .asked : .failed))
+            Telemetry.capture(.applePayPaymentReceived(
+                mode: mode, result: asked ? .asked : .failed,
+                diagnostics: asked ? nil : .init(amount: amount, currencyCode: currencyCode, merchant: merchant)
+            ))
             return .result(dialog: "\(WalletPaymentText.askToAdd(payment))")
         }
         let id: UUID
         do {
             id = try await Self.save(payment, userId: userId)
         } catch {
-            Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .failed))
+            Telemetry.capture(.applePayPaymentReceived(
+                mode: mode, result: .failed, diagnostics: .init(amount: amount, currencyCode: currencyCode, merchant: merchant)
+            ))
             throw error
         }
         Telemetry.capture(.applePayPaymentReceived(mode: mode, result: .added))

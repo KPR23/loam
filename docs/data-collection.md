@@ -35,7 +35,7 @@ setup screens below, sent by hand.
 | `apple pay setup viewed` | `ready_made_shortcut` | Reached the setup steps |
 | `apple pay setup button tapped` | `ready_made_shortcut`, `link_opened` | Went to Shortcuts. `link_opened` is only whether iOS opened the link; iOS doesn't tell Loam whether the shortcut was then added |
 | `apple pay manual steps opened` | none | The ready-made shortcut didn't work for them |
-| `apple pay payment received` | `mode` (`add_now`, `ask_first`), `result` (`added`, `asked`, `refund_skipped`, `missing_amount`, `unsupported_currency`, `failed`) | The automation is set up and runs. Never the amount, currency or merchant |
+| `apple pay payment received` | `mode` (`add_now`, `ask_first`), `result` (`added`, `asked`, `refund_skipped`, `missing_amount`, `unsupported_currency`, `failed`) | The automation is set up and runs. Never the amount or merchant. On `missing_amount` and `failed` it also carries `amount_problem` (`nil`, `zero`, `nan`, `rounds_to_zero`, ...), `currency` (a supported code, `other` or `none`), `has_merchant`, `locale` and `device_locked`, and Sentry gets the same as a warning event and breadcrumb |
 
 PostHog also attaches standard device properties (model, OS and app version, locale). Onboarding runs
 before sign-in, so its progress (which pages, and seconds into onboarding) is saved on the device and sent once, after the user opts in. `hours_since_install` comes from a date stored on the device at the first launch of a fresh install.
@@ -47,6 +47,8 @@ time PostHog flushes, so they can arrive late.
 
 Every TestFlight and App Store user who has not turned crash reports off. Crash diagnostics (device model, iOS and app version, stack
 traces), not tied to an account (no `setUser`, `sendDefaultPii` off). The SDK only adds its own random per-install ID, so the privacy manifest and the App Store label declare Crash, Performance and Other Diagnostic Data as not linked to the user. Settings > "Send crash reports" turns them off (stored as `loam.crashReports.enabled`, on by default). No PII, no session replay.
+
+The Apple Pay automation also leaves a breadcrumb per run (`mode`, `result`) and, when a payment arrives without a usable amount or fails, a warning event with the diagnostic fields listed under `apple pay payment received`. Never the amount, merchant or card. These go through the same crash-report setting.
 
 ## Receipt reading (Google Gemini)
 
