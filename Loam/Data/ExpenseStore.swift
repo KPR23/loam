@@ -795,6 +795,7 @@ final class ExpenseStore: ObservableObject {
         }
         Telemetry.capture(.expenseCreated(shared: true, recurring: recurringRule != nil, participantCount: shareRecords.count, source: source))
         Telemetry.captureExpenseCreated(shared: true, source: source)
+        ReviewPrompt.standard.record(.expenseSaved)
         RecentSplitPartners.record(partnerUserIds, for: userId)
         guard outcome == .sent else { return }
         await recordActivity(kind: .shared, actorId: userId, expense: expense, recipients: partnerUserIds)
@@ -868,6 +869,7 @@ final class ExpenseStore: ObservableObject {
         }
         Telemetry.capture(.expenseCreated(shared: false, recurring: recurringRule != nil, participantCount: 1, source: source))
         Telemetry.captureExpenseCreated(shared: false, source: source)
+        ReviewPrompt.standard.record(.expenseSaved)
         // A Wallet payment's category is a guess; only what the member chose teaches the next one.
         if source != .applePay {
             MerchantCategoryMemory.standard.remember(expense.spendCategory, for: trimmedMerchant, userId: userId)

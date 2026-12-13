@@ -675,6 +675,10 @@ struct ProfileView: View {
                         ProfileRow("Give feedback", symbol: "star", color: .orange)
                     }
                     .accessibilityHint("Opens Loam's feedback board")
+                    Link(destination: AppStoreLinks.writeReview) {
+                        ProfileRow("Rate Loam", symbol: "heart", color: .pink)
+                    }
+                    .accessibilityHint("Opens Loam's page in the App Store to write a review")
                     Link(destination: URL(string: "mailto:kprcode@icloud.com")!) {
                         ProfileRow("Contact support", symbol: "envelope", color: .blue)
                     }

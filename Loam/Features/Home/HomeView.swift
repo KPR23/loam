@@ -14,6 +14,8 @@ struct HomeView: View {
     var showsAddExpenseButton = true
     var onAddExpense: () -> Void = {}
     var recurringReminderRoute: NotificationRoute?
+    /// Set while Home has a sheet, search or detail open, so nothing interrupts it.
+    var hasSheetOpen: Binding<Bool> = .constant(false)
 
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
@@ -119,6 +121,9 @@ struct HomeView: View {
             // The month-over-month comparison moves on a day at midnight in Loam's time zone, which can
             // differ from the device's, and catches up on coming back to Loam after one passed.
             .task { await recomputeAtEachMidnight() }
+            .onChange(of: showMonthPicker || showAllPendingExpenses || selectedExpense != nil || actionRequest != nil || isSearchPresented, initial: true) { _, isOpen in
+                hasSheetOpen.wrappedValue = isOpen
+            }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { expenseStore.recomputeSummary() }
             }
