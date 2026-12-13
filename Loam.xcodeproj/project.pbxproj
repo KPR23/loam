@@ -194,7 +194,6 @@
 			remoteGlobalIDString = 8AAF55F2B1E62FB9443C5270;
 			remoteInfo = Loam;
 		};
-		64292B1C2B2E13EAD8788FC8 /* WhatsNew */ = {
 		DED1D7C494B6DC4047360103 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = AD162B8856C34D5401E79BCB /* Project object */;
@@ -400,7 +399,6 @@
 				9381E1880681F62CA1F55033 /* Sentry in Frameworks */,
 				7326C39296D12B70AB7C7609 /* Supabase in Frameworks */,
 			);
-			path = WhatsNew;
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -409,7 +407,6 @@
 		00C5FC9B4ADC4F1ADA441288 /* Home */ = {
 			isa = PBXGroup;
 			children = (
-				26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */,
 				ED9EDABD88B51F9CFEA82A58 /* BudgetArcLayout.swift */,
 				E59F4DFD2111F9F2BB55AABA /* BudgetArcMosaic.swift */,
 				A15EBCA64BB0DC3FC7F19BF3 /* EditProposalReviewCard.swift */,
@@ -745,6 +742,14 @@
 				E80E6F1581E3843A2C844271 /* SplitFormSeed.swift */,
 			);
 			path = Domain;
+			sourceTree = "<group>";
+		};
+		64292B1C2B2E13EAD8788FC8 /* WhatsNew */ = {
+			isa = PBXGroup;
+			children = (
+				26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */,
+			);
+			path = WhatsNew;
 			sourceTree = "<group>";
 		};
 		DBC4A22A4E3B9AC250EE5719 /* Privacy */ = {
