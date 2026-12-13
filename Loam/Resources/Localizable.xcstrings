@@ -11743,6 +11743,26 @@
           }
         }
       }
+    },
+    "Rate Loam": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oceń Loam"
+          }
+        }
+      }
+    },
+    "Opens Loam's page in the App Store to write a review": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera stronę Loam w App Store, żeby napisać recenzję"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

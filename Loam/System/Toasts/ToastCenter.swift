@@ -71,6 +71,7 @@ final class ToastCenter: ObservableObject {
     private var expiry: Task<Void, Never>?
 
     func show(_ toast: Toast) {
+        if toast.style == .error { ReviewPrompt.standard.recordError() }
         // The same words again, such as repeated offline refreshes, keep the toast already up.
         if let current, current.message == toast.message, current.style == toast.style,
            current.action == nil, toast.action == nil, toast.onExpire == nil {

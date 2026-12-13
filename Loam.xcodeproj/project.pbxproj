@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1B2C3D4E5F60718293A4B02 /* ReviewPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* ReviewPrompt.swift */; };
+		A1B2C3D4E5F60718293A4B05 /* ReviewPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B04 /* ReviewPromptTests.swift */; };
 		071863A1B7D76BD82B7CD264 /* OnboardingTrackingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32151FAE850158773D772266 /* OnboardingTrackingTests.swift */; };
 		CB6A831F755B82A4B47E8DA0 /* FirstStepsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E804E98A46CFB95CA71EA52 /* FirstStepsCard.swift */; };
 		84D91B69678E3ABD664FDFA9 /* LoopingVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F575DA81A9CAE37893986B56 /* LoopingVideoView.swift */; };
@@ -204,6 +206,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A1B2C3D4E5F60718293A4B01 /* ReviewPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompt.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B04 /* ReviewPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptTests.swift; sourceTree = "<group>"; };
 		32151FAE850158773D772266 /* OnboardingTrackingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingTrackingTests.swift; sourceTree = "<group>"; };
 		7E804E98A46CFB95CA71EA52 /* FirstStepsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstStepsCard.swift; sourceTree = "<group>"; };
 		F575DA81A9CAE37893986B56 /* LoopingVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopingVideoView.swift; sourceTree = "<group>"; };
@@ -541,6 +545,7 @@
 			children = (
 				0A41DDF8012F3E8B600FD54F /* Auth */,
 				86D2722D40EB25C29B05FE70 /* Notifications */,
+				A1B2C3D4E5F60718293A4B06 /* Review */,
 				462ACF27AA31E1285B716548 /* Security */,
 				3C7DC294963C863BC4BE3C4D /* Siri */,
 				84D2147BAF88479699EF6841 /* Subscriptions */,
@@ -696,6 +701,7 @@
 				FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */,
 				231E56B918703E9B73785D41 /* OnboardingHistoryTests.swift */,
 				E92E34203FE1246064E10422 /* WhatsNewTests.swift */,
+				A1B2C3D4E5F60718293A4B04 /* ReviewPromptTests.swift */,
 				32151FAE850158773D772266 /* OnboardingTrackingTests.swift */,
 				6F812C3738610E6C47F417F4 /* PushNotificationTests.swift */,
 				8076A22183ED487CFDEF936D /* RecurringMaterializerTests.swift */,
@@ -750,6 +756,14 @@
 				26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */,
 			);
 			path = WhatsNew;
+			sourceTree = "<group>";
+		};
+		A1B2C3D4E5F60718293A4B06 /* Review */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D4E5F60718293A4B01 /* ReviewPrompt.swift */,
+			);
+			path = Review;
 			sourceTree = "<group>";
 		};
 		DBC4A22A4E3B9AC250EE5719 /* Privacy */ = {
@@ -1036,6 +1050,7 @@
 				1423F9D1B80E8BA997D419E8 /* MoneyTests.swift in Sources */,
 				91A289D6F829468E37008928 /* OnboardingHistoryTests.swift in Sources */,
 				D1732533D9CD4E04B2851DEC /* WhatsNewTests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B05 /* ReviewPromptTests.swift in Sources */,
 				071863A1B7D76BD82B7CD264 /* OnboardingTrackingTests.swift in Sources */,
 				D88E4BD0E07ED1DFC9DEF247 /* PushNotificationTests.swift in Sources */,
 				E5D2898F8D1E846C5E04C821 /* RecurringMaterializerTests.swift in Sources */,
@@ -1076,6 +1091,7 @@
 				B15A5DE17E5C3637738DD0C8 /* AnalyticsConsentSheet.swift in Sources */,
 				7B5EB46C97275F6B93F29196 /* WhatsNewView.swift in Sources */,
 				D65A26025578725DA81C1FB5 /* AppDelegate.swift in Sources */,
+				A1B2C3D4E5F60718293A4B02 /* ReviewPrompt.swift in Sources */,
 				E0C5B7367EE0F2E2EBF5F59C /* AppLock.swift in Sources */,
 				F50C9A595705F5CC230E5925 /* AppLockView.swift in Sources */,
 				DC095034852A514D28B3744F /* AppPreferences.swift in Sources */,

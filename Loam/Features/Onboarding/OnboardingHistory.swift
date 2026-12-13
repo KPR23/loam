@@ -3,6 +3,8 @@ import Foundation
 /// Versions before onboarding kept no flag, so this looks for traces only earlier use leaves.
 /// Keep it cheap and synchronous: it runs before the first signed-out screen is chosen.
 enum OnboardingHistory {
+    /// Keys under `loam.review.` (the App Store rating prompt's bookkeeping, written on the first launch
+    /// and by any error toast) are skipped as well.
     /// Not signs of use: onboarding's own flags (including its progress keys), and flags set on the very first launch.
     private static let launchKeys: Set<String> = [
         OnboardingView.completedKey,
@@ -21,7 +23,8 @@ enum OnboardingHistory {
         // Demo data, settings, split partners and analytics consent are all written through use.
         let saved = defaults.persistentDomain(forName: domain) ?? [:]
         return saved.keys.contains { key in
-            key.hasPrefix("loam.") && !key.hasPrefix("loam.onboarding.") && !launchKeys.contains(key)
+            key.hasPrefix("loam.") && !key.hasPrefix("loam.onboarding.") && !key.hasPrefix("loam.review.")
+                && !launchKeys.contains(key)
         }
     }
 }

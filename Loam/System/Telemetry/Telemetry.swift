@@ -24,6 +24,7 @@ enum Telemetry {
 
     static func start() {
         recordInstallDateIfNeeded()
+        ReviewPrompt.standard.recordLaunch()
         // Xcode already shows a Debug build's crashes, and its debugger pauses would reach
         // Sentry as app hangs, so only TestFlight and App Store builds report.
         #if !DEBUG

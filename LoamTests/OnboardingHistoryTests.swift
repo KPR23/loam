@@ -28,6 +28,8 @@ final class OnboardingHistoryTests: XCTestCase {
         defaults.set(true, forKey: "loam.demo.fixtures.removed")
         defaults.set(false, forKey: OnboardingView.completedKey)
         defaults.set(Date(), forKey: "loam.installedAt")
+        defaults.set(Date(), forKey: "loam.review.firstSeenAt")
+        defaults.set(Date(), forKey: "loam.review.lastErrorAt")
         defaults.set("other", forKey: "com.revenuecat.userdefaults.appUserID.new")
 
         XCTAssertFalse(hasUsedLoam())
