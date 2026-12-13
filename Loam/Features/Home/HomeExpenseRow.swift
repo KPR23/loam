@@ -202,20 +202,19 @@ struct ExpenseTitleLabel: View {
     let title: String
     let showsAI: Bool
     var aiAccessibilityLabel: LocalizedStringKey = Self.titleAILabel
-    var inDetails = false
+    var alignment: HorizontalAlignment = .leading
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let alignment: HorizontalAlignment = inDetails ? .trailing : .leading
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: alignment, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
         layout {
-            ZStack(alignment: inDetails ? .trailing : .leading) {
+            ZStack(alignment: Alignment(horizontal: alignment, vertical: .center)) {
                 Text(title)
-                    .multilineTextAlignment(inDetails ? .trailing : .leading)
+                    .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
                     .id(title)
                     .transition(titleTransition)
             }
@@ -244,5 +243,33 @@ struct ExpenseTitleLabel: View {
             .font(.system(.footnote, design: .rounded).weight(.semibold))
             .foregroundStyle(HomeTheme.accent)
             .accessibilityLabel(aiAccessibilityLabel)
+    }
+}
+
+/// A label/value row for the details list. The value sits trailing on one line when it fits;
+/// otherwise it drops under the label and aligns to the leading edge, so long text reads naturally.
+struct DetailValueRow<Value: View>: View {
+    let label: LocalizedStringKey
+    @ViewBuilder let value: (HorizontalAlignment) -> Value
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(label)
+                Spacer(minLength: 12)
+                value(.trailing)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label)
+                value(.leading)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 }
