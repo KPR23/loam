@@ -88,7 +88,8 @@ struct LogWalletPaymentIntent: AppIntent {
             throw error
         }
         // No category in the automation: remembered, then keywords, then the on-device model.
-        if category == nil, let merchant = payment.merchant {
+        // With smart suggestions off, only the keyword guess `make` already made applies.
+        if category == nil, AppPreferences.smartApplePaySuggestions, let merchant = payment.merchant {
             let picked = WalletCategoryChain.current.quickPick(merchant: merchant, userId: userId)
             payment = payment.filed(under: picked.category, modelPending: picked.needsModel)
         }
@@ -130,7 +131,7 @@ struct LogWalletPaymentIntent: AppIntent {
             reloads: false,
             source: .applePay
         )
-        if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest {
+        if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest, AppPreferences.smartApplePaySuggestions {
             // Remember first so a lock-screen run that is suspended mid-flight can finish when Loam opens.
             if payment.modelPending == true {
                 PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: userId)
@@ -157,7 +158,9 @@ struct LogWalletPaymentIntent: AppIntent {
         userId: UUID,
         using pick: ((WalletPayment) async -> SpendCategory?)? = nil
     ) async {
+        // Also drops a pick left pending from before the member turned smart suggestions off.
         guard payment.modelPending == true, let merchant = payment.merchant,
+              AppPreferences.smartApplePaySuggestions,
               AppServices.shared.authSession.userId == userId else {
             PendingWalletCategoryCorrection.forget(expenseId: expenseId, userId: userId)
             return
