@@ -12321,6 +12321,16 @@
           }
         }
       }
+    },
+    "new from Apple Pay": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nowa z Apple Pay"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

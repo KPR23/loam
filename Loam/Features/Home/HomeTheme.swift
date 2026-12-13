@@ -314,3 +314,13 @@ struct CategoryIconTile: View {
             .accessibilityHidden(true)
     }
 }
+
+#if DEBUG
+/// `-seedUnseen N` shows the N newest expenses as new from Apple Pay and never clears them, for screenshots.
+enum UnseenHighlight {
+    static var debugSeedCount: Int? {
+        let count = UserDefaults.standard.integer(forKey: "seedUnseen")
+        return count > 0 ? count : nil
+    }
+}
+#endif
