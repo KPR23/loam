@@ -13,9 +13,8 @@ final class StandardScreenshots: ScreenshotTestCase {
         let addExpense = app.buttons["Add expense"].firstMatch
         XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "The Add expense control is missing")
         addExpense.tap()
-        XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
-        app.textFields["Amount"].tap()
-        app.textFields["Amount"].typeText("42")
+        XCTAssertTrue(app.buttons["amount-key-4"].waitForExistence(timeout: 5))
+        app.typeAmount("42")
         try capture("02-add-expense")
         // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()

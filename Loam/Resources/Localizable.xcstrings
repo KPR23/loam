@@ -12331,6 +12331,26 @@
           }
         }
       }
+    },
+    "Decimal separator": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separator dziesiętny"
+          }
+        }
+      }
+    },
+    "Clear amount": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyczyść kwotę"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

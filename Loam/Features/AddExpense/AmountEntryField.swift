@@ -1,11 +1,10 @@
 import SwiftUI
 
 /// The large, centered amount typed on the first step of adding an expense or
-/// recording a repayment. A hidden field drives the keypad; the label animates.
+/// recording a repayment. `AmountKeypad` edits the text; the label animates.
 struct AmountEntryField: View {
     @Binding var text: String
     let currencyCode: String
-    var focus: FocusState<Bool>.Binding
     /// Draws the amount in red, e.g. when it exceeds what can be paid.
     var isInvalid = false
 
@@ -29,21 +28,11 @@ struct AmountEntryField: View {
             .frame(maxWidth: .infinity)
             .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: displayValue)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isInvalid)
-
-            TextField("", text: sanitizedBinding)
-                .keyboardType(.decimalPad)
-                .focused(focus)
-                .opacity(0.015)
-                .accessibilityLabel("Amount")
-                .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 28)
-        .contentShape(Rectangle())
-        .simultaneousGesture(
-            TapGesture().onEnded {
-                focus.wrappedValue = true
-            }
-        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Amount")
+        .accessibilityValue("\(displayText) \(currencyCode)")
         .sensoryFeedback(.selection, trigger: text)
     }
 
@@ -64,19 +53,14 @@ struct AmountEntryField: View {
         if text.isEmpty {
             return "0"
         }
-        if text.hasSuffix(","), let money = Money(majorString: text) {
-            return MoneyFormatter.typingAmount(from: money) + ","
+        // Typed digits after the separator ("12,0") must stay visible, so the fraction is shown as typed.
+        if let comma = text.firstIndex(of: ","), let whole = Money(majorString: String(text[..<comma])) {
+            let fraction = text[text.index(after: comma)...]
+            return MoneyFormatter.typingAmount(from: whole) + (Locale.current.decimalSeparator ?? ",") + fraction
         }
         if let money = parsedMoney {
             return MoneyFormatter.typingAmount(from: money)
         }
         return text
-    }
-
-    private var sanitizedBinding: Binding<String> {
-        Binding(
-            get: { text },
-            set: { text = Money.sanitizeTypingInput($0) }
-        )
     }
 }
