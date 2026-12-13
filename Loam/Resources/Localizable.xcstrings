@@ -660,6 +660,16 @@
         }
       }
     },
+    "Apple Pay payments pick a category from your past choices and Apple's on-device model, and tidy the shop's name. Turn off to keep the name from Wallet and a category from keywords only.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płatności Apple Pay wybierają kategorię na podstawie Twoich wcześniejszych wyborów i modelu Apple na urządzeniu oraz porządkują nazwę sklepu. Wyłącz, aby zachować nazwę z Portfela i kategorię dobieraną tylko po słowach kluczowych."
+          }
+        }
+      }
+    },
     "Categories learn from your past choices, and merchant names are tidier.": {
       "localizations": {
         "pl": {
@@ -8439,6 +8449,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Smart Apple Pay suggestions": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inteligentne podpowiedzi Apple Pay"
           }
         }
       }

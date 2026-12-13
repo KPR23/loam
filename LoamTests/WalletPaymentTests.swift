@@ -499,6 +499,52 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(expense.category, .health)
     }
 
+    func testTurningSmartSuggestionsOffKeepsKeywordCategoryAndSkipsTheModel() async throws {
+        let me = signIn()
+        let saved = WalletCategoryChain.current
+        let wasOn = AppPreferences.smartApplePaySuggestions
+        defer {
+            WalletCategoryChain.current = saved
+            AppPreferences.smartApplePaySuggestions = wasOn
+        }
+        AppPreferences.smartApplePaySuggestions = false
+        WalletCategoryChain.current = chain(remembered: ExpenseCategory.shopping.rawValue)
+
+        let intent = LogWalletPaymentIntent()
+        intent.amount = 30
+        intent.currencyCode = "PLN"
+        intent.merchant = "Żabka"
+        intent.mode = .addNow
+        _ = try await intent.perform()
+
+        let expenses = try await LocalExpenseRepository().fetchExpenses(for: me, in: .currentMonth)
+        XCTAssertEqual(expenses.first?.category, .groceries)
+    }
+
+    func testAPendingModelPickIsDroppedWhenSmartSuggestionsAreOff() async throws {
+        let me = signIn()
+        let saved = WalletCategoryChain.current
+        let wasOn = AppPreferences.smartApplePaySuggestions
+        defer {
+            WalletCategoryChain.current = saved
+            AppPreferences.smartApplePaySuggestions = wasOn
+        }
+        WalletCategoryChain.current = chain(model: .builtIn(.entertainment))
+        let payment = try WalletPayment.make(amount: 30, currencyCode: "PLN", merchant: "Teatr Roma", category: nil, paidAt: Date())
+            .filed(under: .builtIn(.other), modelPending: true)
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: me)
+        AppPreferences.smartApplePaySuggestions = false
+
+        await PendingWalletCategoryCorrection.resumePending(userId: me)
+        // Turned back on, the dropped entry must not come back to life.
+        AppPreferences.smartApplePaySuggestions = true
+        await PendingWalletCategoryCorrection.resumePending(userId: me)
+
+        let rows = try await LocalExpenseRepository().fetchExpenses(ids: [id])
+        XCTAssertEqual(rows.first?.category, .other)
+    }
+
     func testTheActionsCategoryWinsOverTheChain() async throws {
         let me = signIn()
         let saved = WalletCategoryChain.current

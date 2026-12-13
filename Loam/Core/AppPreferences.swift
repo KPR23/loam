@@ -32,6 +32,16 @@ enum AppPreferences {
         return calendar
     }
 
+    static let smartApplePayKey = "loam.smartApplePaySuggestions"
+
+    /// Whether Apple Pay payments learn categories from past choices, use Apple's on-device model
+    /// and get tidied merchant names. On unless the member turned it off; off keeps Wallet's name
+    /// and the keyword-based category. Read by the payment shortcut, so it's per device.
+    static var smartApplePaySuggestions: Bool {
+        get { UserDefaults.standard.object(forKey: smartApplePayKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: smartApplePayKey) }
+    }
+
     /// Whether this account lets receipt photos be read by the server's model; nil until asked.
     static func receiptAIChoice(for userId: UUID, defaults: UserDefaults = .standard) -> Bool? {
         defaults.object(forKey: receiptAIKey(userId)) as? Bool
