@@ -264,10 +264,12 @@ struct AddExpenseView: View {
                                 .multilineTextAlignment(.trailing)
                                 .monospacedDigit()
                                 .focused($amountFocused)
+                                .selectsAllOnFocus()
                             Text(currencyCode)
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .tapsToFocus($amountFocused)
 
                     ExpenseCategoryPicker(category: $category)
                 }

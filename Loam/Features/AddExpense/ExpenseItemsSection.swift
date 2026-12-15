@@ -228,23 +228,13 @@ struct ExpenseItemsSection: View {
     private var percentageFields: some View {
         VStack(spacing: 8) {
             ForEach(participants) { person in
-                HStack(spacing: 10) {
-                    AvatarView(userId: person.userId, size: 26, name: person.name)
-                    Text(person.name)
-                    Spacer()
-                    TextField("0", text: Binding(
-                        get: { draft.unlistedPercentages?[person.userId].map(String.init) ?? "" },
-                        set: { text in
-                            let digits = text.filter(\.isNumber)
-                            draft.unlistedPercentages?[person.userId] = Int(digits).map { min($0, 100) }
-                        }
-                    ))
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .monospacedDigit()
-                    .frame(maxWidth: 60)
-                    Text("%").foregroundStyle(.secondary)
-                }
+                PercentageRow(
+                    person: person,
+                    percentage: Binding(
+                        get: { draft.unlistedPercentages?[person.userId] },
+                        set: { draft.unlistedPercentages?[person.userId] = $0 }
+                    )
+                )
             }
         }
     }
@@ -297,6 +287,7 @@ private struct AmountRow: View {
     @Binding var minor: Int?
 
     @State private var text: String
+    @FocusState private var isFocused: Bool
 
     init(person: ItemParticipant, currencyCode: String, minor: Binding<Int?>) {
         self.person = person
@@ -322,9 +313,40 @@ private struct AmountRow: View {
             .keyboardType(.decimalPad)
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
+            .focused($isFocused)
+            .selectsAllOnFocus()
             .frame(maxWidth: 110)
             Text(currencyCode).foregroundStyle(.secondary)
         }
+        .tapsToFocus($isFocused)
+    }
+}
+
+/// What share of the unlisted amount one person pays, as a whole percentage.
+private struct PercentageRow: View {
+    let person: ItemParticipant
+    @Binding var percentage: Int?
+
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            AvatarView(userId: person.userId, size: 26, name: person.name)
+            Text(person.name)
+            Spacer()
+            TextField("0", text: Binding(
+                get: { percentage.map(String.init) ?? "" },
+                set: { text in percentage = Int(text.filter(\.isNumber)).map { min($0, 100) } }
+            ))
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .focused($isFocused)
+            .selectsAllOnFocus()
+            .frame(maxWidth: 60)
+            Text("%").foregroundStyle(.secondary)
+        }
+        .tapsToFocus($isFocused)
     }
 }
 
@@ -339,6 +361,7 @@ private struct ExpenseItemRow: View {
     let onEveryone: () -> Void
 
     @State private var amountText: String
+    @FocusState private var amountFocused: Bool
     /// Room for two digits, so the names line up from the first item to the last.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .subheadline) private var numberWidth = 20
@@ -390,10 +413,14 @@ private struct ExpenseItemRow: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .monospacedDigit()
+                            .focused($amountFocused)
+                            .selectsAllOnFocus()
                             .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 84)
                         Text(currencyCode)
                             .foregroundStyle(.secondary)
                     }
+                    .padding(.vertical, 6)
+                    .tapsToFocus($amountFocused)
                 }
                 if participants.count > 1 {
                     AssigneeChips(

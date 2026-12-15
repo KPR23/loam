@@ -74,6 +74,8 @@
 		450CF8D24E4AAD123A859E79 /* EditProposalReviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EBCA64BB0DC3FC7F19BF3 /* EditProposalReviewCard.swift */; };
 		463087FAA76B1B44FD85B7A1 /* AutoAcceptExpensesToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65D3E31E114A53A479154B4A /* AutoAcceptExpensesToggle.swift */; };
 		464225EB57698979D84999AA /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDC87E4454EB50A4BB3CDF92 /* SubscriptionStore.swift */; };
+		7E5A11F0C0DE4A0000000338 /* NumericFieldBehavior.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A11F0C0DE4A0000000339 /* NumericFieldBehavior.swift */; };
+		7E5A11F0C0DE4A000000033A /* NumericFieldBehavior.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5A11F0C0DE4A0000000339 /* NumericFieldBehavior.swift */; };
 		467725D06126E3596075B358 /* AmountEntryField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E022CCCA207CD041727446B /* AmountEntryField.swift */; };
 		A1C0DE5E1F00000000000001 /* AmountKeypad.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE5E1F00000000000002 /* AmountKeypad.swift */; };
 		4719A70E69868DD1A98F00F8 /* ItemSplitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C4F116C927A3CF5880336BF /* ItemSplitTests.swift */; };
@@ -393,6 +395,7 @@
 		880E7A5E824CC111BEF5B8F4 /* ActivityEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityEvent.swift; sourceTree = "<group>"; };
 		89EAB827A6FDCA5FF2A11FB3 /* SupabaseActivityRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseActivityRepository.swift; sourceTree = "<group>"; };
 		8DD37731E7B74A5C0B768684 /* ActivityRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityRepository.swift; sourceTree = "<group>"; };
+		7E5A11F0C0DE4A0000000339 /* NumericFieldBehavior.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericFieldBehavior.swift; sourceTree = "<group>"; };
 		8E022CCCA207CD041727446B /* AmountEntryField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountEntryField.swift; sourceTree = "<group>"; };
 		A1C0DE5E1F00000000000002 /* AmountKeypad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmountKeypad.swift; sourceTree = "<group>"; };
 		8F54A64AD769F2698E87F475 /* ExpenseRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseRepository.swift; sourceTree = "<group>"; };
@@ -615,6 +618,7 @@
 				6BD805CDE31A24AD630A9703 /* AddExpenseView.swift */,
 				8E022CCCA207CD041727446B /* AmountEntryField.swift */,
 				A1C0DE5E1F00000000000002 /* AmountKeypad.swift */,
+				7E5A11F0C0DE4A0000000339 /* NumericFieldBehavior.swift */,
 				3503DF18D70C53D65E9FAC9A /* ExpenseCategoryPicker.swift */,
 				C0CFAFE7D8D4AACAD945D00D /* ExpenseItemsSection.swift */,
 				37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */,
@@ -1324,6 +1328,7 @@
 				A385DC89F56B32C668A7375C /* AddExpenseView.swift in Sources */,
 				467725D06126E3596075B358 /* AmountEntryField.swift in Sources */,
 				A1C0DE5E1F00000000000001 /* AmountKeypad.swift in Sources */,
+				7E5A11F0C0DE4A0000000338 /* NumericFieldBehavior.swift in Sources */,
 				B15A5DE17E5C3637738DD0C8 /* AnalyticsConsentSheet.swift in Sources */,
 				7B5EB46C97275F6B93F29196 /* WhatsNewView.swift in Sources */,
 				D65A26025578725DA81C1FB5 /* AppDelegate.swift in Sources */,
@@ -1420,6 +1425,7 @@
 				AB48FC73157D6F0E678978C5 /* ProPaywall.swift in Sources */,
 				094C1BE9805A819C5B7384FE /* ProfileView.swift in Sources */,
 				492940B3AEF2AA1E876FFC40 /* ProposeEditSheet.swift in Sources */,
+				7E5A11F0C0DE4A000000033A /* NumericFieldBehavior.swift in Sources */,
 				B33A3689396BC774061E3F84 /* PushNotificationStore.swift in Sources */,
 				CE327FA3FC63C930F43FFE33 /* ReceiptParser.swift in Sources */,
 				52AB60DDE265A5C2E4DC4E3A /* ReceiptRemoteReader.swift in Sources */,
