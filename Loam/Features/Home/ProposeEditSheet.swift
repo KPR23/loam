@@ -54,6 +54,7 @@ struct ProposeEditSheet: View {
     @State private var showsPaywall = false
     @State private var showsPlaceholderPrompt = false
     @State private var errorMessage: String?
+    @FocusState private var amountFocused: Bool
 
     private var splitPartners: [SplitPartnerOption] {
         if SupabaseConfig.isConfigured { return connectionStore.connections.filter { $0.userId != myUserId } }
@@ -96,9 +97,12 @@ struct ProposeEditSheet: View {
                         TextField("0,00", text: sanitizedAmountBinding)
                             .keyboardType(.decimalPad)
                             .monospacedDigit()
+                            .focused($amountFocused)
+                            .selectsAllOnFocus()
                         Text(expense.currency)
                             .foregroundStyle(.secondary)
                     }
+                    .tapsToFocus($amountFocused)
                 }
                 .listRowBackground(HomeTheme.surface)
 
