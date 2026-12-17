@@ -26,6 +26,21 @@ enum RequestedScreens {
             test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
             test.settle(1)
         },
+        "ask-loam": { test in
+            let bar = test.app.buttons["Ask Loam"].firstMatch
+            XCTAssertTrue(bar.waitForExistence(timeout: 5), "Ask Loam bar is missing")
+            try test.capture("ask-loam-bar")
+            bar.tap()
+            let field = test.app.textFields["Ask about your spending"].firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 5), "Ask Loam field is missing")
+            test.settle(1)
+            try test.capture("ask-loam-start")
+            field.typeText("This month vs last month\n")
+            test.settle(3)
+            try test.capture("ask-loam-answer")
+            test.app.buttons["Done"].firstMatch.tap()
+            test.settle(1)
+        },
         "balances": { test in
             test.tab("Balances").tap()
             test.settle(2.5)

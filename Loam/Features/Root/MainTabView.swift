@@ -31,6 +31,7 @@ struct MainTabView: View {
     @State private var whatsNewRelease: WhatsNewRelease?
     @State private var hasShownWhatsNew = false
     @State private var homeHasSheetOpen = false
+    @State private var showAsk = false
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
 
     var body: some View {
@@ -83,7 +84,7 @@ struct MainTabView: View {
             navigator.pendingScreen = nil
             show(screen)
         }
-        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || homeHasSheetOpen || whatsNewRelease != nil, isActive: scenePhase == .active)) {
+        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || showAsk || homeHasSheetOpen || whatsNewRelease != nil, isActive: scenePhase == .active)) {
             await askForReviewIfGoodMoment()
         }
         .task(id: authSession.userId) {
@@ -99,6 +100,10 @@ struct MainTabView: View {
         }
         .sheet(isPresented: $showAddExpense) {
             AddExpenseView()
+        }
+        .sheet(isPresented: $showAsk) {
+            AskLoamView()
+                .presentationDetents([.medium, .large])
         }
         .sheet(item: $whatsNewRelease) { release in
             WhatsNewView(release: release) { whatsNewRelease = nil }
@@ -133,7 +138,7 @@ struct MainTabView: View {
     }
 
     private var whatsNewIsReady: Bool {
-        authSession.userId != nil && !authSession.usesDemoMode && !showsAnalyticsPrompt && !showAddExpense
+        authSession.userId != nil && !authSession.usesDemoMode && !showsAnalyticsPrompt && !showAddExpense && !showAsk
             && pushStore.pendingRoute == nil && navigator.pendingScreen == nil && scenePhase == .active
             && !hasShownWhatsNew
     }
@@ -157,7 +162,7 @@ struct MainTabView: View {
     /// Asks for a rating once a person is back on Home after something went well. The pause lets a
     /// toast or sheet from that moment finish first; leaving Home or opening a sheet cancels it.
     private var canAskForReview: Bool {
-        scenePhase == .active && selection == .expenses && !showAddExpense && !showsAnalyticsPrompt && !homeHasSheetOpen
+        scenePhase == .active && selection == .expenses && !showAddExpense && !showsAnalyticsPrompt && !showAsk && !homeHasSheetOpen
             && whatsNewRelease == nil && !authSession.usesDemoMode
     }
 
@@ -262,6 +267,8 @@ struct MainTabView: View {
                     .tabViewStyle(.sidebarAdaptable)
                     .tabViewSidebarBottomBar { sidebarAddButton }
                     .tabBarMinimizeBehavior(.onScrollDown)
+                    // Sits above the tab bar and slides into it while the bar is minimized.
+                    .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
             } else {
                 TabView(selection: $selection) {
                     mainTabs
@@ -273,6 +280,8 @@ struct MainTabView: View {
                     }
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
+                // Sits above the tab bar and slides into it while the bar is minimized.
+                .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
             }
         } else if isRegularWidth {
             TabView(selection: $selection) { mainTabs }
@@ -394,4 +403,29 @@ struct MainTabView: View {
         .environmentObject(PushNotificationStore.shared)
         .environmentObject(AppLock())
         .environmentObject(AppNavigator())
+}
+
+/// The Ask Loam bar. Expanded it reads like a text field above the tab bar; inline, in the minimized bar, only its icon.
+@available(iOS 26.0, *)
+private struct AskLoamAccessory: View {
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                if placement != .inline {
+                    Text("Ask about your spending")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ask Loam")
+    }
 }
