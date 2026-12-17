@@ -670,12 +670,62 @@
         }
       }
     },
+    "Ask about your spending": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj o swoje wydatki"
+          }
+        }
+      }
+    },
+    "Ask how much you spent in a month or a year, compare two periods, or limit it to a category.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj, ile wydano w danym miesiącu lub roku, porównaj dwa okresy albo ogranicz pytanie do kategorii."
+          }
+        }
+      }
+    },
+    "Ask Loam": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj Loam"
+          }
+        }
+      }
+    },
     "Categories learn from your past choices, and merchant names are tidier.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Kategorie uczą się na Twoich wyborach, a nazwy sprzedawców są czytelniejsze."
+          }
+        }
+      }
+    },
+    "Down %@ (%@) from %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mniej o %1$@ (%2$@) niż: %3$@"
+          }
+        }
+      }
+    },
+    "Down %@ from %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mniej o %1$@ niż: %2$@"
           }
         }
       }
@@ -710,12 +760,72 @@
         }
       }
     },
+    "How much did I spend this month?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ile wydano w tym miesiącu?"
+          }
+        }
+      }
+    },
+    "How much did I spend this year?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ile wydano w tym roku?"
+          }
+        }
+      }
+    },
+    "I can only answer for whole months or years, not for a single day.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mogę odpowiadać tylko za całe miesiące lub lata, nie za pojedynczy dzień."
+          }
+        }
+      }
+    },
+    "I can't find a category called “%@”.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie znajduję kategorii „%@”."
+          }
+        }
+      }
+    },
+    "I couldn't tell which month or year you mean. Try “December 2025 vs December 2024”.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie wiem, o który miesiąc lub rok chodzi. Spróbuj: „grudzień 2025 vs grudzień 2024”."
+          }
+        }
+      }
+    },
     "Mark an expense as refunded. The other person gets a notification.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Oznacz wydatek jako zwrócony. Druga osoba dostanie powiadomienie."
+          }
+        }
+      }
+    },
+    "More than one category is called “%@”.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilka kategorii nazywa się „%@”."
           }
         }
       }
@@ -7871,6 +7981,16 @@
         }
       }
     },
+    "Same as %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tyle samo co: %@"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "pl": {
@@ -8341,6 +8461,16 @@
         }
       }
     },
+    "Sign in to ask about your spending.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaloguj się, aby pytać o wydatki."
+          }
+        }
+      }
+    },
     "Sign in to manage expenses.": {
       "localizations": {
         "pl": {
@@ -8479,6 +8609,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Niektóre dane są nieprawidłowe. Sprawdź je i spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Some expenses in other currencies are left out until exchange rates load.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Część wydatków w innych walutach jest pominięta, dopóki nie załadują się kursy walut."
           }
         }
       }
@@ -9503,6 +9643,16 @@
         }
       }
     },
+    "This month vs last month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten miesiąc a poprzedni miesiąc"
+          }
+        }
+      }
+    },
     "This payment isn't for you.": {
       "localizations": {
         "pl": {
@@ -9519,6 +9669,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta płatność została cofnięta."
+          }
+        }
+      }
+    },
+    "This period isn't over yet, so the totals may still change.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten okres jeszcze się nie skończył, więc kwoty mogą się jeszcze zmienić."
           }
         }
       }
@@ -10009,6 +10169,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odblokuj za pomocą %@"
+          }
+        }
+      }
+    },
+    "Up %@ (%@) from %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Więcej o %1$@ (%2$@) niż: %3$@"
+          }
+        }
+      }
+    },
+    "Up %@ from %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Więcej o %1$@ niż: %2$@"
           }
         }
       }
