@@ -21,6 +21,9 @@ create_user() {
 create_user 00000000-0000-4000-8000-0000000000a1 julia@screenshots.invalid screenshot-julia Julia
 create_user 00000000-0000-4000-8000-0000000000b2 philip@screenshots.invalid screenshot-philip Philip
 
+# A third person for the split-three scenario; connected to nobody else.
+create_user 00000000-0000-4000-8000-0000000000c3 alex@screenshots.invalid screenshot-alex Alex
+
 psql "$DB_URL" --quiet --file scripts/screenshots/seed.sql
 echo "Seeded Julia and Philip."
 
