@@ -92,6 +92,19 @@ struct SplitExpenseSection: View {
             + selectedPartners.map { SplitParticipantOption(userId: $0.userId, displayName: $0.displayName) }
     }
 
+    /// "All on…" only makes sense between two people: the payer puts the whole expense on the other one.
+    private var availableSplitModes: [SplitExpenseMode] {
+        SplitExpenseMode.allCases.filter { $0 != .allOnOne || splitParticipants.count == 2 }
+    }
+
+    /// The rows in the Shares section. "All on…" skips whoever paid, since the payer taking the whole
+    /// expense would leave nobody owing them anything.
+    private var shareRows: [SplitParticipantOption] {
+        guard effectiveSplitMode == .allOnOne else { return splitParticipants }
+        let payerId = paidBySelection.wrappedValue
+        return splitParticipants.filter { $0.userId != payerId }
+    }
+
     /// Paid by may only be someone currently in the split (you + checked Split with partners).
     private var paidBySelection: Binding<UUID> {
         Binding(
@@ -195,7 +208,7 @@ struct SplitExpenseSection: View {
                 // Avoid `.menu` — it often fails to present inside nested sheets
                 // (e.g. Suggest changes opened from Pending expenses).
                 Picker("Method", selection: $splitMode) {
-                    ForEach(SplitExpenseMode.allCases) { mode in
+                    ForEach(availableSplitModes) { mode in
                         Text(mode.displayName).tag(mode)
                     }
                 }
@@ -210,10 +223,14 @@ struct SplitExpenseSection: View {
             .onAppear(perform: clampPaidByToSplitParticipants)
             .onChange(of: paidByOptionsID) { _, _ in
                 clampPaidByToSplitParticipants()
+                if splitMode == .allOnOne, splitParticipants.count != 2 { splitMode = .equal }
                 resetShareInputs()
             }
             .onChange(of: splitMode) { _, _ in
                 prepareShareInputsIfNeeded()
+            }
+            .onChange(of: paidByUserId) { _, _ in
+                if splitMode == .allOnOne { applyFullAmount() }
             }
             .onChange(of: totalMinor) { _, _ in
                 if splitMode == .exactAmount || splitMode == .allOnOne {
@@ -223,7 +240,7 @@ struct SplitExpenseSection: View {
 
             if !splitParticipants.isEmpty {
                 Section(content: {
-                    ForEach(splitParticipants) { participant in
+                    ForEach(shareRows) { participant in
                         shareEditor(participant)
                     }
                 }, header: {
@@ -575,16 +592,18 @@ struct SplitExpenseSection: View {
         applyFullAmount()
     }
 
-    /// Puts the whole amount on the chosen person and 0 on everyone else. With nobody chosen yet (or the
-    /// chosen person gone) it starts with the first person who isn't the member, since the usual case
-    /// is lending the whole amount to someone else.
+    /// Puts the whole amount on the chosen person and 0 on everyone else. The payer can't be chosen. With
+    /// nobody chosen yet (or the chosen person gone or now the payer) it takes the first person who
+    /// didn't pay, which is the only choice when two people split.
     private func applyFullAmount() {
         guard totalMinor > 0, !participantIds.isEmpty else {
             participantAmountTexts = [:]
             return
         }
-        let target = fullAmountUserId.flatMap { participantIds.contains($0) ? $0 : nil }
-            ?? participantIds.first { $0 != myUserId } ?? participantIds[0]
+        let payerId = paidBySelection.wrappedValue
+        let candidates = participantIds.filter { $0 != payerId }
+        let target = fullAmountUserId.flatMap { candidates.contains($0) ? $0 : nil }
+            ?? candidates.first ?? participantIds[0]
         fullAmountUserId = target
         participantAmountTexts = Dictionary(uniqueKeysWithValues: participantIds.map { id in
             (id, MoneyFormatter.editableAmount(from: Money(
