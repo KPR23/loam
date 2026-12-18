@@ -401,6 +401,48 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertNil(memory.categoryId(for: "Lidl", userId: someone))
     }
 
+    func testOneOddPurchaseDoesNotMoveAMerchant() {
+        let memory = memory()
+        for _ in 0..<3 { memory.remember(.builtIn(.health), for: "Rossmann", userId: someone) }
+        memory.remember(.builtIn(.shopping), for: "Rossmann", userId: someone)
+        XCTAssertEqual(memory.categoryId(for: "Rossmann", userId: someone), ExpenseCategory.health.rawValue)
+        // Two more, and the odd one is now the majority of the last five.
+        memory.remember(.builtIn(.shopping), for: "Rossmann", userId: someone)
+        memory.remember(.builtIn(.shopping), for: "Rossmann", userId: someone)
+        XCTAssertEqual(memory.categoryId(for: "Rossmann", userId: someone), ExpenseCategory.shopping.rawValue)
+    }
+
+    func testOnlyTheLatestFiveChoicesCount() {
+        let memory = memory()
+        for _ in 0..<4 { memory.remember(.builtIn(.dining), for: "Cafe", userId: someone) }
+        for _ in 0..<3 { memory.remember(.builtIn(.groceries), for: "Cafe", userId: someone) }
+        // Dining, dining, groceries x3 is what remains of the last five.
+        XCTAssertEqual(memory.categoryId(for: "Cafe", userId: someone), ExpenseCategory.groceries.rawValue)
+    }
+
+    func testACorrectionAppliesRightAway() {
+        let memory = memory()
+        for _ in 0..<4 { memory.remember(.builtIn(.health), for: "Rossmann", userId: someone) }
+        memory.remember(.builtIn(.shopping), for: "Rossmann", userId: someone, correction: true)
+        XCTAssertEqual(memory.categoryId(for: "Rossmann", userId: someone), ExpenseCategory.shopping.rawValue)
+        // Later votes count from the correction on.
+        memory.remember(.builtIn(.shopping), for: "Rossmann", userId: someone)
+        memory.remember(.builtIn(.health), for: "Rossmann", userId: someone)
+        XCTAssertEqual(memory.categoryId(for: "Rossmann", userId: someone), ExpenseCategory.shopping.rawValue)
+    }
+
+    func testEntriesSavedBeforeVotesStillWork() {
+        let name = "WalletPaymentTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        addTeardownBlock { defaults.removePersistentDomain(forName: name) }
+        let key = "loam.merchantCategories.\(someone.uuidString.lowercased())"
+        defaults.set(Data(#"{"rossmann":{"categoryId":"health","chosenAt":0}}"#.utf8), forKey: key)
+        let memory = MerchantCategoryMemory(defaults: defaults)
+        XCTAssertEqual(memory.categoryId(for: "Rossmann", userId: someone), "health")
+        memory.remember(.builtIn(.shopping), for: "Rossmann", userId: someone)
+        XCTAssertEqual(memory.categoryId(for: "Rossmann", userId: someone), ExpenseCategory.shopping.rawValue)
+    }
+
     func testStoreNumbersDontSplitAMerchant() {
         let memory = memory()
         memory.remember(.builtIn(.transport), for: "ORLEN STACJA 123", userId: someone)

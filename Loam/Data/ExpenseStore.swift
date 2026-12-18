@@ -1045,18 +1045,21 @@ final class ExpenseStore: ObservableObject {
             )
         }
 
-        // The next Apple Pay payment at this merchant goes to the category chosen here, unless
-        // this is still Apple Intelligence's pick, which isn't the member's choice.
-        if expense.categoryCorrectedByAI != true {
-            MerchantCategoryMemory.standard.remember(expense.spendCategory, for: trimmedMerchant, userId: userId)
-        }
-
         let updated = expense
         let persist: @MainActor () async throws -> Void = { [self] in
             let outcome = try await sendOrQueue(.saveExpense(updated, isNew: false, rule: nil), userId: userId) {
                 _ = try await LoamErrorCapture.withCapture("expense.update_failed") {
                     try await activeRepository.update(updated)
                 }
+            }
+            // The next Apple Pay payment at this merchant goes to the category chosen here, unless
+            // this is still Apple Intelligence's pick, which isn't the member's choice. Only once the
+            // edit is kept: an undone or failed one leaves what the merchant had learned.
+            if updated.categoryCorrectedByAI != true {
+                MerchantCategoryMemory.standard.remember(
+                    updated.spendCategory, for: trimmedMerchant, userId: userId,
+                    correction: updated.spendCategory != originalExpense.spendCategory
+                )
             }
             guard outcome == .sent else { return }
             if updated.isShared || originalExpense.isShared {
