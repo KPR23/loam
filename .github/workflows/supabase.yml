@@ -218,8 +218,11 @@ jobs:
           fi
           supabase secrets set --project-ref "$PROJECT_REF" --env-file "$secret_file"
       # Secrets are checked first so a missing one stops the deploy before any migration runs.
+      # --include-all also applies a migration older than the newest one already on the database, which a
+      # release branch needs when a later fix's migration reached an environment before an earlier one did.
+      # Without it `db push` refuses and the deploy stops. Never-applied files are the only ones it adds.
       - name: Apply migrations
-        run: supabase db push
+        run: supabase db push --include-all
       # Deploys every function under supabase/functions. Bundling through the API skips Docker.
       - name: Deploy functions
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
