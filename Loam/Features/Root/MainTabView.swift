@@ -28,7 +28,7 @@ struct MainTabView: View {
     @State private var expensesReloadToken = 0
     @State private var showsAnalyticsPrompt = false
     /// The release notes to show once after an update.
-    @State private var whatsNewRelease: WhatsNewRelease?
+    @State private var whatsNewUpdate: WhatsNewUpdate?
     @State private var hasShownWhatsNew = false
     @State private var homeHasSheetOpen = false
     @State private var showAsk = false
@@ -84,7 +84,7 @@ struct MainTabView: View {
             navigator.pendingScreen = nil
             show(screen)
         }
-        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || showAsk || homeHasSheetOpen || whatsNewRelease != nil, isActive: scenePhase == .active)) {
+        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || showAsk || homeHasSheetOpen || whatsNewUpdate != nil, isActive: scenePhase == .active)) {
             await askForReviewIfGoodMoment()
         }
         .task(id: authSession.userId) {
@@ -105,8 +105,8 @@ struct MainTabView: View {
             AskLoamView()
                 .presentationDetents([.medium, .large])
         }
-        .sheet(item: $whatsNewRelease) { release in
-            WhatsNewView(release: release) { whatsNewRelease = nil }
+        .sheet(item: $whatsNewUpdate) { update in
+            WhatsNewView(update: update) { whatsNewUpdate = nil }
                 // Recorded once the sheet is on screen, so one that couldn't open over a child tab's sheet comes back next launch.
                 .onAppear { WhatsNew.markSeen() }
         }
@@ -130,11 +130,11 @@ struct MainTabView: View {
     /// The pause lets Home settle first; anything that makes the moment busy cancels it, and the task
     /// starts again when the app is free.
     private func showWhatsNewIfDue() async {
-        guard whatsNewIsReady, let release = pendingWhatsNew() else { return }
+        guard whatsNewIsReady, let update = pendingWhatsNew() else { return }
         try? await Task.sleep(for: .seconds(1))
         guard !Task.isCancelled, whatsNewIsReady else { return }
         hasShownWhatsNew = true
-        whatsNewRelease = release
+        whatsNewUpdate = update
     }
 
     private var whatsNewIsReady: Bool {
@@ -144,13 +144,15 @@ struct MainTabView: View {
     }
 
     /// Releases nobody announced still move the recorded version forward, so a later one compares against it.
-    private func pendingWhatsNew() -> WhatsNewRelease? {
-        if LaunchEnvironment.isUITesting { return LaunchEnvironment.showsWhatsNew ? WhatsNew.releases.last : nil }
-        guard let release = WhatsNew.pendingRelease() else {
+    private func pendingWhatsNew() -> WhatsNewUpdate? {
+        if LaunchEnvironment.isUITesting {
+            return LaunchEnvironment.showsWhatsNew ? WhatsNewUpdate(releases: Array(WhatsNew.releases.suffix(1))) : nil
+        }
+        guard let update = WhatsNew.pendingUpdate() else {
             WhatsNew.markSeen()
             return nil
         }
-        return release
+        return update
     }
 
     private struct ReviewTrigger: Equatable {
@@ -163,7 +165,7 @@ struct MainTabView: View {
     /// toast or sheet from that moment finish first; leaving Home or opening a sheet cancels it.
     private var canAskForReview: Bool {
         scenePhase == .active && selection == .expenses && !showAddExpense && !showsAnalyticsPrompt && !showAsk && !homeHasSheetOpen
-            && whatsNewRelease == nil && !authSession.usesDemoMode
+            && whatsNewUpdate == nil && !authSession.usesDemoMode
     }
 
     private func askForReviewIfGoodMoment() async {

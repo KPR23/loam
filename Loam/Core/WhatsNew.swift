@@ -17,6 +17,18 @@ struct WhatsNewRelease: Identifiable {
     var id: String { version }
 }
 
+/// The releases one What's New screen announces, newest first.
+struct WhatsNewUpdate: Identifiable {
+    let releases: [WhatsNewRelease]
+
+    init?(releases: [WhatsNewRelease]) {
+        guard !releases.isEmpty else { return nil }
+        self.releases = releases
+    }
+
+    var id: String { releases.map(\.version).joined(separator: "+") }
+}
+
 /// What the app shows once, after an update. To announce a release, add a `WhatsNewRelease` for its
 /// version to `releases` (newest last) with each line's English text; Polish goes in
 /// `Localizable.xcstrings` like any other string. A version with no entry shows nothing.
@@ -68,22 +80,22 @@ enum WhatsNew {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
 
-    /// The newest release this person hasn't seen: later than `lastSeen` and no later than the running
-    /// version, so someone who skipped a release still hears about it. Nil when nothing is new.
-    static func release(
+    /// Every release this person hasn't seen, newest first: later than `lastSeen` and no later than the
+    /// running version, so someone who skipped a release still hears about all of them. Empty when nothing is new.
+    static func unseenReleases(
         lastSeen: String?,
         current: String,
         in releases: [WhatsNewRelease] = WhatsNew.releases
-    ) -> WhatsNewRelease? {
+    ) -> [WhatsNewRelease] {
         releases
             .filter { isOrdered($0.version, before: current, orEqual: true) }
             .filter { release in lastSeen.map { isOrdered($0, before: release.version, orEqual: false) } ?? true }
-            .max { isOrdered($0.version, before: $1.version, orEqual: false) }
+            .sorted { isOrdered($1.version, before: $0.version, orEqual: false) }
     }
 
-    /// The release to show now, if any.
-    static func pendingRelease(defaults: UserDefaults = .standard) -> WhatsNewRelease? {
-        release(lastSeen: defaults.string(forKey: lastSeenKey), current: currentVersion)
+    /// The releases to show now, if any.
+    static func pendingUpdate(defaults: UserDefaults = .standard) -> WhatsNewUpdate? {
+        WhatsNewUpdate(releases: unseenReleases(lastSeen: defaults.string(forKey: lastSeenKey), current: currentVersion))
     }
 
     /// Records the running version so nothing older is announced again. A fresh install calls this when
