@@ -165,7 +165,7 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(historyAfterEditing.first?.usedAppleIntelligence, true)
     }
 
-    func testBackgroundCorrectionSkipsManuallyEditedExpenses() async throws {
+    func testBackgroundCorrectionKeepsManualEditsToOtherFields() async throws {
         let me = signIn()
         let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Orlen xyz234", category: nil, paidAt: Date())
         let id = try await LogWalletPaymentIntent.save(payment, userId: me)
@@ -178,10 +178,26 @@ final class WalletPaymentTests: LocalStorageTestCase {
         await LogWalletPaymentIntent.correctMerchant(for: payment, expenseId: id, userId: me)
 
         let saved = try await repository.fetchExpenses(ids: [id]).first
-        XCTAssertEqual(saved?.merchant, payment.merchant)
+        XCTAssertEqual(saved?.merchant, "Orlen")
         XCTAssertEqual(saved?.note, "Manually edited")
+    }
+
+    func testBackgroundCorrectionSkipsManuallyRenamedExpenses() async throws {
+        let me = signIn()
+        let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Orlen xyz234", category: nil, paidAt: Date())
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        let repository = LocalExpenseRepository()
+        let fetched = try await repository.fetchExpenses(ids: [id])
+        var expense = try XCTUnwrap(fetched.first)
+        expense.merchant = "Fuel"
+        _ = try await repository.update(expense)
+
+        await LogWalletPaymentIntent.correctMerchant(for: payment, expenseId: id, userId: me)
+
+        let saved = try await repository.fetchExpenses(ids: [id]).first
+        XCTAssertEqual(saved?.merchant, "Fuel")
         let history = try await ActivityStore().history(forExpense: id, userId: me)
-        XCTAssertTrue(history.isEmpty)
+        XCTAssertFalse(history.contains { $0.usedAppleIntelligence == true })
     }
 
     func testAMissingAmountSavesNothing() async throws {
