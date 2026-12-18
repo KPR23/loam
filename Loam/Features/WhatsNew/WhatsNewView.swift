@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Shown once after an update. Plain list of what changed, one tap to continue.
 struct WhatsNewView: View {
-    let release: WhatsNewRelease
+    let update: WhatsNewUpdate
     let onContinue: () -> Void
 
     var body: some View {
@@ -12,21 +12,31 @@ struct WhatsNewView: View {
                     Text("What’s New in Loam")
                         .font(.system(.largeTitle, design: .rounded).weight(.bold))
                         .multilineTextAlignment(.center)
-                    Text("Version \(release.version)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if update.releases.count == 1, let release = update.releases.first {
+                        Text("Version \(release.version)")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 32)
                 .accessibilityAddTraits(.isHeader)
 
-                VStack(alignment: .leading, spacing: 24) {
-                    ForEach(release.items) { item in
-                        row(item)
+                ForEach(update.releases) { release in
+                    VStack(alignment: .leading, spacing: 24) {
+                        if update.releases.count > 1 {
+                            Text("Version \(release.version)")
+                                .font(.headline)
+                                .foregroundStyle(HomeTheme.text)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        ForEach(release.items) { item in
+                            row(item)
+                        }
                     }
                 }
 
-                if release.mentionsFixes {
+                if update.releases.contains(where: \.mentionsFixes) {
                     Text("Plus fixes and polish.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -72,7 +82,7 @@ struct WhatsNewView: View {
 }
 
 #Preview {
-    if let release = WhatsNew.releases.last {
-        WhatsNewView(release: release) {}
+    if let update = WhatsNewUpdate(releases: WhatsNew.releases.reversed()) {
+        WhatsNewView(update: update) {}
     }
 }
