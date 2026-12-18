@@ -25,6 +25,9 @@ enum ActivityEventKind: String, Codable, Sendable, CaseIterable {
     case refundUndone = "refund_undone"
     /// The viewer filed their own share of a shared expense under a category. Only they see it.
     case shareCategoryChanged = "share_category_changed"
+    /// The member undid Apple Intelligence's title or category.
+    case walletMerchantReverted = "wallet_merchant_reverted"
+    case walletCategoryReverted = "wallet_category_reverted"
 
     /// A change Apple Pay's automation made to an expense after saving it.
     var isWalletCorrection: Bool {
@@ -57,6 +60,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     let affectedShareMinor: Int
     let expenseTotalMinor: Int
     let currency: String
+    /// For an edit: what it changed. Only the backend provides it.
+    let changes: [ActivityChange]
 
     enum CodingKeys: String, CodingKey {
         case id, occurredAt, kind, actorId, actorName, recipientId, recipientName, recipientNames, recipientIds
@@ -64,7 +69,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case previousCategoryLabel, categoryLabel
     }
 
-    init(id: UUID = UUID(), occurredAt: Date = Date(), kind: ActivityEventKind, actorId: UUID, actorName: String, recipientId: UUID? = nil, recipientName: String? = nil, recipientNames: [String] = [], recipientIds: [UUID] = [], expenseId: UUID? = nil, repaymentId: UUID? = nil, expenseTitle: String, previousExpenseTitle: String? = nil, usedAppleIntelligence: Bool? = nil, previousCategoryLabel: String? = nil, categoryLabel: String? = nil, category: ExpenseCategory, affectedShareMinor: Int, expenseTotalMinor: Int, currency: String) {
+    init(id: UUID = UUID(), occurredAt: Date = Date(), kind: ActivityEventKind, actorId: UUID, actorName: String, recipientId: UUID? = nil, recipientName: String? = nil, recipientNames: [String] = [], recipientIds: [UUID] = [], expenseId: UUID? = nil, repaymentId: UUID? = nil, expenseTitle: String, previousExpenseTitle: String? = nil, usedAppleIntelligence: Bool? = nil, previousCategoryLabel: String? = nil, categoryLabel: String? = nil, category: ExpenseCategory, affectedShareMinor: Int, expenseTotalMinor: Int, currency: String, changes: [ActivityChange] = []) {
         self.id = id; self.occurredAt = occurredAt; self.kind = kind; self.actorId = actorId; self.actorName = actorName
         self.recipientId = recipientId; self.recipientName = recipientName; self.expenseId = expenseId
         self.recipientNames = recipientNames.isEmpty ? (recipientName.map { [$0] } ?? []) : recipientNames
@@ -76,6 +81,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         self.previousCategoryLabel = previousCategoryLabel
         self.categoryLabel = categoryLabel
         self.expenseTotalMinor = expenseTotalMinor; self.currency = currency
+        self.changes = changes
     }
 
     init(from decoder: Decoder) throws {
@@ -102,6 +108,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         affectedShareMinor = try values.decode(Int.self, forKey: .affectedShareMinor)
         expenseTotalMinor = try values.decode(Int.self, forKey: .expenseTotalMinor)
         currency = try values.decode(String.self, forKey: .currency)
+        changes = []
     }
 
     /// A built-in category's key shows in the reader's language; a custom category shows its own name.
@@ -169,6 +176,13 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             let previous = Self.categoryName(previousCategoryLabel ?? category.rawValue)
             let new = Self.categoryName(categoryLabel ?? category.rawValue)
             return String(localized: "Apple Intelligence changed the category from “\(previous)” to “\(new)”")
+        case .walletMerchantReverted:
+            let ai = previousExpenseTitle ?? expenseTitle
+            return String(localized: "You undid Apple Intelligence’s merchant “\(ai)” and restored “\(expenseTitle)”")
+        case .walletCategoryReverted:
+            let ai = Self.categoryName(previousCategoryLabel ?? category.rawValue)
+            let restored = Self.categoryName(categoryLabel ?? category.rawValue)
+            return String(localized: "You undid Apple Intelligence’s category “\(ai)” and restored “\(restored)”")
         case .participantRemoved:
             // Remote rows only reach the removed people; local rows also reach the actor.
             if byViewer {
@@ -262,7 +276,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             }
         case .edited:
             text = byViewer ? String(localized: "You edited \(title)") : String(localized: "\(actor) edited \(title)")
-        case .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected, .shareCategoryChanged:
+        case .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected, .shareCategoryChanged,
+             .walletMerchantReverted, .walletCategoryReverted:
             return AttributedString(sentence(viewerId: viewerId))
         case .participantRemoved:
             if byViewer {
@@ -344,6 +359,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .edited, .proposalCreated: return "pencil.circle.fill"
         case .walletTitleCorrected, .walletMerchantCorrected: return usedAppleIntelligence == true ? "sparkles" : "pencil.circle.fill"
         case .walletCategoryCorrected: return "sparkles"
+        case .walletMerchantReverted, .walletCategoryReverted: return "arrow.uturn.backward.circle.fill"
         case .participantRemoved, .deleted, .proposalSuperseded: return "trash.circle.fill"
         case .repaymentRecorded, .repaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
         case .repaymentReversed: return "arrow.uturn.backward.circle.fill"

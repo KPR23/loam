@@ -81,7 +81,36 @@ actor LocalActivityRepository: ActivityRepository {
                 expenseTotalMinor: expense.amountMinor, currency: expense.currency
             ))
         }
+        if let expense = try await ExpenseRepositoryFactory.localRepository.fetchExpenses(ids: [expenseId]).first,
+           expense.createdBy == userId {
+            if let correction = expense.walletTitleCorrection, let revertedAt = correction.revertedAt {
+                events.append(ActivityEvent(
+                    id: Self.derivedId(from: expense.id, salt: 1), occurredAt: revertedAt,
+                    kind: .walletMerchantReverted, actorId: userId, actorName: "", expenseId: expense.id,
+                    expenseTitle: correction.previousTitle, previousExpenseTitle: correction.correctedTitle,
+                    category: expense.category, affectedShareMinor: expense.amountMinor,
+                    expenseTotalMinor: expense.amountMinor, currency: expense.currency
+                ))
+            }
+            if let correction = expense.walletCategoryCorrection, let revertedAt = correction.revertedAt {
+                events.append(ActivityEvent(
+                    id: Self.derivedId(from: expense.id, salt: 2), occurredAt: revertedAt,
+                    kind: .walletCategoryReverted, actorId: userId, actorName: "", expenseId: expense.id,
+                    expenseTitle: expense.displayTitle,
+                    previousCategoryLabel: correction.correctedLabel, categoryLabel: correction.previousLabel,
+                    category: expense.category, affectedShareMinor: expense.amountMinor,
+                    expenseTotalMinor: expense.amountMinor, currency: expense.currency
+                ))
+            }
+        }
         return events.sorted { Self.newestFirst($1, $0) }
+    }
+
+    /// A stable id for an event the repository builds from an expense, so the list doesn't redraw it on every load.
+    private static func derivedId(from id: UUID, salt: UInt8) -> UUID {
+        var bytes = id.uuid
+        bytes.15 ^= salt
+        return UUID(uuid: bytes)
     }
 
     func record(_ event: ActivityEvent, audience: [UUID]) async throws {
