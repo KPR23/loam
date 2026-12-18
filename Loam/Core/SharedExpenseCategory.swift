@@ -94,7 +94,8 @@ struct ShareCategoryResolver {
         },
         remembered: { sender, userId in ShareCategoryMemory.standard.categoryId(forSender: sender, userId: userId) },
         model: { name, money, options, sender in
-            guard !LaunchEnvironment.isAutomatedTest else { return nil }
+            // Each person decides on their own device whether Apple Intelligence files their expenses.
+            guard !LaunchEnvironment.isAutomatedTest, AppPreferences.smartApplePaySuggestions else { return nil }
             return await OnDeviceCategoryModel.category(
                 for: name, money: money, options: options, senderCategory: sender, timeout: .seconds(15)
             )
