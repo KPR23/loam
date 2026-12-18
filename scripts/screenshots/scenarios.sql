@@ -78,6 +78,7 @@ declare
   scenario text := current_setting('seed.scenario');
   e uuid;
   ola uuid;
+  alex uuid;
 begin
   case scenario
   when 'empty' then
@@ -155,6 +156,27 @@ begin
     perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(3), 1999999999, 'utilities', 'Renovation, all of it', p, 999999999), 'accept');
     perform pg_temp.add(s, pg_temp.this_month(4), 1, 'dining', 'Gum');
     perform pg_temp.add(s, pg_temp.last_month(10), 25000000, 'shopping', 'Furniture');
+
+  when 'split-three' then
+    -- A third person with an account: the app never counts a screenshot build as Pro, so picking a friend
+    -- without one would open the paywall. seed-backend.sh creates Alex; elsewhere the dinner is two ways.
+    reset role;
+    select id into alex from public.profile where id = '00000000-0000-4000-8000-0000000000c3';
+    if alex is not null then
+      insert into public.user_connection (user_a, user_b, created_by, accepted_at)
+      values (least(s, alex), greatest(s, alex), s, now()) on conflict do nothing;
+    end if;
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', s::text, true);
+    perform public.save_expense(jsonb_build_object(
+      'id', gen_random_uuid(), 'amount_minor', 18000, 'currency', 'PLN', 'category', 'dining', 'title', 'Team dinner',
+      'spent_at', pg_temp.this_month(0), 'paid_by', s,
+      'shares', case when alex is null
+        then jsonb_build_array(jsonb_build_object('user_id', s, 'amount_minor', 9000),
+                               jsonb_build_object('user_id', p, 'amount_minor', 9000))
+        else jsonb_build_array(jsonb_build_object('user_id', s, 'amount_minor', 6000),
+                               jsonb_build_object('user_id', p, 'amount_minor', 6000),
+                               jsonb_build_object('user_id', alex, 'amount_minor', 6000)) end));
 
   else
     raise exception 'Unknown scenario %', scenario;

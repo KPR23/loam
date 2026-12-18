@@ -219,6 +219,61 @@ enum RequestedScreens {
             try test.capture("expense-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         },
+        // Needs `Scenario: split-three`, whose account has two friends to pick.
+        "split-all-on": { test in
+            test.app.buttons["Add expense"].firstMatch.tap()
+            XCTAssertTrue(test.app.buttons["amount-key-1"].waitForExistence(timeout: 5))
+            test.app.typeAmount("120")
+            test.app.buttons["Add details"].firstMatch.tap()
+            let split = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Split'")).firstMatch
+            XCTAssertTrue(split.waitForExistence(timeout: 5), "Split row is missing")
+            // Let the details screen finish sliding in: a tap during the transition is dropped.
+            test.settle(1.5)
+            if !split.isHittable { test.app.swipeUp() }
+            // The empty middle of the row doesn't take taps, so tap on its label.
+            split.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+            let sheet = test.app.navigationBars["Split expense"]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 5), "The split sheet didn't open")
+            test.settle(1.5)
+            for name in ["Philip", "Alex"] {
+                let row = test.app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 5), "\(name) is missing; use `Scenario: split-three`")
+                row.tap()
+                test.settle(0.5)
+            }
+            let method = test.app.buttons.matching(NSPredicate(format: "label CONTAINS 'Method'")).firstMatch
+            for _ in 0..<3 where !method.isHittable { test.app.swipeUp() }
+            method.tap()
+            test.app.buttons["All on…"].firstMatch.tap()
+            test.settle(1)
+            test.app.swipeUp()
+            test.settle(1)
+            try test.capture("split-all-on")
+            test.app.buttons["Done"].firstMatch.tap()
+            test.settle(1)
+            test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+            test.settle(1)
+        },
+        // Renames an expense first, so its history has an edit to open.
+        "history-changes": { test in
+            try test.openActionOverDetails(["Edit"])
+            let title = test.app.textFields["Title"]
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "Title field is missing")
+            title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            title.typeText(" downtown")
+            test.app.buttons["Save"].firstMatch.tap()
+            test.settle(2.5)
+            let changed = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Changed:'")).firstMatch
+            for _ in 0..<4 where !(changed.exists && changed.isHittable) { test.app.swipeUp() }
+            XCTAssertTrue(changed.waitForExistence(timeout: 5), "The edit is missing from the history")
+            test.settle(1)
+            try test.capture("history-row")
+            changed.tap()
+            test.settle(1.5)
+            try test.capture("history-changes")
+            test.closeSheet(titled: ["Changes"])
+            test.closeSheet(titled: ["Expense"])
+        },
         "edit-expense": { test in
             let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
@@ -375,6 +430,7 @@ private extension ScreenshotTestCase {
             "paid-for-others": "Groceries",
             "long-names": "Weekly groceries from the big supermarket",
             "large-amounts": "Flat deposit",
+            "split-three": "Team dinner",
         ]
         let title: String
         if let scenario = Self.scenario {
