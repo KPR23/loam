@@ -53,4 +53,13 @@ The Apple Pay automation also leaves a breadcrumb per run (`mode`, `result`) and
 ## Dashboard
 
 PostHog dashboard "Loam health": new users per week, funnel (onboarding finished, expense
-created, friend connected), where onboarding ended, weekly retention, expenses per week.
+created, friend connected), where onboarding ended, weekly retention, expenses per week, paywall viewed/dismissed, Apple Pay automation funnel.
+
+## Account counts without consent
+
+PostHog cannot count people who declined analytics. For the real number of accounts, use the views
+`private.account_activity` and `private.account_activity_summary` (accounts after exclusions, active in 1/7/30 days, with an
+expense, new in 7 days). They come from tables the app already needs (last sign-in, session refresh, expenses added by hand; recurring ones don't count) and
+send nothing anywhere; only `postgres` and `service_role` can read them. Placeholder friends, deleted and
+anonymous accounts are left out, and so is anything in `private.metrics_excluded_account` (add your own
+demo and test accounts there).
