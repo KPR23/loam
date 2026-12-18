@@ -26,6 +26,7 @@ struct ExpenseDetailSheet: View {
     @State private var recurringRule: RecurringRuleRecord?
     @State private var history: [ActivityEvent] = []
     @State private var isReverting = false
+    @State private var changesEvent: ActivityEvent?
     @State private var historyState: HistoryState = .loading
     @State private var respondingProposalId: UUID?
     @State private var confirmRefund = false
@@ -437,6 +438,9 @@ struct ExpenseDetailSheet: View {
                 Text(refundConfirmMessage)
             }
         }
+        .sheet(item: $changesEvent) { event in
+            ExpenseChangesSheet(event: event, viewerId: myUserId)
+        }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
@@ -625,6 +629,22 @@ struct ExpenseDetailSheet: View {
                 Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let summary = event.changeSummary {
+                    Button {
+                        changesEvent = event
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text("Changed: \(summary)")
+                                .multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                        }
+                    }
+                    .font(.system(.footnote, design: .rounded))
+                    .buttonStyle(.borderless)
+                    .padding(.top, 2)
+                    .accessibilityHint("Shows what changed")
+                }
                 if let field = revertableField(for: event) {
                     Button("Revert", systemImage: "arrow.uturn.backward") {
                         Task { await revert(field) }

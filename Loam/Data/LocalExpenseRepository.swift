@@ -183,8 +183,8 @@ actor LocalExpenseRepository: ExpenseRepository {
         var all = try load()
         guard correction.correctedTitle != correction.previousTitle, !correction.correctedTitle.isEmpty,
               let index = all.firstIndex(where: { $0.id == id }),
-              all[index].createdBy == userId, !all[index].isShared, !all[index].isRecurring,
-              all[index].onlyAICorrectionsSoFar, all[index].walletTitleCorrection == nil,
+              all[index].createdBy == userId, !all[index].isRecurring,
+              all[index].walletTitleCorrection == nil,
               all[index].merchant == correction.previousTitle else { return false }
         all[index].merchant = correction.correctedTitle
         all[index].merchantCorrectedByAI = correction.usedAppleIntelligence
@@ -200,8 +200,8 @@ actor LocalExpenseRepository: ExpenseRepository {
         var all = try load()
         guard correction.correctedCategoryId != correction.previousCategoryId,
               let index = all.firstIndex(where: { $0.id == id }),
-              all[index].createdBy == userId, !all[index].isShared, !all[index].isRecurring,
-              all[index].onlyAICorrectionsSoFar, all[index].walletCategoryCorrection == nil,
+              all[index].createdBy == userId, !all[index].isRecurring,
+              all[index].walletCategoryCorrection == nil,
               all[index].spendCategory.id == correction.previousCategoryId,
               let corrected = await Self.category(withId: correction.correctedCategoryId) else { return false }
         all[index].spendCategory = corrected
@@ -222,11 +222,13 @@ actor LocalExpenseRepository: ExpenseRepository {
             guard all[index].merchantCorrectedByAI == true, let correction = all[index].walletTitleCorrection,
                   all[index].merchant == correction.correctedTitle else { return false }
             all[index].merchant = correction.previousTitle
+            all[index].walletTitleCorrection?.revertedAt = Date()
         case .category:
             guard all[index].categoryCorrectedByAI == true, let correction = all[index].walletCategoryCorrection,
                   all[index].spendCategory.id == correction.correctedCategoryId,
                   let previous = await Self.category(withId: correction.previousCategoryId) else { return false }
             all[index].spendCategory = previous
+            all[index].walletCategoryCorrection?.revertedAt = Date()
         }
         // A revert is the member's own change: the version moves on without an AI correction.
         all[index].version = (all[index].version ?? 1) + 1
