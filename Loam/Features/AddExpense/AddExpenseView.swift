@@ -280,14 +280,14 @@ struct AddExpenseView: View {
                 LabeledContent("Title") {
                     // Without a title the expense is named after its merchant, so the prompt shows that name.
                     TextField("Title", text: $title, prompt: Text(merchant.nilIfBlank ?? String(localized: "Optional")))
-                        .multilineTextAlignment(.leading)
+                        .multilineTextAlignment(.trailing)
                         .textInputAutocapitalization(.sentences)
                         .focused($titleFocused)
                 }
 
                 LabeledContent("Merchant") {
                     TextField("Merchant", text: $merchant, prompt: Text("Optional"))
-                        .multilineTextAlignment(.leading)
+                        .multilineTextAlignment(.trailing)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                         .focused($merchantFocused)
@@ -301,7 +301,7 @@ struct AddExpenseView: View {
                     HStack(alignment: .top, spacing: 16) {
                         Text("Note")
                         TextField("Note", text: $note, prompt: Text("Optional"), axis: .vertical)
-                            .multilineTextAlignment(.leading)
+                            .multilineTextAlignment(.trailing)
                             .lineLimit(1...3)
                             .focused($noteFocused)
                     }
