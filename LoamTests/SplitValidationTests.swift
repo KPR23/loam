@@ -45,4 +45,9 @@ final class SplitValidationTests: XCTestCase {
         XCTAssertEqual(error(mode: .exactAmount, amounts: [alice: "4", bob: "abc"]), "Enter an amount for every person.")
         XCTAssertEqual(error(mode: .exactAmount, amounts: [alice: "8,00", bob: "4,00"]), "Exact shares must total the expense amount.")
     }
+
+    func testWholeExpenseOnOnePersonIsValidWhenTheAmountsAddUp() {
+        XCTAssertNil(error(mode: .allOnOne, amounts: [alice: "0", bob: "10"]))
+        XCTAssertEqual(error(mode: .allOnOne, amounts: [alice: "0"]), "Enter an amount for every person.")
+    }
 }
