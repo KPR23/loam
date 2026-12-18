@@ -1,6 +1,76 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Changed: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmieniono: %@"
+          }
+        }
+      }
+    },
+    "Before": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przed"
+          }
+        }
+      }
+    },
+    "After": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po"
+          }
+        }
+      }
+    },
+    "Shows what changed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokazuje, co się zmieniło"
+          }
+        }
+      }
+    },
+    "Not shared": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udostępniono"
+          }
+        }
+      }
+    },
+    "You undid Apple Intelligence’s merchant “%@” and restored “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofasz sprzedawcę od Apple Intelligence „%1$@” i przywracasz „%2$@”"
+          }
+        }
+      }
+    },
+    "You undid Apple Intelligence’s category “%@” and restored “%@”": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofasz kategorię od Apple Intelligence „%1$@” i przywracasz „%2$@”"
+          }
+        }
+      }
+    },
     "": {
       "shouldTranslate": false
     },

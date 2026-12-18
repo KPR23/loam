@@ -334,6 +334,8 @@ struct WalletTitleCorrection: Codable, Hashable, Sendable {
     let correctedTitle: String
     let occurredAt: Date
     let usedAppleIntelligence: Bool?
+    /// When the member undid the correction (on-device history only).
+    var revertedAt: Date?
 }
 
 /// The category Apple Intelligence gave an Apple Pay expense, and the one it replaced. The ids are
@@ -346,6 +348,8 @@ struct WalletCategoryCorrection: Codable, Hashable, Sendable {
     let correctedLabel: String
     let occurredAt: Date
     let usedAppleIntelligence: Bool?
+    /// When the member undid the correction (on-device history only).
+    var revertedAt: Date?
 
     init(
         eventId: UUID = UUID(), previous: SpendCategory, corrected: SpendCategory,

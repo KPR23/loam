@@ -908,7 +908,7 @@ final class ExpenseStore: ObservableObject {
         // even when the app is in the background or offline. A copy that has moved on is left alone.
         func apply(to list: inout [ExpenseRecord]) {
             guard let index = list.firstIndex(where: { $0.id == id }), stagedChanges[id] == nil,
-                  list[index].onlyAICorrectionsSoFar, list[index].merchant == correction.previousTitle else { return }
+                  list[index].merchant == correction.previousTitle else { return }
             list[index].merchant = correction.correctedTitle
             list[index].merchantCorrectedByAI = correction.usedAppleIntelligence == true
             list[index].version = (list[index].version ?? 1) + 1
@@ -938,7 +938,7 @@ final class ExpenseStore: ObservableObject {
         guard currentUserId == userId else { return }
         func apply(to list: inout [ExpenseRecord]) {
             guard let index = list.firstIndex(where: { $0.id == id }), stagedChanges[id] == nil,
-                  list[index].onlyAICorrectionsSoFar, list[index].spendCategory.id == correction.previousCategoryId else { return }
+                  list[index].spendCategory.id == correction.previousCategoryId else { return }
             list[index].spendCategory = category
             list[index].categoryCorrectedByAI = correction.usedAppleIntelligence == true
             list[index].version = (list[index].version ?? 1) + 1
