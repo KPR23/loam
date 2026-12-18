@@ -6,8 +6,12 @@ final class WhatsNewTests: XCTestCase {
         WhatsNewRelease(version: version, items: [])
     }
 
+    private func shownVersions(lastSeen: String?, current: String, among versions: [String]) -> [String] {
+        WhatsNew.unseenReleases(lastSeen: lastSeen, current: current, in: versions.map(release)).map(\.version)
+    }
+
     private func shown(lastSeen: String?, current: String, among versions: [String]) -> String? {
-        WhatsNew.release(lastSeen: lastSeen, current: current, in: versions.map(release))?.version
+        shownVersions(lastSeen: lastSeen, current: current, among: versions).first
     }
 
     func testAnUpdateShowsTheNewReleaseOnce() {
@@ -26,6 +30,14 @@ final class WhatsNewTests: XCTestCase {
     func testSkippingAReleaseStillShowsTheNewestOneUpToTheCurrentVersion() {
         XCTAssertEqual(shown(lastSeen: "1.2.1", current: "1.3.0", among: ["1.2.2", "1.3.0"]), "1.3.0")
         XCTAssertEqual(shown(lastSeen: "1.2.1", current: "1.3.0", among: ["1.2.2"]), "1.2.2")
+    }
+
+    func testSkippingSeveralReleasesShowsEachOneNewestFirst() {
+        XCTAssertEqual(
+            shownVersions(lastSeen: "1.2.1", current: "1.3.0", among: ["1.2.2", "1.2.3", "1.3.0", "1.4.0"]),
+            ["1.3.0", "1.2.3", "1.2.2"]
+        )
+        XCTAssertEqual(shownVersions(lastSeen: "1.2.2", current: "1.3.0", among: ["1.2.2", "1.2.3", "1.3.0"]), ["1.3.0", "1.2.3"])
     }
 
     func testNotesForAFutureVersionStayHidden() {
