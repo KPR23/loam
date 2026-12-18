@@ -188,7 +188,11 @@ enum MerchantCategory {
         (.travel, ["hotel", "airbnb", "booking", "ryanair", "wizz", "airport", "lotnisko"]),
         (.utilities, ["orange", "t mobile", "pge", "tauron", "enea", "pgnig", "veolia"]),
         (.shopping, ["zara", "reserved", "ikea", "media markt", "mediamarkt", "rtv euro", "empik",
-                     "decathlon", "allegro", "amazon", "pepco", "castorama", "leroy merlin"]),
+                     "decathlon", "allegro", "amazon", "pepco", "castorama", "leroy merlin",
+                     "lego", "uniqlo", "h m", "sinsay", "cropp", "mohito", "bershka", "pull bear",
+                     "stradivarius", "massimo dutti", "mango", "primark", "tk maxx", "nike", "adidas", "puma", "4f",
+                     "zalando", "answear", "ccc", "deichmann", "eobuwie", "smyk", "toys", "jysk", "hornbach", "obi",
+                     "sephora", "douglas", "pandora", "apart"]),
     ]
 
     static func guess(for merchant: String?) -> ExpenseCategory {
