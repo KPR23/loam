@@ -31,6 +31,8 @@ struct SplitExpenseSection: View {
     /// be connected to the person editing. They stay listed, even after being
     /// deselected, so they can be removed and added back.
     @State private var retainedPartners: [SplitPartnerOption] = []
+    /// Who takes the whole expense in `allOnOne` mode.
+    @State private var fullAmountUserId: UUID?
 
     private var isSplit: Bool { !selectedPartnerUserIds.isEmpty }
 
@@ -214,7 +216,7 @@ struct SplitExpenseSection: View {
                 prepareShareInputsIfNeeded()
             }
             .onChange(of: totalMinor) { _, _ in
-                if splitMode == .exactAmount {
+                if splitMode == .exactAmount || splitMode == .allOnOne {
                     resetShareInputs()
                 }
             }
@@ -258,6 +260,26 @@ struct SplitExpenseSection: View {
                 Text("%")
                     .foregroundStyle(.secondary)
             }
+        case .allOnOne:
+            Button {
+                selectFullAmountPerson(participant.userId)
+            } label: {
+                HStack {
+                    participantLabel(participant)
+                    Spacer()
+                    if fullAmountUserId == participant.userId {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Color.accentColor)
+                    } else {
+                        Image(systemName: "circle")
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(fullAmountUserId == participant.userId ? .isSelected : [])
+            .accessibilityHint("Puts the whole expense on this person")
         case .exactAmount:
             HStack {
                 participantLabel(participant)
@@ -387,6 +409,14 @@ struct SplitExpenseSection: View {
             } else {
                 Text("Shares are \(-remainingPercentage)% over 100%. Reduce one or more shares before continuing.")
             }
+        case .allOnOne:
+            if totalMinor <= 0 {
+                Text("Enter the expense amount to split it.")
+            } else if let fullAmountUserId {
+                Text("\(displayName(for: fullAmountUserId)) takes the whole \(formattedAmount(totalMinor)).")
+            } else {
+                Text("Choose who takes the whole expense.")
+            }
         case .exactAmount:
             if totalMinor <= 0 {
                 Text("Enter the expense amount to split it.")
@@ -491,7 +521,7 @@ struct SplitExpenseSection: View {
                 paidByUserId: paidByUserId,
                 participantPercentages: participantPercentages
             )
-        case .exactAmount:
+        case .exactAmount, .allOnOne:
             return SplitCalculator.split(
                 totalMinor: totalMinor,
                 mode: .exactAmount,
@@ -522,6 +552,8 @@ struct SplitExpenseSection: View {
             if participantAmountTexts.count != ids.count {
                 setEqualAmounts()
             }
+        case .allOnOne:
+            applyFullAmount()
         }
     }
 
@@ -533,7 +565,32 @@ struct SplitExpenseSection: View {
             setEqualPercentages()
         case .exactAmount:
             setEqualAmounts()
+        case .allOnOne:
+            applyFullAmount()
         }
+    }
+
+    private func selectFullAmountPerson(_ userId: UUID) {
+        fullAmountUserId = userId
+        applyFullAmount()
+    }
+
+    /// Puts the whole amount on the chosen person and 0 on everyone else. With nobody chosen yet (or the
+    /// chosen person gone) it starts with the first person who isn't the member, since the usual case
+    /// is lending the whole amount to someone else.
+    private func applyFullAmount() {
+        guard totalMinor > 0, !participantIds.isEmpty else {
+            participantAmountTexts = [:]
+            return
+        }
+        let target = fullAmountUserId.flatMap { participantIds.contains($0) ? $0 : nil }
+            ?? participantIds.first { $0 != myUserId } ?? participantIds[0]
+        fullAmountUserId = target
+        participantAmountTexts = Dictionary(uniqueKeysWithValues: participantIds.map { id in
+            (id, MoneyFormatter.editableAmount(from: Money(
+                amountMinor: id == target ? totalMinor : 0, currencyCode: currencyCode
+            )))
+        })
     }
 
     private func setEqualPercentages() {
@@ -601,7 +658,7 @@ struct SplitExpenseSection: View {
                 return String(localized: "Percentage shares must total 100%.")
             }
             return nil
-        case .exactAmount:
+        case .exactAmount, .allOnOne:
             let amounts = participantUserIds.compactMap { userId in
                 participantAmountTexts[userId].flatMap { Money(majorString: $0)?.amountMinor }
             }

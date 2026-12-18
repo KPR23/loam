@@ -53,6 +53,21 @@ final class SplitCalculatorTests: XCTestCase {
         XCTAssertEqual(shares.first { $0.userId == bob }?.amountMinor, 599)
     }
 
+    func testWholeExpenseOnOnePersonLeavesTheOthersOwingNothing() {
+        let shares = SplitCalculator.split(
+            totalMinor: 1234,
+            mode: .allOnOne,
+            myUserId: alice,
+            partnerUserIds: [bob, carol],
+            paidByUserId: alice,
+            participantExactAmountMinors: [alice: 0, bob: 1234, carol: 0]
+        )
+        XCTAssertTrue(SplitCalculator.sharesSumEqualsTotal(shares, totalMinor: 1234))
+        XCTAssertEqual(shares.first { $0.userId == bob }?.amountMinor, 1234)
+        XCTAssertEqual(shares.first { $0.userId == alice }?.amountMinor, 0)
+        XCTAssertEqual(shares.first { $0.userId == carol }?.amountMinor, 0)
+    }
+
     func testMultiPersonPercentageSplitGivesMineAndSplitsRemainder() {
         let shares = SplitCalculator.split(
             totalMinor: 1000,

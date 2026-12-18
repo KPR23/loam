@@ -102,6 +102,8 @@ enum SplitCalculator {
         participantPercentages: [UUID: Int] = [:],
         participantExactAmountMinors: [UUID: Int] = [:]
     ) -> [Share] {
+        // The whole expense on one person is a split by exact amounts with one amount and the rest zero.
+        let mode = mode == .allOnOne ? SplitExpenseMode.exactAmount : mode
         let partners = Array(Set(partnerUserIds))
         precondition(!partners.isEmpty, "Need at least one partner")
         let participantIds = Set([myUserId] + partners)
@@ -155,7 +157,7 @@ enum SplitCalculator {
                 paidByUserId: paidByUserId
             )
             return [Share(userId: myUserId, amountMinor: myShare)] + partnerShares
-        case .exactAmount:
+        case .exactAmount, .allOnOne:
             guard let mine = myExactAmountMinor else {
                 preconditionFailure("Exact amount mode requires myExactAmountMinor")
             }
@@ -194,7 +196,7 @@ enum SplitCalculator {
                 ],
                 paidByUserId: paidByUserId
             )
-        case .exactAmount:
+        case .exactAmount, .allOnOne:
             guard let mine = myExactAmountMinor else {
                 preconditionFailure("Exact amount mode requires myExactAmountMinor")
             }
