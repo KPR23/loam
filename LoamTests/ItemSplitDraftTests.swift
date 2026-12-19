@@ -237,6 +237,33 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertNil(draft.unlistedPercentages)
     }
 
+    func testTwoPeopleSplitByPercentageFillInTheOtherShare() {
+        var draft = ItemSplitDraft()
+        draft.partnerIds = [bob]
+        draft.setUnlistedPercentages(true, myUserId: me)
+        let both = [me, bob]
+        draft.setUnlistedPercentage(30, for: me, among: both)
+        XCTAssertEqual(draft.unlistedPercentages, [me: 30, bob: 70])
+        // Editing the other side fills the first back in; nothing loops or drifts.
+        draft.setUnlistedPercentage(45, for: bob, among: both)
+        XCTAssertEqual(draft.unlistedPercentages, [me: 55, bob: 45])
+        // An empty field is 0, and the other person gets everything.
+        draft.setUnlistedPercentage(nil, for: me, among: both)
+        XCTAssertEqual(draft.unlistedPercentages, [bob: 100])
+        // Out of range is held to 0...100.
+        draft.setUnlistedPercentage(250, for: me, among: both)
+        XCTAssertEqual(draft.unlistedPercentages, [me: 100, bob: 0])
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+    }
+
+    func testThreePeopleKeepEachPercentageTheyType() {
+        var draft = draft()
+        draft.setUnlistedPercentages(true, myUserId: me)
+        draft.setUnlistedPercentage(40, for: me, among: people)
+        XCTAssertEqual(draft.unlistedPercentages?[me], 40)
+        XCTAssertNotEqual(draft.unlistedPercentages?[bob], 60)
+    }
+
     func testOpeningAnUnevenSplitWithItemsAndNoWholePercentagesReopensInAmounts() {
         let beer = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
         // The 600 left is split 333 / 267, which no whole percentages give back.

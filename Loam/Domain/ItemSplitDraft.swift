@@ -225,6 +225,17 @@ struct ItemSplitDraft: Equatable, Sendable {
         mode = newMode
     }
 
+    /// Sets one person's percentage of the remainder. With two people the other share is what's left of
+    /// 100, so 30 on one makes the other 70. It is written here, not through the other person's field, so
+    /// the two can't set each other off. Three or more people keep their own values.
+    mutating func setUnlistedPercentage(_ value: Int?, for userId: UUID, among participants: [UUID]) {
+        let value = value.map { min(max($0, 0), 100) }
+        unlistedPercentages?[userId] = value
+        guard unlistedPercentages != nil, participants.count == 2,
+              let other = participants.first(where: { $0 != userId }) else { return }
+        unlistedPercentages?[other] = 100 - (value ?? 0)
+    }
+
     /// Splits the remainder by percentage, starting from equal shares, or back to picking people.
     mutating func setUnlistedPercentages(_ enabled: Bool, myUserId: UUID, creatorId: UUID? = nil) {
         unlistedCustomShares = nil
