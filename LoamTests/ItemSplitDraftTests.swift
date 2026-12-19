@@ -19,6 +19,19 @@ final class ItemSplitDraftTests: XCTestCase {
         Dictionary(uniqueKeysWithValues: shares.map { ($0.userId, $0.amountMinor) })
     }
 
+    func testLidoWaterReassignsTheRemainderWithoutChangingTheBill() {
+        var lunch = draft(items: [
+            ExpenseItemRecord(name: "Margherita", amountMinor: 4800, assigneeIds: [me]),
+            ExpenseItemRecord(name: "Rigatoni", amountMinor: 4200, assigneeIds: [bob]),
+            ExpenseItemRecord(name: "Caesar salad", amountMinor: 3600, assigneeIds: [carol]),
+            ExpenseItemRecord(name: "Fries", amountMinor: 1800, assigneeIds: [me, bob]),
+        ])
+        XCTAssertEqual(amounts(lunch.shares(totalMinor: 16200, myUserId: me))[me], 6300)
+        lunch.items.append(ExpenseItemRecord(name: "Sparkling water", amountMinor: 1200, assigneeIds: [bob, carol]))
+        XCTAssertEqual(lunch.unlistedMinor(totalMinor: 16200), 600)
+        XCTAssertEqual(amounts(lunch.shares(totalMinor: 16200, myUserId: me)), [me: 5900, bob: 5900, carol: 4400])
+    }
+
     // MARK: - Tapping people
 
     func testTappingAPersonOnEveryoneAssignsJustThem() {

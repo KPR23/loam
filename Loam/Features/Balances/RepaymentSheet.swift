@@ -10,6 +10,7 @@ struct RepaymentSheet: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var selectedId: String
     @State private var amountText = ""
@@ -60,25 +61,31 @@ struct RepaymentSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if let target {
-                    Spacer(minLength: 0)
-
-                    AmountEntryField(
-                        text: $amountText,
-                        currencyCode: target.currencyCode,
-                        focus: $amountFocused,
-                        isInvalid: exceedsDebt
-                    )
-                    debtCaption(target)
-                        .padding(.top, 6)
-                    detailSentence(target)
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            AmountEntryField(
+                                text: $amountText,
+                                currencyCode: target.currencyCode,
+                                focus: $amountFocused,
+                                isInvalid: exceedsDebt
+                            )
+                            debtCaption(target)
+                                .padding(.top, 6)
+                            detailSentence(target)
+                                .padding(.top, 18)
+                        }
                         .padding(.horizontal, 24)
-                        .padding(.top, 18)
-
-                    Spacer(minLength: 0)
-
-                    controls
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 16)
+                        .padding(.vertical, 16)
+                        .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                    .safeAreaInset(edge: .bottom) {
+                        controls
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 12)
+                            .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
+                            .background(HomeTheme.background)
+                    }
                 } else {
                     LoamEmptyState(
                         title: balances.isEmpty ? String(localized: "Nothing left to settle") : String(localized: "That balance changed"),
@@ -149,8 +156,19 @@ struct RepaymentSheet: View {
                 dateToken
             }
             VStack(spacing: 6) {
-                HStack(spacing: 6) { lead; name }
-                HStack(spacing: 6) { Text("on").foregroundStyle(HomeTheme.secondary); dateToken }
+                HStack(spacing: 6) {
+                    lead
+                    name
+                }
+                HStack(spacing: 6) {
+                    Text("on").foregroundStyle(HomeTheme.secondary)
+                    dateToken
+                }
+            }
+            VStack(spacing: 6) {
+                lead
+                name
+                dateToken
             }
         }
         .font(.system(.body, design: .rounded).weight(.medium))
@@ -165,7 +183,7 @@ struct RepaymentSheet: View {
         HStack(spacing: 6) {
             leading()
             Text(title)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
             if showsChevron {
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
@@ -176,6 +194,7 @@ struct RepaymentSheet: View {
         .padding(.leading, 6)
         .padding(.trailing, 12)
         .padding(.vertical, 6)
+        .frame(minHeight: 44)
         .background(HomeTheme.solidAccent.opacity(0.12), in: Capsule())
         .contentShape(Capsule())
     }
@@ -223,7 +242,8 @@ struct RepaymentSheet: View {
         }
         .font(.system(.footnote, design: .rounded).weight(.medium))
         .monospacedDigit()
-        .animation(.easeInOut(duration: 0.18), value: exceedsDebt)
+        .multilineTextAlignment(.center)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: exceedsDebt)
     }
 
     // MARK: - Date
@@ -276,7 +296,7 @@ struct RepaymentSheet: View {
                         .focused($noteFocused)
                 }
                 .padding(.horizontal, 14)
-                .frame(height: 52)
+                .frame(minHeight: 52)
                 .background(HomeTheme.surface, in: Capsule())
             }
 
@@ -287,13 +307,14 @@ struct RepaymentSheet: View {
             } label: {
                 SavingActionLabel(title: "Record repayment", isSaving: isSaving)
                     .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.borderedProminent)
             .tint(HomeTheme.accentFill)
             .buttonBorderShape(.capsule)
-            .frame(height: 52)
+            .frame(minHeight: 52)
             .disabled(!canSave || isSaving)
+            .accessibilityIdentifier("submitRepayment")
         }
     }
 

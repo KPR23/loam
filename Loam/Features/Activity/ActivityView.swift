@@ -3,6 +3,7 @@ import SwiftUI
 /// An inbox: requests waiting on the viewer, then unread notifications. Read
 /// events leave the tab and stay in each expense's history.
 struct ActivityView: View {
+    @Environment(\.dismiss) private var closePanel
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var activityStore: ActivityStore
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -54,6 +55,7 @@ struct ActivityView: View {
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .navigationTitle("Activity")
+            .toolbar { ToolbarItem(placement: .topBarLeading) { SheetCloseButton { closePanel() } } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !notifications.isEmpty {

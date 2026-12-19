@@ -151,15 +151,12 @@ struct ExpenseDetailSheet: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(spacing: 0) {
-                        CategoryIconTile(
-                            systemImage: viewerCategory.systemImage,
-                            color: viewerCategory.color,
-                            size: 64
-                        )
+                    VStack(alignment: .leading, spacing: 0) {
+                        Label(expense.displayTitle, systemImage: viewerCategory.systemImage)
+                            .font(.system(.title2, design: .rounded).bold())
 
                         Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
-                            .font(.system(size: 34, weight: .semibold, design: .rounded))
+                            .font(.system(size: 48, weight: .bold, design: .rounded))
                             .monospacedDigit()
                             .strikethrough(expense.isRefunded)
                             .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
@@ -182,8 +179,9 @@ struct ExpenseDetailSheet: View {
                             .foregroundStyle(HomeTheme.secondary)
                             .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
                     }
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 6, trailing: 0))
                 }
 
                 if !proposals.isEmpty {
@@ -326,7 +324,7 @@ struct ExpenseDetailSheet: View {
                 if expense.isShared {
                     Section("Split") {
                         ForEach(sortedShares) { share in
-                            LabeledContent(shareLabel(for: share.userId)) {
+                            LabeledContent {
                                 VStack(alignment: .trailing, spacing: 2) {
                                     Text(MoneyFormatter.string(from: shareMoney(for: share)))
                                         .monospacedDigit()
@@ -334,6 +332,11 @@ struct ExpenseDetailSheet: View {
                                     if share.userId != expense.createdBy, !(expense.isRefunded && share.status == .pending) {
                                         responseLabel(for: share.status, compact: true)
                                     }
+                                }
+                            } label: {
+                                HStack {
+                                    AvatarView(userId: share.userId, size: 30)
+                                    Text(shareLabel(for: share.userId))
                                 }
                             }
                         }

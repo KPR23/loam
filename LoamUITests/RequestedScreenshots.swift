@@ -363,9 +363,15 @@ final class RequestedScreenshots: ScreenshotTestCase {
         signIn()
         settle(3)
         for name in screens {
-            tab("Expenses").tap()
+            tab("Home").tap()
             settle(1)
             try RequestedScreens.steps[name]?(self)
+            // Profile and Activity cover the tab bar until their sheets close.
+            let modal = app.navigationBars.matching(NSPredicate(format: "identifier IN %@", ["Profile", "Activity"])).firstMatch
+            if modal.exists, modal.buttons["Close"].firstMatch.isHittable {
+                modal.buttons["Close"].firstMatch.tap()
+                settle(1)
+            }
         }
     }
 }
@@ -392,7 +398,7 @@ final class PolishScreenshots: ScreenshotTestCase {
 
     func testPolishScreens() throws {
         try XCTSkipUnless(Self.requestedNames.contains("polish"), "Polish screens weren't requested")
-        signIn(buttonTitle: "Kontynuuj jako Julia", firstTabTitle: "Wydatki")
+        signIn(buttonTitle: "Kontynuuj jako Julia", firstTabTitle: "Główna")
         settle(3)
         try capture("pl-01-home")
 
@@ -407,6 +413,10 @@ final class PolishScreenshots: ScreenshotTestCase {
             tab(tabTitle).tap()
             settle(2)
             try capture(name)
+            if tabTitle == "Aktywność" {
+                app.navigationBars.buttons["Zamknij"].firstMatch.tap()
+                settle(1)
+            }
         }
 
         openProfileRow("Ustawienia")

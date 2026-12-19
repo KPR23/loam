@@ -148,7 +148,6 @@ final class AvatarStore: ObservableObject {
 struct AvatarView: View {
     let userId: UUID?
     let size: CGFloat
-    /// Without a photo, shows this name's initials on a tint picked from the user ID.
     var name: String? = nil
 
     @ObservedObject private var avatars = AvatarStore.shared
@@ -173,12 +172,8 @@ struct AvatarView: View {
 
     @ViewBuilder
     private var fallback: some View {
-        if let initials {
-            Text(initials)
-                .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(LinearGradient(colors: [tint.opacity(0.75), tint], startPoint: .topLeading, endPoint: .bottomTrailing))
+        if let userId {
+            PersonFlower(id: userId, size: size)
         } else {
             Image(systemName: "person.crop.circle.fill")
                 .resizable()
@@ -187,17 +182,6 @@ struct AvatarView: View {
         }
     }
 
-    private var initials: String? {
-        let letters = (name ?? "").split(separator: " ").prefix(2).compactMap(\.first)
-        return letters.isEmpty ? nil : String(letters).uppercased()
-    }
-
-    /// Stable across launches, unlike `hashValue`.
-    private var tint: Color {
-        let palette: [Color] = [.blue, .purple, .pink, .orange, .green, .teal, .indigo]
-        let seed = userId?.uuidString.unicodeScalars.reduce(0) { $0 + Int($1.value) } ?? 0
-        return palette[seed % palette.count]
-    }
 }
 
 enum AppAppearance: String, CaseIterable, Identifiable {
@@ -633,6 +617,9 @@ private struct SignOutSection: View {
 }
 
 struct ProfileView: View {
+    @Environment(\.dismiss) private var closePanel
+    @AppStorage("loam.simple") private var simple = false
+    @AppStorage("loam.statistics") private var statistics = false
     static let avatarSize: CGFloat = 96
 
     @EnvironmentObject private var authSession: AuthSession
@@ -651,6 +638,14 @@ struct ProfileView: View {
                 .listSectionSpacing(28)
 
                 ProUpgradeSection()
+
+                Section {
+                    Toggle("Simple view", isOn: $simple)
+                    Toggle("Statistics tab", isOn: $statistics)
+                } footer: {
+                    Text("Simple view shows your total and expenses without charts.")
+                }
+                .listRowBackground(HomeTheme.surface)
 
                 if authSession.deletionPending {
                     AccountDeletionSection()
@@ -736,6 +731,7 @@ struct ProfileView: View {
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background)
             .navigationTitle("Profile")
+            .toolbar { ToolbarItem(placement: .topBarLeading) { SheetCloseButton { closePanel() } } }
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $webDestination) { destination in
                 SafariView(url: destination.url)

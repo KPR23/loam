@@ -29,6 +29,7 @@ struct ExpenseItemsSection: View {
     /// Everyone in the expense, in the order `ItemSplitDraft.participants` gives.
     let participants: [ItemParticipant]
     @Binding var draft: ItemSplitDraft
+    @Binding var editing: ReceiptEditorRequest?
     /// Where a scanned receipt's items go. Without it the section has no scan row.
     var onScanned: ((ParsedReceipt) -> Void)?
     var onScanFailure: (String) -> Void = { _ in }
@@ -38,8 +39,6 @@ struct ExpenseItemsSection: View {
     var scanNote: String?
 
     static let scrollId = "expense-items"
-
-    @FocusState private var focusedItem: UUID?
 
     private var participantIds: [UUID] { participants.map(\.userId) }
     private var canAssign: Bool { participants.count > 1 }
@@ -117,6 +116,9 @@ struct ExpenseItemsSection: View {
 
     @ViewBuilder
     private var itemsSections: some View {
+        if draft.isSplit, totalMinor > 0, !overTotal, draft.unlistedPercentages == nil || percentagesValid {
+            splitPreview
+        }
         Section {
             Button(action: addItem) {
                 Label("Add item", systemImage: "plus.circle.fill")
@@ -132,16 +134,11 @@ struct ExpenseItemsSection: View {
                 }
             }
 
-            ForEach($draft.items) { $item in
-                ExpenseItemRow(
-                    number: (draft.items.firstIndex { $0.id == item.id } ?? 0) + 1,
-                    item: $item,
-                    currencyCode: currencyCode,
-                    participants: participants,
-                    focus: $focusedItem,
-                    onToggle: { draft.toggleItem(item.id, userId: $0, participants: participantIds) },
-                    onEveryone: { draft.assignItemToEveryone(item.id) }
-                )
+            ForEach(draft.items) { item in
+                Button { edit(item) } label: {
+                    itemLabel(item)
+                }
+                .buttonStyle(.plain)
             }
             .onDelete { offsets in
                 LoamFeedback.tap()
@@ -162,25 +159,91 @@ struct ExpenseItemsSection: View {
                 }
             }
         }
-        .listRowBackground(HomeTheme.surface)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 10, trailing: 0))
         .id(Self.scrollId)
+    }
 
-        if draft.isSplit, totalMinor > 0, !overTotal, draft.unlistedPercentages == nil || percentagesValid {
-            Section("Per person") {
-                ForEach(shares, id: \.userId) { share in
-                    HStack(spacing: 10) {
-                        AvatarView(userId: share.userId, size: 26, name: name(of: share.userId))
-                        Text(name(of: share.userId))
-                        Spacer()
-                        Text(format(share.amountMinor))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
+    private func edit(_ item: ExpenseItemRecord) {
+        editing = ReceiptEditorRequest(item: item, draft: $draft, participants: participants,
+                                       total: totalMinor, currency: currencyCode,
+                                       userId: myUserId, creator: creatorId)
+    }
+
+    private func itemLabel(_ item: ExpenseItemRecord) -> some View {
+        let ids = ItemSplit.assigned(item.assigneeIds, among: participantIds)
+        let labels = ids.map { name(of: $0) }
+        let number = (draft.items.firstIndex { $0.id == item.id } ?? 0) + 1
+        return HStack(spacing: 10) {
+            Text(number, format: .number)
+                .font(.caption.bold()).foregroundStyle(HomeTheme.accent)
+                .frame(minWidth: 26, minHeight: 26)
+                .background(HomeTheme.accent.opacity(0.10), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name.isEmpty ? String(localized: "Item") : item.name)
+                    .font(.system(.body, design: .rounded).weight(.semibold))
+                if canAssign {
+                    Text(ids.count == participants.count ? String(localized: "Everyone") : labels.formatted(.list(type: .and)))
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            Spacer(minLength: 0)
+            if canAssign {
+                HStack(spacing: -5) {
+                    ForEach(ids.prefix(3), id: \.self) { id in
+                        AvatarView(userId: id, size: 20)
+                    }
+                }
+            }
+            Text(format(item.amountMinor)).fontWeight(.medium).layoutPriority(1)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
         }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var splitPreview: some View {
+        let portions = shares
+        let diagram = portions.count <= 5 && type < .xxLarge
+        return Section {
+            HStack(spacing: 12) {
+                if diagram {
+                    VStack(alignment: .leading) {
+                        Text("Paid by")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text(name(of: draft.payer(myUserId: myUserId)))
+                            .foregroundStyle(.secondary).font(.subheadline)
+                        Text(format(totalMinor)).font(.title3.bold())
+                    }.frame(maxWidth: 96, alignment: .leading)
+                    BranchDiagram(values: portions.map(\.amountMinor),
+                                  colors: portions.map { PersonFlower.color($0.userId) })
+                        .frame(height: CGFloat(portions.count) * 52)
+                }
+                VStack(spacing: 0) {
+                    ForEach(portions, id: \.userId) { share in
+                        HStack(spacing: 8) {
+                            AvatarView(userId: share.userId, size: 26)
+                            VStack(alignment: .leading) {
+                                Text(name(of: share.userId)).font(.subheadline).foregroundStyle(.secondary)
+                                Text(format(share.amountMinor)).font(.headline.bold())
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .frame(minHeight: 52)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .frame(maxWidth: diagram ? 120 : .infinity)
+            }
+            .fontDesign(.rounded).minimumScaleFactor(0.72)
+        } header: {
+            Text("Per person")
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
     }
 
     // MARK: - Rows
@@ -251,7 +314,7 @@ struct ExpenseItemsSection: View {
             if showsUnlistedRow, draft.keepsCustomSplit(myUserId: myUserId, creatorId: creatorId) {
                 Text("This expense keeps the uneven split it was saved with. Pick people to change it.")
             } else {
-                Text("Everyone shares an item equally. Tap people to share it with just them.")
+                Text("Tap an item to edit its price or who shared it.")
             }
         } else {
             Text("Add people to split items between them. Items add up to the total; Unlisted is what's left.")
@@ -274,9 +337,7 @@ struct ExpenseItemsSection: View {
 
     private func addItem() {
         LoamFeedback.tap()
-        let item = ExpenseItemRecord(name: "", amountMinor: 0)
-        draft.items.append(item)
-        focusedItem = item.id
+        edit(ExpenseItemRecord(name: "", amountMinor: 0))
     }
 }
 
@@ -351,102 +412,193 @@ private struct PercentageRow: View {
     }
 }
 
-/// One item: its name and amount, and who shares it.
-private struct ExpenseItemRow: View {
-    let number: Int
-    @Binding var item: ExpenseItemRecord
-    let currencyCode: String
+/// The form presents this sheet. A section inside a lazy list can disappear
+/// when the keyboard opens, taking a presentation attached to a row with it.
+struct ReceiptEditorRequest: Identifiable {
+    let item: ExpenseItemRecord
+    @Binding var draft: ItemSplitDraft
     let participants: [ItemParticipant]
-    var focus: FocusState<UUID?>.Binding
-    let onToggle: (UUID) -> Void
-    let onEveryone: () -> Void
+    let total: Int
+    let currency: String
+    let userId: UUID
+    let creator: UUID?
+    var id: UUID { item.id }
 
-    @State private var amountText: String
-    @FocusState private var amountFocused: Bool
-    /// Room for two digits, so the names line up from the first item to the last.
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var numberWidth = 20
+    var editor: some View {
+        ReceiptItemEditor(item: item, draft: draft, participants: participants,
+                          total: total, currency: currency, userId: userId, creator: creator) { result in
+            if let index = draft.items.firstIndex(where: { $0.id == result.id }) {
+                draft.items[index] = result
+            } else if draft.items.count < ItemSplitDraft.maxItems {
+                draft.items.append(result)
+            }
+        }
+    }
+}
 
-    init(
-        number: Int,
-        item: Binding<ExpenseItemRecord>,
-        currencyCode: String,
-        participants: [ItemParticipant],
-        focus: FocusState<UUID?>.Binding,
-        onToggle: @escaping (UUID) -> Void,
-        onEveryone: @escaping () -> Void
-    ) {
-        self.number = number
-        _item = item
-        self.currencyCode = currencyCode
-        self.participants = participants
-        self.focus = focus
-        self.onToggle = onToggle
-        self.onEveryone = onEveryone
-        let minor = item.wrappedValue.amountMinor
-        _amountText = State(initialValue: minor > 0
-            ? MoneyFormatter.editableAmount(from: Money(amountMinor: minor, currencyCode: currencyCode))
-            : "")
+/// Stage assignments locally. Cancel must leave a scanned row and its metadata intact.
+private struct ReceiptItemEditor: View {
+    @State var item: ExpenseItemRecord
+    let draft: ItemSplitDraft
+    let participants: [ItemParticipant]
+    let total: Int
+    let currency: String
+    let userId: UUID
+    let creator: UUID?
+    let save: (ExpenseItemRecord) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var amount = ""
+    @State private var noSelection = false
+    @FocusState private var focus: Field?
+    private enum Field { case name, amount }
+
+    private var ids: [UUID] { participants.map(\.userId) }
+    private var isNew: Bool { !draft.items.contains { $0.id == item.id } }
+    private var preview: ItemSplitDraft {
+        var copy = draft
+        if let index = copy.items.firstIndex(where: { $0.id == item.id }) {
+            copy.items[index] = item
+        } else {
+            copy.items.append(item)
+        }
+        return copy
+    }
+
+    private var remaining: Int { preview.unlistedMinor(totalMinor: total) }
+
+    private func mine(_ split: ItemSplitDraft) -> Int {
+        split.shares(totalMinor: total, myUserId: userId, creatorId: creator)
+            .first { $0.userId == userId }?.amountMinor ?? 0
+    }
+
+    private func money(_ value: Int) -> String {
+        MoneyFormatter.string(from: Money(amountMinor: value, currencyCode: currency))
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(number, format: .number)
-                .font(.subheadline)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: numberWidth, alignment: .leading)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 10) {
-                // At accessibility text sizes a line of its own keeps both readable.
-                let fields = dynamicTypeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                    : AnyLayout(HStackLayout(spacing: 12))
-                fields {
-                    TextField("Item", text: $item.name)
-                        .textInputAutocapitalization(.sentences)
-                        .focused(focus, equals: item.id)
-                        .submitLabel(.next)
-                    HStack(spacing: 12) {
-                        TextField("0,00", text: amountBinding)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .monospacedDigit()
-                            .focused($amountFocused)
-                            .selectsAllOnFocus()
-                            .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 84)
-                        Text(currencyCode)
-                            .foregroundStyle(.secondary)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    fields
+                    Divider()
+                    if participants.count > 1 {
+                        HStack {
+                            Text("Who shared it?").font(.headline)
+                            Spacer()
+                            Button("Everyone") {
+                                item.assigneeIds = nil
+                                noSelection = false
+                                focus = nil
+                            }
+                        }
+                        choices
                     }
-                    .padding(.vertical, 6)
-                    .tapsToFocus($amountFocused)
+                    if noSelection {
+                        Text("Select at least one person.").foregroundStyle(.red)
+                    } else if total > 0 {
+                        if remaining < 0 {
+                            Label("\(money(-remaining)) over the total", systemImage: "exclamationmark.circle")
+                                .foregroundStyle(.red)
+                        } else {
+                            LabeledContent("Still unlisted", value: money(remaining))
+                            if participants.count > 1 {
+                                LabeledContent("Your share") {
+                                    Text("\(money(mine(draft))) → \(money(mine(preview)))")
+                                        .fontWeight(.semibold).foregroundStyle(.primary)
+                                }
+                            }
+                        }
+                    }
                 }
-                if participants.count > 1 {
-                    AssigneeChips(
-                        participants: participants,
-                        assignees: item.assigneeIds,
-                        keepsCustomSplit: false,
-                        onEveryone: onEveryone,
-                        onToggle: onToggle
-                    )
+                .fontDesign(.rounded).padding(20)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle(isNew ? "Add item" : "Edit item")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        save(item)
+                        dismiss()
+                    } label: { Label("Save", systemImage: "checkmark") }
+                    .disabled(noSelection || item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                              item.amountMinor <= 0 || (remaining < 0 && total > 0 && isNew))
                 }
             }
         }
-        .padding(.vertical, 2)
-        // Without this the line under the row starts at its first Text.
-        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+        .onAppear {
+            if item.amountMinor > 0 {
+                amount = MoneyFormatter.editableAmount(from: Money(amountMinor: item.amountMinor, currencyCode: currency))
+            }
+            if isNew { focus = .name }
+        }
+        .presentationDetents([.fraction(0.65), .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground(.regularMaterial)
     }
 
-    private var amountBinding: Binding<String> {
-        Binding(
-            get: { amountText },
-            set: { newValue in
-                amountText = Money.sanitizeTypingInput(newValue)
-                item.amountMinor = Money(majorString: amountText, currencyCode: currencyCode)?.amountMinor ?? 0
+    private var fields: some View {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+        return layout {
+            TextField("Item", text: $item.name)
+                .focused($focus, equals: .name).submitLabel(.next)
+                .onSubmit { focus = .amount }
+            TextField("0,00", text: $amount)
+                .focused($focus, equals: .amount)
+                .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                .selectsAllOnFocus().frame(maxWidth: 105)
+                .onChange(of: amount) { _, value in
+                    amount = Money.sanitizeTypingInput(value)
+                    item.amountMinor = Money(majorString: amount, currencyCode: currency)?.amountMinor ?? 0
+                }
+            Text(currency).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .font(.title3.bold())
+    }
+
+    private var choices: some View {
+        let selected = noSelection ? [] : ItemSplit.assigned(item.assigneeIds, among: ids)
+        let portions = ItemSplit.shares(totalMinor: item.amountMinor, items: [item],
+                                        unlistedAssignees: nil, participants: ids, paidBy: draft.payer(myUserId: userId))
+        let count = type >= .xxLarge ? 1 : min(3, participants.count)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: count), spacing: 10) {
+            ForEach(participants) { person in
+                let included = selected.contains(person.id)
+                let portion = portions.first { $0.userId == person.id }?.amountMinor ?? 0
+                Button {
+                    focus = nil
+                    LoamFeedback.selection()
+                    var chosen = Set(selected)
+                    if included { chosen.remove(person.id) }
+                    else { chosen.insert(person.id) }
+                    noSelection = chosen.isEmpty
+                    item.assigneeIds = ItemSplit.normalized(Array(chosen), participants: ids)
+                } label: {
+                    VStack(spacing: 8) {
+                        AvatarView(userId: person.id, size: 44).opacity(included ? 1 : 0.45)
+                        Text(person.name).fontWeight(.semibold)
+                        Text(included ? money(portion) : String(localized: "Excluded"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 22)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 140)
+                    .background(included ? HomeTheme.accent.opacity(0.12) : Color.secondary.opacity(0.07),
+                                in: RoundedRectangle(cornerRadius: 22))
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: included ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(included ? HomeTheme.accent : .secondary)
+                            .padding(9).accessibilityHidden(true)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(included ? .isSelected : [])
             }
-        )
+        }
     }
 }
 

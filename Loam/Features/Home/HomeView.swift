@@ -9,7 +9,6 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
-    var arcReloadToken: Int = 0
     /// Off on iOS 26 and later, where Add expense has its own button at the end of the tab bar.
     var showsAddExpenseButton = true
     var onAddExpense: () -> Void = {}
@@ -21,9 +20,7 @@ struct HomeView: View {
     @State private var collapseProgress: CGFloat = 0
     @State private var isTopBarCollapsed = false
     @State private var showsAddExpenseButtonDuringMonthLoad = false
-    @State private var listWidth: CGFloat?
-    @State private var listMinX: CGFloat = 0
-    @State private var arcReveal: Double = 0
+    @State private var spendingFilter: SpendingFilter?
     @State private var actionRequest: ExpenseActionRequest?
     @State private var isPresentingExpenseAction = false
     @State private var selectedExpense: ExpenseRecord?
@@ -48,15 +45,9 @@ struct HomeView: View {
         NavigationStack {
             List {
                 Section {
-                    MonthlySpendHero(
-                        amount: expenseStore.summary.totalMine,
-                        categoryBreakdown: expenseStore.summary.categoryBreakdown,
-                        comparison: expenseStore.spendComparison,
-                        isLoading: isLoadingMonth,
-                        reloadToken: arcReloadToken,
-                        collapseProgress: collapseProgress,
-                        isAmountHidden: isTopBarCollapsed,
-                        displayedReveal: $arcReveal
+                    SpendingHeader(
+                        summary: expenseStore.summary, comparison: expenseStore.spendComparison,
+                        period: expenseStore.period, isLoading: isLoadingMonth, filter: $spendingFilter
                     )
                     .id(expenseStore.period)
                     .transition(monthContentTransition)
@@ -90,44 +81,32 @@ struct HomeView: View {
             .readableContentWidth()
             .coordinateSpace(name: "homeScroll")
             .trackHomeScrollCollapse($collapseProgress)
-            // The whole list, not its readable column: the top bar centres its title on the bar.
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                listWidth = frame.width
-                listMinX = frame.minX
-            }
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .animation(monthChangeAnimation, value: expenseStore.period)
-            .onChange(of: expenseStore.period) { _, _ in
-                // Month jumps from + / edit also keep this binding; reset so the dots can fill again.
-                var reset = Transaction()
-                reset.disablesAnimations = true
-                withTransaction(reset) { arcReveal = 0 }
-            }
+            .onChange(of: expenseStore.period) { spendingFilter = nil }
+            .onChange(of: expenseStore.summary.entries) { spendingFilter = nil }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HomeCollapsingTopBar(
-                        period: expenseStore.period,
-                        amount: expenseStore.summary.totalMine,
-                        isCollapsed: isTopBarCollapsed,
-                        isLoading: isLoadingMonth,
-                        containerWidth: listWidth,
-                        containerMinX: listMinX
-                    )
-                }
-                // Adjacent trailing items share one glass capsule on iOS 26, so calendar and search read as a group.
-                ToolbarItem(placement: .topBarTrailing) {
-                    HomeTopBarCalendarButton(
-                        period: expenseStore.period,
-                        onPickMonth: { showMonthPicker = true }
-                    )
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showMonthPicker = true } label: {
+                        HStack(spacing: 5) {
+                            Text(isTopBarCollapsed && !isLoadingMonth
+                                 ? MoneyFormatter.string(from: expenseStore.summary.totalMine)
+                                 : expenseStore.period.headerTitle())
+                                .font(.system(.headline, design: .rounded))
+                                .lineLimit(1).minimumScaleFactor(0.65)
+                            Image(systemName: "chevron.down").font(.caption.bold())
+                        }
+                    }
+                    .accessibilityLabel("Selected month, \(expenseStore.period.displayTitle)")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     HomeTopBarSearchButton(onSearch: openSearch)
                 }
+                MainTools()
             }
             // The month-over-month comparison moves on a day at midnight in Loam's time zone, which can
             // differ from the device's, and catches up on coming back to Loam after one passed.
@@ -554,6 +533,7 @@ struct HomeView: View {
                 Section {
                     ForEach(section.expenses) { expense in
                         expenseRow(expense)
+                            .listRowInsets(EdgeInsets(top: 14, leading: 0, bottom: 14, trailing: 0))
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 if canDelete(expense) {
                                     // Avoid `role: .destructive` — it triggers immediate row removal
@@ -616,7 +596,7 @@ struct HomeView: View {
                 } header: {
                     daySectionHeader(date: section.date, expenses: section.expenses)
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listRowBackground(Color.clear)
             }
         }
 
@@ -698,6 +678,7 @@ struct HomeView: View {
     private var expensesByDay: [(date: Date, expenses: [ExpenseRecord])] {
         let calendar = AppPreferences.calendar
         let listedExpenses = expenseStore.expenses.filter { expense in
+            if let spendingFilter, !spendingFilter.ids.contains(expense.id) { return false }
             guard let userId = authSession.userId else { return true }
             return !expense.isPendingAcceptance(for: userId)
         }

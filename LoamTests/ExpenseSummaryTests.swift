@@ -299,6 +299,103 @@ final class ExpenseSummaryTests: XCTestCase {
         ])
     }
 
+    func testCategoryGroupsReconcileWithSpendingAndIncludeAllRemainingReceipts() {
+        let groceries = personalExpense(500, category: .groceries)
+        let dining = sharedExpense(800, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 400),
+            ExpenseShareRecord(userId: other, amountMinor: 400),
+        ])
+        let transport = personalExpense(300, category: .transport)
+        let housing = personalExpense(200, category: .housing)
+        let utilities = personalExpense(100, category: .utilities)
+        let expenses = [utilities, transport, groceries, housing, dining]
+        let summary = ExpenseStore.makeSummary(expenses: expenses, userId: user, currency: "PLN", includeEntries: true)
+        let groups = SpendingGroup.categories(summary)
+
+        XCTAssertEqual(groups.map(\.amount), [500, 400, 300, 300])
+        XCTAssertEqual(groups.map(\.shared), [0, 400, 0, 0])
+        XCTAssertEqual(groups.map { Set($0.entries.map(\.id)) }, [
+            [groceries.id], [dining.id], [transport.id], [housing.id, utilities.id],
+        ])
+        XCTAssertEqual(groups.reduce(0) { $0 + $1.amount }, summary.totalMine.amountMinor)
+        XCTAssertEqual(groups.reduce(0) { $0 + $1.shared }, summary.sharedShare.amountMinor)
+        XCTAssertTrue(ExpenseStore.makeSummary(expenses: expenses, userId: user, currency: "PLN").entries.isEmpty)
+    }
+
+    @MainActor
+    func testCompanyGroupsCountEachReceiptOnceAndCombineSmallerPairs() {
+        let solo = sharedExpense(150, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 100),
+            ExpenseShareRecord(userId: other, amountMinor: 50, status: .rejected),
+            ExpenseShareRecord(userId: third, amountMinor: 0),
+        ])
+        let paidByOther = sharedExpense(600, createdBy: other, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 600),
+            ExpenseShareRecord(userId: other, amountMinor: 0),
+        ])
+        let pairs = zip([third, UUID(), UUID()], [500, 400, 300]).map { person, amount in
+            sharedExpense(amount + 100, shares: [
+                ExpenseShareRecord(userId: user, amountMinor: amount),
+                ExpenseShareRecord(userId: person, amountMinor: 100),
+            ])
+        }
+        let group = sharedExpense(400, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 200),
+            ExpenseShareRecord(userId: other, amountMinor: 100),
+            ExpenseShareRecord(userId: third, amountMinor: 100, status: .pending),
+        ])
+        let summary = ExpenseStore.makeSummary(
+            expenses: [solo, paidByOther, group] + pairs, userId: user, currency: "PLN", includeEntries: true
+        )
+        let groups = SpendingGroup.company(summary.entries, userId: user)
+
+        XCTAssertEqual(groups.map(\.person), [user, other, third, nil, nil])
+        XCTAssertEqual(groups.map(\.amount), [100, 600, 500, 700, 200])
+        XCTAssertEqual(groups.map { Set($0.entries.map(\.id)) }, [
+            [solo.id], [paidByOther.id], [pairs[0].id], [pairs[1].id, pairs[2].id], [group.id],
+        ])
+        XCTAssertEqual(groups.flatMap(\.entries).count, summary.entries.count)
+        XCTAssertEqual(groups.reduce(0) { $0 + $1.amount }, summary.totalMine.amountMinor)
+    }
+
+    func testEntryPaymentsUseReceiptDayRateAndKeepZeroShareReceipts() throws {
+        let calendar = AppPreferences.calendar
+        let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 10, day: 5, hour: 12)))
+        let rates = ExchangeRates(days: ["2026-10-05": ["PLN": 4.0]], fetchedAt: ["2026-10": date])
+        var split = sharedExpense(1_000, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 250),
+            ExpenseShareRecord(userId: other, amountMinor: 750),
+        ], spentAt: date)
+        split.currency = "EUR"
+        var covered = sharedExpense(600, createdBy: other, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 600),
+            ExpenseShareRecord(userId: other, amountMinor: 0),
+        ], spentAt: date)
+        covered.currency = "EUR"
+        let zeroShare = sharedExpense(800, shares: [
+            ExpenseShareRecord(userId: user, amountMinor: 0),
+            ExpenseShareRecord(userId: other, amountMinor: 800, status: .pending),
+        ], spentAt: date)
+        let missingRate = personalExpense(250, currency: "USD", spentAt: date)
+        var refunded = personalExpense(300, spentAt: date)
+        refunded.refundedAt = date
+
+        let summary = ExpenseStore.makeSummary(
+            expenses: [split, covered, zeroShare, missingRate, refunded],
+            userId: user, currency: "PLN", rates: rates, calendar: calendar, includeEntries: true
+        )
+
+        XCTAssertEqual(summary.entries, [
+            SpendingEntry(id: split.id, day: 5, category: .builtIn(.dining), mine: 1_000, paidByMe: true, paid: 4_000, companions: [other]),
+            SpendingEntry(id: covered.id, day: 5, category: .builtIn(.dining), mine: 2_400, paidByMe: false, paid: 0, companions: [other]),
+            SpendingEntry(id: zeroShare.id, day: 5, category: .builtIn(.dining), mine: 0, paidByMe: true, paid: 800, companions: [other]),
+        ])
+        XCTAssertEqual(summary.totalMine.amountMinor, 3_400)
+        XCTAssertEqual(summary.frontedForOthers.amountMinor, 3_000)
+        XCTAssertEqual(summary.convertedCount, 2)
+        XCTAssertEqual(summary.unconvertedCount, 1)
+    }
+
     func testCreatorIsNeverPendingOnTheirOwnExpense() {
         let expense = sharedExpense(1000, createdBy: user, shares: [
             ExpenseShareRecord(userId: user, amountMinor: 500, status: .pending),
@@ -535,6 +632,8 @@ final class SpendComparisonTests: XCTestCase {
         let comparison = try XCTUnwrap(ExpenseStore.makeSpendComparison(current: current, previous: previous, window: window, userId: user, currency: "PLN", calendar: calendar))
         XCTAssertEqual(comparison.current.amountMinor, 115_00)
         XCTAssertEqual(comparison.previous.amountMinor, 100_00)
+        XCTAssertEqual(comparison.currentDaily, [0, 0, 100_00, 0, 0, 0, 0, 0, 0, 15_00])
+        XCTAssertEqual(comparison.previousDaily, [0, 80_00, 0, 0, 0, 0, 0, 0, 0, 20_00])
         XCTAssertEqual(comparison.difference.amountMinor, 15_00)
         XCTAssertEqual(comparison.direction, .up)
         XCTAssertEqual(try XCTUnwrap(comparison.fractionChange), 0.15, accuracy: 0.0001)

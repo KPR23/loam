@@ -107,6 +107,21 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
     }
 
+    func testSpendingViewsKeepTheSameTotal() {
+        signInToDemo()
+        addExpense(amount: "162")
+        let lens = app.buttons["spendingLens"]
+        XCTAssertTrue(lens.waitForExistence(timeout: 5))
+        lens.tap()
+        app.buttons["Pace"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Choose a day"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(monthlyTotal(containing: "162").exists)
+        lens.tap()
+        app.buttons["Simple view"].firstMatch.tap()
+        XCTAssertFalse(app.buttons["Choose a day"].firstMatch.exists)
+        XCTAssertTrue(monthlyTotal(containing: "162").exists)
+    }
+
     func testEveryTabOpens() {
         signInToDemo()
 
@@ -116,6 +131,7 @@ final class LoamUITests: XCTestCase {
         tab("Activity").tap()
         XCTAssertTrue(app.staticTexts["You’re all caught up"].waitForExistence(timeout: 5))
 
+        app.navigationBars.buttons["Close"].firstMatch.tap()
         tab("Profile").tap()
         XCTAssertTrue(scrollDown(to: signOutButton).exists)
     }

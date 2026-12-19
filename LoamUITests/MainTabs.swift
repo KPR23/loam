@@ -16,9 +16,9 @@ extension XCUIApplication {
         return button.exists ? button : tabBarButton
     }
 
-    /// Waits for the main tabs after signing in. `firstTabTitle` is the Expenses tab's title in the app's
+    /// Waits for the main tabs after signing in. `firstTabTitle` is the Home tab's title in the app's
     /// language, used where the tabs aren't in a tab bar.
-    func waitForMainTabs(firstTabTitle: String = "Expenses", timeout: TimeInterval) -> Bool {
+    func waitForMainTabs(firstTabTitle: String = "Home", timeout: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
             if tabBars.buttons.firstMatch.exists || mainTab(firstTabTitle).exists { return true }

@@ -53,13 +53,11 @@ struct BalancesView: View {
                     Section { emptyState }
                     .listRowBackground(HomeTheme.surface)
                 } else {
-                    Section {
-                        BalancesHero(snapshot: snapshot)
-                            .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: snapshot.balances.isEmpty ? 8 : 18, trailing: 0))
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-
-                        if !snapshot.awaiting.isEmpty {
+                    if snapshot.balances.isEmpty {
+                        Section { settled }.listRowBackground(Color.clear)
+                    }
+                    if !snapshot.awaiting.isEmpty {
+                        Section {
                             awaitingSummary
                                 .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: snapshot.balances.isEmpty ? 8 : 14, trailing: 20))
                                 .listRowSeparator(.hidden)
@@ -67,8 +65,16 @@ struct BalancesView: View {
                         }
                     }
 
-                    peopleSection(String(localized: "Owed to you"), balances: credits)
-                    peopleSection(String(localized: "You owe"), balances: debts)
+                    peopleSection(String(localized: "To receive"), balances: credits, totals: snapshot.owedToYou, symbol: "arrow.down.left")
+                    peopleSection(String(localized: "To repay"), balances: debts, totals: snapshot.youOwe, symbol: "arrow.up.right")
+
+                    if !snapshot.balances.isEmpty {
+                        Text("Tap a person to record a repayment. Repayments don’t change your spending.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
 
                     if !settledPeople.isEmpty {
                         Section {
@@ -99,13 +105,14 @@ struct BalancesView: View {
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .navigationTitle("Balances")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: BalancePerson.self) { person in
                 PersonBalanceView(person: person)
             }
             .toolbar {
+                MainTools()
                 if !isEmpty && !showsSkeleton {
-                    ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .topBarLeading) {
                         Button {
                             LoamFeedback.tap()
                             showAddFriend = true
@@ -133,7 +140,7 @@ struct BalancesView: View {
     }
 
     @ViewBuilder
-    private func peopleSection(_ title: String, balances: [PersonBalance]) -> some View {
+    private func peopleSection(_ title: String, balances: [PersonBalance], totals: [Money], symbol: String) -> some View {
         if !balances.isEmpty {
             Section {
                 ForEach(balances) { balance in
@@ -142,7 +149,7 @@ struct BalancesView: View {
                             personId: balance.personId,
                             name: balance.displayName,
                             caption: balance.direction,
-                            captionColor: BalanceTone.color(for: balance.amountMinor),
+                            captionColor: HomeTheme.secondary,
                             awaitingNote: awaitingNote(for: balance.personId, currencyCode: balance.currencyCode)
                         ) {
                             Text(MoneyFormatter.string(from: balance.money))
@@ -153,9 +160,23 @@ struct BalancesView: View {
                     }
                 }
             } header: {
-                sectionHeader(title)
+                HStack {
+                    Label(title, systemImage: symbol)
+                        .font(.system(.headline, design: .rounded))
+                    Spacer()
+                    VStack(alignment: .trailing) {
+                        ForEach(totals, id: \.currencyCode) { money in
+                            Text(MoneyFormatter.string(from: money))
+                                .font(.system(.title, design: .rounded).bold())
+                                .foregroundStyle(HomeTheme.text)
+                        }
+                    }
+                }
+                .textCase(nil)
+                .listRowInsets(EdgeInsets())
             }
-            .listRowBackground(HomeTheme.surface)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
         }
     }
 
@@ -234,95 +255,8 @@ private struct BalancesHeroSkeleton: View {
     }
 }
 
-/// The net position across everyone.
-private struct BalancesHero: View {
-    let snapshot: BalanceSnapshot
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private struct CurrencyPosition: Identifiable {
-        let currencyCode: String
-        let owedMinor: Int
-        let oweMinor: Int
-        var id: String { currencyCode }
-        var netMinor: Int { owedMinor - oweMinor }
-    }
-
-    /// The default currency first, so the hero leads with the one people use.
-    private var positions: [CurrencyPosition] {
-        let codes = Set(snapshot.owedToYou.map(\.currencyCode) + snapshot.youOwe.map(\.currencyCode))
-        let preferred = AppPreferences.defaultCurrencyCode
-        return codes.sorted { ($0 == preferred ? 0 : 1, $0) < ($1 == preferred ? 0 : 1, $1) }.map { code in
-            CurrencyPosition(
-                currencyCode: code,
-                owedMinor: snapshot.owedToYou.first { $0.currencyCode == code }?.amountMinor ?? 0,
-                oweMinor: snapshot.youOwe.first { $0.currencyCode == code }?.amountMinor ?? 0
-            )
-        }
-    }
-
-    var body: some View {
-        if let primary = positions.first {
-            VStack(spacing: 18) {
-                net(primary)
-                if positions.count > 1 {
-                    otherCurrencies(Array(positions.dropFirst()))
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: snapshot)
-        } else {
-            settled
-        }
-    }
-
-    private func net(_ position: CurrencyPosition) -> some View {
-        let money = Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode)
-        return VStack(spacing: 4) {
-            Text(netTitle(position.netMinor))
-                .font(.system(.subheadline, design: .rounded).weight(.medium))
-                .foregroundStyle(HomeTheme.secondary)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(MoneyFormatter.heroAmount(from: money))
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(HomeTheme.text)
-                    .contentTransition(.numericText(value: Double(money.amountMinor)))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                Text(position.currencyCode)
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
-                    .foregroundStyle(HomeTheme.secondary)
-            }
-            .padding(.horizontal, 28)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(netTitle(position.netMinor)), \(MoneyFormatter.string(from: money))")
-    }
-
-    private func netTitle(_ netMinor: Int) -> String {
-        if netMinor > 0 { return String(localized: "You’re owed overall") }
-        if netMinor < 0 { return String(localized: "You owe overall") }
-        return String(localized: "You’re even overall")
-    }
-
-    private func otherCurrencies(_ others: [CurrencyPosition]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(others) { position in
-                let money = Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode)
-                let amount = MoneyFormatter.string(from: money)
-                Text(position.netMinor < 0 ? "You owe \(amount)" : "Owed \(amount)")
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(BalanceTone.color(for: position.netMinor))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(BalanceTone.color(for: position.netMinor).opacity(0.12), in: Capsule())
-            }
-        }
-    }
-
-    private var settled: some View {
+private extension BalancesView {
+    var settled: some View {
         VStack(spacing: 10) {
             CategoryIconTile(systemImage: "checkmark.seal.fill", color: .green, size: 64)
             Text("All settled up")

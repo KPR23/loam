@@ -36,6 +36,7 @@ struct ProposeEditSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var formState: ProposeEditFormState
+    @State private var editingItem: ReceiptEditorRequest?
     @State private var isSaving = false
     @State private var showsPaywall = false
     @State private var showsPlaceholderPrompt = false
@@ -145,7 +146,8 @@ struct ProposeEditSheet: View {
                         myUserId: myUserId,
                         partners: splitPartners
                     ),
-                    draft: $formState.split
+                    draft: $formState.split,
+                    editing: $editingItem
                 )
 
                 Section("Message to owner") {
@@ -163,6 +165,7 @@ struct ProposeEditSheet: View {
             .task { await connectionStore.refresh(userId: myUserId) }
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
+            .sheet(item: $editingItem) { $0.editor }
             .navigationTitle("Suggest changes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

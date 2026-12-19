@@ -40,6 +40,8 @@
 		1FE82009647DEFA6B7980F0A /* WireFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF8A5809B2CCE000E48B749B /* WireFormatTests.swift */; };
 		20311038F70F692C1085782F /* RepaymentBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31AB66E2D391B526BD6CF7E /* RepaymentBubble.swift */; };
 		20488F784A448D5470EF4707 /* HomeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BB6915492C01E2E6B51959 /* HomeTheme.swift */; };
+		6F8294AF3CDF59EA3394F4AF /* SpendingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C71E76B5194289DF0D481B4 /* SpendingFlow.swift */; };
+		80D37369EFBFB7002EC3279C /* SpendingPace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 643B3F484B331707E34A299E /* SpendingPace.swift */; };
 		238E2B9D67901233D32F1656 /* LoamIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D48F08C247D076E5C6AC0A3 /* LoamIntents.swift */; };
 		23D2DE4DB3F88CEC96B5AAA8 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ED14FCC8BE665AC6D564E88 /* OnboardingView.swift */; };
 		25486DAC6495910462340C4B /* AppIcon-Dev.icon in Resources */ = {isa = PBXBuildFile; fileRef = 92A967F7AFF01584BE3ADA64 /* AppIcon-Dev.icon */; };
@@ -392,6 +394,8 @@
 		72FC1BCC482B08F9CD4F45A4 /* PendingChanges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingChanges.swift; sourceTree = "<group>"; };
 		7486D3DFF74F14EF2DB912DB /* SupabaseExpenseRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseExpenseRepository.swift; sourceTree = "<group>"; };
 		76BB6915492C01E2E6B51959 /* HomeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTheme.swift; sourceTree = "<group>"; };
+		0C71E76B5194289DF0D481B4 /* SpendingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingFlow.swift; sourceTree = "<group>"; };
+		643B3F484B331707E34A299E /* SpendingPace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingPace.swift; sourceTree = "<group>"; };
 		77BE2F6FFD644CB69CAA1578 /* LocalBalanceRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalBalanceRepository.swift; sourceTree = "<group>"; };
 		79CF93416F41257ED7AAFA5B /* AppIcon-RC.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = "AppIcon-RC.icon"; sourceTree = "<group>"; };
 		7D2B225EA738D0900ECF5C69 /* ExpenseLocation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseLocation.swift; sourceTree = "<group>"; };
@@ -546,6 +550,8 @@
 				B73CC2C0E31AA168F61ABFED /* HomeCollapsingTopBar.swift */,
 				914274A331517EC93002CE6C /* HomeExpenseRow.swift */,
 				76BB6915492C01E2E6B51959 /* HomeTheme.swift */,
+				0C71E76B5194289DF0D481B4 /* SpendingFlow.swift */,
+				643B3F484B331707E34A299E /* SpendingPace.swift */,
 				7E804E98A46CFB95CA71EA52 /* FirstStepsCard.swift */,
 				D5950FD4B0A003B32224F60B /* HomeView.swift */,
 				8471BE14CD2D3FE30C85CA9F /* MonthlySpendHero.swift */,
@@ -1431,6 +1437,8 @@
 				D5198E9063F112C1765093E2 /* HomeCollapsingTopBar.swift in Sources */,
 				53AED4FFFBB986CB7B4B2DDC /* HomeExpenseRow.swift in Sources */,
 				20488F784A448D5470EF4707 /* HomeTheme.swift in Sources */,
+				6F8294AF3CDF59EA3394F4AF /* SpendingFlow.swift in Sources */,
+				80D37369EFBFB7002EC3279C /* SpendingPace.swift in Sources */,
 				CB6A831F755B82A4B47E8DA0 /* FirstStepsCard.swift in Sources */,
 				FC41BF6EF404674A922E2D42 /* HomeView.swift in Sources */,
 				297EBDCFE878A69059666DB1 /* ItemSplit.swift in Sources */,

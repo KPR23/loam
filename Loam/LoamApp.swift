@@ -34,6 +34,7 @@ struct LoamApp: App {
             UITestAppearance.startListening()
         }
         #endif
+        UserDefaults.standard.register(defaults: ["loam.accentColor": AppAccentColor.orange.rawValue])
         // Test runs must never report to Sentry or PostHog, or reach RevenueCat.
         if !LaunchEnvironment.isAutomatedTest {
             Telemetry.start()

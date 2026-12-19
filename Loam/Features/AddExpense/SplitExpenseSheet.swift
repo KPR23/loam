@@ -10,7 +10,9 @@ struct SplitExpenseSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: ItemSplitDraft
+    @State private var editingItem: ReceiptEditorRequest?
     @State private var isSaving = false
+    @State private var expandedPeople = false
     @State private var showsPaywall = false
     @State private var showsPlaceholderPrompt = false
     @State private var errorMessage: String?
@@ -42,6 +44,7 @@ struct SplitExpenseSheet: View {
     init(expense: ExpenseRecord, myUserId: UUID) {
         self.expense = expense
         self.myUserId = myUserId
+        _expandedPeople = State(initialValue: !expense.isShared)
         _draft = State(initialValue: ItemSplitDraft(expense: expense, myUserId: myUserId))
     }
 
@@ -57,28 +60,71 @@ struct SplitExpenseSheet: View {
                     .listRowBackground(HomeTheme.surface)
                 }
 
-                SplitExpenseSection(
-                    myUserId: myUserId,
-                    myDisplayName: authSession.displayName ?? String(localized: "You"),
-                    availablePartners: splitPartners,
-                    recentPartners: recentSplitPartners,
-                    requiresPartner: true,
-                    onRequiresPro: { showsPaywall = true },
-                    showsPlaceholderPrompt: $showsPlaceholderPrompt,
-                    selectedPartnerUserIds: $draft.partnerIds,
-                    paidByUserId: Binding(
-                        get: { draft.payer(myUserId: myUserId) },
-                        set: { draft.paidBy = $0 }
+                Section {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(expense.displayTitle).font(.system(.title2, design: .rounded).bold())
+                            Text(MoneyFormatter.string(from: expense.money)).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button {
+                            expandedPeople.toggle()
+                        } label: {
+                            Label(expandedPeople ? "Done" : "People", systemImage: expandedPeople ? "checkmark" : "person.2")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                    }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+
+                if expandedPeople || !draft.isSplit {
+                    SplitExpenseSection(
+                        myUserId: myUserId,
+                        myDisplayName: authSession.displayName ?? String(localized: "You"),
+                        availablePartners: splitPartners,
+                        recentPartners: recentSplitPartners,
+                        requiresPartner: true,
+                        onRequiresPro: { showsPaywall = true },
+                        showsPlaceholderPrompt: $showsPlaceholderPrompt,
+                        selectedPartnerUserIds: $draft.partnerIds,
+                        paidByUserId: Binding(
+                            get: { draft.payer(myUserId: myUserId) },
+                            set: { draft.paidBy = $0 }
+                        )
                     )
-                )
+                }
 
                 ExpenseItemsSection(
                     totalMinor: expense.amountMinor,
                     currencyCode: expense.currency,
                     myUserId: myUserId,
                     participants: participants,
-                    draft: $draft
+                    draft: $draft,
+                    editing: $editingItem
                 )
+
+                if draft.isSplit, validationError == nil {
+                    let before = expense.acceptedShareMinor(for: myUserId)
+                    let after = draft.shares(totalMinor: expense.amountMinor, myUserId: myUserId)
+                        .first { $0.userId == myUserId }?.amountMinor ?? 0
+                    if before != after {
+                        Section {
+                            LabeledContent("Your share") {
+                                Text("\(formatted(before)) → \(formatted(after))").fontWeight(.semibold)
+                            }
+                        } footer: {
+                            let delta = formatted(abs(before - after))
+                            if after < before {
+                                Text("Your spending will decrease by \(delta).")
+                            } else {
+                                Text("Your spending will increase by \(delta).")
+                            }
+                        }
+                    }
+                }
             }
             .scrollContentBackground(.hidden)
             .readableContentWidth(AdaptiveLayout.formColumnWidth)
@@ -90,6 +136,7 @@ struct SplitExpenseSheet: View {
             }
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
+            .sheet(item: $editingItem) { $0.editor }
             .navigationTitle(expense.isShared ? "Edit split" : "Split expense")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -110,6 +157,10 @@ struct SplitExpenseSheet: View {
             .errorToast($errorMessage)
         }
         .adaptiveSheetSizing(.form)
+    }
+
+    private func formatted(_ minor: Int) -> String {
+        MoneyFormatter.string(from: Money(amountMinor: minor, currencyCode: expense.currency))
     }
 
     private func save() async {

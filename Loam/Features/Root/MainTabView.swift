@@ -5,8 +5,7 @@ struct MainTabView: View {
     enum AppTab: Hashable {
         case expenses
         case balances
-        case activity
-        case profile
+        case statistics
         /// The Add expense form, set apart at the end of the tab bar on iOS 26 and later.
         case addExpense
     }
@@ -25,13 +24,13 @@ struct MainTabView: View {
     @State private var lastContentTab: AppTab = .expenses
     /// A new value gives the Add expense tab a fresh, empty form.
     @State private var addExpenseFormID = UUID()
-    @State private var expensesReloadToken = 0
     @State private var showsAnalyticsPrompt = false
     /// The release notes to show once after an update.
     @State private var whatsNewUpdate: WhatsNewUpdate?
     @State private var hasShownWhatsNew = false
     @State private var homeHasSheetOpen = false
-    @State private var showAsk = false
+    @State private var panel: MainPanel?
+    @AppStorage("loam.statistics") private var statistics = false
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
 
     var body: some View {
@@ -43,15 +42,19 @@ struct MainTabView: View {
             }
         }
         .tint(accentColor.color)
+        .environment(\.loamPanel, $panel)
+        .onChange(of: statistics) {
+            if !statistics {
+                if selection == .statistics { selection = .expenses }
+                if lastContentTab == .statistics { lastContentTab = .expenses }
+            }
+        }
         .background { newExpenseShortcut }
         .onChange(of: horizontalSizeClass) {
             // A wide window has no Add expense tab, so a form open in it closes with the tab.
             if selection == .addExpense, !showsAddTab { selection = lastContentTab }
         }
         .onChange(of: selection) { _, newValue in
-            if newValue == .expenses {
-                expensesReloadToken += 1
-            }
             if newValue != .addExpense {
                 lastContentTab = newValue
             }
@@ -61,7 +64,7 @@ struct MainTabView: View {
             newValue == .addExpense ? .impact(weight: .medium) : .selection
         }
         .overlay(alignment: .top) { SplitwiseImportOverlay() }
-        .onChange(of: selection, initial: true) { _, tab in
+        .onChange(of: panel, initial: true) { _, tab in
             // Opening Activity marks its events seen; elsewhere, pick up events that arrived meanwhile.
             activityStore.isInboxVisible = tab == .activity
             Task {
@@ -74,7 +77,15 @@ struct MainTabView: View {
         }
         .onChange(of: pushStore.pendingRoute, initial: true) { _, route in
             guard let route else { return }
-            selection = route.recurringReminder == nil ? .activity : .expenses
+            if route.recurringReminder != nil {
+                panel = nil
+                selection = .expenses
+            } else if canPresentPanel {
+                panel = .activity
+            }
+        }
+        .onChange(of: canPresentPanel) { _, ready in
+            if ready, let route = pushStore.pendingRoute, route.recurringReminder == nil { panel = .activity }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await activityStore.refreshBadgeCount(userId: authSession.userId) } }
@@ -84,7 +95,7 @@ struct MainTabView: View {
             navigator.pendingScreen = nil
             show(screen)
         }
-        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || showAsk || homeHasSheetOpen || whatsNewUpdate != nil, isActive: scenePhase == .active)) {
+        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || panel != nil || homeHasSheetOpen || whatsNewUpdate != nil, isActive: scenePhase == .active)) {
             await askForReviewIfGoodMoment()
         }
         .task(id: authSession.userId) {
@@ -101,9 +112,18 @@ struct MainTabView: View {
         .sheet(isPresented: $showAddExpense) {
             AddExpenseView()
         }
-        .sheet(isPresented: $showAsk) {
-            AskLoamView()
-                .presentationDetents([.medium, .large])
+        .sheet(item: $panel) { destination in
+            switch destination {
+            case .activity:
+                ActivityView()
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+            case .profile:
+                ProfileView()
+            case .ask:
+                AskLoamView()
+                    .presentationDetents([.medium, .large])
+            }
         }
         .sheet(item: $whatsNewUpdate) { update in
             WhatsNewView(update: update) { whatsNewUpdate = nil }
@@ -120,8 +140,12 @@ struct MainTabView: View {
         }
     }
 
+    private var canPresentPanel: Bool {
+        !showAddExpense && !showsAnalyticsPrompt && !homeHasSheetOpen && whatsNewUpdate == nil
+    }
+
     private var recurringReminderRoute: NotificationRoute? {
-        guard selection == .expenses, !showAddExpense, !showsAnalyticsPrompt,
+        guard selection == .expenses, panel == nil, !showAddExpense, !showsAnalyticsPrompt,
               let route = pushStore.pendingRoute, route.recurringReminder != nil else { return nil }
         return route
     }
@@ -138,7 +162,7 @@ struct MainTabView: View {
     }
 
     private var whatsNewIsReady: Bool {
-        authSession.userId != nil && !authSession.usesDemoMode && !showsAnalyticsPrompt && !showAddExpense && !showAsk
+        authSession.userId != nil && !authSession.usesDemoMode && !showsAnalyticsPrompt && !showAddExpense && panel == nil
             && pushStore.pendingRoute == nil && navigator.pendingScreen == nil && scenePhase == .active
             && !hasShownWhatsNew
     }
@@ -164,7 +188,7 @@ struct MainTabView: View {
     /// Asks for a rating once a person is back on Home after something went well. The pause lets a
     /// toast or sheet from that moment finish first; leaving Home or opening a sheet cancels it.
     private var canAskForReview: Bool {
-        scenePhase == .active && selection == .expenses && !showAddExpense && !showsAnalyticsPrompt && !showAsk && !homeHasSheetOpen
+        scenePhase == .active && selection == .expenses && !showAddExpense && !showsAnalyticsPrompt && panel == nil && !homeHasSheetOpen
             && whatsNewUpdate == nil && !authSession.usesDemoMode
     }
 
@@ -195,7 +219,7 @@ struct MainTabView: View {
     private var newExpenseShortcut: some View {
         // No label, so UI tests looking for the "Add expense" button never find this one.
         Button {
-            guard !showAddExpense, !showsAnalyticsPrompt else { return }
+            guard panel == nil, !showAddExpense, !showsAnalyticsPrompt else { return }
             openAddExpense()
         } label: {
             EmptyView()
@@ -229,11 +253,16 @@ struct MainTabView: View {
     /// A screen Siri was asked to open.
     private func show(_ screen: LoamScreen) {
         switch screen {
-        case .expenses: selection = .expenses
-        case .balances: selection = .balances
-        case .activity: selection = .activity
-        case .profile: selection = .profile
+        case .expenses:
+            panel = nil
+            selection = .expenses
+        case .balances:
+            panel = nil
+            selection = .balances
+        case .activity: panel = .activity
+        case .profile: panel = .profile
         case .newExpense:
+            panel = nil
             if !showsAddTab { selection = .expenses }
             openAddExpense()
         }
@@ -269,8 +298,6 @@ struct MainTabView: View {
                     .tabViewStyle(.sidebarAdaptable)
                     .tabViewSidebarBottomBar { sidebarAddButton }
                     .tabBarMinimizeBehavior(.onScrollDown)
-                    // Sits above the tab bar and slides into it while the bar is minimized.
-                    .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
             } else {
                 TabView(selection: $selection) {
                     mainTabs
@@ -278,12 +305,10 @@ struct MainTabView: View {
                         AddExpenseView(onClose: closeAddExpenseTab)
                             .id(addExpenseFormID)
                     } label: {
-                        tabLabel("Add expense", systemImage: "plus")
+                        Label("Add expense", systemImage: "plus")
                     }
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
-                // Sits above the tab bar and slides into it while the bar is minimized.
-                .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
             }
         } else if isRegularWidth {
             TabView(selection: $selection) { mainTabs }
@@ -313,64 +338,39 @@ struct MainTabView: View {
     private var mainTabs: some TabContent<AppTab> {
         Tab(value: AppTab.expenses) {
             HomeView(
-                arcReloadToken: expensesReloadToken,
                 showsAddExpenseButton: !showsAddTab,
                 onAddExpense: openAddExpense,
                 recurringReminderRoute: recurringReminderRoute,
                 hasSheetOpen: $homeHasSheetOpen
             )
         } label: {
-            tabLabel("Expenses", systemImage: "creditcard")
+            Label("Home", systemImage: "house")
         }
 
         Tab(value: AppTab.balances) {
             BalancesView()
         } label: {
-            tabLabel("Balances", systemImage: "person.2")
+            Label("Balances", systemImage: "person.2")
         }
 
-        Tab(value: AppTab.activity) {
-            ActivityView()
-        } label: {
-            tabLabel("Activity", systemImage: "bell")
-        }
-        .badge(activityStore.badgeCount)
-
-        Tab(value: AppTab.profile) {
-            ProfileView()
-        } label: {
-            tabLabel("Profile", systemImage: "person")
-        }
-    }
-
-    /// The bar draws every symbol filled. Liquid Glass gives the bar its own material, so icons can stand
-    /// alone; earlier systems draw no bar background, so titles stay. A sidebar, and the bar at the top of
-    /// a wide window, always need their titles.
-    @available(iOS 18.0, *)
-    @ViewBuilder
-    private func tabLabel(_ title: LocalizedStringKey, systemImage: String) -> some View {
-        if #available(iOS 26.0, *) {
-            if isRegularWidth {
-                Label(title, systemImage: systemImage)
-            } else {
-                Label(title, systemImage: systemImage)
-                    .labelStyle(.iconOnly)
+        if statistics {
+            Tab(value: AppTab.statistics) {
+                SpendingStatistics()
+            } label: {
+                Label("Statistics", systemImage: "chart.bar")
             }
-        } else {
-            Label(title, systemImage: systemImage)
         }
     }
 
     private var legacyTabView: some View {
         TabView(selection: $selection) {
             HomeView(
-                arcReloadToken: expensesReloadToken,
                 onAddExpense: openAddExpense,
                 recurringReminderRoute: recurringReminderRoute,
                 hasSheetOpen: $homeHasSheetOpen
             )
                 .tabItem {
-                    Label("Expenses", systemImage: "creditcard")
+                    Label("Home", systemImage: "house")
                 }
                 .tag(AppTab.expenses)
 
@@ -380,18 +380,11 @@ struct MainTabView: View {
                 }
                 .tag(AppTab.balances)
 
-            ActivityView()
-                .tabItem {
-                    Label("Activity", systemImage: "bell")
-                }
-                .tag(AppTab.activity)
-                .badge(activityStore.badgeCount)
-
-            ProfileView()
-                .tabItem {
-                    Label("Profile", systemImage: "person")
-                }
-                .tag(AppTab.profile)
+            if statistics {
+                SpendingStatistics()
+                    .tabItem { Label("Statistics", systemImage: "chart.bar") }
+                    .tag(AppTab.statistics)
+            }
         }
     }
 }
@@ -407,27 +400,45 @@ struct MainTabView: View {
         .environmentObject(AppNavigator())
 }
 
-/// The Ask Loam bar. Expanded it reads like a text field above the tab bar; inline, in the minimized bar, only its icon.
-@available(iOS 26.0, *)
-private struct AskLoamAccessory: View {
-    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
-    let action: () -> Void
+enum MainPanel: String, Identifiable {
+    case ask, activity, profile
+    var id: String { rawValue }
+}
 
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
-                if placement != .inline {
-                    Text("Ask about your spending")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
+extension EnvironmentValues {
+    @Entry var loamPanel: Binding<MainPanel?> = .constant(nil)
+}
+
+struct MainTools: ToolbarContent {
+    @Environment(\.loamPanel) private var panel
+    @EnvironmentObject private var auth: AuthSession
+    @EnvironmentObject private var activity: ActivityStore
+
+    var body: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button { panel.wrappedValue = .ask } label: {
+                Label("Ask Loam", systemImage: "sparkles")
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity)
-            .contentShape(Rectangle())
+            Button { panel.wrappedValue = .activity } label: {
+                Image(systemName: "bell")
+                    .overlay(alignment: .topTrailing) {
+                        if activity.badgeCount > 0 {
+                            Text(activity.badgeCount > 99 ? "99+" : String(activity.badgeCount))
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 3)
+                                .frame(minWidth: 16, minHeight: 16)
+                                .background(.red, in: Capsule())
+                                .offset(x: 8, y: -6)
+                        }
+                    }
+            }
+            .accessibilityLabel("Activity")
+            .accessibilityValue(activity.badgeCount > 0 ? String(activity.badgeCount) : "")
+            Button { panel.wrappedValue = .profile } label: {
+                AvatarView(userId: auth.userId, size: 28)
+            }
+            .accessibilityLabel("Profile")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Ask Loam")
     }
 }

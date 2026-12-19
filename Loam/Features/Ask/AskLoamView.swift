@@ -32,30 +32,33 @@ struct AskLoamView: View {
                     if let last = model.messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                 }
             }
+            .background(HomeTheme.background.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) { composer }
             .navigationTitle("Ask Loam")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                ToolbarItem(placement: .cancellationAction) {
+                    SheetCloseButton { dismiss() }
                 }
             }
         }
-        .onAppear { isFocused = true }
     }
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Ask how much you spent in a month or a year, compare two periods, or limit it to a category.")
-                .foregroundStyle(.secondary)
+            Text("What would you like to know?")
+                .font(.system(.title, design: .rounded).bold())
             ForEach(suggestions, id: \.self) { suggestion in
                 Button {
                     send(suggestion)
                 } label: {
-                    Text(verbatim: suggestion)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(.thinMaterial, in: Capsule())
+                    HStack {
+                        Text(verbatim: suggestion)
+                        Spacer()
+                        Image(systemName: "arrow.up.left").foregroundStyle(HomeTheme.accent)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -69,7 +72,7 @@ struct AskLoamView: View {
             Text(text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18))
+                .background(HomeTheme.accentFill, in: RoundedRectangle(cornerRadius: 18))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         case let .answer(answer):

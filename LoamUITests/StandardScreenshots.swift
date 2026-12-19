@@ -28,6 +28,7 @@ final class StandardScreenshots: ScreenshotTestCase {
         settle(2)
         try capture("04-activity")
 
+        app.navigationBars.buttons["Close"].firstMatch.tap()
         tab("Profile").tap()
         settle(1.5)
         try capture("05-profile")

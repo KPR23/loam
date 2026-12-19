@@ -12,6 +12,486 @@
         }
       }
     },
+    "Your spending will decrease by %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje wydatki zmniejszą się o %@."
+          }
+        }
+      }
+    },
+    "Your spending will increase by %@.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje wydatki wzrosną o %@."
+          }
+        }
+      }
+    },
+    "%@ less than %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %@ mniej niż %@"
+          }
+        }
+      }
+    },
+    "%@ more than %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O %@ więcej niż %@"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        }
+      }
+    },
+    "%@ → %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ → %@"
+          }
+        }
+      }
+    },
+    "Biggest daily changes": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Największe zmiany dzienne"
+          }
+        }
+      }
+    },
+    "Choose a day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz dzień"
+          }
+        }
+      }
+    },
+    "Choose a month on Home with spending in the previous month.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na ekranie głównym wybierz miesiąc poprzedzony miesiącem z wydatkami."
+          }
+        }
+      }
+    },
+    "Clear filter": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyczyść filtr"
+          }
+        }
+      }
+    },
+    "Company": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z kim"
+          }
+        }
+      }
+    },
+    "Compared with the same day last month. Extra days count against zero.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porównanie z tym samym dniem poprzedniego miesiąca. Dla brakujących dni przyjmujemy zero."
+          }
+        }
+      }
+    },
+    "Day %lld": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzień %lld"
+          }
+        }
+      }
+    },
+    "Edit item": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edytuj pozycję"
+          }
+        }
+      }
+    },
+    "Excluded": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pominięto"
+          }
+        }
+      }
+    },
+    "Groups": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupy"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Główna"
+          }
+        }
+      }
+    },
+    "No comparison yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak danych do porównania"
+          }
+        }
+      }
+    },
+    "Other people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostałe osoby"
+          }
+        }
+      }
+    },
+    "Others’ shares": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udziały innych"
+          }
+        }
+      }
+    },
+    "Pace": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo"
+          }
+        }
+      }
+    },
+    "Paid by you": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapłacono przez Ciebie"
+          }
+        }
+      }
+    },
+    "Paid for you": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapłacono za Ciebie"
+          }
+        }
+      }
+    },
+    "Payments": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płatności"
+          }
+        }
+      }
+    },
+    "Personal": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osobiste"
+          }
+        }
+      }
+    },
+    "Remaining categories": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostałe kategorie"
+          }
+        }
+      }
+    },
+    "Simple view": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widok prosty"
+          }
+        }
+      }
+    },
+    "Simple view shows your total and expenses without charts.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widok prosty pokazuje sumę i listę wydatków bez wykresów."
+          }
+        }
+      }
+    },
+    "Solo": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samodzielnie"
+          }
+        }
+      }
+    },
+    "Split mix": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podział kosztów"
+          }
+        }
+      }
+    },
+    "Statistics": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statystyki"
+          }
+        }
+      }
+    },
+    "Statistics tab": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta Statystyki"
+          }
+        }
+      }
+    },
+    "Still unlisted": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostało do podziału"
+          }
+        }
+      }
+    },
+    "What would you like to know?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co chcesz wiedzieć?"
+          }
+        }
+      }
+    },
+    "Who shared it?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kto dzieli tę pozycję?"
+          }
+        }
+      }
+    },
+    "You paid %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja płatność: %@"
+          }
+        }
+      }
+    },
+    "Your spending": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoje wydatki"
+          }
+        }
+      }
+    },
+    "Your splits": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój udział"
+          }
+        }
+      }
+    },
+    "– – Previous month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "– – Poprzedni miesiąc"
+          }
+        }
+      }
+    },
+    "To receive": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do odebrania"
+          }
+        }
+      }
+    },
+    "To repay": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do oddania"
+          }
+        }
+      }
+    },
+    "Tap a person to record a repayment. Repayments don’t change your spending.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij osobę, aby zapisać zwrot. Zwroty nie zmieniają Twoich wydatków."
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Więcej"
+          }
+        }
+      }
+    },
+    "No spending on this day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak wydatków w tym dniu"
+          }
+        }
+      }
+    },
+    "Select at least one person.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz co najmniej jedną osobę."
+          }
+        }
+      }
+    },
+    "Ask": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapytaj"
+          }
+        }
+      }
+    },
+    "Tap an item to edit its price or who shared it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij pozycję, aby zmienić jej cenę lub przypisane osoby."
+          }
+        }
+      }
+    },
+    "Not counted yet": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeszcze niewliczone"
+          }
+        }
+      }
+    },
     "Changed: %@": {
       "localizations": {
         "pl": {

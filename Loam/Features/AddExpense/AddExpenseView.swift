@@ -12,6 +12,7 @@ struct AddExpenseView: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// When set, the form edits this expense instead of creating a new one.
     private let existingExpense: ExpenseRecord?
@@ -43,6 +44,7 @@ struct AddExpenseView: View {
     @State private var scanTask: Task<Void, Never>?
     /// The date the form opened with: a scan may replace it only while it is still this one.
     @State private var openedDate = Date()
+    @State private var editingItem: ReceiptEditorRequest?
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var scanNote: String?
@@ -109,6 +111,7 @@ struct AddExpenseView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: step)
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
+            .sheet(item: $editingItem) { $0.editor }
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
@@ -152,73 +155,137 @@ struct AddExpenseView: View {
     // MARK: - Amount step
 
     private var amountStep: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-
-            amountDisplay
-
-            Spacer(minLength: 0)
-
-            GeometryReader { proxy in
-                let spacing: CGFloat = 10
-                let buttonWidth = (proxy.size.width - spacing) / 2
-                VStack(spacing: spacing) {
-                    ExpenseCategoryPicker(category: $category, style: .chip)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: 44)
-
-                    HStack(spacing: spacing) {
-                        if !isEditing {
-                            Button {
-                                amountFocused = false
-                                Task { await save() }
-                            } label: {
-                                Label("Add now", systemImage: "checkmark")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(Color.accentColor)
-                            .background(HomeTheme.surface, in: Capsule())
-                            .disabled(!canContinue || isScanning)
-                            .accessibilityHint("Saves this expense without opening details")
-                            .frame(width: buttonWidth, height: 44)
-                        }
-
-                        Button {
-                            LoamFeedback.tap()
-                            step = .details
-                            amountFocused = false
-                            titleFocused = false
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                TextField("Title", text: $title, prompt: Text("Title"))
+                    .font(.system(.title2, design: .rounded).bold())
+                    .focused($titleFocused)
+                    .submitLabel(.done)
+                    .padding(.horizontal, 22)
+                    .frame(minHeight: 44)
+                amountDisplay
+                quickCategories
+                let optionsLayout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout())
+                optionsLayout {
+                    DatePicker("Date", selection: $spentAt, displayedComponents: .date)
+                        .labelsHidden()
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    if canShowSplitRow, let userId = authSession.userId {
+                        NavigationLink {
+                            peoplePage(userId: userId)
                         } label: {
-                            Label("Next", systemImage: "arrow.right")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            Label(isSplit ? splitSummaryText : String(localized: "Split"),
+                                  systemImage: "person.2")
+                                .font(.headline)
+                                .frame(minHeight: 44)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(HomeTheme.accentFill)
-                        .buttonBorderShape(.capsule)
-                        .disabled(!canContinue || isScanning)
-                        .accessibilityLabel("Add details")
-                        .frame(
-                            width: isEditing ? proxy.size.width : buttonWidth,
-                            height: 44
-                        )
                     }
                 }
+                .padding(.horizontal, 22)
+                if isSplit, let userId = authSession.userId, let money = parsedMoney,
+                   money.amountMinor > 0, splitValidationError() == nil {
+                    let mine = split.shares(totalMinor: money.amountMinor, myUserId: userId)
+                        .first { $0.userId == userId }?.amountMinor ?? 0
+                    LabeledContent("Your share", value: MoneyFormatter.string(from: Money(amountMinor: mine, currencyCode: currencyCode)))
+                        .font(.headline)
+                        .padding(.horizontal, 22)
+                }
             }
-            .frame(height: 98)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            .padding(.top, 8)
+            .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
         }
-        // On wide windows the amount and its buttons stay together in a centred column.
-        .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
-        .frame(maxHeight: .infinity)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom) {
+            let actionLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 10))
+            actionLayout {
+                Button {
+                    LoamFeedback.tap()
+                    amountFocused = false
+                    titleFocused = false
+                    step = .details
+                } label: {
+                    Label("Details", systemImage: "slider.horizontal.3")
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .accessibilityLabel("Add details")
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                Button {
+                    amountFocused = false
+                    titleFocused = false
+                    Task { await save() }
+                } label: {
+                    Text("Add now")
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .tint(HomeTheme.accentFill)
+            }
+            .font(.headline)
+            .disabled(!canContinue || isScanning)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
+            .background(HomeTheme.background)
+        }
         .background(HomeTheme.background.ignoresSafeArea())
+        .fontDesign(.rounded)
+    }
+
+    private var quickCategories: some View {
+        let options = CustomCategoryStore.shared.pickerOptions(isPro: CategoryCustomizer.shared.isActive)
+        let first = Array(options.prefix(3))
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 2 : 4)
+        return LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(first) { option in
+                Button {
+                    category = option
+                    titleFocused = false
+                } label: {
+                    categoryTile(option, active: category == option)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(category == option ? .isSelected : [])
+            }
+            Menu {
+                ForEach(options) { option in
+                    Button { category = option } label: {
+                        Label(option.displayName, systemImage: option.systemImage)
+                    }
+                }
+            } label: {
+                categoryTile(first.contains(category) ? nil : category, active: !first.contains(category))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Category")
+            .accessibilityValue(category.displayName)
+        }
+        .padding(.horizontal, 18)
+    }
+
+    private func categoryTile(_ option: SpendCategory?, active: Bool) -> some View {
+        VStack(spacing: 7) {
+            Image(systemName: option?.systemImage ?? "ellipsis").font(.title3)
+            Text(option?.displayName ?? String(localized: "More"))
+                .font(.caption.weight(.semibold))
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 72)
+        .foregroundStyle(active ? HomeTheme.background : Color.primary)
+        .background(active ? Color.primary : Color.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
     }
 
     private var amountDisplay: some View {
-        AmountEntryField(text: $amountText, currencyCode: currencyCode, focus: $amountFocused)
+        AmountEntryField(text: $amountText, currencyCode: currencyCode, focus: $amountFocused, leading: true)
             .scaleEffect(isShown ? 1 : 0.9)
             .opacity(isShown ? 1 : 0)
             .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: isShown)
@@ -357,6 +424,7 @@ struct AddExpenseView: View {
                     myUserId: userId,
                     participants: ItemParticipant.list(split.participants(myUserId: userId), myUserId: userId, partners: splitPartners),
                     draft: $split,
+                    editing: $editingItem,
                     onScanned: applyScan,
                     onScanFailure: { errorMessage = $0 },
                     isScanning: $isScanning,

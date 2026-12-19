@@ -72,11 +72,17 @@ struct HomeExpenseRow: View {
                     showsAI: expense.displayTitleCorrectedByAI,
                     aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
                 )
-                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .font(.system(.body, design: .rounded).weight(.semibold))
                     .foregroundStyle(HomeTheme.text)
                     .multilineTextAlignment(.leading)
 
-                if let merchant = expense.merchantSubtitle {
+                if acceptance != nil {
+                    Text("Not counted yet").font(.subheadline).foregroundStyle(HomeTheme.accent)
+                } else if expense.isShared, expense.paidBy == myUserId {
+                    Text("You paid \(MoneyFormatter.string(from: expense.money))")
+                        .font(.subheadline)
+                        .foregroundStyle(HomeTheme.secondary)
+                } else if let merchant = expense.merchantSubtitle {
                     Text(merchant)
                         .font(.caption)
                         .foregroundStyle(HomeTheme.secondary)
@@ -142,7 +148,7 @@ struct HomeExpenseRow: View {
                     Text("Refunded")
                         .font(.system(.caption, design: .rounded))
                         .foregroundStyle(HomeTheme.tertiary)
-                } else if showsShareBreakdown {
+                } else if showsShareBreakdown && expense.paidBy != myUserId {
                     Text("of \(MoneyFormatter.string(from: expense.money))")
                         .font(.system(.caption, design: .rounded))
                         .foregroundStyle(HomeTheme.secondary)
@@ -155,11 +161,22 @@ struct HomeExpenseRow: View {
     }
 
     private var categoryIcon: some View {
-        CategoryIconTile(
-            systemImage: expense.spendCategory(for: myUserId).systemImage,
-            color: expense.spendCategory(for: myUserId).color,
-            cornerRadius: HomeTheme.rowTileRadius
-        )
+        let others = expense.shares.filter { $0.userId != myUserId && $0.status != .rejected }
+        return Group {
+            if others.isEmpty {
+                Image(systemName: expense.spendCategory(for: myUserId).systemImage)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(HomeTheme.text)
+                    .accessibilityHidden(true)
+            } else {
+                HStack(spacing: -5) {
+                    ForEach(others.prefix(2), id: \.userId) { share in
+                        AvatarView(userId: share.userId, size: others.count > 1 ? 22 : 30)
+                    }
+                }
+            }
+        }
+        .frame(width: 40, height: 40)
         .overlay(alignment: .topTrailing) {
             if isNewFromApplePay {
                 Circle()

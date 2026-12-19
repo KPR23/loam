@@ -454,19 +454,29 @@ final class ExpenseStore: ObservableObject {
         rates: ExchangeRates = .empty,
         calendar: Calendar = AppPreferences.calendar
     ) -> SpendComparison? {
-        func total(_ expenses: [ExpenseRecord], in range: Range<Date>) -> Money {
+        func summary(_ expenses: [ExpenseRecord], in range: Range<Date>, daily: Bool = true) -> MonthSpendSummary {
             makeSummary(
                 expenses: expenses.filter { range.contains($0.spentAt) },
                 userId: userId,
                 currency: currency,
                 rates: rates,
-                calendar: calendar
-            ).totalMine
+                calendar: calendar,
+                includeEntries: daily
+            )
         }
         let previousMonthStart = window.previous.lowerBound
         let previousMonthEnd = window.current.lowerBound
-        guard total(previous, in: previousMonthStart..<previousMonthEnd).amountMinor > 0 else { return nil }
-        return SpendComparison(current: total(current, in: window.current), previous: total(previous, in: window.previous))
+        guard summary(previous, in: previousMonthStart..<previousMonthEnd, daily: false).totalMine.amountMinor > 0 else { return nil }
+        let thisMonth = summary(current, in: window.current)
+        let lastMonth = summary(previous, in: window.previous)
+        func days(_ range: Range<Date>) -> Int {
+            calendar.dateComponents([.day], from: range.lowerBound, to: range.upperBound).day ?? 0
+        }
+        return SpendComparison(
+            current: thisMonth.totalMine, previous: lastMonth.totalMine,
+            currentDaily: thisMonth.dailyTotals(days: days(window.current)),
+            previousDaily: lastMonth.dailyTotals(days: days(window.previous))
+        )
     }
 
     // MARK: Offline
@@ -1920,7 +1930,7 @@ final class ExpenseStore: ObservableObject {
     }
 
     private func makeSummary(_ expenses: [ExpenseRecord], userId: UUID) -> MonthSpendSummary {
-        Self.makeSummary(expenses: expenses, userId: userId, rates: ExchangeRateStore.shared.rates)
+        Self.makeSummary(expenses: expenses, userId: userId, rates: ExchangeRateStore.shared.rates, includeEntries: true)
     }
 
     /// Totals are in `currency`. Expenses in another currency convert at the rate of the day
@@ -1930,8 +1940,10 @@ final class ExpenseStore: ObservableObject {
         userId: UUID,
         currency: String = AppPreferences.defaultCurrencyCode,
         rates: ExchangeRates = .empty,
-        calendar: Calendar = AppPreferences.calendar
+        calendar: Calendar = AppPreferences.calendar,
+        includeEntries: Bool = false
     ) -> MonthSpendSummary {
+        var entries: [SpendingEntry] = []
         var total = 0
         var shared = 0
         var fronted = 0
@@ -1941,7 +1953,8 @@ final class ExpenseStore: ObservableObject {
         for expense in expenses {
             let original = expense.acceptedShareMinor(for: userId)
             let frontedOriginal = expense.frontedForOthersMinor(by: userId)
-            guard original != 0 || frontedOriginal != 0 else { continue }
+            let paidByMe = expense.paidBy == userId && expense.countsTowardSummary(for: userId)
+            guard original != 0 || frontedOriginal != 0 || (includeEntries && paidByMe) else { continue }
             func convert(_ amount: Int) -> Int? {
                 amount == 0 ? 0 : rates.convert(amount, from: expense.currency, to: currency, on: expense.spentAt, calendar: calendar)
             }
@@ -1949,6 +1962,22 @@ final class ExpenseStore: ObservableObject {
                 unconverted += 1
                 continue
             }
+            if includeEntries {
+                guard let paid = convert(paidByMe ? expense.amountMinor : 0) else {
+                    unconverted += 1
+                    continue
+                }
+                let companions = expense.shares.filter {
+                    $0.userId != userId && $0.status != .rejected && ($0.amountMinor > 0 || $0.userId == expense.paidBy)
+                }.map(\.userId)
+                entries.append(SpendingEntry(
+                    id: expense.id, day: calendar.component(.day, from: expense.spentAt),
+                    category: expense.spendCategory(for: userId), mine: mine,
+                    paidByMe: paidByMe, paid: paid,
+                    companions: companions
+                ))
+            }
+            guard original != 0 || frontedOriginal != 0 else { continue }
             if expense.currency.uppercased() != currency.uppercased() { converted += 1 }
             fronted += frontedHere
             total += mine
@@ -1968,6 +1997,7 @@ final class ExpenseStore: ObservableObject {
                 return lhs.category.displayName < rhs.category.displayName
             }
         return MonthSpendSummary(
+            entries: entries,
             totalMine: Money(amountMinor: total, currencyCode: currency),
             sharedShare: Money(amountMinor: shared, currencyCode: currency),
             frontedForOthers: Money(amountMinor: fronted, currencyCode: currency),

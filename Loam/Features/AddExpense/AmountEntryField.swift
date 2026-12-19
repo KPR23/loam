@@ -1,21 +1,23 @@
 import SwiftUI
 
-/// The large, centered amount typed on the first step of adding an expense or
-/// recording a repayment. A hidden field drives the keypad; the label animates.
+/// The formatted amount for quick entry and repayments. A text field provides native decimal input.
 struct AmountEntryField: View {
     @Binding var text: String
     let currencyCode: String
     var focus: FocusState<Bool>.Binding
     /// Draws the amount in red, e.g. when it exceeds what can be paid.
     var isInvalid = false
+    var leading = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize = 64.0
+    @ScaledMetric(relativeTo: .title2) private var currencySize = 22.0
 
     var body: some View {
         ZStack {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(displayText)
-                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .font(.system(size: amountSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(amountStyle)
                     .contentTransition(.numericText(value: displayValue))
@@ -23,10 +25,11 @@ struct AmountEntryField: View {
                     .minimumScaleFactor(0.5)
 
                 Text(currencyCode)
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .font(.system(size: currencySize, weight: .semibold, design: .rounded))
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: leading ? .leading : .center)
+            .accessibilityHidden(true)
             .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: displayValue)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isInvalid)
 
@@ -35,11 +38,11 @@ struct AmountEntryField: View {
                 .focused(focus)
                 .opacity(0.015)
                 .accessibilityLabel("Amount")
-                .multilineTextAlignment(.center)
+                .multilineTextAlignment(leading ? .leading : .center)
                 // A repayment opens with the debt filled in; typing should replace it, not extend it.
                 .selectsAllOnFocus()
         }
-        .padding(.horizontal, 28)
+        .padding(.horizontal, leading ? 22 : 28)
         .contentShape(Rectangle())
         .simultaneousGesture(
             TapGesture().onEnded {

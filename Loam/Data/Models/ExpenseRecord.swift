@@ -395,7 +395,29 @@ struct CategorySpendSlice: Equatable, Sendable {
     }
 }
 
+/// One receipt, in the display currency at the rate used by the monthly total.
+/// A group receipt is a single contribution even if several people shared it.
+struct SpendingEntry: Equatable, Sendable {
+    let id: UUID
+    let day: Int
+    let category: SpendCategory
+    let mine: Int
+    let paidByMe: Bool
+    let paid: Int
+    let companions: [UUID]
+}
+
 struct MonthSpendSummary: Sendable {
+    var entries: [SpendingEntry] = []
+
+    func dailyTotals(days: Int) -> [Int] {
+        var totals = Array(repeating: 0, count: days)
+        for entry in entries where totals.indices.contains(entry.day - 1) {
+            totals[entry.day - 1] += entry.mine
+        }
+        return totals
+    }
+
     var totalMine: Money
     /// The viewer's own share of expenses split with others; already part of `totalMine`.
     var sharedShare: Money
@@ -425,6 +447,8 @@ struct SpendComparison: Equatable, Sendable {
 
     var current: Money
     var previous: Money
+    var currentDaily: [Int] = []
+    var previousDaily: [Int] = []
 
     /// How much more (positive) or less (negative) than the month before.
     var difference: Money {

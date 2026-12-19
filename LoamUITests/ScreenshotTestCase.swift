@@ -56,7 +56,7 @@ class ScreenshotTestCase: XCTestCase {
 
     /// Launches the app and signs in as the seeded sample user. `buttonTitle` is the sign-in button's
     /// title in the flow's language.
-    func signIn(as name: String = "Julia", buttonTitle: String? = nil, firstTabTitle: String = "Expenses") {
+    func signIn(as name: String = "Julia", buttonTitle: String? = nil, firstTabTitle: String = "Home") {
         app.launch()
         let button = app.buttons[buttonTitle ?? "Continue as \(name)"]
         XCTAssertTrue(button.waitForExistence(timeout: 15), "No test account button; is the app pointed at the local backend?")

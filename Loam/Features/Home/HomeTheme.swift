@@ -21,7 +21,7 @@ enum AppAccentColor: String, CaseIterable, Identifiable {
         case .blue: .blue
         case .purple: .purple
         case .pink: .pink
-        case .orange: .orange
+        case .orange: Color(uiColor: uiColor)
         case .green: .green
         // The system's default label color: black in light mode, white in dark mode.
         case .black: .primary
@@ -33,7 +33,7 @@ enum AppAccentColor: String, CaseIterable, Identifiable {
         case .blue: .systemBlue
         case .purple: .systemPurple
         case .pink: .systemPink
-        case .orange: .systemOrange
+        case .orange: UIColor { UIColor(hex: $0.userInterfaceStyle == .dark ? 0xFF986E : 0xB63B15) }
         case .green: .systemGreen
         case .black: .label
         }
@@ -53,8 +53,8 @@ enum AppAccentColor: String, CaseIterable, Identifiable {
 
 enum HomeTheme {
     /// Dark mode uses a soft charcoal instead of pure black, with raised surfaces a step lighter.
-    static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x1C1D22) : .systemGroupedBackground })
-    static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x2A2C33) : .secondarySystemGroupedBackground })
+    static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x111213) : UIColor(hex: 0xFDFCF9) })
+    static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x202122) : .secondarySystemGroupedBackground })
     static let text = Color.primary
     static let secondary = Color.secondary
     static let tertiary = Color(.tertiaryLabel)
@@ -65,7 +65,8 @@ enum HomeTheme {
     /// The accent for fills that carry white text or icons: prominent buttons, swipe actions,
     /// switches. The black accent turns white in dark mode, so there it fills dark grey instead.
     static var accentFill: Color {
-        accentChoice == .black ? Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.32, alpha: 1) : .black }) : accent
+        if accentChoice == .orange { return Color(UIColor(hex: 0xB63B15)) }
+        return accentChoice == .black ? Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.32, alpha: 1) : .black }) : accent
     }
 
     /// The accent as a fixed color, for artwork that mixes it into tints and shades.
