@@ -223,8 +223,10 @@ enum RequestedScreens {
         // Needs `Scenario: split-three`, whose account has two friends to pick.
         "split-all-on": { test in
             test.app.buttons["Add expense"].firstMatch.tap()
-            XCTAssertTrue(test.app.buttons["amount-key-1"].waitForExistence(timeout: 5))
-            test.app.typeAmount("120")
+            let amount = test.app.textFields["Amount"]
+            XCTAssertTrue(amount.waitForExistence(timeout: 5))
+            amount.tap()
+            amount.typeText("120")
             test.app.buttons["Add details"].firstMatch.tap()
             let split = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Split'")).firstMatch
             XCTAssertTrue(split.waitForExistence(timeout: 5), "Split row is missing")
