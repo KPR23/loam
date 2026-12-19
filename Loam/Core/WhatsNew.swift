@@ -72,6 +72,33 @@ enum WhatsNew {
                 title: "A quick start for new users",
                 detail: "A short guide on first launch and a “First steps” card on Home."
             )
+        ]),
+        WhatsNewRelease(version: "1.2.3", items: [
+            WhatsNewItem(
+                symbol: "tag",
+                title: "Categories that learn",
+                detail: "Loam suggests the category you usually pick for a merchant, and one odd choice doesn’t change it."
+            ),
+            WhatsNewItem(
+                symbol: "person.2",
+                title: "Shared categories",
+                detail: "Category history and AI corrections on shared expenses now carry over to the other person."
+            ),
+            WhatsNewItem(
+                symbol: "percent",
+                title: "Easier splits",
+                detail: "“All on” shows the other person’s name, and with two people the second percentage fills in for you."
+            ),
+            WhatsNewItem(
+                symbol: "character.cursor.ibeam",
+                title: "Fields that select on tap",
+                detail: "Tap a share or amount field and the whole value is selected, ready to type over."
+            ),
+            WhatsNewItem(
+                symbol: "text.alignright",
+                title: "Tidier expense details",
+                detail: "Titles, merchants and notes now line up on the right edge."
+            )
         ])
     ]
 
