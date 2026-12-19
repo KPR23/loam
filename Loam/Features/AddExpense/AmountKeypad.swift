@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// An on-screen number pad for amount entry: a 3×4 grid of large digits in a rounded container, the locale's
+/// An on-screen number pad for amount entry: a plain 3×4 grid of large digits, the locale's
 /// decimal separator and a backspace key. It edits the same `1234,5` text the system pad did,
 /// so `Money.sanitizeTypingInput` still decides what is valid.
 struct AmountKeypad: View {
@@ -30,11 +30,7 @@ struct AmountKeypad: View {
                 }
             }
         }
-        .padding(.vertical, 8)
-        .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .padding(.horizontal, 16)
-        // Keeps the container clear of the buttons above it.
-        .padding(.top, 12)
     }
 
     private func keyButton(_ key: Key) -> some View {
@@ -123,7 +119,7 @@ private struct ClearOnLongPress: ViewModifier {
     }
 }
 
-/// No key backgrounds (the container behind the grid is the surface): a key just dims while it is pressed.
+/// No key backgrounds: a key just dims while it is pressed.
 private struct KeypadButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
