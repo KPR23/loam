@@ -36,6 +36,8 @@ struct AmountEntryField: View {
                 .opacity(0.015)
                 .accessibilityLabel("Amount")
                 .multilineTextAlignment(.center)
+                // A repayment opens with the debt filled in; typing should replace it, not extend it.
+                .selectsAllOnFocus()
         }
         .padding(.horizontal, 28)
         .contentShape(Rectangle())
@@ -64,8 +66,10 @@ struct AmountEntryField: View {
         if text.isEmpty {
             return "0"
         }
-        if text.hasSuffix(","), let money = Money(majorString: text) {
-            return MoneyFormatter.typingAmount(from: money) + ","
+        // Typed digits after the separator ("12,0") must stay visible, so the fraction is shown as typed.
+        if let comma = text.firstIndex(of: ","), let whole = Money(majorString: String(text[..<comma])) {
+            let fraction = text[text.index(after: comma)...]
+            return MoneyFormatter.typingAmount(from: whole) + (Locale.current.decimalSeparator ?? ",") + fraction
         }
         if let money = parsedMoney {
             return MoneyFormatter.typingAmount(from: money)
