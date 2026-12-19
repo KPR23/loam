@@ -115,11 +115,16 @@ struct AddExpenseView: View {
             // As a tab, the form takes the whole screen like a sheet would: the tab bar would otherwise sit under
             // the buttons and show through the keyboard. The close button leads back.
             .toolbar(isTab ? .hidden : .automatic, for: .tabBar)
+            .task(id: step) {
+                guard step == .amount else { return }
+                await focusAmountField()
+            }
             .errorToast($errorMessage)
         }
         .onAppear {
             guard isTab else { return }
             isShown = true
+            if step == .amount { amountFocused = true }
         }
         .onDisappear {
             // A receipt still being read has no form left to fill.
@@ -165,6 +170,7 @@ struct AddExpenseView: View {
                     HStack(spacing: spacing) {
                         if !isEditing {
                             Button {
+                                amountFocused = false
                                 Task { await save() }
                             } label: {
                                 Label("Add now", systemImage: "checkmark")
@@ -182,6 +188,7 @@ struct AddExpenseView: View {
                         Button {
                             LoamFeedback.tap()
                             step = .details
+                            amountFocused = false
                             titleFocused = false
                         } label: {
                             Label("Next", systemImage: "arrow.right")
@@ -202,10 +209,7 @@ struct AddExpenseView: View {
             }
             .frame(height: 98)
             .padding(.horizontal, 16)
-            .padding(.bottom, 8)
-
-            AmountKeypad(text: $amountText)
-                .padding(.bottom, 8)
+            .padding(.bottom, 16)
         }
         // On wide windows the amount and its buttons stay together in a centred column.
         .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
@@ -214,7 +218,7 @@ struct AddExpenseView: View {
     }
 
     private var amountDisplay: some View {
-        AmountEntryField(text: $amountText, currencyCode: currencyCode)
+        AmountEntryField(text: $amountText, currencyCode: currencyCode, focus: $amountFocused)
             .scaleEffect(isShown ? 1 : 0.9)
             .opacity(isShown ? 1 : 0)
             .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: isShown)
@@ -649,6 +653,13 @@ struct AddExpenseView: View {
         return text
     }
 
+    private func focusAmountField() async {
+        // A sheet waits for its presentation to settle; a tab is already in place.
+        if !isTab { try? await Task.sleep(for: .milliseconds(400)) }
+        guard !Task.isCancelled else { return }
+        amountFocused = true
+    }
+
     /// Searching for people, adding friends and picking who paid, one step in from the form.
     private func peoplePage(userId: UUID) -> some View {
         Form {
@@ -692,7 +703,10 @@ struct AddExpenseView: View {
         }
         guard let money = parsedMoney, money.amountMinor > 0 else {
             errorMessage = String(localized: "Enter a valid amount.")
-            if !isEditing { step = .amount }
+            if !isEditing {
+                step = .amount
+                await focusAmountField()
+            }
             return
         }
 

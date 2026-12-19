@@ -19,8 +19,9 @@ enum RequestedScreens {
             let addExpense = test.app.buttons["Add expense"].firstMatch
             XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "Add expense button is missing")
             addExpense.tap()
-            XCTAssertTrue(test.app.buttons["amount-key-4"].waitForExistence(timeout: 5))
-            test.app.typeAmount("42")
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("42")
             try test.capture("add-expense")
             // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
             test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
