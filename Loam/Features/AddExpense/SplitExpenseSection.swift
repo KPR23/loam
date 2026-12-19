@@ -26,6 +26,8 @@ struct SplitExpenseSection: View {
 
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var partnerSearchText = ""
+    /// The share field being edited, so a tap anywhere on its row focuses it.
+    @FocusState private var focusedShare: UUID?
     /// Existing participants missing from `availablePartners` when the form
     /// opened: connections load asynchronously, and a co-participant may not
     /// be connected to the person editing. They stay listed, even after being
@@ -285,9 +287,13 @@ struct SplitExpenseSection: View {
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
                     .frame(maxWidth: 72)
+                    .focused($focusedShare, equals: participant.userId)
+                    .selectsAllOnFocus()
                 Text("%")
                     .foregroundStyle(.secondary)
             }
+            .contentShape(Rectangle())
+            .onTapGesture { focusedShare = participant.userId }
         case .allOnOne:
             EmptyView()
         case .exactAmount:
@@ -299,9 +305,13 @@ struct SplitExpenseSection: View {
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
                     .frame(maxWidth: 120)
+                    .focused($focusedShare, equals: participant.userId)
+                    .selectsAllOnFocus()
                 Text(currencyCode)
                     .foregroundStyle(.secondary)
             }
+            .contentShape(Rectangle())
+            .onTapGesture { focusedShare = participant.userId }
         }
     }
 
