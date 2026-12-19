@@ -39,7 +39,7 @@ struct SpendingPace: View {
         let calendar = AppPreferences.calendar
         let elapsed = period.comparisonWindow()?.current.upperBound ?? period.dateRange.endExclusive
         let span = calendar.dateComponents([.day], from: period.anchorDate, to: elapsed).day ?? 1
-        return max(span, summary.entries.map(\.day).max() ?? 1)
+        return max(1, span, summary.entries.map(\.day).max() ?? 1)
     }
 
     private func selection(_ day: Int) -> SpendingFilter {
@@ -100,7 +100,7 @@ struct SpendingPace: View {
                     GeometryReader { proxy in
                         Color.clear.contentShape(Rectangle()).onTapGesture { location in
                             let day = Int(ceil(location.x / max(1, proxy.size.width) * CGFloat(extent)))
-                            select(max(1, min(day, count)))
+                            if day <= count { select(max(1, day)) }
                         }
                     }
                 }
@@ -122,7 +122,10 @@ struct SpendingPace: View {
                     Button("\(choice.title) · \(money(choice.amount))") { select(day) }
                 }
             } label: {
-                Label("Choose a day", systemImage: "calendar").font(.subheadline.weight(.medium))
+                Label("Choose a day", systemImage: "calendar")
+                    .font(.subheadline.weight(.medium))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }.buttonStyle(.borderless)
             if !compact {
                 HStack(spacing: 6) {

@@ -23,6 +23,8 @@ struct HomeExpenseRow: View {
     /// Added by the Apple Pay automation and not seen on Home yet: a small dot on the category tile.
     var isNewFromApplePay: Bool = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var myShare: Money {
         guard let myUserId else { return expense.money }
         return expense.share(for: myUserId)
@@ -63,101 +65,111 @@ struct HomeExpenseRow: View {
     }
 
     private var rowContent: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
             categoryIcon
-
-            VStack(alignment: .leading, spacing: 2) {
-                ExpenseTitleLabel(
-                    title: expense.displayTitle,
-                    showsAI: expense.displayTitleCorrectedByAI,
-                    aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
-                )
-                    .font(.system(.body, design: .rounded).weight(.semibold))
-                    .foregroundStyle(HomeTheme.text)
-                    .multilineTextAlignment(.leading)
-
-                if acceptance != nil {
-                    Text("Not counted yet").font(.subheadline).foregroundStyle(HomeTheme.accent)
-                } else if expense.isShared, expense.paidBy == myUserId {
-                    Text("You paid \(MoneyFormatter.string(from: expense.money))")
-                        .font(.subheadline)
-                        .foregroundStyle(HomeTheme.secondary)
-                } else if let merchant = expense.merchantSubtitle {
-                    Text(merchant)
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.secondary)
-                        .lineLimit(1)
-                }
-
-                if FeatureFlags.places,
-                   let placeName = expense.location?.name,
-                   placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame,
-                   placeName.caseInsensitiveCompare(expense.merchantSubtitle ?? "") != .orderedSame {
-                    Text(placeName)
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.secondary)
-                        .lineLimit(1)
-                }
-
-                if let note = expense.note, !note.isEmpty {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.secondary)
-                        .lineLimit(2)
-                }
-
-                if showsCreatorLabel, let creatorName, !creatorName.isEmpty {
-                    Text("Added by \(creatorName)")
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.tertiary)
-                }
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 0))
+            layout {
+                description
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                amount
             }
-
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                HStack(spacing: 6) {
-                    if isWaitingToSync {
-                        amountAccessoryIcon("icloud.and.arrow.up", color: .orange)
-                    }
-                    if acceptance == nil {
-                        if expense.isRecurring {
-                            amountAccessoryIcon(
-                                "arrow.trianglehead.counterclockwise",
-                                color: highlightsRecurringIcon
-                                    ? HomeTheme.recurringHighlight
-                                    : HomeTheme.secondary
-                            )
-                        }
-                        if expense.isShared {
-                            amountAccessoryIcon(
-                                expense.sharedSplitSystemImage(for: myUserId),
-                                color: HomeTheme.secondary
-                            )
-                        }
-                    }
-
-                    Text(MoneyFormatter.string(from: myShare))
-                        .font(.system(.body, design: .rounded).weight(.semibold))
-                        .monospacedDigit()
-                        .strikethrough(expense.isRefunded)
-                        .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
-                }
-
-                if expense.isRefunded {
-                    Text("Refunded")
-                        .font(.system(.caption, design: .rounded))
-                        .foregroundStyle(HomeTheme.tertiary)
-                } else if showsShareBreakdown && expense.paidBy != myUserId {
-                    Text("of \(MoneyFormatter.string(from: expense.money))")
-                        .font(.system(.caption, design: .rounded))
-                        .foregroundStyle(HomeTheme.secondary)
-                        .monospacedDigit()
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(amountAccessibilityLabel)
         }
+    }
+
+    private var description: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ExpenseTitleLabel(
+                title: expense.displayTitle,
+                showsAI: expense.displayTitleCorrectedByAI,
+                aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
+            )
+            .font(.system(.body, design: .rounded).weight(.semibold))
+            .foregroundStyle(HomeTheme.text)
+            .multilineTextAlignment(.leading)
+
+            if acceptance != nil {
+                Text("Not counted yet").font(.subheadline).foregroundStyle(HomeTheme.accent)
+            } else if expense.isShared, expense.paidBy == myUserId {
+                Text("You paid \(MoneyFormatter.string(from: expense.money))")
+                    .font(.subheadline)
+                    .foregroundStyle(HomeTheme.secondary)
+            } else if let merchant = expense.merchantSubtitle {
+                Text(merchant)
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.secondary)
+                    .lineLimit(1)
+            }
+
+            if FeatureFlags.places,
+               let placeName = expense.location?.name,
+               placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame,
+               placeName.caseInsensitiveCompare(expense.merchantSubtitle ?? "") != .orderedSame {
+                Text(placeName)
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.secondary)
+                    .lineLimit(1)
+            }
+
+            if let note = expense.note, !note.isEmpty {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.secondary)
+                    .lineLimit(2)
+            }
+
+            if showsCreatorLabel, let creatorName, !creatorName.isEmpty {
+                Text("Added by \(creatorName)")
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.tertiary)
+            }
+        }
+    }
+
+    private var amount: some View {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+            HStack(spacing: 6) {
+                if isWaitingToSync {
+                    amountAccessoryIcon("icloud.and.arrow.up", color: .orange)
+                }
+                if acceptance == nil {
+                    if expense.isRecurring {
+                        amountAccessoryIcon(
+                            "arrow.trianglehead.counterclockwise",
+                            color: highlightsRecurringIcon
+                                ? HomeTheme.recurringHighlight
+                                : HomeTheme.secondary
+                        )
+                    }
+                    if expense.isShared {
+                        amountAccessoryIcon(
+                            expense.sharedSplitSystemImage(for: myUserId),
+                            color: HomeTheme.secondary
+                        )
+                    }
+                }
+
+                Text(MoneyFormatter.string(from: myShare))
+                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                    .strikethrough(expense.isRefunded)
+                    .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
+            }
+
+            if expense.isRefunded {
+                Text("Refunded")
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(HomeTheme.tertiary)
+            } else if showsShareBreakdown && expense.paidBy != myUserId {
+                Text("of \(MoneyFormatter.string(from: expense.money))")
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(HomeTheme.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(amountAccessibilityLabel)
     }
 
     private var categoryIcon: some View {

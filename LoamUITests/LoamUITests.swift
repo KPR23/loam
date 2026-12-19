@@ -168,6 +168,33 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(monthlyTotal(containing: "162").exists)
     }
 
+    func testPaymentBreakdownFiltersReceiptsWithoutChangingSpending() {
+        app.launchArguments.append("-seedItemSplit")
+        signInToDemo()
+        addExpense(amount: "162")
+
+        let lens = app.buttons["spendingLens"]
+        lens.tap()
+        app.buttons["Payments"].tap()
+
+        let othersShares = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Others’ shares"))
+            .firstMatch
+        XCTAssertTrue(scrollDown(to: othersShares).isHittable)
+        XCTAssertTrue(othersShares.label.contains("103"))
+        othersShares.tap()
+
+        let clearFilter = app.buttons["clearSpendingFilter"]
+        XCTAssertTrue(clearFilter.waitForExistence(timeout: 5))
+        XCTAssertTrue(clearFilter.label.contains("103"))
+        XCTAssertTrue(monthlyTotal(containing: "221").exists)
+        XCTAssertTrue(expenseRow(containing: "Lunch at Lido").exists)
+        XCTAssertFalse(expenseRow(containing: "Groceries").exists)
+
+        scrollDown(to: clearFilter).tap()
+        XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5))
+        XCTAssertTrue(monthlyTotal(containing: "221").exists)
+    }
+
     func testEveryTabOpens() {
         signInToDemo()
 

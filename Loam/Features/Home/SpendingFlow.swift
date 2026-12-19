@@ -107,10 +107,10 @@ struct SpendingFilter: Equatable {
     let ids: Set<UUID>
     let amount: Int
 
-    init(_ title: String, _ entries: [SpendingEntry]) {
+    init(_ title: String, _ entries: [SpendingEntry], contribution: (SpendingEntry) -> Int = { $0.mine }) {
         self.title = title
         ids = Set(entries.map(\.id))
-        amount = entries.reduce(0) { $0 + $1.mine }
+        amount = entries.reduce(0) { $0 + contribution($1) }
     }
 }
 
@@ -199,6 +199,8 @@ struct SpendingHeader: View {
     @Binding var filter: SpendingFilter?
     @EnvironmentObject private var auth: AuthSession
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var totalSize = 54.0
     @AppStorage("loam.simple") private var simple = false
     @AppStorage("loam.lens") private var lens: SpendingLens = .categories
 
@@ -210,17 +212,21 @@ struct SpendingHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            let heading = compact
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout())
+            heading {
                 Text("Your spending").font(.headline).foregroundStyle(.secondary)
-                Spacer()
+                    .accessibilityAddTraits(.isHeader)
+                if !compact { Spacer(minLength: 8) }
                 if summary.totalMine.amountMinor > 0 || simple {
                     lensMenu
                 }
             }
             Text(amount)
-                .font(.system(size: 54, weight: .bold, design: .rounded))
+                .font(.system(size: totalSize, weight: .bold, design: .rounded))
                 .lineLimit(1).minimumScaleFactor(0.42)
-                .contentTransition(.numericText())
+                .contentTransition(reduceMotion ? .identity : .numericText())
                 .redacted(reason: isLoading ? .placeholder : [])
                 .accessibilityLabel(isLoading ? String(localized: "Loading") : String(localized: "You spent \(amount) this month"))
             if !simple, !isLoading {
@@ -229,7 +235,7 @@ struct SpendingHeader: View {
                         .padding(.top, 6)
                 }
                 if summary.totalMine.amountMinor == 0, summary.entries.contains(where: { $0.paid > 0 }) {
-                    PaymentFlow(summary: summary, compact: compact).padding(.top, 16)
+                    PaymentFlow(summary: summary, compact: compact, filter: $filter).padding(.top, 16)
                 } else if summary.totalMine.amountMinor > 0 {
                     let groups = SpendingGroup.categories(summary)
                     if compact {
@@ -263,15 +269,23 @@ struct SpendingHeader: View {
                 }
                 Button { self.filter = nil } label: {
                     HStack {
-                        Text(filter.title)
-                        Spacer()
-                        Text(money(filter.amount)).bold()
-                        Image(systemName: "xmark.circle.fill")
+                        let layout = compact
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                            : AnyLayout(HStackLayout())
+                        layout {
+                            Text(filter.title)
+                            if !compact { Spacer(minLength: 8) }
+                            Text(money(filter.amount)).bold()
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "xmark.circle.fill").accessibilityHidden(true)
                     }
                     .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityHint("Clear filter")
+                .accessibilityIdentifier("clearSpendingFilter")
             }
         }
         .fontDesign(.rounded)
@@ -299,7 +313,9 @@ struct SpendingHeader: View {
         } label: {
             HStack(spacing: 5) {
                 Text(simple ? String(localized: "Simple view") : lens.title)
-                Image(systemName: "chevron.down").font(.caption.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.down").font(.caption.bold()).accessibilityHidden(true)
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
@@ -318,16 +334,21 @@ struct SpendingHeader: View {
             branches(SpendingGroup.company(summary.entries, userId: auth.userId), mix: false)
         case .mix:
             VStack(spacing: 8) {
-                HStack {
-                    metric(String(localized: "Personal"), FlowColor.personal,
-                           summary.entries.filter { $0.companions.isEmpty && $0.mine > 0 })
-                    metric(String(localized: "Your splits"), FlowColor.shared,
-                           summary.entries.filter { !$0.companions.isEmpty && $0.mine > 0 })
+                let layout = compact
+                    ? AnyLayout(VStackLayout(alignment: .leading))
+                    : AnyLayout(HStackLayout())
+                layout {
+                    SpendingMetric(choice: SpendingFilter(String(localized: "Personal"),
+                        summary.entries.filter { $0.companions.isEmpty && $0.mine > 0 }),
+                        colors: [FlowColor.personal], currency: summary.totalMine.currencyCode, filter: $filter)
+                    SpendingMetric(choice: SpendingFilter(String(localized: "Your splits"),
+                        summary.entries.filter { !$0.companions.isEmpty && $0.mine > 0 }),
+                        colors: [FlowColor.shared], currency: summary.totalMine.currencyCode, filter: $filter)
                 }
                 branches(groups, mix: true)
             }
         case .payments:
-            PaymentFlow(summary: summary, compact: compact)
+            PaymentFlow(summary: summary, compact: compact, filter: $filter)
         case .pace:
             SpendingPace(groups: groups, summary: summary, period: period, comparison: comparable,
                          compact: compact, filter: $filter)
@@ -336,15 +357,6 @@ struct SpendingHeader: View {
 
     private func money(_ minor: Int) -> String {
         MoneyFormatter.string(from: Money(amountMinor: minor, currencyCode: summary.totalMine.currencyCode))
-    }
-
-    private func metric(_ title: String, _ color: Color, _ entries: [SpendingEntry]) -> some View {
-        let choice = SpendingFilter(title, entries)
-        return Button {
-            filter = choice == filter ? nil : choice
-        } label: {
-            FlowAmount(title: title, colors: [color], amount: money(choice.amount))
-        }.buttonStyle(.plain).disabled(entries.isEmpty)
     }
 
     private func branches(_ rows: [SpendingGroup], mix: Bool) -> some View {
@@ -368,6 +380,7 @@ struct SpendingHeader: View {
                             } else {
                                 Image(systemName: row.symbol).frame(width: 28)
                                     .foregroundStyle(row.color)
+                                    .accessibilityHidden(true)
                             }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(row.title).font(.subheadline).foregroundStyle(.secondary)
@@ -377,6 +390,7 @@ struct SpendingHeader: View {
                             Spacer(minLength: 0)
                             Image(systemName: selected == index ? "checkmark" : "chevron.right")
                                 .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
                         }
                         .frame(minHeight: height)
                         .contentShape(Rectangle())
@@ -410,6 +424,7 @@ struct FlowAmount: View {
                         Circle().fill(colors[index]).frame(width: 10, height: 10)
                     }
                 }
+                .accessibilityHidden(true)
                 Text(title).font(.subheadline).foregroundStyle(.secondary)
             }
             Text(amount).font(.headline.bold())
@@ -420,44 +435,94 @@ struct FlowAmount: View {
     }
 }
 
+private struct SpendingMetric: View {
+    let choice: SpendingFilter
+    let colors: [Color]
+    let currency: String
+    @Binding var filter: SpendingFilter?
+
+    private var amount: FlowAmount {
+        FlowAmount(title: choice.title, colors: colors, amount: MoneyFormatter.string(
+            from: Money(amountMinor: choice.amount, currencyCode: currency)))
+    }
+
+    var body: some View {
+        if choice.ids.isEmpty {
+            amount.frame(minHeight: 44)
+        } else {
+            Button {
+                filter = filter == choice ? nil : choice
+            } label: {
+                HStack(spacing: 4) {
+                    amount
+                    Image(systemName: filter == choice ? "checkmark" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(filter == choice ? .isSelected : [])
+        }
+    }
+}
+
 /// Receipts paid by me minus everyone else's portions, plus my portions
 /// covered by other payers. No repayment events participate in this equation.
 private struct PaymentFlow: View {
     let summary: MonthSpendSummary
     let compact: Bool
+    @Binding var filter: SpendingFilter?
+
+    private var metricLayout: AnyLayout {
+        compact ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+    }
 
     var body: some View {
-        let paid = summary.entries.reduce(0) { $0 + $1.paid }
-        let covered = summary.entries.reduce(0) { $0 + ($1.paidByMe ? 0 : $1.mine) }
-        let outside = paid + covered - summary.totalMine.amountMinor
+        let receipts = summary.entries
+        let paid = SpendingFilter(String(localized: "You paid"), receipts.filter { $0.paid > 0 }, contribution: \.paid)
+        let covered = SpendingFilter(String(localized: "Paid for you"), receipts.filter { !$0.paidByMe && $0.mine > 0 })
+        let others = SpendingFilter(String(localized: "Others’ shares"), receipts.filter { $0.paid > $0.mine }) {
+            $0.paid - $0.mine
+        }
+        let mine = SpendingFilter(String(localized: "Your spending"), receipts.filter { $0.mine > 0 })
+        let ownPaid = paid.amount - others.amount
         VStack(spacing: 10) {
-            HStack {
-                metric("You paid", [FlowColor.personal, FlowColor.shared], paid)
-                metric("Paid for you", [FlowColor.covered], covered)
+            metricLayout {
+                metric(paid, [FlowColor.personal, FlowColor.shared])
+                metric(covered, [FlowColor.covered])
             }
             if !compact {
                 GeometryReader { proxy in
-                    let width = proxy.size.width - 16
-                    let scale = width / CGFloat(max(1, paid + covered))
-                    let first = max(0, CGFloat(outside) * scale)
-                    let second = max(0, CGFloat(paid) * scale - first)
+                    let splitSources = paid.amount > 0 && covered.amount > 0
+                    let splitDestinations = others.amount > 0 && mine.amount > 0
+                    let gap = min(16, proxy.size.width * 0.1)
+                    let width = proxy.size.width - (splitSources || splitDestinations ? gap : 0)
+                    let scale = width / CGFloat(max(1, paid.amount + covered.amount))
+                    let first = CGFloat(others.amount) * scale
+                    let second = CGFloat(ownPaid) * scale
+                    let third = CGFloat(covered.amount) * scale
+                    let sourceGap = splitSources ? gap : 0
+                    let destinationGap = splitDestinations ? gap : 0
                     BranchBand(source: 0, end: 0, thickness: first, vertical: true).fill(FlowColor.personal)
-                    BranchBand(source: first, end: first + 16, thickness: second, vertical: true).fill(FlowColor.shared)
-                    BranchBand(source: first + second + 16, end: first + second + 16,
-                               thickness: CGFloat(covered) * scale, vertical: true).fill(FlowColor.covered)
+                    BranchBand(source: first, end: first + destinationGap,
+                               thickness: second, vertical: true).fill(FlowColor.shared)
+                    BranchBand(source: first + second + sourceGap, end: first + second + destinationGap,
+                               thickness: third, vertical: true).fill(FlowColor.covered)
                 }
                 .frame(height: 118)
                 .accessibilityHidden(true)
             }
-            HStack {
-                metric("Others’ shares", [FlowColor.personal], outside)
-                metric("Your spending", [FlowColor.shared, FlowColor.covered], summary.totalMine.amountMinor)
+            metricLayout {
+                metric(others, [FlowColor.personal])
+                metric(mine, [FlowColor.shared, FlowColor.covered])
             }
         }
     }
 
-    private func metric(_ title: String.LocalizationValue, _ colors: [Color], _ minor: Int) -> some View {
-        FlowAmount(title: String(localized: title), colors: colors,
-                   amount: MoneyFormatter.string(from: Money(amountMinor: minor, currencyCode: summary.totalMine.currencyCode)))
+    private func metric(_ choice: SpendingFilter, _ colors: [Color]) -> some View {
+        SpendingMetric(choice: choice, colors: colors, currency: summary.totalMine.currencyCode, filter: $filter)
     }
 }
