@@ -195,6 +195,38 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(monthlyTotal(containing: "221").exists)
     }
 
+    func testPartialRepaymentReplacesThePrefilledAmountAndKeepsSpending() {
+        app.launchArguments.append("-seedItemSplit")
+        signInToDemo()
+        tab("Balances").tap()
+
+        let balanceRow = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "59 zł")).firstMatch
+        XCTAssertTrue(balanceRow.waitForExistence(timeout: 5))
+        balanceRow.tap()
+        let record = app.buttons["Record repayment"].firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 5))
+        record.tap()
+
+        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(cancelButton.isHittable)
+        amountField.typeText("60")
+        let overpayment = app.staticTexts["That’s more than they owe you"]
+        XCTAssertTrue(overpayment.waitForExistence(timeout: 5))
+
+        let delete = XCUIKeyboardKey.delete.rawValue
+        amountField.typeText(delete + delete + "12.5")
+        XCTAssertFalse(overpayment.exists)
+        let submit = app.buttons["submitRepayment"]
+        XCTAssertTrue(submit.isEnabled)
+        submit.tap()
+
+        let remaining = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "46.50 zł")).firstMatch
+        XCTAssertTrue(remaining.waitForExistence(timeout: 5))
+        tab("Home").tap()
+        XCTAssertTrue(monthlyTotal(containing: "59").waitForExistence(timeout: 5))
+    }
+
     func testEveryTabOpens() {
         signInToDemo()
 

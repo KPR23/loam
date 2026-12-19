@@ -14,6 +14,8 @@ struct PersonBalanceView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var headlineAmountSize = 52.0
     @State private var loadedHistory: [BalanceHistoryEntry] = []
     @State private var hasLoaded = false
     /// Bumped by every load; only the newest may update the screen.
@@ -148,14 +150,14 @@ struct PersonBalanceView: View {
                             .foregroundStyle(BalanceTone.color(for: balance.amountMinor))
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(MoneyFormatter.heroAmount(from: balance.money))
-                                .font(.system(size: 52, weight: .bold, design: .rounded))
+                                .font(.system(size: headlineAmountSize, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(HomeTheme.text)
-                                .contentTransition(.numericText(value: Double(balance.money.amountMinor)))
+                                .contentTransition(reduceMotion ? .identity : .numericText(value: Double(balance.money.amountMinor)))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                             Text(balance.currencyCode)
-                                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                                .font(.system(.body, design: .rounded, weight: .semibold))
                                 .foregroundStyle(HomeTheme.secondary)
                         }
                     }
@@ -166,7 +168,7 @@ struct PersonBalanceView: View {
                     awaitingBadge(awaitingText)
                 }
             }
-            .animation(.smooth, value: balances)
+            .animation(reduceMotion ? nil : .smooth, value: balances)
         }
     }
 
@@ -272,6 +274,8 @@ enum BalanceTone {
 private struct BalanceHistoryRow: View {
     let entry: BalanceHistoryEntry
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     /// Pending, declined and refunded purchases, and reversed repayments, don't move the balance.
     private var counts: Bool { entry.countsTowardBalance }
 
@@ -285,31 +289,36 @@ private struct BalanceHistoryRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            icon
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
+            icon.accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.displayTitle)
-                    .font(.system(.body, design: .rounded).weight(.medium))
-                    .foregroundStyle(HomeTheme.text)
-                    .lineLimit(2)
-                Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
-                    .font(.caption)
-                    .foregroundStyle(HomeTheme.secondary)
-            }
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(spacing: 0))
+            layout {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.displayTitle)
+                        .font(.system(.body, design: .rounded).weight(.medium))
+                        .foregroundStyle(HomeTheme.text)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
+                        .font(.caption)
+                        .foregroundStyle(HomeTheme.secondary)
+                }
 
-            Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
 
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(amountText)
-                    .font(.system(.body, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                    .strikethrough(!counts)
-                    .foregroundStyle(counts ? HomeTheme.text : HomeTheme.tertiary)
-                    .accessibilityLabel(entry.currencyCode == nil ? String(localized: "\(amountText), currency unavailable") : amountText)
-                Text(status)
-                    .font(.system(.caption, design: .rounded).weight(.medium))
-                    .foregroundStyle(statusColor)
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
+                    Text(amountText)
+                        .font(.system(.body, design: .rounded).weight(.semibold))
+                        .monospacedDigit()
+                        .strikethrough(!counts)
+                        .foregroundStyle(counts ? HomeTheme.text : HomeTheme.tertiary)
+                        .accessibilityLabel(entry.currencyCode == nil ? String(localized: "\(amountText), currency unavailable") : amountText)
+                    Text(status)
+                        .font(.system(.caption, design: .rounded).weight(.medium))
+                        .foregroundStyle(statusColor)
+                }
             }
         }
         .padding(.vertical, 2)

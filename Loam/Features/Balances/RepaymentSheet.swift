@@ -114,7 +114,7 @@ struct RepaymentSheet: View {
             .navigationTitle("Record repayment")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") {
                         LoamFeedback.tap()
                         dismiss()

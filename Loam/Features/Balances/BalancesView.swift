@@ -6,6 +6,7 @@ struct BalancesView: View {
     @EnvironmentObject private var connectionStore: ConnectionStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showAddFriend = false
 
     private var snapshot: BalanceSnapshot { balanceStore.snapshot }
@@ -59,7 +60,7 @@ struct BalancesView: View {
                     if !snapshot.awaiting.isEmpty {
                         Section {
                             awaitingSummary
-                                .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: snapshot.balances.isEmpty ? 8 : 14, trailing: 20))
+                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
                         }
@@ -160,11 +161,14 @@ struct BalancesView: View {
                     }
                 }
             } header: {
-                HStack {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout())
+                layout {
                     Label(title, systemImage: symbol)
                         .font(.system(.headline, design: .rounded))
-                    Spacer()
-                    VStack(alignment: .trailing) {
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing) {
                         ForEach(totals, id: \.currencyCode) { money in
                             Text(MoneyFormatter.string(from: money))
                                 .font(.system(.title, design: .rounded).bold())
@@ -185,18 +189,17 @@ struct BalancesView: View {
         let amounts = snapshot.awaitingTotals.map { MoneyFormatter.string(from: $0) }.joined(separator: " + ")
         return HStack(spacing: 6) {
             Image(systemName: "hourglass")
-                .font(.system(size: 17, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(HomeTheme.accent)
                 .accessibilityHidden(true)
             Text("\(amounts) waiting for friends to accept")
                 .font(.system(.subheadline, design: .rounded).weight(.semibold))
                 .multilineTextAlignment(.leading)
         }
-        .foregroundStyle(.orange)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .background(Color.orange.opacity(0.12), in: Capsule())
+        .foregroundStyle(HomeTheme.secondary)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityHint("Not counted in balances until accepted")
     }
 
@@ -285,26 +288,31 @@ private struct BalancePersonRow<Trailing: View>: View {
     var awaitingNote: String? = nil
     @ViewBuilder var trailing: Trailing
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
+            HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
                 AvatarView(userId: personId, size: 40, name: name)
+                    .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name)
-                        .font(.system(.body, design: .rounded).weight(.medium))
-                        .foregroundStyle(HomeTheme.text)
-                        .lineLimit(2)
-                    Text(caption)
-                        .font(.system(.caption, design: .rounded).weight(.medium))
-                        .foregroundStyle(captionColor)
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 0))
+                layout {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name)
+                            .font(.system(.body, design: .rounded).weight(.medium))
+                            .foregroundStyle(HomeTheme.text)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        Text(caption)
+                            .font(.system(.caption, design: .rounded).weight(.medium))
+                            .foregroundStyle(captionColor)
+                    }
+
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                    trailing.fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
                 }
-
-                Spacer(minLength: 8)
-
-                // The amount never wraps; the name takes a second line instead.
-                trailing
-                    .fixedSize(horizontal: true, vertical: false)
             }
 
             // Full width under the name, so the note isn't squeezed beside the amount.
