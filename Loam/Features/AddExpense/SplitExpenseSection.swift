@@ -326,10 +326,22 @@ struct SplitExpenseSection: View {
         Binding(
             get: { participantPercentages[userId].map(String.init) ?? "" },
             set: { newValue in
-                let digits = newValue.filter(\.isNumber)
-                participantPercentages[userId] = digits.isEmpty ? nil : Int(digits)
+                setPercentage(newValue, for: userId)
             }
         )
+    }
+
+    /// Stores what was typed. With two people the other person's share is whatever is left of 100, so
+    /// changing one share changes the other with it. That is written straight into the dictionary, not
+    /// through the other field's binding, so the two can't trigger each other. Three or more people
+    /// keep their own values and the footer shows what is left to assign.
+    private func setPercentage(_ text: String, for userId: UUID) {
+        let digits = text.filter(\.isNumber)
+        // Three digits are enough for 0...100, and a longer run would overflow `Int`.
+        let value = digits.isEmpty ? nil : min(Int(digits.prefix(3)) ?? 0, 100)
+        participantPercentages[userId] = value
+        guard participantIds.count == 2, let other = participantIds.first(where: { $0 != userId }) else { return }
+        participantPercentages[other] = 100 - (value ?? 0)
     }
 
     private func amountBinding(for userId: UUID) -> Binding<String> {
