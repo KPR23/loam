@@ -41,8 +41,8 @@ private struct ProPaywallView: View {
 
     @State private var packages: [Package] = []
     @State private var selectedId: String?
-    /// Packages whose free trial this Apple Account hasn't used yet.
-    @State private var trialEligibleIds: Set<String> = []
+    /// Packages whose introductory offer (free trial or pay up front) this Apple Account hasn't used yet.
+    @State private var introEligibleIds: Set<String> = []
     @State private var isLoading = true
     @State private var isPurchasing = false
     @State private var isRestoring = false
@@ -55,8 +55,8 @@ private struct ProPaywallView: View {
 
     private var isBusy: Bool { isPurchasing || isRestoring }
 
-    private var selectedTrial: StoreProductDiscount? {
-        guard let selected, trialEligibleIds.contains(selected.identifier) else { return nil }
+    private var selectedIntro: StoreProductDiscount? {
+        guard let selected, introEligibleIds.contains(selected.identifier) else { return nil }
         return selected.storeProduct.introductoryDiscount
     }
 
@@ -128,7 +128,7 @@ private struct ProPaywallView: View {
         annualPackage != nil && selectedId == annualPackage?.identifier
     }
 
-    /// Yearly's discount over Monthly. The free trial stays out of it: App Review rejects
+    /// Yearly's discount over Monthly. The introductory offer stays out of it: App Review rejects
     /// paywalls that show a trial more prominently than the price billed after it.
     private var yearlyHint: String? {
         guard let annualSavings else { return nil }
@@ -243,13 +243,14 @@ private struct ProPaywallView: View {
         }
     }
 
-    /// The billed price leads, larger than anything about the trial, with the trial's length
-    /// and what renews after it right below. App Review requires that order of prominence.
+    /// The price billed today leads, larger than anything else: the full price, or the
+    /// introductory price for a pay-up-front offer. What renews after it sits right below.
+    /// App Review requires that order of prominence.
     @ViewBuilder
     private var priceSummary: some View {
         if let selected {
             VStack(spacing: 4) {
-                Text(billedPrice(selected))
+                Text(headlinePrice(selected))
                     .font(.title2.weight(.bold))
                     .contentTransition(.numericText())
                 Text(billingTerms(selected))
@@ -271,7 +272,7 @@ private struct ProPaywallView: View {
 
     private var ctaTitle: String {
         guard selected != nil else { return isLoading ? "" : String(localized: "Try Again") }
-        return selectedTrial == nil ? String(localized: "Subscribe") : String(localized: "Start Free Trial")
+        return selectedIntro?.paymentMode == .freeTrial ? String(localized: "Start Free Trial") : String(localized: "Subscribe")
     }
 
     /// "99,99 zł/year": what each renewal charges.
@@ -281,12 +282,24 @@ private struct ProPaywallView: View {
         return String(localized: "\(price)/\(period)", comment: "A price and how often it's billed, e.g. 99,99 zł/year")
     }
 
+    /// What the first charge is: the introductory price for a pay-up-front offer, else a renewal.
+    private func headlinePrice(_ package: Package) -> String {
+        if let intro = selectedIntro, intro.paymentMode == .payUpFront {
+            let duration = intro.durationText.lowercased()
+            return String(localized: "\(intro.localizedPriceString) for \(duration)", comment: "An introductory price and how long it lasts, e.g. 59,99 zł for 1 year")
+        }
+        return billedPrice(package)
+    }
+
     private func billingTerms(_ package: Package) -> String {
         let product = package.storeProduct
-        if let trial = selectedTrial {
+        if let intro = selectedIntro {
             let price = product.localizedPriceString
             let then = package.billingPeriod.map { String(localized: "\(price)/\($0)", comment: "A price and how often it's billed, e.g. 99,99 zł/year") } ?? price
-            let duration = trial.durationText.lowercased()
+            if intro.paymentMode == .payUpFront {
+                return String(localized: "Then \(then). Renews until cancelled.", comment: "Under an introductory price: what each renewal charges")
+            }
+            let duration = intro.durationText.lowercased()
             return String(localized: "Free for \(duration), then \(then). Renews until cancelled.")
         }
         switch package.packageType {
@@ -325,21 +338,23 @@ private struct ProPaywallView: View {
             packages = (offerings.current?.availablePackages ?? [])
                 .filter { $0.storeProduct.productType == .autoRenewableSubscription }
                 .sorted { $0.packageType.paywallOrder < $1.packageType.paywallOrder }
-            // Yearly is the best value, so it leads when the offering has one.
+            await loadIntroEligibility()
+            // Selected only once eligibility is known, so the price shown never flips from
+            // the full price to an introductory one. Yearly is the best value, so it leads.
             selectedId = (packages.first { $0.packageType == .annual } ?? packages.first)?.identifier
-            await loadTrialEligibility()
         } catch {
             LoamErrorCapture.capture("subscriptions.offerings_failed")
         }
     }
 
-    private func loadTrialEligibility() async {
+    /// Free trials and pay-up-front offers are shown; pay-as-you-go needs its own copy.
+    private func loadIntroEligibility() async {
         var eligible: Set<String> = []
-        for package in packages where package.storeProduct.introductoryDiscount?.paymentMode == .freeTrial {
+        for package in packages where [.freeTrial, .payUpFront].contains(package.storeProduct.introductoryDiscount?.paymentMode) {
             let status = await Purchases.shared.checkTrialOrIntroDiscountEligibility(product: package.storeProduct)
             if status == .eligible { eligible.insert(package.identifier) }
         }
-        trialEligibleIds = eligible
+        introEligibleIds = eligible
     }
 
     private func purchase(_ package: Package) async {
@@ -668,7 +683,7 @@ private extension Package {
 }
 
 private extension StoreProductDiscount {
-    /// "2 Weeks", "1 Month": the trial's whole length, in title case for the button.
+    /// "2 Weeks", "1 Year": the offer's whole length, in title case.
     var durationText: String {
         var count = subscriptionPeriod.value * numberOfPeriods
         var unit = subscriptionPeriod.unit

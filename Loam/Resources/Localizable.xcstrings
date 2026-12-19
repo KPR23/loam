@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ for %@": {
+      "comment": "An introductory price and how long it lasts, e.g. 59,99 zł for 1 year",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ za %2$@"
+          }
+        }
+      }
+    },
     "Changed: %@": {
       "localizations": {
         "pl": {
@@ -47,6 +58,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udostępniono"
+          }
+        }
+      }
+    },
+    "Then %@. Renews until cancelled.": {
+      "comment": "Under an introductory price: what each renewal charges",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potem %@. Odnawia się do czasu anulowania."
           }
         }
       }
