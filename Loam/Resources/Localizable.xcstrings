@@ -1,42 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "All on %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Całość na %@"
+          }
+        }
+      }
+    },
     "All on…": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Całość na…"
-          }
-        }
-      }
-    },
-    "Choose who takes the whole expense.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wybierz osobę, na którą idzie cały wydatek."
-          }
-        }
-      }
-    },
-    "Puts the whole expense on this person": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przypisuje cały wydatek tej osobie"
-          }
-        }
-      }
-    },
-    "%@ takes the whole %@.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cały wydatek, %2$@, idzie na: %1$@."
           }
         }
       }
