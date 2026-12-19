@@ -70,13 +70,13 @@ final class LoamUITests: XCTestCase {
         tab("Balances").tap()
         XCTAssertTrue(app.staticTexts["No balances yet"].waitForExistence(timeout: 5))
         tab("Add expense").tap()
-        XCTAssertTrue(amountKeypad.waitForExistence(timeout: 5))
+        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
         typeAmount("40")
         cancelButton.tap()
         XCTAssertTrue(app.staticTexts["No balances yet"].waitForExistence(timeout: 5), "Cancel left Balances")
 
         tab("Add expense").tap()
-        XCTAssertTrue(amountKeypad.waitForExistence(timeout: 5))
+        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Add now"].isEnabled, "The cancelled amount was kept")
         typeAmount("15")
         app.buttons["Add now"].tap()
@@ -144,7 +144,7 @@ final class LoamUITests: XCTestCase {
 
     private func openAddExpense() {
         addExpenseButton.tap()
-        XCTAssertTrue(amountKeypad.waitForExistence(timeout: 5))
+        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
     }
 
     /// The floating button, or the empty month's own button while no expenses exist.
@@ -157,14 +157,13 @@ final class LoamUITests: XCTestCase {
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch
     }
 
-    /// Any key of the on-screen amount keypad, which is up whenever the amount can be typed.
-    private var amountKeypad: XCUIElement {
-        app.buttons["amount-key-0"]
+    private var amountField: XCUIElement {
+        app.textFields["Amount"]
     }
 
-    /// Taps the on-screen amount keypad; `typeAmount("12,5")` presses 1, 2, the separator, 5.
     private func typeAmount(_ text: String) {
-        app.typeAmount(text)
+        amountField.tap()
+        amountField.typeText(text)
     }
 
     private func addExpense(amount: String) {
@@ -203,15 +202,5 @@ final class LoamUITests: XCTestCase {
 
     private func tab(_ name: String) -> XCUIElement {
         app.tabBars.buttons[name].firstMatch
-    }
-}
-
-extension XCUIApplication {
-    /// Presses the amount keypad's keys for each character of `text`: digits, and `,` or `.` for the separator.
-    func typeAmount(_ text: String) {
-        for character in text {
-            let id = character == "," || character == "." ? "amount-key-separator" : "amount-key-\(character)"
-            buttons[id].tap()
-        }
     }
 }
