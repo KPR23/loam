@@ -11915,6 +11915,106 @@
           }
         }
       }
+    },
+    "Categories that learn": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kategorie, które się uczą"
+          }
+        }
+      }
+    },
+    "Loam suggests the category you usually pick for a merchant, and one odd choice doesn’t change it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam podpowiada kategorię, którą zwykle wybierasz u danego sprzedawcy, a jednorazowa zmiana jej nie psuje."
+          }
+        }
+      }
+    },
+    "Shared categories": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wspólne kategorie"
+          }
+        }
+      }
+    },
+    "Category history and AI corrections on shared expenses now carry over to the other person.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historia kategorii i poprawki AI przy wspólnych wydatkach trafiają teraz także do drugiej osoby."
+          }
+        }
+      }
+    },
+    "Easier splits": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łatwiejszy podział"
+          }
+        }
+      }
+    },
+    "“All on” shows the other person’s name, and with two people the second percentage fills in for you.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Całość na” pokazuje imię drugiej osoby, a przy dwóch osobach drugi procent uzupełnia się sam."
+          }
+        }
+      }
+    },
+    "Fields that select on tap": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pola zaznaczają się po dotknięciu"
+          }
+        }
+      }
+    },
+    "Tap a share or amount field and the whole value is selected, ready to type over.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotknij pola udziału lub kwoty, a cała wartość się zaznaczy i od razu możesz ją zastąpić."
+          }
+        }
+      }
+    },
+    "Tidier expense details": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czytelniejsze szczegóły wydatku"
+          }
+        }
+      }
+    },
+    "Titles, merchants and notes now line up on the right edge.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tytuły, sprzedawcy i notatki są teraz wyrównane do prawej krawędzi."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
