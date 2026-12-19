@@ -232,7 +232,7 @@ struct ExpenseItemsSection: View {
                     person: person,
                     percentage: Binding(
                         get: { draft.unlistedPercentages?[person.userId] },
-                        set: { draft.unlistedPercentages?[person.userId] = $0 }
+                        set: { draft.setUnlistedPercentage($0, for: person.userId, among: participantIds) }
                     )
                 )
             }
@@ -336,7 +336,8 @@ private struct PercentageRow: View {
             Spacer()
             TextField("0", text: Binding(
                 get: { percentage.map(String.init) ?? "" },
-                set: { text in percentage = Int(text.filter(\.isNumber)).map { min($0, 100) } }
+                // Three digits cover 0...100, and a longer run would overflow `Int` and clear the field.
+                set: { text in percentage = Int(text.filter(\.isNumber).prefix(3)).map { min($0, 100) } }
             ))
             .keyboardType(.numberPad)
             .multilineTextAlignment(.trailing)
