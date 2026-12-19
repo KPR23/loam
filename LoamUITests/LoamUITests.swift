@@ -107,6 +107,52 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
     }
 
+    func testEditingReceiptItemKeepsTheSplitSheetOpen() {
+        app.launchArguments.append("-seedItemSplit")
+        signInToDemo()
+
+        let lunch = expenseRow(containing: "Lunch at Lido")
+        XCTAssertTrue(lunch.waitForExistence(timeout: 5))
+        lunch.tap()
+
+        let actions = app.buttons["Expense actions"].firstMatch
+        XCTAssertTrue(actions.waitForExistence(timeout: 5))
+        actions.tap()
+        let editSplit = app.buttons["Edit split"].firstMatch
+        XCTAssertTrue(editSplit.waitForExistence(timeout: 5))
+        editSplit.tap()
+
+        let split = app.navigationBars["Edit split"]
+        XCTAssertTrue(split.waitForExistence(timeout: 5))
+        let water = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Sparkling water")).firstMatch
+        scrollDown(to: water).tap()
+
+        let editor = app.navigationBars["Edit item"]
+        let sharing = app.staticTexts["Who shared it?"]
+        let itemForm = app.scrollViews.containing(.staticText, identifier: "Who shared it?").firstMatch
+        let everyone = itemForm.buttons["Everyone"]
+        XCTAssertTrue(sharing.waitForExistence(timeout: 5))
+        XCTAssertTrue(itemSharePreview("59 zł → 59 zł").exists, app.debugDescription)
+        everyone.tap()
+        XCTAssertTrue(itemSharePreview("59 zł → 63 zł").waitForExistence(timeout: 5))
+        editor.buttons["Close"].tap()
+
+        XCTAssertTrue(split.waitForExistence(timeout: 5))
+        scrollDown(to: water).tap()
+        XCTAssertTrue(sharing.waitForExistence(timeout: 5))
+        XCTAssertTrue(itemSharePreview("59 zł → 59 zł").exists, "Closing the item editor changed the draft")
+
+        everyone.tap()
+        editor.buttons["Save"].tap()
+        XCTAssertTrue(split.waitForExistence(timeout: 5))
+        XCTAssertTrue(scrollDown(to: water).label.contains("Everyone"))
+
+        split.buttons["Save"].tap()
+        let details = app.navigationBars["Expense"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["63 zł"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testSpendingViewsKeepTheSameTotal() {
         signInToDemo()
         addExpense(amount: "162")
@@ -191,6 +237,12 @@ final class LoamUITests: XCTestCase {
 
     private func expenseRow(containing text: String) -> XCUIElement {
         app.buttons.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func itemSharePreview(_ amounts: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value == %@", amounts, amounts))
+            .firstMatch
     }
 
     private func monthlyTotal(containing amount: String) -> XCUIElement {

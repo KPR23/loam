@@ -27,6 +27,11 @@ struct LoamApp: App {
         #if DEBUG
         if LaunchEnvironment.resetsLocalData {
             UITestStorage.setAsideAndClear()
+            if LaunchEnvironment.isUITesting,
+               !SupabaseConfig.isConfigured,
+               ProcessInfo.processInfo.arguments.contains("-seedItemSplit") {
+                UITestStorage.seedItemSplit()
+            }
         } else if !LaunchEnvironment.isAutomatedTest {
             UITestStorage.restore()
         }
@@ -272,6 +277,34 @@ enum UITestStorage {
             }
         }
         defaults.removePersistentDomain(forName: domain)
+    }
+
+    static func seedItemSplit() {
+        let me = UUID()
+        let ania = UUID()
+        let kuba = UUID()
+        let lunch = ExpenseRecord(
+            amountMinor: 16_200,
+            currency: "PLN",
+            category: .dining,
+            title: "Lunch at Lido",
+            paidBy: me,
+            createdBy: me,
+            shares: [
+                ExpenseShareRecord(userId: me, amountMinor: 5_900),
+                ExpenseShareRecord(userId: ania, amountMinor: 5_900),
+                ExpenseShareRecord(userId: kuba, amountMinor: 4_400)
+            ],
+            items: [
+                ExpenseItemRecord(name: "Margherita", amountMinor: 4_800, assigneeIds: [me]),
+                ExpenseItemRecord(name: "Rigatoni", amountMinor: 4_200, assigneeIds: [ania]),
+                ExpenseItemRecord(name: "Caesar salad", amountMinor: 3_600, assigneeIds: [kuba]),
+                ExpenseItemRecord(name: "Fries", amountMinor: 1_800, assigneeIds: [me, ania]),
+                ExpenseItemRecord(name: "Sparkling water", amountMinor: 1_200, assigneeIds: [ania, kuba])
+            ]
+        )
+        UserDefaults.standard.set(me.uuidString, forKey: "loam.demo.userId")
+        UserDefaults.standard.set(try? JSONEncoder().encode([lunch]), forKey: "loam.local.expenses")
     }
 
     static func restore(
