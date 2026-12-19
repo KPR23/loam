@@ -206,6 +206,8 @@ struct SpendingHeader: View {
 
     private var amount: String { MoneyFormatter.string(from: summary.totalMine) }
     private var compact: Bool { type >= .xxLarge }
+    private var hasSpending: Bool { summary.totalMine.amountMinor > 0 }
+    private var onlyPayments: Bool { !hasSpending && summary.entries.contains { $0.paid > 0 } }
     private var comparable: SpendComparison? {
         comparison?.current.currencyCode == summary.totalMine.currencyCode ? comparison : nil
     }
@@ -219,7 +221,7 @@ struct SpendingHeader: View {
                 Text("Your spending").font(.headline).foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 if !compact { Spacer(minLength: 8) }
-                if summary.totalMine.amountMinor > 0 || simple {
+                if hasSpending || onlyPayments || simple {
                     lensMenu
                 }
             }
@@ -234,9 +236,9 @@ struct SpendingHeader: View {
                     ComparisonLabel(comparison: comparable, period: period)
                         .padding(.top, 6)
                 }
-                if summary.totalMine.amountMinor == 0, summary.entries.contains(where: { $0.paid > 0 }) {
+                if onlyPayments {
                     PaymentFlow(summary: summary, compact: compact, filter: $filter).padding(.top, 16)
-                } else if summary.totalMine.amountMinor > 0 {
+                } else if hasSpending {
                     let groups = SpendingGroup.categories(summary)
                     if compact {
                         page(lens, groups: groups)
@@ -296,12 +298,12 @@ struct SpendingHeader: View {
 
     private var lensMenu: some View {
         Menu {
-            ForEach(SpendingLens.allCases, id: \.self) { mode in
+            ForEach(onlyPayments ? [.payments] : SpendingLens.allCases, id: \.self) { mode in
                 Button {
-                    lens = mode
+                    if !onlyPayments { lens = mode }
                     simple = false
                 } label: {
-                    if !simple && lens == mode { Label(mode.title, systemImage: "checkmark") }
+                    if !simple && (onlyPayments || lens == mode) { Label(mode.title, systemImage: "checkmark") }
                     else { Text(mode.title) }
                 }
             }
@@ -312,7 +314,7 @@ struct SpendingHeader: View {
             }
         } label: {
             HStack(spacing: 5) {
-                Text(simple ? String(localized: "Simple view") : lens.title)
+                Text(simple ? String(localized: "Simple view") : (onlyPayments ? SpendingLens.payments : lens).title)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
                 Image(systemName: "chevron.down").font(.caption.bold()).accessibilityHidden(true)
@@ -482,7 +484,7 @@ private struct PaymentFlow: View {
 
     var body: some View {
         let receipts = summary.entries
-        let paid = SpendingFilter(String(localized: "You paid"), receipts.filter { $0.paid > 0 }, contribution: \.paid)
+        let paid = SpendingFilter(String(localized: "Paid by you"), receipts.filter { $0.paid > 0 }, contribution: \.paid)
         let covered = SpendingFilter(String(localized: "Paid for you"), receipts.filter { !$0.paidByMe && $0.mine > 0 })
         let others = SpendingFilter(String(localized: "Others’ shares"), receipts.filter { $0.paid > $0.mine }) {
             $0.paid - $0.mine
