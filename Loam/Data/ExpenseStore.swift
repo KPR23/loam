@@ -251,7 +251,8 @@ final class ExpenseStore: ObservableObject {
         await ExchangeRateStore.shared.ensureRates(for: loadedPeriod)
         guard refreshID == requestID else { return }
         recomputeSummary()
-        await loadPreviousMonth(userId: userId, online: true, requestID: requestID)
+        // Last month's comparison doesn't depend on the rules and proposals below, so it loads alongside them.
+        async let previousMonthLoad: Void = loadPreviousMonth(userId: userId, online: true, requestID: requestID)
         guard refreshID == requestID else { return }
 
         if let rules = try? await primaryRepository.fetchActiveRecurringRules(for: userId) {
@@ -270,6 +271,8 @@ final class ExpenseStore: ObservableObject {
         let resolvedDetachedExpenses = await refreshDetachedExpenses(userId: userId)
         guard refreshID == requestID else { return }
         detachedExpenses = withStagedChanges(withPendingChanges(resolvedDetachedExpenses, userId: userId, addsMissing: false))
+        await previousMonthLoad
+        guard refreshID == requestID else { return }
         saveCopy(userId: userId)
         scheduleShareFiling(userId: userId)
     }
@@ -1903,14 +1906,21 @@ final class ExpenseStore: ObservableObject {
         let recurringIds = Set(expenses.compactMap(\.recurringId))
         guard !recurringIds.isEmpty else { return [:] }
 
-        var startDates: [UUID: Date] = [:]
-        for id in recurringIds {
-            if let rule = try? await primaryRepository.fetchRecurringRule(id: id) {
-                startDates[id] = rule.startDate
-                continue
+        // One lookup per rule, all in flight at once instead of one round trip after another.
+        let repository = primaryRepository
+        return await withTaskGroup(of: (UUID, Date)?.self) { group in
+            for id in recurringIds {
+                group.addTask {
+                    guard let rule = try? await repository.fetchRecurringRule(id: id) else { return nil }
+                    return (id, rule.startDate)
+                }
             }
+            var startDates: [UUID: Date] = [:]
+            for await entry in group {
+                if let entry { startDates[entry.0] = entry.1 }
+            }
+            return startDates
         }
-        return startDates
     }
 
     /// Recomputes totals for the loaded month, e.g. after the default currency or the rates change.
