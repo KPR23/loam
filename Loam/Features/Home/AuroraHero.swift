@@ -54,12 +54,13 @@ struct AuroraHero: View {
                     .imageScale(.small)
                 Text(MonthlySpendHero.amountText(for: comparison))
                 if let percent = MonthlySpendHero.percentLabel(for: comparison) {
-                    Text(percent).foregroundStyle(.tertiary)
+                    Text(percent)
                 }
             }
             .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.white.opacity(0.75))
             .monospacedDigit()
+            .accessibilityElement(children: .combine)
         } else {
             Text(verbatim: " ").font(.subheadline).accessibilityHidden(true)
         }
