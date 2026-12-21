@@ -175,7 +175,7 @@ struct AvatarView: View {
     private var fallback: some View {
         if let initials {
             Text(initials)
-                .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
+                .font(.system(size: size * 0.38, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(LinearGradient(colors: [tint.opacity(0.75), tint], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -259,7 +259,7 @@ private struct ProfileHeader: View {
             }
             VStack(spacing: 4) {
                 Text(authSession.displayName ?? String(localized: "You"))
-                    .font(.system(.title, design: .rounded).weight(.semibold))
+                    .font(.title.weight(.semibold))
                 Text(authSession.email ?? String(localized: "Your own little corner of Loam."))
                     .font(.subheadline)
                     .foregroundStyle(HomeTheme.secondary)
@@ -883,17 +883,14 @@ private struct ProUpgradeSection: View {
     }
 }
 
-/// A card that names what Pro unlocks and ends in an Upgrade button.
+/// One row that names what Pro unlocks; the paywall is a tap away.
 private struct ProUpgradeCard: View {
-    /// Redraws the accent-tinted controls when the accent changes in Settings.
-    @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
-
-    /// The row's surface washed with the accent, so the card stands apart from the plain rows below.
+    /// The row's surface lit faintly by the wave's colours, so it stands apart from the plain rows below.
     static var background: some View {
         HomeTheme.surface
             .overlay(
                 LinearGradient(
-                    colors: [HomeTheme.solidAccent.opacity(0.16), HomeTheme.solidAccent.opacity(0.04)],
+                    colors: [Aurora.spectrum[1].opacity(0.22), Aurora.spectrum[3].opacity(0.12), Aurora.spectrum[4].opacity(0.06)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -901,32 +898,22 @@ private struct ProUpgradeCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                ProMark(height: 24)
-                    .accessibilityHidden(true)
-                Spacer(minLength: 8)
-                Text("Free plan")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.secondary)
-            }
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: Aurora.Space.m) {
+            VStack(alignment: .leading, spacing: Aurora.Space.xs) {
                 Text("Loam Pro")
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .font(.headline)
                 // Names what Pro unlocks instead of repeating the paywall's tagline.
                 Text("Unlimited friends, recurring bills and custom categories.")
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Upgrade to Loam Pro")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(HomeTheme.accentFill, in: Capsule())
+            Spacer(minLength: Aurora.Space.s)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Aurora.Space.xs)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Upgrade to Loam Pro")
@@ -996,7 +983,7 @@ private struct SubscriptionView: View {
                         .accessibilityHidden(true)
                     VStack(spacing: 4) {
                         Text(subscriptions.isPro ? "You’re on Loam Pro" : "You’re not subscribed")
-                            .font(.system(.title2, design: .rounded).weight(.semibold))
+                            .font(.title2.weight(.semibold))
                         Text(statusDetail)
                             .font(.subheadline)
                             .foregroundStyle(HomeTheme.secondary)
@@ -1483,7 +1470,7 @@ private struct ProfileInfoView: View {
                     .foregroundStyle(HomeTheme.secondary)
                     .accessibilityHidden(true)
                 Text(message)
-                    .font(.system(.title2, design: .rounded).weight(.semibold))
+                    .font(.title2.weight(.semibold))
                 Text(detail)
                     .font(.body)
                     .foregroundStyle(HomeTheme.secondary)
