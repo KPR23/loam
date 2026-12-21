@@ -42,7 +42,7 @@ struct MainTabView: View {
                 legacyTabView
             }
         }
-        .tint(accentColor.color)
+        .tint(Aurora.tint)
         .background { newExpenseShortcut }
         .onChange(of: horizontalSizeClass) {
             // A wide window has no Add expense tab, so a form open in it closes with the tab.
@@ -415,8 +415,8 @@ private struct AskLoamAccessory: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
+            HStack(spacing: 10) {
+                EmberMark(size: 22)
                 if placement != .inline {
                     Text("Ask about your spending")
                         .foregroundStyle(.secondary)

@@ -55,8 +55,8 @@ struct LoamApp: App {
 
     private var rootView: some View {
         RootView()
-            .preferredColorScheme(appearance.colorScheme)
-            .tint(accentColor.color)
+            .preferredColorScheme(.dark)
+            .tint(Aurora.tint)
             .environment(\.timeZone, AppPreferences.timeZone(for: timeZoneIdentifier))
             .environmentObject(authSession)
             .environmentObject(expenseStore)
@@ -72,16 +72,16 @@ struct LoamApp: App {
                     coversOnBackground: appLock.isEnabled && authSession.state == .signedIn
                 ) {
                     AppLockView(isPresented: showsAppLock && scenePhase == .active)
-                        .preferredColorScheme(appearance.colorScheme)
-                        .tint(accentColor.color)
+                        .preferredColorScheme(.dark)
+                        .tint(Aurora.tint)
                         .environmentObject(appLock)
                 }
             )
             .background(
                 ToastWindowInstaller(center: toastCenter) { onFrameChange in
                     ToastOverlay(center: toastCenter, onFrameChange: onFrameChange)
-                        .preferredColorScheme(appearance.colorScheme)
-                        .tint(accentColor.color)
+                        .preferredColorScheme(.dark)
+                        .tint(Aurora.tint)
                 }
             )
             .environmentObject(navigator)

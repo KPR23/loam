@@ -346,43 +346,6 @@ private struct AccountDeletionSection: View {
 }
 
 /// The light, dark or system appearance picker.
-private struct AppearancePicker: View {
-    @AppStorage("loam.appearance") private var appearance: AppAppearance = .system
-
-    var body: some View {
-        Picker(selection: $appearance) {
-            ForEach(AppAppearance.allCases) { mode in
-                Text(mode.title).tag(mode)
-            }
-        } label: {
-            PreferenceLabel(title: "Appearance", symbol: appearance.symbol, color: .indigo)
-        }
-        .pickerStyle(.menu)
-        .tint(HomeTheme.secondary)
-    }
-}
-
-private struct AccentColorPicker: View {
-    @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
-
-    var body: some View {
-        Picker(selection: $accentColor) {
-            ForEach(AppAccentColor.allCases) { option in
-                HStack(spacing: 8) {
-                    Image(uiImage: option.menuDot).renderingMode(.original)
-                    Text(option.title).foregroundStyle(HomeTheme.text)
-                }
-                .tag(option)
-            }
-        } label: {
-            PreferenceLabel(title: "Accent color", symbol: "paintbrush.pointed", color: .blue)
-        }
-        .pickerStyle(.menu)
-        .tint(HomeTheme.secondary)
-    }
-}
-
-/// A picker label that matches `ProfileRow` without its trailing detail.
 private struct PreferenceLabel: View {
     let title: LocalizedStringKey
     let symbol: String
@@ -757,12 +720,6 @@ private struct AppSettingsView: View {
 
     var body: some View {
         List {
-            Section {
-                AppearancePicker()
-                AccentColorPicker()
-            }
-            .listRowBackground(HomeTheme.surface)
-
             Section {
                 LanguageRow()
                 DefaultCurrencyRow()
