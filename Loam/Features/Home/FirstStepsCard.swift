@@ -52,7 +52,7 @@ struct FirstStepsCard: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("First steps")
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(HomeTheme.text)
                     .accessibilityAddTraits(.isHeader)
                 Text("Three quick steps to get started.")

@@ -9,6 +9,8 @@ struct BalancePerson: Hashable {
 /// One person's profile: where the two of you stand, and every shared
 /// expense and repayment between you.
 struct PersonBalanceView: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 52
+
     let person: BalancePerson
 
     @EnvironmentObject private var authSession: AuthSession
@@ -68,7 +70,7 @@ struct PersonBalanceView: View {
                     AvatarView(userId: person.personId, size: 28, name: person.displayName)
                         .accessibilityHidden(true)
                     Text(person.displayName)
-                        .font(.system(.headline, design: .rounded))
+                        .font(.headline)
                         .foregroundStyle(HomeTheme.text)
                         .lineLimit(1)
                 }
@@ -132,7 +134,7 @@ struct PersonBalanceView: View {
                     .font(.system(size: 17, weight: .semibold))
                     .accessibilityHidden(true)
                 Text("All settled up")
-                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .font(.body.weight(.semibold))
             }
             .foregroundStyle(.green)
             .padding(.horizontal, 16)
@@ -144,18 +146,18 @@ struct PersonBalanceView: View {
                 ForEach(balances) { balance in
                     VStack(spacing: 2) {
                         Text(balance.amountMinor > 0 ? "Owes you" : "You owe")
-                            .font(.system(.subheadline, design: .rounded).weight(.medium))
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(BalanceTone.color(for: balance.amountMinor))
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(MoneyFormatter.heroAmount(from: balance.money))
-                                .font(.system(size: 52, weight: .bold, design: .rounded))
+                                .font(.auroraDisplay(amountSize))
                                 .monospacedDigit()
                                 .foregroundStyle(HomeTheme.text)
                                 .contentTransition(.numericText(value: Double(balance.money.amountMinor)))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
                             Text(balance.currencyCode)
-                                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                                .font(.title3.weight(.medium))
                                 .foregroundStyle(HomeTheme.secondary)
                         }
                     }
@@ -176,7 +178,7 @@ struct PersonBalanceView: View {
                 .font(.system(size: 15, weight: .semibold))
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .font(.subheadline.weight(.semibold))
                 .multilineTextAlignment(.leading)
         }
         .foregroundStyle(.orange)
@@ -265,7 +267,7 @@ struct PersonBalanceView: View {
 /// Green when money comes back to the viewer, orange when the viewer owes.
 enum BalanceTone {
     static func color(for amountMinor: Int) -> Color {
-        amountMinor > 0 ? .green : .orange
+        amountMinor > 0 ? Aurora.incoming : Aurora.outgoing
     }
 }
 
@@ -290,7 +292,7 @@ private struct BalanceHistoryRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.displayTitle)
-                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(HomeTheme.text)
                     .lineLimit(2)
                 Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
@@ -302,13 +304,13 @@ private struct BalanceHistoryRow: View {
 
             VStack(alignment: .trailing, spacing: 2) {
                 Text(amountText)
-                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .font(.body.weight(.semibold))
                     .monospacedDigit()
                     .strikethrough(!counts)
                     .foregroundStyle(counts ? HomeTheme.text : HomeTheme.tertiary)
                     .accessibilityLabel(entry.currencyCode == nil ? String(localized: "\(amountText), currency unavailable") : amountText)
                 Text(status)
-                    .font(.system(.caption, design: .rounded).weight(.medium))
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(statusColor)
             }
         }

@@ -12,7 +12,7 @@ struct ExpenseChangesSheet: View {
             List {
                 Section {
                     Text(event.sentence(viewerId: viewerId ?? event.actorId))
-                        .font(.system(.subheadline, design: .rounded))
+                        .font(.subheadline)
                     Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
                         .font(.caption)
                         .foregroundStyle(.secondary)

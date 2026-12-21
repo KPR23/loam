@@ -167,7 +167,7 @@ struct LoamPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, design: .rounded))
+            .font(.headline)
             .foregroundStyle(Color(.systemBackground))
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(Color.primary, in: Capsule())
@@ -186,7 +186,7 @@ struct LoamSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, design: .rounded))
+            .font(.headline)
             .foregroundStyle(Color.primary)
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(Color.primary.opacity(0.1), in: Capsule())
@@ -225,7 +225,7 @@ struct LoamEmptyState<Action: View>: View {
             CategoryIconTile(systemImage: systemImage, color: HomeTheme.accent, size: 64)
             VStack(spacing: 6) {
                 Text(title)
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(HomeTheme.text)
                 Text(message)
                     .font(.subheadline)

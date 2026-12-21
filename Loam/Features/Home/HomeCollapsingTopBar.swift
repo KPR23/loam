@@ -108,7 +108,7 @@ struct HomeCollapsingTopBar: View {
 
         return HStack(alignment: .lastTextBaseline, spacing: 4) {
             Text(MoneyFormatter.heroAmount(from: amount))
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 22, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(HomeTheme.text)
                 .contentTransition(.numericText(value: amountValue))
@@ -116,7 +116,7 @@ struct HomeCollapsingTopBar: View {
                 .minimumScaleFactor(0.6)
 
             Text(amount.currencyCode)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(HomeTheme.secondary)
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: amountValue)

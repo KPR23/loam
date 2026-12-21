@@ -854,28 +854,3 @@ private struct CollapsedAmountSubtitle: ViewModifier {
         }
     }
 }
-
-/// The night ground with the aurora behind the top of the list. The glow moves with the content, so
-/// it leaves with the hero and the expenses read on a calm ground (iOS 18 and later; earlier it stays).
-private struct AuroraScrollGlow: ViewModifier {
-    @State private var offset: CGFloat = 0
-
-    func body(content: Content) -> some View {
-        if #available(iOS 18.0, *) {
-            content
-                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
-                    offset = max(0, new)
-                }
-                .background(alignment: .top) { glow.offset(y: -offset) }
-                .background(Aurora.night.ignoresSafeArea())
-        } else {
-            content
-                .background(alignment: .top) { glow }
-                .background(Aurora.night.ignoresSafeArea())
-        }
-    }
-
-    private var glow: some View {
-        AuroraGlow(height: 620).ignoresSafeArea(edges: .top)
-    }
-}

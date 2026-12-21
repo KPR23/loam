@@ -41,7 +41,7 @@ struct ExpenseCategoryPicker: View {
                         .frame(width: 22, alignment: .center)
 
                     Text(category.displayName)
-                        .font(.system(.body, design: .rounded))
+                        .font(.body)
                         .foregroundStyle(.primary)
 
                     chevron
@@ -59,7 +59,7 @@ struct ExpenseCategoryPicker: View {
                 categoryIcon
 
                 Text(category.displayName)
-                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 

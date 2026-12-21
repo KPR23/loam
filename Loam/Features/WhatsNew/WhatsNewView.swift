@@ -10,7 +10,7 @@ struct WhatsNewView: View {
             VStack(alignment: .leading, spacing: 32) {
                 VStack(spacing: 6) {
                     Text("What’s New in Loam")
-                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                        .font(.largeTitle.weight(.bold))
                         .multilineTextAlignment(.center)
                     if update.releases.count == 1, let release = update.releases.first {
                         Text("Version \(release.version)")

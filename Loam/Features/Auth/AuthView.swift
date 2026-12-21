@@ -23,7 +23,7 @@ struct AuthView: View {
                             LoamArcMark()
                         }
                         Text("Track your spending.\nSplit bills with friends.")
-                            .font(.system(.title3, design: .rounded).weight(.medium))
+                            .font(.title3.weight(.medium))
                             .foregroundStyle(HomeTheme.secondary)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
@@ -142,7 +142,7 @@ struct AuthView: View {
     private var deletionStatusCard: some View {
         VStack(spacing: 10) {
             Label(deletionTitle, systemImage: deletionSymbol)
-                .font(.system(.headline, design: .rounded))
+                .font(.headline)
             Text(deletionDetail)
                 .font(.footnote)
                 .multilineTextAlignment(.center)

@@ -18,7 +18,7 @@ struct ExpenseLocationPicker: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(location?.name ?? String(localized: "Location"))
-                            .font(.system(.body, design: .rounded))
+                            .font(.body)
                             .foregroundStyle(location == nil ? .secondary : .primary)
                             .lineLimit(1)
                         if let subtitle = location?.displaySubtitle {
@@ -243,7 +243,7 @@ private struct PlacePickerSheet: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(selected.name)
-                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .font(.body.weight(.semibold))
                 if let subtitle = selected.displaySubtitle {
                     Text(subtitle)
                         .font(.caption)

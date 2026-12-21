@@ -26,7 +26,7 @@ struct LoamArcMark: View {
                 BudgetArcMosaic(layout: layout, categoryBreakdown: Self.brandMix, reveal: reveal, tileShape: .circle)
 
                 Text("Loam")
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                    .font(.system(size: 48, weight: .bold))
                     .foregroundStyle(HomeTheme.text)
                     .position(x: anchor.x, y: anchor.y)
             }

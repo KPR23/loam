@@ -46,7 +46,7 @@ struct AnalyticsConsentSheet: View {
 
             VStack(spacing: 8) {
                 Text("Help improve Loam")
-                    .font(.system(.title2, design: .rounded).weight(.semibold))
+                    .font(.title2.weight(.semibold))
                 Text("Share a few usage counts tied to a random account ID so we can see how people get started and what they use.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
