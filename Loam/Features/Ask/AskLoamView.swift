@@ -23,7 +23,12 @@ struct AskLoamView: View {
                         ForEach(model.messages) { message in
                             row(for: message).id(message.id)
                         }
-                        if model.isWorking { ProgressView().padding(.leading, 4) }
+                        if model.isWorking {
+                            EmberMark(size: 28, isThinking: true)
+                                .padding(.leading, 4)
+                                .accessibilityElement()
+                                .accessibilityLabel("Loading")
+                        }
                     }
                     .padding()
                 }
@@ -44,21 +49,39 @@ struct AskLoamView: View {
         .onAppear { isFocused = true }
     }
 
+    /// Ember, one line on what to ask, and three questions to start with as plain rows.
     private var intro: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Aurora.Space.l) {
+            EmberMark(size: 48)
+                .frame(maxWidth: .infinity)
+                .padding(.top, Aurora.Space.xl)
             Text("Ask how much you spent in a month or a year, compare two periods, or limit it to a category.")
                 .foregroundStyle(.secondary)
-            ForEach(suggestions, id: \.self) { suggestion in
-                Button {
-                    send(suggestion)
-                } label: {
-                    Text(verbatim: suggestion)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(.thinMaterial, in: Capsule())
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            VStack(spacing: 0) {
+                ForEach(suggestions, id: \.self) { suggestion in
+                    Button {
+                        send(suggestion)
+                    } label: {
+                        HStack {
+                            Text(verbatim: suggestion)
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, Aurora.Space.m)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if suggestion != suggestions.last {
+                        Divider().overlay(Aurora.hairline)
+                    }
                 }
-                .buttonStyle(.plain)
             }
+            .padding(.horizontal, Aurora.Space.l)
+            .background(Aurora.raised, in: .rect(cornerRadius: Aurora.radius))
         }
     }
 
@@ -69,7 +92,7 @@ struct AskLoamView: View {
             Text(text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18))
+                .background(HomeTheme.accentFill, in: RoundedRectangle(cornerRadius: 18))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         case let .answer(answer):
@@ -87,7 +110,7 @@ struct AskLoamView: View {
                 .onSubmit { send(draft) }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(.thinMaterial, in: Capsule())
+                .modifier(GlassCard(radius: 22))
             Button {
                 send(draft)
             } label: {
@@ -98,7 +121,6 @@ struct AskLoamView: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
-        .background(.bar)
     }
 
     private func send(_ text: String) {
