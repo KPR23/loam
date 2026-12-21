@@ -153,19 +153,19 @@ struct ExpenseDetailSheet: View {
         NavigationStack {
             List {
                 Section {
+                    // What it was, then what it cost you. The category is in Details below, so it isn't repeated here.
                     VStack(spacing: 0) {
-                        CategoryIconTile(
-                            systemImage: viewerCategory.systemImage,
-                            color: viewerCategory.color,
-                            size: 64
-                        )
+                        Text(expense.displayTitle)
+                            .font(.headline)
+                            .foregroundStyle(HomeTheme.secondary)
+                            .multilineTextAlignment(.center)
 
                         Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
                             .font(.auroraDisplay(amountSize))
                             .monospacedDigit()
                             .strikethrough(expense.isRefunded)
                             .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
-                            .padding(.top, 16)
+                            .padding(.top, 6)
 
                         if expense.isRefunded {
                             Text("Refunded")
@@ -178,12 +178,8 @@ struct ExpenseDetailSheet: View {
                                 .foregroundStyle(HomeTheme.secondary)
                                 .padding(.top, 4)
                         }
-
-                        Text(viewerCategory.displayName)
-                            .font(.headline)
-                            .foregroundStyle(HomeTheme.secondary)
-                            .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
                     }
+                    .padding(.vertical, Aurora.Space.m)
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                 }
