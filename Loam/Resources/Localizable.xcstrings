@@ -42,6 +42,36 @@
         }
       }
     },
+    "Hide breakdown": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj podział"
+          }
+        }
+      }
+    },
+    "Personal": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osobiste"
+          }
+        }
+      }
+    },
+    "Show breakdown": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż podział"
+          }
+        }
+      }
+    },
     "Shows what changed": {
       "localizations": {
         "pl": {
@@ -58,6 +88,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udostępniono"
+          }
+        }
+      }
+    },
+    "Spent this month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydano w tym miesiącu"
           }
         }
       }
@@ -11581,6 +11621,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twój udział z %@"
+          }
+        }
+      }
+    },
+    "Your share of splits": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja część podziałów"
           }
         }
       }

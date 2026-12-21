@@ -38,8 +38,6 @@ struct HomeView: View {
     @State private var unseenApplePayIds: Set<UUID> = []
     @State private var isHomeVisible = false
 
-    private let homePendingPreviewLimit = 2
-
     private var monthChangeAnimation: Animation {
         HomeMonthChange.animation(reduceMotion: reduceMotion)
     }
@@ -48,20 +46,15 @@ struct HomeView: View {
         NavigationStack {
             List {
                 Section {
-                    MonthlySpendHero(
-                        amount: expenseStore.summary.totalMine,
-                        categoryBreakdown: expenseStore.summary.categoryBreakdown,
+                    AuroraHero(
+                        summary: expenseStore.summary,
                         comparison: expenseStore.spendComparison,
-                        isLoading: isLoadingMonth,
-                        reloadToken: arcReloadToken,
-                        collapseProgress: collapseProgress,
-                        isAmountHidden: isTopBarCollapsed,
-                        displayedReveal: $arcReveal
+                        isLoading: isLoadingMonth
                     )
                     .id(expenseStore.period)
                     .transition(monthContentTransition)
                     .reportHomeHeroScrollOffset()
-                    .listRowInsets(EdgeInsets(top: -2, leading: 0, bottom: 0, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: 0, leading: Aurora.Space.l, bottom: Aurora.Space.s, trailing: Aurora.Space.l))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
 
@@ -97,7 +90,7 @@ struct HomeView: View {
             }
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
-            .background(HomeTheme.background.ignoresSafeArea())
+            .modifier(AuroraScrollGlow())
             .animation(monthChangeAnimation, value: expenseStore.period)
             .onChange(of: expenseStore.period) { _, _ in
                 // Month jumps from + / edit also keep this binding; reset so the dots can fill again.
@@ -105,19 +98,11 @@ struct HomeView: View {
                 reset.disablesAnimations = true
                 withTransaction(reset) { arcReveal = 0 }
             }
+            .navigationTitle(expenseStore.period.headerTitle())
+            .modifier(CollapsedAmountSubtitle(amount: expenseStore.summary.totalMine, isShown: isTopBarCollapsed && !isLoadingMonth))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HomeCollapsingTopBar(
-                        period: expenseStore.period,
-                        amount: expenseStore.summary.totalMine,
-                        isCollapsed: isTopBarCollapsed,
-                        isLoading: isLoadingMonth,
-                        containerWidth: listWidth,
-                        containerMinX: listMinX
-                    )
-                }
                 // Adjacent trailing items share one glass capsule on iOS 26, so calendar and search read as a group.
                 ToolbarItem(placement: .topBarTrailing) {
                     HomeTopBarCalendarButton(
@@ -436,50 +421,39 @@ struct HomeView: View {
         .padding(.horizontal, 20)
     }
 
+    /// One row that says how many friends' expenses wait for approval; the expenses and their
+    /// Accept buttons are one tap away, so they never push the month's own expenses down.
     @ViewBuilder
     private var pendingAcceptanceSection: some View {
         if !isLoadingMonth, let userId = authSession.userId {
             let allPending = expenseStore.pendingAcceptanceExpenses
             if !allPending.isEmpty {
-                let preview = Array(allPending.prefix(homePendingPreviewLimit))
-                let remainingCount = allPending.count - preview.count
-
                 Section {
-                    ForEach(preview) { expense in
-                        PendingExpenseListRow(
-                            expense: expense,
-                            myUserId: userId,
-                            onProposeEdit: {
-                                actionRequest = .proposeEdit(expense)
-                            },
-                            onShowDetails: {
-                                selectedExpense = expense
+                    Button {
+                        showAllPendingExpenses = true
+                    } label: {
+                        HStack(spacing: Aurora.Space.m) {
+                            Image(systemName: "tray.and.arrow.down.fill")
+                                .foregroundStyle(Aurora.split)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Awaiting your approval · \(allPending.count)")
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(HomeTheme.text)
+                                Text(PendingAcceptanceFormatting.totalText(for: allPending, userId: userId))
+                                    .font(.subheadline)
+                                    .foregroundStyle(HomeTheme.secondary)
+                                    .monospacedDigit()
                             }
-                        )
-                    }
-
-                    if remainingCount > 0 {
-                        Button {
-                            showAllPendingExpenses = true
-                        } label: {
-                            HStack {
-                                Text("See all")
-                                    .font(.subheadline.weight(.medium))
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(HomeTheme.tertiary)
-                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(HomeTheme.tertiary)
                         }
-                        .tint(HomeTheme.text)
-                        .accessibilityHint("Shows all expenses awaiting your approval")
+                        .contentShape(Rectangle())
                     }
-                } header: {
-                    PendingAcceptanceFormatting.sectionHeader(
-                        expenses: allPending,
-                        userId: userId,
-                        previewLimit: homePendingPreviewLimit
-                    )
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows all expenses awaiting your approval")
                 }
                 .listRowBackground(HomeTheme.surface)
             }
@@ -616,7 +590,9 @@ struct HomeView: View {
                 } header: {
                     daySectionHeader(date: section.date, expenses: section.expenses)
                 }
-                .listRowBackground(HomeTheme.surface)
+                // Rows sit straight on the night ground, divided by hairlines, so the list reads as one ledger.
+                .listRowBackground(Color.clear)
+                .listRowSeparatorTint(Aurora.hairline)
             }
         }
 
@@ -724,13 +700,11 @@ struct HomeView: View {
     private func daySectionHeader(title: Text, total: Text) -> some View {
         HStack(alignment: .firstTextBaseline) {
             title
-                .font(.subheadline)
-                .fontWeight(.regular)
-                .foregroundStyle(HomeTheme.secondary)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(HomeTheme.text)
             Spacer()
             total
-                .font(.system(.subheadline, design: .rounded))
-                .fontWeight(.regular)
+                .font(.subheadline)
                 .foregroundStyle(HomeTheme.secondary)
                 .monospacedDigit()
         }
@@ -865,4 +839,43 @@ struct HomeView: View {
         .environmentObject(PushNotificationStore.shared)
         .environmentObject(AppNavigator())
         .environmentObject(ConnectionStore())
+}
+
+/// Once the hero's total has scrolled away, the bar keeps it under the month (iOS 26 and later).
+private struct CollapsedAmountSubtitle: ViewModifier {
+    let amount: Money
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.navigationSubtitle(isShown ? MoneyFormatter.string(from: amount) : "")
+        } else {
+            content
+        }
+    }
+}
+
+/// The night ground with the aurora behind the top of the list. The glow moves with the content, so
+/// it leaves with the hero and the expenses read on a calm ground (iOS 18 and later; earlier it stays).
+private struct AuroraScrollGlow: ViewModifier {
+    @State private var offset: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, new in
+                    offset = max(0, new)
+                }
+                .background(alignment: .top) { glow.offset(y: -offset) }
+                .background(Aurora.night.ignoresSafeArea())
+        } else {
+            content
+                .background(alignment: .top) { glow }
+                .background(Aurora.night.ignoresSafeArea())
+        }
+    }
+
+    private var glow: some View {
+        AuroraGlow(height: 620).ignoresSafeArea(edges: .top)
+    }
 }
