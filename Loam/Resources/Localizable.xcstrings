@@ -113,6 +113,16 @@
         }
       }
     },
+    "Turn On": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz"
+          }
+        }
+      }
+    },
     "You undid Apple Intelligence’s merchant “%@” and restored “%@”": {
       "localizations": {
         "pl": {
