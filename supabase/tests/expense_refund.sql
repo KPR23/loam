@@ -128,7 +128,26 @@ select public.mark_expense_refunded(
   current_setting('test.p')::uuid,true,(select version from public.expense where id=current_setting('test.p')::uuid));
 do $$ begin
   assert not exists(select 1 from public.awaiting_acceptance_snapshot()),'Refunded pending share still awaiting';
-  assert not exists(select 1 from public.balance_snapshot() where amount_minor=2000),'Refunded open split still in balance';
+end $$;
+
+select public.save_expense(jsonb_build_object(
+  'id',current_setting('test.s'),'amount_minor',4000,'currency','PLN','category','groceries',
+  'title','Open refund','spent_at',current_date,'paid_by',current_setting('test.a'),
+  'shares',jsonb_build_array(
+    jsonb_build_object('user_id',current_setting('test.a'),'amount_minor',2000),
+    jsonb_build_object('user_id',current_setting('test.b'),'amount_minor',2000)
+  )));
+select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
+select public.respond_to_expense_share(current_setting('test.s')::uuid,'accept');
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+do $$ begin
+  assert (select amount_minor from public.balance_snapshot() where person_id=current_setting('test.b')::uuid)=2000,
+    'Accepted split should be owed';
+end $$;
+select public.mark_expense_refunded(
+  current_setting('test.s')::uuid,true,(select version from public.expense where id=current_setting('test.s')::uuid));
+do $$ begin
+  assert not exists(select 1 from public.balance_snapshot()),'Refunded open split still in balance';
 end $$;
 select 'ok 3 - open and pending refunds clear obligations and awaiting' as result;
 

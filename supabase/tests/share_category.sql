@@ -68,6 +68,7 @@ do $$ begin
  assert (select custom_category_id=current_setting('test.mine')::uuid from public.expense_share
    where expense_id=current_setting('test.e')::uuid and user_id=current_setting('test.b')::uuid),'A skipped filing changed the share';
 end $$;
+select 'ok 4 - background filing never overwrites a choice' as result;
 do $$ declare denied boolean:=false; begin
  assert (select custom_category_id=current_setting('test.mine')::uuid from public.expense_share
    where expense_id=current_setting('test.e')::uuid and user_id=current_setting('test.b')::uuid),'Custom category not filed';
@@ -78,8 +79,7 @@ do $$ declare denied boolean:=false; begin
  assert pg_temp.share_category('test.b')='other' and not exists(select 1 from public.expense_share where custom_category_id is not null),
    'Deleting a category left shares in it';
 end $$;
-select 'ok 4 - a Pro member files a share under their own category' as result;
-select 'ok 5 - background filing never overwrites a choice' as result;
+select 'ok 5 - a Pro member files a share under their own category' as result;
 
 -- Filing a share is recorded in the filer's own history only: assigned the first time, changed after that,
 -- nothing when the category stays the same.

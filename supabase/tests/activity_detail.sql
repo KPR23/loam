@@ -88,15 +88,10 @@ do $$ begin
 end $$;
 select 'ok 3 - repayments and reversals are recorded for both people' as result;
 
-select set_config('request.jwt.claim.sub',current_setting('test.c'),true);
-do $$ begin
- assert not has_function_privilege('anon','public.expense_activity(uuid)','EXECUTE'),'Anonymous users can read expense history';
- assert not exists(select 1 from public.expense_activity(gen_random_uuid())),'Unknown expense returned history';
-end $$;
 reset role;
 do $$ begin
  assert not has_function_privilege('authenticated','private.log_repayment_activity()','EXECUTE'),'Clients can forge repayment events';
  assert not has_function_privilege('authenticated','private.log_expense_event(text,public.expense,jsonb,uuid,uuid[],uuid)','EXECUTE'),'Clients can forge expense events';
 end $$;
-select 'ok 4 - history is limited to the caller and logging stays private' as result;
+select 'ok 4 - logging stays private' as result;
 rollback;

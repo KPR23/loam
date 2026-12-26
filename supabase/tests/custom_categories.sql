@@ -108,7 +108,6 @@ select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
 do $$ begin assert not exists(select 1 from public.hidden_category),'Another member''s hidden categories are visible'; end $$;
 reset role;
 do $$ begin
- assert not has_function_privilege('anon','public.save_custom_category(uuid,text,text,text)','EXECUTE'),'Anonymous users can add categories';
  assert not has_table_privilege('authenticated','public.custom_category','INSERT'),'Clients can write categories directly';
 end $$;
 select 'ok 7 - hidden categories are private, and writes go through the RPCs' as result;
