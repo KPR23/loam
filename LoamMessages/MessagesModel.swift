@@ -85,19 +85,7 @@ final class MessagesModel {
     private var work: Task<Void, Never>?
 
     func showExpenses() {
-        guard let (account, backend) = start() else { return }
-        screen = .expenses(.loading)
-        work?.cancel()
-        work = Task {
-            do {
-                let expenses = try await backend.sendableExpenses(for: account.userId)
-                guard !Task.isCancelled else { return }
-                screen = .expenses(.loaded(expenses))
-            } catch {
-                guard !Task.isCancelled else { return }
-                screen = .expenses(.failed)
-            }
-        }
+        showList(Screen.expenses) { backend, userId in try await backend.sendableExpenses(for: userId) }
     }
 
     func show(_ tab: Tab) {
@@ -109,33 +97,28 @@ final class MessagesModel {
     }
 
     func showPending() {
-        guard let (account, backend) = start() else { return }
-        screen = .pending(.loading)
-        work?.cancel()
-        work = Task {
-            do {
-                let expenses = try await backend.pendingExpenses(for: account.userId)
-                guard !Task.isCancelled else { return }
-                screen = .pending(.loaded(expenses))
-            } catch {
-                guard !Task.isCancelled else { return }
-                screen = .pending(.failed)
-            }
-        }
+        showList(Screen.pending) { backend, userId in try await backend.pendingExpenses(for: userId) }
     }
 
     func showDebts() {
-        guard let (_, backend) = start() else { return }
-        screen = .debts(.loading)
+        showList(Screen.debts) { backend, _ in try await backend.debts() }
+    }
+
+    private func showList<Item>(
+        _ list: @escaping (Load<[Item]>) -> Screen,
+        fetch: @escaping (ExpenseBackend, UUID) async throws -> [Item]
+    ) {
+        guard let (account, backend) = start() else { return }
+        screen = list(.loading)
         work?.cancel()
         work = Task {
             do {
-                let debts = try await backend.debts()
+                let items = try await fetch(backend, account.userId)
                 guard !Task.isCancelled else { return }
-                screen = .debts(.loaded(debts))
+                screen = list(.loaded(items))
             } catch {
                 guard !Task.isCancelled else { return }
-                screen = .debts(.failed)
+                screen = list(.failed)
             }
         }
     }
@@ -201,8 +184,7 @@ final class MessagesModel {
 
     func reload() {
         switch screen {
-        case .signedOut, .sessionExpired: showExpenses()
-        case .expenses: showExpenses()
+        case .signedOut, .sessionExpired, .expenses: showExpenses()
         case .pending: showPending()
         case .debts: showDebts()
         case .settle: settle()
