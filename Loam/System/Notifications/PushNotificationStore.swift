@@ -73,7 +73,6 @@ final class PushNotificationStore: ObservableObject {
             return
         }
         await refreshPermission()
-        await loadPreferences()
     }
 
     /// Call before the session ends so the backend stops pushing to this phone for the account.

@@ -47,6 +47,7 @@ final class PushNotificationStoreTests: XCTestCase {
         var failsRegister = false
         var registerDelay: Duration = .zero
         var events: [String] = []
+        var fetchCalls = 0
         func registerDevice(token: String, environment: PushEnvironment) async throws {
             try await Task.sleep(for: registerDelay)
             if failsRegister { throw URLError(.notConnectedToInternet) }
@@ -54,7 +55,10 @@ final class PushNotificationStoreTests: XCTestCase {
             events.append("register")
         }
         func unregisterDevice(token: String) async throws { unregistered.append(token); events.append("unregister") }
-        func fetchPreferences() async throws -> NotificationPreferences { stored }
+        func fetchPreferences() async throws -> NotificationPreferences {
+            fetchCalls += 1
+            return stored
+        }
         func savePreferences(_ preferences: NotificationPreferences) async throws {
             try await Task.sleep(for: saveDelay)
             if failsSave { throw URLError(.notConnectedToInternet) }
@@ -174,6 +178,7 @@ final class PushNotificationStoreTests: XCTestCase {
         async let saving: Void = store.setPreference(.changes, enabled: false)
         try? await Task.sleep(for: .milliseconds(10))
         await store.activate(userId: TestUser.bob)
+        await store.loadPreferences()
         await saving
         XCTAssertEqual(store.preferencesState, .loaded)
         XCTAssertEqual(store.preferences, repository.stored, "The old account's save changed the new account's switches")
@@ -183,6 +188,9 @@ final class PushNotificationStoreTests: XCTestCase {
         repository.stored = NotificationPreferences(requests: true, replies: false, changes: true, repayments: true)
         let store = makeStore()
         await store.activate(userId: TestUser.alice)
+        XCTAssertEqual(repository.fetchCalls, 0, "Activation fetched preferences nobody asked to see")
+        await store.loadPreferences()
+        XCTAssertEqual(repository.fetchCalls, 1)
         XCTAssertEqual(store.preferencesState, .loaded)
         XCTAssertFalse(store.preferences.replies)
 
