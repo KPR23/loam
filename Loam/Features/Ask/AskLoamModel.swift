@@ -51,8 +51,10 @@ final class AskLoamModel {
             return
         }
         do {
-            for period in [query.period] + (query.comparison.map { [$0] } ?? []) {
-                for month in period.months { await ExchangeRateStore.shared.ensureRates(for: month) }
+            await withTaskGroup(of: Void.self) { group in
+                for month in query.months {
+                    group.addTask { await ExchangeRateStore.shared.ensureRates(for: month) }
+                }
             }
             let answer = try await SpendingQueryEngine.run(
                 query,
