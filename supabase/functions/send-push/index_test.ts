@@ -20,7 +20,7 @@ Deno.test("every activity kind has text", () => {
     "accepted", "rejected", "proposal_accepted", "proposal_rejected", "auto_accepted",
     "edited", "participant_removed", "deleted", "proposal_superseded",
     "refunded", "refund_undone",
-    "repayment_recorded", "repayment_reversed", "repayment_received",
+    "repayment_recorded", "repayment_reversed", "repayment_received", "managed_repayment_recorded", "managed_repayment_received",
   ];
   for (const kind of kinds) {
     if (pushContent(event({ kind }), viewer) === null) throw new Error(`${kind} has no text`);
@@ -49,6 +49,18 @@ Deno.test("repayments carry the amount and ignore the expense title", () => {
   const recorded = pushContent(event({ kind: "repayment_recorded", expense_id: null, expense_title: "" }), viewer);
   assertEquals(recorded?.title, "Repayment");
   if (!/25,00/.test(recorded?.body ?? "")) throw new Error(`Amount missing: ${recorded?.body}`);
+});
+
+Deno.test("a repayment with someone the viewer added names both people in payment order", () => {
+  const managed = { recipient_id: "c1", recipient_name: "Zosia", expense_id: null, expense_title: "Repayment" };
+  const received = pushContent(event({ ...managed, kind: "managed_repayment_received" }), viewer);
+  assertEquals(received?.title, "Repayment");
+  if (!/^Zosia paid Anna back 25,00/.test(received?.body ?? "")) throw new Error(`Wrong text: ${received?.body}`);
+  const recorded = pushContent(event({ ...managed, kind: "managed_repayment_recorded" }), viewer);
+  if (!/^Anna paid Zosia back 25,00/.test(recorded?.body ?? "")) throw new Error(`Wrong text: ${recorded?.body}`);
+  // A build from before this text doesn't have its key.
+  assertEquals(pushAlert(recorded!, 1), { title: "Repayment", body: recorded!.body });
+  assertEquals(pushAlert(recorded!, 2), { "title-loc-key": "Repayment", "loc-key": "%@ paid %@ back %@", "loc-args": recorded!.locArgs });
 });
 
 Deno.test("a blank title falls back and an unknown kind sends nothing", () => {

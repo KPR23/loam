@@ -4,8 +4,9 @@
 # (Profile → Developer, or the sign-in screen's test account button) to see it.
 #
 # It first deletes the expenses that only Julia, Philip and Julia's friends without an account take part in
-# (created by Julia or by Philip), then loads the scenario. Expenses shared with anyone else, such as your own
-# account, are never touched. Without --yes it only prints what it would delete.
+# (created by Julia or by Philip) and Julia's and Philip's repayments with friends without an account, then
+# loads the scenario. Expenses shared with anyone else, such as your own account, are never touched.
+# Without --yes it only prints what it would delete.
 # Friends stay: Julia keeps Philip and her friends without an account (scenarios reuse those by name), so
 # `empty` here means no expenses rather than a brand-new account.
 #
@@ -115,6 +116,12 @@ delete from public.expense where id = any(string_to_array(nullif(current_setting
 select set_config('request.jwt.claim.sub', :'philip', true);
 delete from public.expense where id = any(string_to_array(nullif(current_setting('seed.philip_ids'), ''), ',')::uuid[]);
 reset role;
+-- Repayments with a friend without an account belong to the expenses above; left behind, they would count
+-- against the scenario's new ones. No participant can delete a repayment, so this runs as the owner.
+delete from public.repayment r using public.profile p
+where p.managed_by in (:'julia'::uuid, :'philip'::uuid)
+  and ((r.from_user = p.id and r.to_user in (:'julia'::uuid, :'philip'::uuid))
+    or (r.to_user = p.id and r.from_user in (:'julia'::uuid, :'philip'::uuid)));
 do \$\$ begin
   if exists (select 1 from public.expense e
              where e.id = any(string_to_array(nullif(current_setting('seed.julia_ids'), ''), ',')::uuid[])

@@ -22,6 +22,16 @@
         }
       }
     },
+    "%@ paid %@ back": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ oddaje pieniądze: %2$@"
+          }
+        }
+      }
+    },
     "Changed: %@": {
       "localizations": {
         "pl": {
@@ -48,6 +58,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Po"
+          }
+        }
+      }
+    },
+    "Owes %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma do oddania: %@"
+          }
+        }
+      }
+    },
+    "People without an account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osoby bez konta"
           }
         }
       }
@@ -83,12 +113,32 @@
         }
       }
     },
+    "What people you added and others owe each other. The other person records repayments.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozliczenia między osobami, które dodajesz, a innymi. Spłatę zapisuje ta druga osoba."
+          }
+        }
+      }
+    },
     "You can suggest friends you share with the expense owner.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Możesz zaproponować znajomych, których macie wspólnych z autorem wydatku."
+          }
+        }
+      }
+    },
+    "You don’t owe anyone, and nobody owes you.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie masz nic do oddania i nikt nie ma nic do oddania Tobie."
           }
         }
       }
@@ -12928,6 +12978,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ cofa zwrot tego wydatku"
+          }
+        }
+      }
+    },
+    "%@ paid %@ back %@": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ paid %@ back %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ oddaje pieniądze: %2$@, %3$@"
           }
         }
       }

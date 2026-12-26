@@ -25,9 +25,8 @@ export interface PushContent {
 
 // Keys in Loam/Resources/Localizable.xcstrings; the English text is the key.
 // scripts/check-localizations.py checks each is there. A build only knows the keys it shipped with,
-// so a new key needs a higher version here and in SupabaseNotificationRepository, and pushAlert must
-// send it only to devices at that version.
-export const PUSH_STRINGS_VERSION = 1;
+// so a new key needs a higher version in SupabaseNotificationRepository and a line in ADDED_IN with it,
+// and pushAlert sends it only to devices at that version.
 export const PUSH_STRINGS = {
   expense: "Expense",
   repayment: "Repayment",
@@ -49,7 +48,13 @@ export const PUSH_STRINGS = {
   repaymentRecorded: "%@ paid you back %@",
   repaymentReceived: "%@ recorded that you paid them back %@",
   repaymentReversed: "%@ reversed a repayment of %@",
+  managedRepayment: "%@ paid %@ back %@",
 } as const;
+
+// The version that brought each key added after version 1.
+const ADDED_IN: Record<string, number> = {
+  [PUSH_STRINGS.managedRepayment]: 2,
+};
 
 function possessive(name: string): string {
   return name.endsWith("s") ? `${name}'` : `${name}'s`;
@@ -80,8 +85,8 @@ export function pushContent(event: PushEvent, viewerId: string): PushContent | n
   });
   const expense = (locKey: string, ...args: string[]) =>
     expenseTitle ? push(locKey, args, expenseTitle) : push(locKey, args, PUSH_STRINGS.expense, PUSH_STRINGS.expense);
-  const repayment = (locKey: string) =>
-    push(locKey, [actor, money(event.affected_share_minor, event.currency)], PUSH_STRINGS.repayment, PUSH_STRINGS.repayment);
+  const repayment = (locKey: string, ...people: string[]) =>
+    push(locKey, [...people, money(event.affected_share_minor, event.currency)], PUSH_STRINGS.repayment, PUSH_STRINGS.repayment);
   switch (event.kind) {
     case "shared": return expense(PUSH_STRINGS.shared, actor);
     case "accepted": return expense(PUSH_STRINGS.accepted, actor);
@@ -98,9 +103,12 @@ export function pushContent(event: PushEvent, viewerId: string): PushContent | n
     case "proposal_superseded": return expense(PUSH_STRINGS.proposalSuperseded, actor);
     case "refunded": return expense(PUSH_STRINGS.refunded, actor);
     case "refund_undone": return expense(PUSH_STRINGS.refundUndone, actor);
-    case "repayment_recorded": return repayment(PUSH_STRINGS.repaymentRecorded);
-    case "repayment_received": return repayment(PUSH_STRINGS.repaymentReceived);
-    case "repayment_reversed": return repayment(PUSH_STRINGS.repaymentReversed);
+    case "repayment_recorded": return repayment(PUSH_STRINGS.repaymentRecorded, actor);
+    case "repayment_received": return repayment(PUSH_STRINGS.repaymentReceived, actor);
+    case "repayment_reversed": return repayment(PUSH_STRINGS.repaymentReversed, actor);
+    // Sent to whoever added the recipient, a person without an account.
+    case "managed_repayment_recorded": return repayment(PUSH_STRINGS.managedRepayment, actor, recipient);
+    case "managed_repayment_received": return repayment(PUSH_STRINGS.managedRepayment, recipient, actor);
     default: return null;
   }
 }
@@ -108,7 +116,7 @@ export function pushContent(event: PushEvent, viewerId: string): PushContent | n
 // Keys only for builds that registered as having them: older ones would show the key, not a
 // translation, so they keep getting English text.
 export function pushAlert(content: PushContent, pushStrings: number): Record<string, unknown> {
-  if (pushStrings < PUSH_STRINGS_VERSION) return { title: content.title, body: content.body };
+  if (pushStrings < (ADDED_IN[content.locKey] ?? 1)) return { title: content.title, body: content.body };
   return {
     ...(content.titleLocKey ? { "title-loc-key": content.titleLocKey } : { title: content.title }),
     "loc-key": content.locKey,
