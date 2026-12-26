@@ -15,7 +15,7 @@ struct ToastOverlay: View {
             Spacer(minLength: 0)
             // Stacked, so a replaced card leaves in place while the next one arrives over it.
             ZStack(alignment: .bottom) {
-                if let toast = center.current {
+                if let toast = center.visible {
                     ToastCard(
                         toast: toast,
                         shownAt: center.shownAt,
@@ -45,8 +45,8 @@ struct ToastOverlay: View {
         .padding(.bottom, 64)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.current?.id)
-        .onChange(of: center.current?.id) { _, _ in dragOffset = 0 }
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.visible?.id)
+        .onChange(of: center.visible?.id) { _, _ in dragOffset = 0 }
     }
 
     /// Rises from above the tab bar with a little settle, and drops away quicker than it came.
@@ -157,9 +157,16 @@ struct ToastCard: View {
     /// The same rounded tile as `CategoryIconTile`, but its glyph keeps the row tile's size
     /// when the tile grows with longer text.
     private var icon: some View {
-        Image(systemName: toast.style.symbolName)
-            .font(.system(size: minTileSize * 0.44, weight: .semibold))
-            .foregroundStyle(toast.style.tint)
+        Group {
+            if toast.style == .progress {
+                ProgressView()
+                    .tint(toast.style.tint)
+            } else {
+                Image(systemName: toast.style.symbolName)
+                    .font(.system(size: minTileSize * 0.44, weight: .semibold))
+                    .foregroundStyle(toast.style.tint)
+            }
+        }
             .frame(width: tileSize, height: tileSize)
             .background(
                 toast.style.tint.opacity(isDark ? 0.22 : 0.14),
@@ -235,6 +242,7 @@ extension Toast.Style {
         case .error: "exclamationmark"
         case .warning: "exclamationmark.triangle.fill"
         case .info: "info"
+        case .progress: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -243,7 +251,7 @@ extension Toast.Style {
         case .success: .green
         case .error: .red
         case .warning: .orange
-        case .info: HomeTheme.accent
+        case .info, .progress: HomeTheme.accent
         }
     }
 }
@@ -259,7 +267,7 @@ struct ToastWindowInstaller<Content: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: ToastAnchorView<Content>, context: Context) {
-        uiView.update(isShowing: center.current != nil, makeContent: content)
+        uiView.update(isShowing: center.visible != nil, makeContent: content)
     }
 
     static func dismantleUIView(_ uiView: ToastAnchorView<Content>, coordinator: ()) {

@@ -166,3 +166,47 @@ final class UserFacingErrorTests: XCTestCase {
         XCTAssertEqual(UserFacingError.message(for: ExpenseRepositoryError.notFound), "This expense is no longer available.")
     }
 }
+
+@MainActor
+final class UpdatingToastTests: XCTestCase {
+    private let center = ToastCenter.shared
+
+    override func setUp() async throws {
+        center.expireCurrent()
+        center.setUpdating(false)
+    }
+
+    override func tearDown() async throws {
+        center.expireCurrent()
+        center.setUpdating(false)
+    }
+
+    func testAnotherToastShowsOverItWithoutEndingIt() throws {
+        center.setUpdating(true)
+        XCTAssertEqual(center.visible?.message, "Updating your data…")
+
+        center.show(.warning("Offline"))
+        XCTAssertEqual(center.visible?.message, "Offline")
+
+        center.expireCurrent()
+        XCTAssertEqual(center.visible?.message, "Updating your data…")
+    }
+
+    func testEndingTheUpdateLeavesAnUndoToastInPlace() {
+        var committed = false
+        center.show(.undoable("Deleted", undo: {}, commit: { committed = true }))
+        center.setUpdating(true)
+        center.setUpdating(false)
+
+        XCTAssertEqual(center.visible?.message, "Deleted")
+        XCTAssertFalse(committed)
+    }
+
+    func testItCanBeSwipedAway() throws {
+        center.setUpdating(true)
+
+        center.dismiss(try XCTUnwrap(center.visible).id)
+
+        XCTAssertNil(center.visible)
+    }
+}

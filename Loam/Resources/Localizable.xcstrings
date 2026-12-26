@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Updating your data…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uaktualniamy dane…"
+          }
+        }
+      }
+    },
     "%@ for %@": {
       "comment": "An introductory price and how long it lasts, e.g. 59,99 zł for 1 year",
       "localizations": {
