@@ -64,40 +64,6 @@ actor SupabaseBalanceRepository: BalanceRepository {
     }
 }
 
-struct CreateRepaymentParams: Encodable, Sendable {
-    let toUserId: UUID
-    let amountMinor: Int
-    let currency: String
-    let note: String?
-    let paidAt: String
-    let operationId: UUID
-
-    enum CodingKeys: String, CodingKey {
-        case toUserId = "p_to_user_id"
-        case amountMinor = "p_amount_minor"
-        case currency = "p_currency"
-        case note = "p_note"
-        case paidAt = "p_paid_at"
-        case operationId = "p_operation_id"
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(toUserId, forKey: .toUserId)
-        try container.encode(amountMinor, forKey: .amountMinor)
-        try container.encode(currency, forKey: .currency)
-        if let note {
-            try container.encode(note, forKey: .note)
-        } else {
-            // PostgREST resolves RPC overloads from the JSON key set. Omitting
-            // this optional key makes it search for a four-argument function.
-            try container.encodeNil(forKey: .note)
-        }
-        try container.encode(paidAt, forKey: .paidAt)
-        try container.encode(operationId, forKey: .operationId)
-    }
-}
-
 /// Same shape as `CreateRepaymentParams`, with the payer named instead of the recipient.
 struct CreateReceivedRepaymentParams: Encodable, Sendable {
     let fromUserId: UUID

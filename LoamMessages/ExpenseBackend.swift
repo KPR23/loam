@@ -138,27 +138,12 @@ struct ExpenseBackend {
 
     /// The same call as the app's "Record repayment". The operation ID makes a retry safe.
     func recordRepayment(of debt: Debt, operationId: UUID) async throws -> UUID {
-        struct Params: Encodable {
-            let to: UUID
-            let amountMinor: Int
-            let currency: String
-            let note: String?
-            let paidAt: String
-            let operationId: UUID
-            enum CodingKeys: String, CodingKey {
-                case to = "p_to_user_id"
-                case amountMinor = "p_amount_minor"
-                case currency = "p_currency"
-                case note = "p_note"
-                case paidAt = "p_paid_at"
-                case operationId = "p_operation_id"
-            }
-        }
+        let params = CreateRepaymentParams(
+            toUserId: debt.personId, amountMinor: debt.amountMinor, currency: debt.currency.uppercased(),
+            note: nil, paidAt: CalendarDateCodec.string(from: Date()), operationId: operationId
+        )
         return try await client
-            .rpc("create_repayment", params: Params(
-                to: debt.personId, amountMinor: debt.amountMinor, currency: debt.currency.uppercased(),
-                note: nil, paidAt: CalendarDateCodec.string(from: Date()), operationId: operationId
-            ))
+            .rpc("create_repayment", params: params)
             .execute()
             .value
     }
