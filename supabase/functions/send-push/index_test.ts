@@ -1,5 +1,5 @@
 import { classifyApnsResponse, configForDevice, providerToken, resetProviderToken } from "../_shared/apns.ts";
-import { notificationCategory, pushContent, type PushEvent } from "../_shared/push_content.ts";
+import { notificationCategory, pushAlert, pushContent, type PushEvent } from "../_shared/push_content.ts";
 
 function assertEquals(actual: unknown, expected: unknown): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -29,7 +29,8 @@ Deno.test("every activity kind maps to a switch", () => {
 });
 
 Deno.test("an expense push names the expense and the actor", () => {
-  assertEquals(pushContent(event({}), viewer), { title: "Dinner", body: "Anna shared this with you", category: "requests" });
+  const shared = pushContent(event({}), viewer);
+  assertEquals([shared?.title, shared?.body, shared?.category], ["Dinner", "Anna shared this with you", "requests"]);
   assertEquals(pushContent(event({ kind: "deleted" }), viewer)?.body, "Anna deleted this expense");
   assertEquals(pushContent(event({ kind: "participant_removed" }), viewer)?.body, "Anna removed you from this expense");
   assertEquals(
@@ -55,6 +56,17 @@ Deno.test("repayments carry the amount and ignore the expense title", () => {
 Deno.test("a blank title falls back and an unknown kind sends nothing", () => {
   assertEquals(pushContent(event({ expense_title: "  " }), viewer)?.title, "Expense");
   assertEquals(pushContent(event({ kind: "from_the_future" }), viewer), null);
+});
+
+Deno.test("builds with the push strings get catalog keys, older ones English text", () => {
+  const shared = pushContent(event({}), viewer)!;
+  assertEquals(pushAlert(shared, 0), { title: "Dinner", body: "Anna shared this with you" });
+  assertEquals(pushAlert(shared, 1), { title: "Dinner", "loc-key": "%@ shared this with you", "loc-args": ["Anna"] });
+  const theirs = pushContent(event({ kind: "proposal_accepted", recipient_id: "c1", recipient_name: "Chris", expense_title: "" }), viewer)!;
+  assertEquals(pushAlert(theirs, 1), { "title-loc-key": "Expense", "loc-key": "%@ accepted %@'s changes", "loc-args": ["Anna", "Chris"] });
+  const repaid = pushContent(event({ kind: "repayment_recorded", expense_id: null, expense_title: "" }), viewer)!;
+  assertEquals(pushAlert(repaid, 1), { "title-loc-key": "Repayment", "loc-key": "%@ paid you back %@", "loc-args": repaid.locArgs });
+  assertEquals(repaid.body, `Anna paid you back ${repaid.locArgs[1]}`);
 });
 
 Deno.test("APNs responses are classified for cleanup and retry", () => {

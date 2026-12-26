@@ -25,13 +25,21 @@ enum PushEnvironment: String, Sendable {
 struct SupabaseNotificationRepository: NotificationRepository {
     let client: SupabaseClient
 
+    /// Which push `loc-key`s this build's catalog has; see `PUSH_STRINGS` in
+    /// `supabase/functions/_shared/push_content.ts`. The server sends English text to builds without one.
+    private static let pushStringsVersion = 1
+
     func registerDevice(token: String, environment: PushEnvironment) async throws {
         struct Params: Encodable {
             let token: String
             let environment: String
-            enum CodingKeys: String, CodingKey { case token = "p_token", environment = "p_environment" }
+            let pushStrings: Int
+            enum CodingKeys: String, CodingKey {
+                case token = "p_token", environment = "p_environment", pushStrings = "p_push_strings"
+            }
         }
-        try await client.rpc("register_push_device", params: Params(token: token, environment: environment.rawValue)).execute()
+        let params = Params(token: token, environment: environment.rawValue, pushStrings: Self.pushStringsVersion)
+        try await client.rpc("register_push_device", params: params).execute()
     }
 
     func unregisterDevice(token: String) async throws {

@@ -32,6 +32,16 @@ do $$ declare denied boolean:=false; begin
 end $$;
 select 'ok 1 - devices follow the signed-in account' as result;
 
+-- A build says which push strings it has; one that doesn't gets English.
+set local role authenticated;
+select public.register_push_device(repeat('cd',32),'production',1);
+reset role;
+do $$ begin assert (select push_strings from private.push_device where token=repeat('cd',32))=1,'Push strings version not stored'; end $$;
+set local role authenticated;
+select public.register_push_device(repeat('cd',32),'production');
+reset role;
+do $$ begin assert (select push_strings from private.push_device where token=repeat('cd',32))=0,'Older build kept a newer version'; end $$;
+
 -- Another account cannot remove a device it does not own.
 select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
 set local role authenticated;
@@ -54,6 +64,7 @@ do $$ declare e uuid; begin
  assert (select count(*) from public.push_event_context(e))=1,'Unread event has no push context';
  assert (select badge from public.push_event_context(e))=1,'Badge is not the unread count';
  assert (select jsonb_array_length(devices) from public.push_event_context(e))=2,'Devices missing';
+ assert (select bool_and(d->>'push_strings'='0') from public.push_event_context(e) c, jsonb_array_elements(c.devices) d),'Push strings version missing';
  -- The actor's own event is never pushed.
  assert not exists(select 1 from public.activity_event a, lateral public.push_event_context(a.id) c where a.audience_user_id=current_setting('test.a')::uuid),'Own action pushed';
  -- Muting the category suppresses it.

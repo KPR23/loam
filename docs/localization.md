@@ -44,8 +44,11 @@ Settings > Apps > Loam > Language. Profile > Settings > Language opens that page
 
 - Siri doesn't support Polish, so App Shortcut phrases are English only. When Loam adds a
   language Siri supports, add `AppShortcuts.xcstrings` with phrases for it.
-- Push notification text is written by `supabase/functions/_shared/push_content.ts` and is
-  English for now.
+- Push notifications are translated on the phone: `supabase/functions/_shared/push_content.ts`
+  sends a catalog key (`loc-key`) and its arguments. The keys are listed in `PUSH_STRINGS` there,
+  and each needs a `manual` catalog entry with English and Polish. A build that predates a key
+  can't translate it, so a new key also needs a higher push strings version. Builds that don't
+  register a version get English text.
 
 ## Adding a language
 
