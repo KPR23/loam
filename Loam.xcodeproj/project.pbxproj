@@ -58,6 +58,7 @@
 		2E8DF513ECC7A78D15A503FF /* ExpenseMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7193E8411D8E3A9482FF8D0 /* ExpenseMessage.swift */; };
 		2EE3A155F1EDEE50B47903E6 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B91085065975E7386ABBCFE /* AppLock.swift */; };
 		30F52EAE997BEEC47D8A6E04 /* OfflineSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A24FAE17B10CD98D2E7A1710 /* OfflineSyncTests.swift */; };
+		ABF3855F36FD04FD4D799D8F /* HomeCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B910CDE97E7F25DE17BD9DEF /* HomeCacheTests.swift */; };
 		325A3704D0BE8EE096312AD1 /* SupabaseConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 704D81E793D801ACD62076C8 /* SupabaseConfig.swift */; };
 		33A1BD2F71EDB0A6BCE5511E /* AvatarRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B16E6F42206C20A873F062E4 /* AvatarRenderer.swift */; };
 		A1E165F757E03AC15D7D8377 /* ReadableContentWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F02CD653BAFA29F69037347 /* ReadableContentWidth.swift */; };
@@ -158,6 +159,8 @@
 		9DA43EF3DD42CEAC07A17578 /* ActivityRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DD37731E7B74A5C0B768684 /* ActivityRepository.swift */; };
 		A155F15886F6FED9D59F1145 /* TestAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D15723F1C7A5EE473CA2889 /* TestAccount.swift */; };
 		A15AFB79C7F55A44566E7A2E /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2945E6BB2BB8D085C50A455A /* TestSupport.swift */; };
+		BE4D71923FED764AE7ED1967 /* SlowStoreTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28C6D15D971DFCF817CFC3D6 /* SlowStoreTestCase.swift */; };
+		80C73C3B41D40903E0BA62F3 /* SlowExpenseRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6805A801C92925A9FA4EB2E /* SlowExpenseRepository.swift */; };
 		A1DE2E876D6F44DEF0CA76D6 /* OfflineCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C65FF793CC9C8F96FB743FD /* OfflineCache.swift */; };
 		A2C54520C6CE47726CC2C827 /* ToastCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69D38CE129D80D88E65F52AE /* ToastCenter.swift */; };
 		A385DC89F56B32C668A7375C /* AddExpenseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BD805CDE31A24AD630A9703 /* AddExpenseView.swift */; };
@@ -332,6 +335,8 @@
 		2895CAEF5F4B947F971B018F /* OnboardingProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingProgress.swift; sourceTree = "<group>"; };
 		28E9E80A79F734D370CEC719 /* SplitwiseImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitwiseImportTests.swift; sourceTree = "<group>"; };
 		2945E6BB2BB8D085C50A455A /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
+		28C6D15D971DFCF817CFC3D6 /* SlowStoreTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlowStoreTestCase.swift; sourceTree = "<group>"; };
+		C6805A801C92925A9FA4EB2E /* SlowExpenseRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlowExpenseRepository.swift; sourceTree = "<group>"; };
 		2CEBE465F07788ACD889DE61 /* LegalPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegalPages.swift; sourceTree = "<group>"; };
 		2D48F08C247D076E5C6AC0A3 /* LoamIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoamIntents.swift; sourceTree = "<group>"; };
 		2F0DE1D0BCC3A80DCC995B92 /* LocalExpenseRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalExpenseRepositoryTests.swift; sourceTree = "<group>"; };
@@ -437,6 +442,7 @@
 		A01FE9F5D1352AD66B6BF4B1 /* Secrets.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.example.xcconfig; sourceTree = "<group>"; };
 		A15EBCA64BB0DC3FC7F19BF3 /* EditProposalReviewCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProposalReviewCard.swift; sourceTree = "<group>"; };
 		A24FAE17B10CD98D2E7A1710 /* OfflineSyncTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncTests.swift; sourceTree = "<group>"; };
+		B910CDE97E7F25DE17BD9DEF /* HomeCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCacheTests.swift; sourceTree = "<group>"; };
 		A52FC4772F62136A8CAD907F /* AnalyticsConsentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsConsentSheet.swift; sourceTree = "<group>"; };
 		A53CB8FB7A67DE4B8169FEF1 /* WalletCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletCategory.swift; sourceTree = "<group>"; };
 		A56D68BA9EE7A91D6D0BBDA2 /* CustomCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomCategory.swift; sourceTree = "<group>"; };
@@ -586,6 +592,8 @@
 			isa = PBXGroup;
 			children = (
 				2945E6BB2BB8D085C50A455A /* TestSupport.swift */,
+				28C6D15D971DFCF817CFC3D6 /* SlowStoreTestCase.swift */,
+				C6805A801C92925A9FA4EB2E /* SlowExpenseRepository.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -882,6 +890,7 @@
 				FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */,
 				7A3D5E1B9C2F4B6D8E410003 /* PagedFetchTests.swift */,
 				A24FAE17B10CD98D2E7A1710 /* OfflineSyncTests.swift */,
+				B910CDE97E7F25DE17BD9DEF /* HomeCacheTests.swift */,
 				231E56B918703E9B73785D41 /* OnboardingHistoryTests.swift */,
 				E92E34203FE1246064E10422 /* WhatsNewTests.swift */,
 				A1B2C3D4E5F60718293A4B04 /* ReviewPromptTests.swift */,
@@ -1305,6 +1314,7 @@
 				1423F9D1B80E8BA997D419E8 /* MoneyTests.swift in Sources */,
 				7A3D5E1B9C2F4B6D8E410004 /* PagedFetchTests.swift in Sources */,
 				30F52EAE997BEEC47D8A6E04 /* OfflineSyncTests.swift in Sources */,
+				ABF3855F36FD04FD4D799D8F /* HomeCacheTests.swift in Sources */,
 				91A289D6F829468E37008928 /* OnboardingHistoryTests.swift in Sources */,
 				D1732533D9CD4E04B2851DEC /* WhatsNewTests.swift in Sources */,
 				A1B2C3D4E5F60718293A4B05 /* ReviewPromptTests.swift in Sources */,
@@ -1323,6 +1333,8 @@
 				D0354C61A6E7B9B07D68531D /* SplitwiseImportTests.swift in Sources */,
 				40CE985228700649412B0057 /* SupabaseConfigTests.swift in Sources */,
 				A15AFB79C7F55A44566E7A2E /* TestSupport.swift in Sources */,
+				BE4D71923FED764AE7ED1967 /* SlowStoreTestCase.swift in Sources */,
+				80C73C3B41D40903E0BA62F3 /* SlowExpenseRepository.swift in Sources */,
 				6A95A48C82C38E5555886A53 /* ToastTests.swift in Sources */,
 				F6A051DA5229C09A10E1D723 /* UITestStorageTests.swift in Sources */,
 				9865C22DBCF10FAD262F7688 /* WalletPaymentTests.swift in Sources */,

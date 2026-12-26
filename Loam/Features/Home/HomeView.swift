@@ -44,6 +44,14 @@ struct HomeView: View {
         HomeMonthChange.animation(reduceMotion: reduceMotion)
     }
 
+    /// Waits a moment first, so a quick refresh doesn't flash a toast.
+    private func showUpdatingToast() async {
+        guard expenseStore.isUpdatingShownMonth else { return ToastCenter.shared.setUpdating(false) }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        ToastCenter.shared.setUpdating(true)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -136,10 +144,15 @@ struct HomeView: View {
                 hasSheetOpen.wrappedValue = isOpen
             }
             .onAppear { isHomeVisible = true }
-            .onDisappear { isHomeVisible = false }
+            .onDisappear {
+                isHomeVisible = false
+                ToastCenter.shared.setUpdating(false)
+            }
+            .task(id: expenseStore.isUpdatingShownMonth) { await showUpdatingToast() }
             .task(id: UnseenTrigger(
                 userId: authSession.userId, expenseCount: expenseStore.expenses.count,
-                isLoading: isLoadingMonth, isActive: scenePhase == .active && isHomeVisible
+                isLoading: isLoadingMonth, hasLoaded: expenseStore.hasLoadedPeriod,
+                isActive: scenePhase == .active && isHomeVisible
             )) {
                 await highlightUnseenApplePayExpenses()
             }
@@ -200,6 +213,8 @@ struct HomeView: View {
         let userId: UUID?
         let expenseCount: Int
         let isLoading: Bool
+        /// The server's rows can replace the saved ones without changing how many there are.
+        let hasLoaded: Bool
         let isActive: Bool
     }
 
@@ -646,8 +661,7 @@ struct HomeView: View {
     }
 
     private var isLoadingMonth: Bool {
-        // Keep the skeleton until the active month has fully loaded; the dots reveal starts then.
-        expenseStore.isLoading && !expenseStore.hasLoadedPeriod
+        expenseStore.isLoadingMonth
     }
 
     private var showsStandaloneAddExpenseButton: Bool {

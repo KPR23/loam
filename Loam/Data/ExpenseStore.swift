@@ -24,6 +24,11 @@ final class ExpenseStore: ObservableObject {
     /// True once the active month has loaded for the signed-in account. Later visits to Expenses
     /// show it as is; only a pull to refresh (or a change of month or account) loads it again.
     @Published private(set) var hasLoadedPeriod = false
+    /// True once `expenses` holds the active month of the signed-in account, from the saved copy
+    /// or the server, so Home can show it while the rest of the refresh runs.
+    @Published private(set) var hasMonthRows = false
+    /// True once proposals came from the server for this account; a saved copy of them is then older.
+    private var hasFetchedProposals = false
     @Published var lastError: String? {
         // Every failure reaches the person as a toast, wherever they are in the app.
         didSet { if let lastError { ToastCenter.shared.showError(lastError) } }
@@ -32,6 +37,8 @@ final class ExpenseStore: ObservableObject {
     var pendingAcceptanceLookup: ((UUID) async throws -> [ExpenseRecord])?
     /// Keeps changes made offline until they sync; tests use their own.
     var sync: OfflineSync = .shared
+    /// The backend; tests swap in a slow one.
+    var makeExpenseRepository: () -> any ExpenseRepository = { ExpenseRepositoryFactory.make() }
     /// Files the member's share of other people's expenses under their own categories once it is
     /// accepted. Tests turn it on for themselves, since it changes what they load.
     var filesShareCategories = !LaunchEnvironment.isAutomatedTest
@@ -51,6 +58,16 @@ final class ExpenseStore: ObservableObject {
     var onExpensesReloaded: (@MainActor () -> Void)?
     /// Set by background writes that skipped the reload, so the list catches up once Loam is open.
     private var changedInBackground = false
+
+    /// Whether Home shows its skeleton instead of the month.
+    var isLoadingMonth: Bool {
+        isLoading && !hasLoadedPeriod && !hasMonthRows
+    }
+
+    /// Whether the month on screen may be out of date while a fetch is under way.
+    var isUpdatingShownMonth: Bool {
+        isLoading && hasMonthRows
+    }
 
     var pendingAcceptanceExpenses: [ExpenseRecord] {
         expenses.filter { expense in
@@ -108,6 +125,7 @@ final class ExpenseStore: ObservableObject {
         period = newPeriod
         refreshID = UUID()
         hasLoadedPeriod = false
+        hasMonthRows = false
         isLoading = true
         return true
     }
@@ -136,6 +154,7 @@ final class ExpenseStore: ObservableObject {
             period = DatePeriod(from: now)
         }
         hasLoadedPeriod = false
+        hasMonthRows = false
         await refresh(userId: userId)
     }
 
@@ -174,7 +193,20 @@ final class ExpenseStore: ObservableObject {
         refreshID = requestID
         changedInBackground = false
         let sameAccount = currentUserId == userId
-        if !sameAccount { hasLoadedPeriod = false }
+        if !sameAccount {
+            hasLoadedPeriod = false
+            hasMonthRows = false
+            hasFetchedProposals = false
+            if currentUserId != nil {
+                // The last account's rows must not stay on screen while this one loads.
+                expenses = []
+                pendingProposals = []
+                proposalExpenses = []
+                detachedExpenses = []
+                failingRecurringRules = []
+                summary = .zero(currency: AppPreferences.defaultCurrencyCode)
+            }
+        }
         let loadedPeriod = period
         // Changes waiting on Undo belong to the account that made them.
         if userId != currentUserId {
@@ -193,6 +225,7 @@ final class ExpenseStore: ObservableObject {
             previousMonth = nil
             summary = .zero(currency: AppPreferences.defaultCurrencyCode)
             hasLoadedPeriod = false
+            hasMonthRows = false
             isLoading = false
             await RecurringExpenseNotifier.shared.clearAll()
             return
@@ -211,6 +244,9 @@ final class ExpenseStore: ObservableObject {
             }
         }
 
+        // Before anything waits on the network.
+        showSavedMonth(userId: userId)
+
         // Changes made offline go first, so the fetch below already includes them.
         await sync.flush(userId: userId)
         guard refreshID == requestID else { return }
@@ -228,6 +264,8 @@ final class ExpenseStore: ObservableObject {
             guard refreshID == requestID else { return }
             expenses = withStagedChanges(withPendingChanges(fetched, userId: userId))
             summary = makeSummary(expenses, userId: userId)
+            // A total still missing another currency's rate waits for it below.
+            hasMonthRows = summary.unconvertedCount == 0
             let startDates = await loadRecurringStartDates(for: fetched)
             guard refreshID == requestID else { return }
             recurringStartDatesById = startDates
@@ -251,6 +289,7 @@ final class ExpenseStore: ObservableObject {
         await ExchangeRateStore.shared.ensureRates(for: loadedPeriod)
         guard refreshID == requestID else { return }
         recomputeSummary()
+        if succeeded { hasMonthRows = true }
         // Last month's comparison doesn't depend on the rules and proposals below, so it loads alongside them.
         async let previousMonthLoad: Void = loadPreviousMonth(userId: userId, online: true, requestID: requestID)
         guard refreshID == requestID else { return }
@@ -267,8 +306,11 @@ final class ExpenseStore: ObservableObject {
         }
 
         guard refreshID == requestID else { return }
-        let proposals = (try? await proposalsLoad) ?? []
+        let fetchedProposals = try? await proposalsLoad
         guard refreshID == requestID else { return }
+        // A failed fetch keeps what is already there, rather than saving a copy without any.
+        let proposals = fetchedProposals ?? pendingProposals
+        if fetchedProposals != nil { hasFetchedProposals = true }
         pendingProposals = proposals
         let resolvedProposalExpenses = await resolveProposalExpenses(proposals: proposals, periodExpenses: expenses)
         guard refreshID == requestID else { return }
@@ -278,7 +320,18 @@ final class ExpenseStore: ObservableObject {
         detachedExpenses = withStagedChanges(withPendingChanges(resolvedDetachedExpenses, userId: userId, addsMissing: false))
         await previousMonthLoad
         guard refreshID == requestID else { return }
-        saveCopy(userId: userId)
+        // Without the month from the server there is nothing new to keep, and saving an empty
+        // list for a month never loaded would show it as empty next time.
+        // Rows already from the server stay worth saving when a later reload fails.
+        if succeeded {
+            saveCopy(userId: userId, holdsServerRows: true)
+        } else if hasLoadedPeriod {
+            // The saved rows already hold every confirmed write, which the ones on screen may not.
+            updateSavedCopy(userId: userId) {
+                $0.proposals = pendingProposals
+                $0.proposalExpenses = proposalExpenses
+            }
+        }
         scheduleShareFiling(userId: userId)
     }
 
@@ -484,6 +537,25 @@ final class ExpenseStore: ObservableObject {
         !sync.isEnabled() || sync.isOnline()
     }
 
+    /// Shows the month as saved on the device while the server is asked for it. Requests waiting
+    /// for an answer are left out until then, since answering accepts the server's current amount.
+    private func showSavedMonth(userId: UUID) {
+        guard !hasMonthRows, sync.isEnabled(),
+              let saved = OfflineCache.load(OfflineSnapshot.self, key: period.offlineCacheKey, userId: userId),
+              // Its days were read in another time zone, so they could show a day off.
+              saved.timeZone == nil || saved.timeZone == AppPreferences.timeZone.identifier
+        else { return }
+        expenses = withStagedChanges(withPendingChanges(saved.expenses, userId: userId))
+            .filter { !$0.isPendingAcceptance(for: userId) }
+        if !hasFetchedProposals {
+            pendingProposals = saved.proposals
+            proposalExpenses = withStagedChanges(withPendingChanges(saved.proposalExpenses, userId: userId, addsMissing: false))
+        }
+        summary = makeSummary(expenses, userId: userId)
+        // As with the fetched month, a total missing a currency's rate isn't shown yet.
+        hasMonthRows = summary.unconvertedCount == 0
+    }
+
     /// The month as last loaded, with what was changed offline on top.
     private func showSavedCopy(userId: UUID, sameAccount: Bool) {
         let saved = OfflineCache.load(OfflineSnapshot.self, key: period.offlineCacheKey, userId: userId)
@@ -500,12 +572,20 @@ final class ExpenseStore: ObservableObject {
         }
         detachedExpenses = withStagedChanges(withPendingChanges(detachedExpenses, userId: userId, addsMissing: false))
         summary = makeSummary(expenses, userId: userId)
+        hasMonthRows = true
         lastError = nil
     }
 
-    private func saveCopy(userId: UUID) {
-        guard sync.isEnabled(), currentUserId == userId else { return }
-        let snapshot = OfflineSnapshot(expenses: expenses, proposals: pendingProposals, proposalExpenses: proposalExpenses)
+    private func saveCopy(userId: UUID, holdsServerRows: Bool = false) {
+        // Until this month's rows are in, the ones in memory can be another month's.
+        guard sync.isEnabled(), currentUserId == userId, hasMonthRows else { return }
+        var snapshot = OfflineSnapshot(expenses: expenses, proposals: pendingProposals, proposalExpenses: proposalExpenses)
+        // Rows shown from the saved copy leave out requests waiting for an answer, which must stay saved.
+        if !holdsServerRows, !hasLoadedPeriod,
+           let saved = OfflineCache.load(OfflineSnapshot.self, key: period.offlineCacheKey, userId: userId) {
+            let shown = Set(snapshot.expenses.map(\.id))
+            snapshot.expenses += saved.expenses.filter { $0.isPendingAcceptance(for: userId) && !shown.contains($0.id) }
+        }
         OfflineCache.save(snapshot, key: period.offlineCacheKey, userId: userId)
     }
 
@@ -546,12 +626,38 @@ final class ExpenseStore: ObservableObject {
             } else {
                 try await send()
             }
+            if sync.isEnabled() { Self.applyToSavedMonth(change, userId: userId) }
             return .sent
         } catch where sync.isEnabled() && OfflineSync.shouldRetryLater(error) {
             // No connection, or a server hiccup: kept on the device and sent again later.
             queue(change, userId: userId, announce: true, retrying: true)
             return .queued
         }
+    }
+
+    /// Changes parts of this month's saved copy, leaving the rest as it was.
+    private func updateSavedCopy(userId: UUID, _ change: (inout OfflineSnapshot) -> Void) {
+        guard sync.isEnabled(), currentUserId == userId,
+              var saved = OfflineCache.load(OfflineSnapshot.self, key: period.offlineCacheKey, userId: userId)
+        else { return }
+        change(&saved)
+        OfflineCache.save(saved, key: period.offlineCacheKey, userId: userId)
+    }
+
+    /// Puts a change the server has taken into its month's copy on the device, so the next launch
+    /// shows it even if the reload after it never finishes.
+    static func applyToSavedMonth(_ change: PendingChange, userId: UUID) {
+        let spentAt: Date
+        switch change {
+        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _), let .markRefunded(expense, _):
+            spentAt = expense.spentAt
+        case .repayment:
+            return
+        }
+        let month = DatePeriod(from: spentAt)
+        guard var saved = OfflineCache.load(OfflineSnapshot.self, key: month.offlineCacheKey, userId: userId) else { return }
+        saved.expenses = PendingChange.apply([change], to: saved.expenses, userId: userId, period: month)
+        OfflineCache.save(saved, key: month.offlineCacheKey, userId: userId)
     }
 
     /// False when `work` is still running after `timeout`; it is left to finish on its own.
@@ -668,6 +774,7 @@ final class ExpenseStore: ObservableObject {
     func reloadForDetail(expenseId: UUID, userId: UUID) async {
         guard currentUserId == userId else { return }
         if let proposals = try? await primaryRepository.fetchPendingProposals(for: userId) {
+            hasFetchedProposals = true
             pendingProposals = proposals
             proposalExpenses = withStagedChanges(await resolveProposalExpenses(proposals: proposals, periodExpenses: expenses))
         }
@@ -1086,6 +1193,10 @@ final class ExpenseStore: ObservableObject {
                 )
             }
             guard outcome == .sent else { return }
+            // An edit that moved months must also leave the old month's saved copy, or it shows twice.
+            if sync.isEnabled(), DatePeriod(from: originalExpense.spentAt) != DatePeriod(from: updated.spentAt) {
+                Self.applyToSavedMonth(.deleteExpense(originalExpense, recurringMode: nil), userId: userId)
+            }
             if updated.isShared || originalExpense.isShared {
                 let removed = Set(originalExpense.shares.map(\.userId)).subtracting(updated.shares.map(\.userId))
                 await recordActivity(kind: .edited, actorId: userId, expense: updated, recipients: updated.shares.map(\.userId).filter { $0 != userId })
@@ -1676,6 +1787,14 @@ final class ExpenseStore: ObservableObject {
                 let proposer = pendingProposals.first(where: { $0.id == proposalId })?.proposedBy
                 await recordActivity(kind: accept ? .proposalAccepted : .proposalRejected, actorId: userId, expense: expense, recipients: proposer.map { [$0] } ?? [])
             }
+            // Answered, even if the reload below can't fetch the list again.
+            // Accepting one edit withdraws the others waiting on the same expense.
+            func isAnswered(_ proposal: ExpenseEditProposal) -> Bool {
+                proposal.id == proposalId || (accept && proposal.expenseId == expenseId)
+            }
+            pendingProposals.removeAll(where: isAnswered)
+            // Saved now, or a reload that loses its connection would bring it back from the copy.
+            updateSavedCopy(userId: userId) { $0.proposals.removeAll(where: isAnswered) }
             await refresh(userId: userId)
         } catch {
             lastError = UserFacingError.message(for: error)
@@ -1706,7 +1825,9 @@ final class ExpenseStore: ObservableObject {
         let missingIds = Array(Set(proposals.map(\.expenseId)).subtracting(knownIds))
         guard !missingIds.isEmpty else { return [] }
 
-        return (try? await primaryRepository.fetchExpenses(ids: missingIds)) ?? []
+        // A failed lookup keeps the ones already there, so their suggestions don't disappear.
+        return (try? await primaryRepository.fetchExpenses(ids: missingIds))
+            ?? proposalExpenses.filter { missingIds.contains($0.id) }
     }
 
     private func recordActivity(kind: ActivityEventKind, actorId: UUID, expense: ExpenseRecord, recipients: [UUID]) async {
@@ -1888,7 +2009,7 @@ final class ExpenseStore: ObservableObject {
     }
 
     private var primaryRepository: ExpenseRepository {
-        ExpenseRepositoryFactory.make()
+        makeExpenseRepository()
     }
 
     private func repository(forSplitWith partnerUserIds: [UUID]) -> ExpenseRepository {
@@ -1999,4 +2120,6 @@ private struct OfflineSnapshot: Codable {
     var expenses: [ExpenseRecord]
     var proposals: [ExpenseEditProposal]
     var proposalExpenses: [ExpenseRecord]
+    /// Nil in copies saved by earlier versions.
+    var timeZone: String? = AppPreferences.timeZone.identifier
 }
