@@ -198,7 +198,7 @@ The `scan-receipt` edge function needs a `GEMINI_API_KEY`. Set it as a secret on
 Loam/
 ├─ Core/       Money, Category, Formatters, Recurring
 ├─ Data/       Models, ExpenseStore, LocalExpenseRepository, Supabase client
-├─ Domain/     SplitCalculator, BalanceSimplifier
+├─ Domain/     SplitCalculator
 ├─ Features/   Auth, Home, AddExpense, Balances, Root (+ Profile)
 └─ System/     Auth, Notifications, Security, Siri, Subscriptions, Telemetry, Toasts
 ```
