@@ -646,8 +646,7 @@ struct HomeView: View {
     }
 
     private var isLoadingMonth: Bool {
-        // Keep the skeleton until the active month has fully loaded; the dots reveal starts then.
-        expenseStore.isLoading && !expenseStore.hasLoadedPeriod
+        expenseStore.isLoadingMonth
     }
 
     private var showsStandaloneAddExpenseButton: Bool {
