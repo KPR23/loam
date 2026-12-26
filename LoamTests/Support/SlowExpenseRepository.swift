@@ -52,9 +52,15 @@ actor SlowExpenseRepository: ExpenseRepository {
     }
 
     func fetchExpenses(for userId: UUID, in period: DatePeriod) async throws -> [ExpenseRecord] {
+        // Read when asked, answered later, so an answer can be older than a write made meanwhile.
+        let rows: [ExpenseRecord]
+        if let fixedMonth {
+            rows = fixedMonth.filter { period.contains($0.spentAt) }
+        } else {
+            rows = try await wrapped.fetchExpenses(for: userId, in: period)
+        }
         try await wait(.fetchMonth)
-        if let fixedMonth { return fixedMonth.filter { period.contains($0.spentAt) } }
-        return try await wrapped.fetchExpenses(for: userId, in: period)
+        return rows
     }
 
     func fetchExpenses(ids: [UUID]) async throws -> [ExpenseRecord] {
