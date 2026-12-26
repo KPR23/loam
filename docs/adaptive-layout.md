@@ -4,7 +4,7 @@ Loam runs on iPhone, iPad and iPhone Duo, Apple's foldable iPhone (iOS 27.1). Wi
 
 ## Rules
 
-- Use size classes (`@Environment(\.horizontalSizeClass)`, or `@Environment(\.isRegularWidth)` from `Loam/Core/AdaptiveLayout.swift`) or the container's own geometry (`containerRelativeFrame`, `GeometryReader`, `onGeometryChange`).
+- Use size classes (`@Environment(\.horizontalSizeClass)`) or the container's own geometry (`containerRelativeFrame`, `GeometryReader`, `onGeometryChange`).
 - Don't use `UIScreen` (`UIScreen.main.bounds` and friends), `UIDevice.current.userInterfaceIdiom`, `UIDevice.current.orientation` or the interface orientation for layout. An iPad window can be narrower than an iPhone, and iPhone Duo is one device with two very different displays.
 - No breakpoints from physical sizes or device models. Let content reflow: cap widths instead of switching layouts at a fixed width.
 - Cap a `List`, `Form` or `ScrollView` with `readableContentWidth(_:)` (`Loam/Features/Root/ReadableContentWidth.swift`), applied to the scroll view itself: its content gets centred margins while it still scrolls from anywhere. Pass `AdaptiveLayout.formColumnWidth` for forms.
