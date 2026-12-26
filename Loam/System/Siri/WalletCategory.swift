@@ -1,7 +1,5 @@
 import Foundation
-#if canImport(FoundationModels)
 import FoundationModels
-#endif
 
 /// Picks the category for a Wallet payment that came without one, in two stages.
 /// The payment is saved right away with the quick answer:
@@ -205,7 +203,6 @@ enum OnDeviceCategoryModel {
         senderCategory: String? = nil,
         timeout: Duration = OnDeviceCategoryModel.timeout
     ) async -> SpendCategory? {
-        #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             // Each choice is a name the model can answer with; the first of two equal names wins.
             var byLabel: [String: SpendCategory] = [:]
@@ -229,7 +226,6 @@ enum OnDeviceCategoryModel {
             }
             return label.flatMap { byLabel[$0] }
         }
-        #endif
         return nil
     }
 
@@ -273,7 +269,6 @@ enum OnDeviceCategoryModel {
     }
 }
 
-#if canImport(FoundationModels)
 @available(iOS 26.0, *)
 private enum FoundationModelCategorizer {
     static let instructions = """
@@ -340,7 +335,6 @@ private enum FoundationModelCategorizer {
         }
     }
 }
-#endif
 
 /// Expenses the Apple Pay automation added that the member hasn't seen on Home yet. Kept on this
 /// device and per account: "seen" means seen here, and a payment made twice with Loam closed

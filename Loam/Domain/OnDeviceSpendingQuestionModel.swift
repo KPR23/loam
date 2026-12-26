@@ -33,15 +33,13 @@ enum SpendingQueryFactory {
         let period: SpendingPeriod = month.map { .month(year: periodYear, month: $0) } ?? .year(periodYear)
 
         var comparison: SpendingPeriod?
-        let otherMonth = compareMonth
-        let otherYear = compareYear
-        if otherMonth != nil || otherYear != nil {
+        if compareMonth != nil || compareYear != nil {
             switch period {
             case let .month(baseYear, baseMonth):
-                comparison = .month(year: otherYear ?? baseYear, month: otherMonth ?? baseMonth)
+                comparison = .month(year: compareYear ?? baseYear, month: compareMonth ?? baseMonth)
             case let .year(baseYear):
-                if otherMonth != nil { return nil }
-                comparison = .year(otherYear ?? baseYear)
+                if compareMonth != nil { return nil }
+                comparison = .year(compareYear ?? baseYear)
             }
         }
         let name = category?.trimmingCharacters(in: .whitespacesAndNewlines)

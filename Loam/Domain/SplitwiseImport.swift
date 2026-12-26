@@ -73,15 +73,10 @@ enum SplitwiseImport {
         var date: Date
     }
 
-    struct Plan: Equatable, Sendable {
+    struct Plan: Sendable {
         var expenses: [PlannedExpense] = []
         var payments: [PlannedPayment] = []
         var skipped: [(row: Int, reason: SkipReason)] = []
-
-        static func == (lhs: Plan, rhs: Plan) -> Bool {
-            lhs.expenses == rhs.expenses && lhs.payments == rhs.payments
-                && lhs.skipped.map(\.row) == rhs.skipped.map(\.row)
-        }
     }
 
     // MARK: - Parsing
@@ -206,7 +201,7 @@ enum SplitwiseImport {
                 inQuotes = true
             } else if c == "," {
                 record.append(field); field = ""
-            } else if c == "\n" || c == "\r\n" || c == "\r" {
+            } else if c == "\n" || c == "\r" {
                 record.append(field); field = ""
                 if !(record.count == 1 && record[0].isEmpty) { records.append(record) }
                 record = []

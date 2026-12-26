@@ -134,9 +134,7 @@ struct LogWalletPaymentIntent: AppIntent {
         UnseenApplePayExpenses.remember(id, userId: userId)
         if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest, AppPreferences.smartApplePaySuggestions {
             // Remember first so a lock-screen run that is suspended mid-flight can finish when Loam opens.
-            if payment.modelPending == true {
-                PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: userId)
-            }
+            PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: userId)
             // Merchant and category each get their own background task. Sharing one meant the
             // category model often started after iOS had already cancelled the work.
             BackgroundTime.start("Correct Wallet merchant") {

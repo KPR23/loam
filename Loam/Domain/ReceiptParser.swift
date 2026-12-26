@@ -496,7 +496,7 @@ enum ReceiptParser {
             parts = DateComponents(year: n[2], month: n[1], day: n[0])
         }
         guard let parts, let date = calendar.date(from: parts),
-              calendar.dateComponents([.year, .month, .day], from: date) == parts.filtered,
+              calendar.dateComponents([.year, .month, .day], from: date) == parts,
               (2000...2100).contains(parts.year ?? 0) else { return nil }
         return date
     }
@@ -512,9 +512,4 @@ private func regex(_ pattern: String, options: NSRegularExpression.Options = [])
     } catch {
         preconditionFailure("Invalid receipt pattern \(pattern): \(error)")
     }
-}
-
-private extension DateComponents {
-    /// The year, month and day alone, to compare with what the calendar made of them.
-    var filtered: DateComponents { DateComponents(year: year, month: month, day: day) }
 }

@@ -58,8 +58,6 @@ final class RecurringExpenseNotifier {
 
         let calendar = AppPreferences.calendar
         let activeRules = rules.filter(\.isActive)
-        guard !activeRules.isEmpty, reminderBudget > 0 else { return }
-
         var scheduled = 0
         let ruleCount = activeRules.count
         for (index, rule) in activeRules.enumerated() {
@@ -71,7 +69,6 @@ final class RecurringExpenseNotifier {
             let schedules = RecurringMaterializer.upcomingReminders(for: rule, limit: perRule, calendar: calendar)
             for schedule in schedules {
                 guard isSignedIn(as: userId), rescheduleToken == token else { return }
-                guard scheduled < reminderBudget else { return }
                 let content = makeContent(rule: rule, chargeDay: schedule.chargeDay, userId: userId)
                 let trigger = calendarTrigger(on: schedule.reminderDay, calendar: calendar)
                 let dayKey = CalendarDateCodec.string(from: schedule.chargeDay)
