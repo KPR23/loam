@@ -82,26 +82,35 @@ final class AvatarStore: ObservableObject {
         try await LoamErrorCapture.withCapture("profile.avatar_upload_failed") {
             try await storage.upload(path, data: imageData, options: FileOptions(contentType: "image/jpeg"))
         }
+        struct Change: Codable { let avatar_path: String? }
         do {
-            struct Change: Codable { let avatar_path: String }
             let _: Change = try await client.from("profile")
                 .update(Change(avatar_path: path))
                 .eq("id", value: userId)
                 .select("avatar_path")
                 .single()
                 .execute().value
-            let previousPath = paths[userId]
-            if let image = UIImage(data: imageData) {
-                store(image, data: imageData, path: path, for: userId)
-            }
-            checkedAt[userId] = Date()
-            if let previousPath, previousPath != path {
-                _ = try? await storage.remove(paths: [previousPath])
-            }
         } catch {
-            LoamErrorCapture.capture("profile.avatar_metadata_save_failed")
-            _ = try? await storage.remove(paths: [path])
-            throw error
+            // The server may have saved the path and only the reply got lost, so ask before deleting the photo.
+            let saved = try? await client.from("profile")
+                .select("avatar_path")
+                .eq("id", value: userId)
+                .single()
+                .execute().value as Change
+            if saved?.avatar_path != path {
+                LoamErrorCapture.capture("profile.avatar_metadata_save_failed")
+                // Without an answer the file stays: an unused one costs less than a missing photo.
+                if saved != nil { _ = try? await storage.remove(paths: [path]) }
+                throw error
+            }
+        }
+        let previousPath = paths[userId]
+        if let image = UIImage(data: imageData) {
+            store(image, data: imageData, path: path, for: userId)
+        }
+        checkedAt[userId] = Date()
+        if let previousPath, previousPath != path {
+            _ = try? await storage.remove(paths: [previousPath])
         }
     }
 
