@@ -177,6 +177,8 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null
 
 # --- Build (incremental) --------------------------------------------------------------------------------
 echo "== Building =="
+# Noted before the build, so upload.sh names the commit and data that were captured, not what is checked out later.
+SHA="$(git rev-parse --short=8 HEAD)"
 build() {
   nice -n 15 xcodebuild build-for-testing -jobs "$JOBS" \
     -project Loam.xcodeproj -scheme Loam -configuration Debug \
@@ -215,6 +217,7 @@ xcodebuild test-without-building \
   -only-testing:LoamUITests -skip-testing:LoamUITests/LoamUITests \
   -resultBundlePath build/screenshots/Screenshots.xcresult >build/screenshots/test.log 2>&1 \
   || { tail -40 build/screenshots/test.log; echo "Capture failed; result bundle: build/screenshots/Screenshots.xcresult" >&2; exit 1; }
+printf '%s\n' "$SHA" "${SCENARIO:-baseline}" >"$ABS_OUT/.capture"
 
 echo "== Done =="
 ls -1 "$OUT"
