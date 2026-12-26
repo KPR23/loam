@@ -67,16 +67,18 @@ final class SharedAuthStorageTests: XCTestCase {
         XCTAssertNil(legacy.values[key])
     }
 
-    func testSigningOutRemovesBothCopies() {
+    func testSigningOutRemovesBothCopies() throws {
+        shared.values[key] = newer
         legacy.values[key] = session
 
-        try? storage.remove(key: key)
+        try storage.remove(key: key)
 
+        XCTAssertNil(shared.values[key])
         XCTAssertNil(legacy.values[key])
         XCTAssertNil(try? storage.retrieve(key: key))
     }
 
-    /// The same move against the real keychain and the app's entitlements, which only a signed build has.
+    /// The same move against the real keychain and the app's entitlements, which only a signed build has, so CI skips it.
     func testSessionMovesBetweenTheAppsKeychainGroups() throws {
         let own = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "LOAM_APP_KEYCHAIN_GROUP") as? String)
         let group = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "LOAM_SHARED_KEYCHAIN_GROUP") as? String)

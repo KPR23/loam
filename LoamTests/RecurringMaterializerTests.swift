@@ -78,7 +78,6 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
             limit: 3,
             calendar: calendar
         )
-        XCTAssertEqual(schedules.count, 3)
         XCTAssertEqual(schedules.map(\.chargeDay), [
             date(2026, 10, 1),
             date(2026, 11, 1),
