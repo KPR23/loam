@@ -1,3 +1,4 @@
+import { avatarFiles } from "../_shared/avatar_files.ts";
 import { requireAppleRevocationSuccess } from "../_shared/apple_revoke.ts";
 import { deletePostHogPerson } from "../_shared/posthog_delete.ts";
 
@@ -96,4 +97,15 @@ Deno.test("a PostHog response body that stalls times out as a retryable failure"
     throw new Error(`Expected posthog_delete_timeout, got ${String(error)}`);
   }
   throw new Error("Expected posthog_delete_timeout, got success");
+});
+
+Deno.test("avatar deletion reaches files in nested folders", async () => {
+  const folders: Record<string, { name: string; id: string | null }[]> = {
+    user: [{ name: "a.jpg", id: "1" }, { name: "nested", id: null }],
+    "user/nested": [{ name: "deeper", id: null }],
+    "user/nested/deeper": [{ name: "b.jpg", id: "2" }],
+  };
+  const list = (folder: string) => Promise.resolve({ data: folders[folder] ?? [], error: null });
+  const files = await avatarFiles(list, "user");
+  if (JSON.stringify(files) !== JSON.stringify(["user/a.jpg", "user/nested/deeper/b.jpg"])) throw new Error(JSON.stringify(files));
 });
