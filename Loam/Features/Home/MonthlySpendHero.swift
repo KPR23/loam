@@ -205,7 +205,6 @@ struct MonthlySpendHero: View {
     }
 
     private var accessibilityBreakdownValue: String {
-        guard hasCategoryMix else { return String(localized: "No spending yet") }
         let totalMinor = categoryBreakdown.reduce(0) { $0 + $1.amountMinor }
         guard totalMinor > 0 else { return String(localized: "No spending yet") }
 

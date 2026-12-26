@@ -17,7 +17,7 @@ struct SplitwiseImportView: View {
     private typealias Target = SplitwiseImport.Target
 
     @State private var showsImporter = false
-    @State private var export: SplitwiseImport.Export?
+    @State private var export: SplitwiseImport.Export
     @State private var hasSuggestedMe = false
     @State private var meIndex: Int?
     @State private var targets: [Int: Target] = [:]
@@ -65,44 +65,41 @@ struct SplitwiseImportView: View {
             }
             .listRowBackground(HomeTheme.surface)
 
-            if let export {
-                Section("Which one are you?") {
-                    Picker("You", selection: $meIndex) {
-                        Text("Choose").tag(Int?.none)
-                        ForEach(export.people.indices, id: \.self) { Text(export.people[$0]).tag(Int?.some($0)) }
+            Section("Which one are you?") {
+                Picker("You", selection: $meIndex) {
+                    Text("Choose").tag(Int?.none)
+                    ForEach(export.people.indices, id: \.self) { Text(export.people[$0]).tag(Int?.some($0)) }
+                }
+            }
+            .listRowBackground(HomeTheme.surface)
+
+            if let meIndex {
+                let involved = SplitwiseImport.involvedPeople(in: export, meIndex: meIndex)
+                Section {
+                    ForEach(involved, id: \.self) { column in
+                        Picker(export.people[column], selection: binding(for: column, export: export)) {
+                            Text("Add as new person").tag(Target.new)
+                            ForEach(friends) { Text($0.isPlaceholder ? $0.displayName : String(localized: "\($0.displayName) (friend)")).tag(Target.existing($0.userId)) }
+                        }
                     }
+                } header: {
+                    Text("People")
+                } footer: {
+                    Text(hasDuplicateTargets(export: export, involved: involved)
+                         ? "Two people are matched to the same person. Pick a different one."
+                         : "We matched names to your friends where we could. Friends with an account get the expenses to accept, so they receive a notification; people without an account get them right away.")
                 }
                 .listRowBackground(HomeTheme.surface)
 
-                if let meIndex {
-                    let involved = SplitwiseImport.involvedPeople(in: export, meIndex: meIndex)
-                    Section {
-                        ForEach(involved, id: \.self) { column in
-                            Picker(export.people[column], selection: binding(for: column, export: export)) {
-                                Text("Add as new person").tag(Target.new)
-                                ForEach(friends) { Text($0.isPlaceholder ? $0.displayName : String(localized: "\($0.displayName) (friend)")).tag(Target.existing($0.userId)) }
-                            }
-                        }
-                    } header: {
-                        Text("People")
-                    } footer: {
-                        Text(hasDuplicateTargets(export: export, involved: involved)
-                             ? "Two people are matched to the same person. Pick a different one."
-                             : "We matched names to your friends where we could. Friends with an account get the expenses to accept, so they receive a notification; people without an account get them right away.")
-                    }
-                    .listRowBackground(HomeTheme.surface)
-
-                    Section {
-                        summary(export: export, meIndex: meIndex)
-                    } header: {
-                        Text("Summary")
-                    } footer: {
-                        Text("Expenses you already have (same day, amount and shares) are skipped, so importing again doesn’t duplicate anything. Also skipped: expenses paid by more than one person, expenses that don’t involve you and currencies Loam doesn’t support.")
-                    }
-                    .listRowBackground(HomeTheme.surface)
+                Section {
+                    summary(export: export, meIndex: meIndex)
+                } header: {
+                    Text("Summary")
+                } footer: {
+                    Text("Expenses you already have (same day, amount and shares) are skipped, so importing again doesn’t duplicate anything. Also skipped: expenses paid by more than one person, expenses that don’t involve you and currencies Loam doesn’t support.")
                 }
+                .listRowBackground(HomeTheme.surface)
             }
-
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
@@ -125,7 +122,6 @@ struct SplitwiseImportView: View {
 
     /// Preselects the column whose name matches the signed-in user.
     private func suggestMe() {
-        guard let export else { meIndex = nil; return }
         let me = [SplitwiseImport.Candidate(id: UUID(), name: authSession.displayName ?? "")]
         meIndex = export.people.indices.first { SplitwiseImport.suggestMatch(for: export.people[$0], in: me) != nil }
     }
@@ -166,7 +162,7 @@ struct SplitwiseImportView: View {
 
     @ViewBuilder
     private var importBar: some View {
-        if let export, let meIndex {
+        if let meIndex {
             let involved = SplitwiseImport.involvedPeople(in: export, meIndex: meIndex)
             let blocked = hasDuplicateTargets(export: export, involved: involved) || importer.isRunning || authSession.userId == nil
             let plan = SplitwiseImport.plan(export, meIndex: meIndex, me: authSession.userId ?? UUID(), mapping: previewMapping(export: export, meIndex: meIndex))

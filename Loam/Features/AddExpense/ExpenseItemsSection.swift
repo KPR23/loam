@@ -487,7 +487,7 @@ struct AssigneeChips: View {
                         onToggle(person.userId)
                     } label: {
                         AvatarView(userId: person.userId, size: 32, name: person.name)
-                            .opacity(isSelected || assignees == nil && !keepsCustomSplit ? 1 : 0.35)
+                            .opacity(isSelected ? 1 : 0.35)
                             .overlay {
                                 Circle().strokeBorder(HomeTheme.accentFill, lineWidth: isSelected && assignees != nil ? 2.5 : 0)
                             }

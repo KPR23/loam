@@ -569,10 +569,7 @@ struct AddExpenseView: View {
     }
 
     private var splitRowSystemImage: String {
-        guard let userId = authSession.userId else {
-            return "arrow.trianglehead.branch"
-        }
-        if let paidByUserId = split.paidBy, paidByUserId != userId {
+        if let userId = authSession.userId, let paidByUserId = split.paidBy, paidByUserId != userId {
             return "arrow.trianglehead.pull"
         }
         return "arrow.trianglehead.branch"

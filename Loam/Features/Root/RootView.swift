@@ -115,7 +115,7 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
         button.layer.shadowOpacity = 0.12
         button.layer.shadowRadius = 4
         button.layer.shadowOffset = CGSize(width: 0, height: 2)
-        button.addTarget(self, action: #selector(hideKeyboard), for: .touchUpInside)
+        button.addTarget(self, action: #selector(dismissKeyboard), for: .touchUpInside)
         return button
     }()
 
@@ -142,10 +142,6 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
         window?.endEditing(true)
     }
 
-    @objc private func hideKeyboard() {
-        window?.endEditing(true)
-    }
-
     /// The button lives in its own window above the app so sheets and their dimming never cover it.
     private func installHideKeyboardButton(in window: UIWindow) {
         guard let scene = window.windowScene else { return }
@@ -157,14 +153,13 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
         buttonWindow.button = hideKeyboardButton
         buttonWindow.isHidden = false
         hideKeyboardWindow = buttonWindow
-        let container = buttonWindow
-        container.addSubview(hideKeyboardButton)
+        buttonWindow.addSubview(hideKeyboardButton)
         hideButtonBottomConstraint = hideKeyboardButton.bottomAnchor.constraint(
-            equalTo: container.bottomAnchor,
+            equalTo: buttonWindow.bottomAnchor,
             constant: -keyboardGap
         )
         NSLayoutConstraint.activate([
-            hideKeyboardButton.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            hideKeyboardButton.trailingAnchor.constraint(equalTo: buttonWindow.trailingAnchor, constant: -16),
             hideButtonBottomConstraint!,
             hideKeyboardButton.widthAnchor.constraint(equalToConstant: 48),
             hideKeyboardButton.heightAnchor.constraint(equalToConstant: 48)
@@ -194,12 +189,8 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
         let curveValue = notification.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 7
         let options = UIView.AnimationOptions(rawValue: curveValue << 16)
 
-        if isKeyboardVisible, FloatingKeyboardButton.suppressionCount == 0 {
-            hideKeyboardButton.isHidden = false
-        } else {
-            // Avoid leaving the control visible after the keyboard has already gone away.
-            hideKeyboardButton.isHidden = true
-        }
+        // Avoid leaving the control visible after the keyboard has already gone away.
+        hideKeyboardButton.isHidden = !isKeyboardVisible || FloatingKeyboardButton.suppressionCount != 0
 
         hideButtonBottomConstraint.constant = -(keyboardHeight + keyboardGap)
         UIView.animate(withDuration: duration, delay: 0, options: [options, .beginFromCurrentState]) {
