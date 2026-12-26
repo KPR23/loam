@@ -1382,7 +1382,10 @@ private extension PersonalDetailsView {
         let targetSize: CGFloat = 256
         let scale = targetSize / min(image.size.width, image.size.height)
         let scaled = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let renderer = UIGraphicsImageRenderer(size: CGSize(width: targetSize, height: targetSize))
+        // At the screen's scale a 3x phone would upload 768 pixels a side.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: targetSize, height: targetSize), format: format)
         let cropped = renderer.image { _ in
             image.draw(in: CGRect(x: (targetSize - scaled.width) / 2,
                                   y: (targetSize - scaled.height) / 2,
