@@ -210,3 +210,23 @@ final class UpdatingToastTests: XCTestCase {
         XCTAssertNil(center.visible)
     }
 }
+
+@MainActor
+final class ToastWindowTests: XCTestCase {
+    func testOnlyTheShownToastTakesTouches() {
+        let window = ToastWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let replaced = UUID(), shown = UUID()
+        window.toastFrames = [
+            replaced: CGRect(x: 0, y: 700, width: 400, height: 80),
+            shown: CGRect(x: 0, y: 600, width: 400, height: 60),
+        ]
+        window.visibleToast = shown
+
+        XCTAssertTrue(window.takesTouch(at: CGPoint(x: 200, y: 630)))
+        XCTAssertFalse(window.takesTouch(at: CGPoint(x: 200, y: 750)))
+
+        window.visibleToast = nil
+
+        XCTAssertFalse(window.takesTouch(at: CGPoint(x: 200, y: 630)))
+    }
+}

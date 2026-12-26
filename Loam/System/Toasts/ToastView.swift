@@ -267,7 +267,7 @@ struct ToastWindowInstaller<Content: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: ToastAnchorView<Content>, context: Context) {
-        uiView.update(isShowing: center.visible != nil, makeContent: content)
+        uiView.update(visibleToast: center.visible?.id, makeContent: content)
     }
 
     static func dismantleUIView(_ uiView: ToastAnchorView<Content>, coordinator: ()) {
@@ -295,13 +295,14 @@ final class ToastAnchorView<Content: View>: UIView {
         installIfNeeded()
     }
 
-    func update(isShowing: Bool, makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
+    func update(visibleToast: Toast.ID?, makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
         self.makeContent = makeContent
         installIfNeeded()
         host?.rootView = content()
         guard let toastWindow else { return }
         hideWork?.cancel()
-        if isShowing {
+        toastWindow.visibleToast = visibleToast
+        if visibleToast != nil {
             toastWindow.isHidden = false
         } else {
             // Kept up until the slide-out animation finishes.
@@ -344,9 +345,17 @@ final class ToastAnchorView<Content: View>: UIView {
 /// Never key, so typing stays in the app's text fields.
 final class ToastWindow: UIWindow {
     var toastFrames: [Toast.ID: CGRect] = [:]
+    /// Only this toast's card takes touches. A replaced card can leave its frame behind,
+    /// which would otherwise block the tab bar under it.
+    var visibleToast: Toast.ID?
+
+    func takesTouch(at point: CGPoint) -> Bool {
+        guard let visibleToast, let frame = toastFrames[visibleToast] else { return false }
+        return frame.insetBy(dx: 0, dy: -8).contains(point)
+    }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard toastFrames.values.contains(where: { $0.insetBy(dx: 0, dy: -8).contains(point) }) else { return nil }
+        guard takesTouch(at: point) else { return nil }
         return super.hitTest(point, with: event)
     }
 
