@@ -287,33 +287,15 @@ struct PendingExpensesSheet: View {
             creatorName: creatorName,
             onAccept: {
                 selectedExpense = nil
-                Task {
-                    await expenseStore.respondToShare(
-                        expenseId: expense.id,
-                        userId: myUserId,
-                        action: .accept
-                    )
-                }
+                respond(to: expense, action: .accept)
             },
             onAcceptWithTrust: {
                 selectedExpense = nil
-                Task {
-                    await expenseStore.respondToShare(
-                        expenseId: expense.id,
-                        userId: myUserId,
-                        action: .acceptWithTrust
-                    )
-                }
+                respond(to: expense, action: .acceptWithTrust)
             },
             onReject: {
                 selectedExpense = nil
-                Task {
-                    await expenseStore.respondToShare(
-                        expenseId: expense.id,
-                        userId: myUserId,
-                        action: .reject
-                    )
-                }
+                respond(to: expense, action: .reject)
             },
             onProposeEdit: {
                 detailProposeEdit = PendingProposeEditPresentation(

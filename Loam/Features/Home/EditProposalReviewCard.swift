@@ -262,13 +262,13 @@ struct EditProposalSummaryCard: View {
     let proposal: ExpenseEditProposal
     let expense: ExpenseRecord
     let proposerName: String
-    var onAccept: (() -> Void)? = nil
-    var onReject: (() -> Void)? = nil
-    var onShowDetails: (() -> Void)? = nil
+    let onAccept: () -> Void
+    let onReject: () -> Void
+    let onShowDetails: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button(action: { onShowDetails?() }) {
+            Button(action: onShowDetails) {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("\(proposerName) suggested changes", systemImage: "square.and.pencil")
                         .font(.subheadline.weight(.semibold))
@@ -285,26 +285,24 @@ struct EditProposalSummaryCard: View {
             }
             .buttonStyle(.plain)
 
-            if let onAccept, let onReject {
-                HStack(spacing: 10) {
-                    Button(action: { LoamFeedback.tap(); onReject() }) {
-                        Text("Decline")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button(action: { LoamFeedback.tap(); onAccept() }) {
-                        Text("Apply changes")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(HomeTheme.accentFill)
+            HStack(spacing: 10) {
+                Button(action: { LoamFeedback.tap(); onReject() }) {
+                    Text("Decline")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
                 }
-                // List swallows taps on nested bordered buttons unless the row opts out.
-                .buttonStyle(.borderless)
+                .buttonStyle(.bordered)
+
+                Button(action: { LoamFeedback.tap(); onAccept() }) {
+                    Text("Apply changes")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(HomeTheme.accentFill)
             }
+            // List swallows taps on nested bordered buttons unless the row opts out.
+            .buttonStyle(.borderless)
         }
         .padding(.vertical, 4)
     }

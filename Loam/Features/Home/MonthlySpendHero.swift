@@ -11,12 +11,13 @@ struct MonthlySpendHero: View {
     var collapseProgress: CGFloat = 0
     /// Flips with the top bar (see `HomeTopBarCollapse`), so the amount leaves the arc as it lands in the bar.
     var isAmountHidden = false
-    var layout: BudgetArcLayout = .dots
     @Binding var displayedReveal: Double
 
     @State private var amountSize: CGFloat = 46
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let layout = BudgetArcLayout.dots
 
     private var easedCollapse: CGFloat {
         let t = min(max(collapseProgress, 0), 1)

@@ -21,9 +21,9 @@ struct RepaymentSheet: View {
     @FocusState private var amountFocused: Bool
     @FocusState private var noteFocused: Bool
 
-    init(balances: [PersonBalance], selected: PersonBalance? = nil) {
+    init(balances: [PersonBalance]) {
         self.balances = balances
-        let initial = selected ?? balances.first
+        let initial = balances.first
         _selectedId = State(initialValue: initial?.id ?? "")
         _amountText = State(initialValue: initial.map { MoneyFormatter.editableAmount(from: $0.money) } ?? "")
     }

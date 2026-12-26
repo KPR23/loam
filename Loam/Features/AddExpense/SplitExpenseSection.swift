@@ -4,13 +4,11 @@ import SwiftUI
 /// What each person owes comes from the items, which `ExpenseItemsSection` shows.
 struct SplitExpenseSection: View {
     let myUserId: UUID
-    let myDisplayName: String
     let availablePartners: [SplitPartnerOption]
     /// Recent split partners for quick-select (must already exclude the current user).
     var recentPartners: [SplitPartnerOption] = []
     /// When false, at least one partner must stay selected (edit-split / propose-edit flows).
     var requiresPartner: Bool = false
-    var onFriendConnected: ((SplitPartnerOption) -> Void)?
     /// Called instead of selecting someone without an account on the free plan, so the host
     /// can show the paywall from outside the list.
     var onRequiresPro: (() -> Void)?
@@ -82,20 +80,19 @@ struct SplitExpenseSection: View {
         selectablePartners.filter { selectedPartnerUserIds.contains($0.userId) }
     }
 
-    private var splitParticipants: [SplitParticipantOption] {
-        [SplitParticipantOption(userId: myUserId, displayName: myDisplayName)]
-            + selectedPartners.map { SplitParticipantOption(userId: $0.userId, displayName: $0.displayName) }
+    private var splitParticipants: [UUID] {
+        [myUserId] + selectedPartners.map(\.userId)
     }
 
     /// Paid by may only be someone currently in the split (you + checked Split with partners).
     private var paidBySelection: Binding<UUID> {
         Binding(
             get: {
-                let allowed = Set(splitParticipants.map(\.userId))
+                let allowed = Set(splitParticipants)
                 return allowed.contains(paidByUserId) ? paidByUserId : myUserId
             },
             set: { newValue in
-                let allowed = Set(splitParticipants.map(\.userId))
+                let allowed = Set(splitParticipants)
                 let selection = allowed.contains(newValue) ? newValue : myUserId
                 if selection != paidByUserId { LoamFeedback.selection() }
                 paidByUserId = selection
@@ -104,7 +101,7 @@ struct SplitExpenseSection: View {
     }
 
     private var paidByOptionsID: String {
-        splitParticipants.map(\.userId.uuidString).sorted().joined(separator: ",")
+        splitParticipants.map(\.uuidString).sorted().joined(separator: ",")
     }
 
     var body: some View {
@@ -113,7 +110,6 @@ struct SplitExpenseSection: View {
             NavigationLink {
                 AddFriendView { friend in
                     selectedPartnerUserIds.insert(friend.userId)
-                    onFriendConnected?(friend)
                 }
             } label: {
                 ProfileRow("Add friend", symbol: "person.badge.plus", color: .blue)
@@ -190,8 +186,8 @@ struct SplitExpenseSection: View {
                 // Avoid `.menu` — it often fails to present inside nested sheets
                 // (e.g. Suggest changes opened from Pending expenses).
                 Picker("Paid by", selection: paidBySelection) {
-                    ForEach(splitParticipants) { participant in
-                        Text(displayName(for: participant.userId)).tag(participant.userId)
+                    ForEach(splitParticipants, id: \.self) { userId in
+                        Text(displayName(for: userId)).tag(userId)
                     }
                 }
                 .id(paidByOptionsID)
@@ -292,7 +288,7 @@ struct SplitExpenseSection: View {
     }
 
     private func clampPaidByToSplitParticipants() {
-        let allowed = Set(splitParticipants.map(\.userId))
+        let allowed = Set(splitParticipants)
         if !allowed.contains(paidByUserId) {
             paidByUserId = myUserId
         }
@@ -302,11 +298,4 @@ struct SplitExpenseSection: View {
         if userId == myUserId { return String(localized: "You") }
         return selectedPartners.first(where: { $0.userId == userId })?.displayName ?? String(localized: "Partner")
     }
-}
-
-private struct SplitParticipantOption: Identifiable {
-    let userId: UUID
-    let displayName: String
-
-    var id: UUID { userId }
 }
