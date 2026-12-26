@@ -24,7 +24,8 @@ command -v jq >/dev/null || { echo "Missing jq (brew install jq)" >&2; exit 1; }
 
 random_password() {
   # 24 chars, alnum + a couple of symbols, no shell-hostile characters.
-  LC_ALL=C tr -dc 'A-Za-z0-9_-' < /dev/urandom | head -c 24
+  # Not a pipe: head closing it kills tr, which pipefail would report as a failure.
+  head -c 24 < <(LC_ALL=C tr -dc 'A-Za-z0-9_-' < /dev/urandom)
 }
 
 # Prints the new user's id, or the server's response and a failure.
