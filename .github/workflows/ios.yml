@@ -96,9 +96,8 @@ jobs:
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
 
   # Every PR touching the app builds and tests it, so a broken build or test never reaches an rc tag.
-  # Speed over runner minutes: one Mac builds while the test Macs boot their simulators, then the unit
-  # tests and each UI test shard run on their own Mac from the same build. Build & Test (below) is the
-  # one check main requires and sums them up.
+  # One Mac builds, then the unit tests and each UI test shard run on their own Mac from the same build.
+  # Build & Test (below) is the one check main requires and sums them up.
   build:
     name: Build
     needs: changes
@@ -258,12 +257,11 @@ jobs:
           path: ${{ runner.temp }}/DerivedData
           key: ${{ steps.derived-data.outputs.cache-primary-key }}
 
-  # Each starts with the build, not after it: booting a fresh simulator takes minutes on these runners, so
-  # it runs while the Build job compiles, and the tests start as soon as the build is shared. Three test
-  # Macs plus Build leave one of the account's five macOS runners for the Screenshots workflow.
+  # They start once the build is shared, never before it: the account has five macOS runners, and test jobs
+  # waiting for a build held them all while the builds they waited for sat in the queue, until they timed out.
   test:
     name: Tests (${{ matrix.shard }}/3)
-    needs: changes
+    needs: [changes, build]
     if: needs.changes.outputs.app == 'true'
     runs-on: macos-26
     timeout-minutes: 40
@@ -301,40 +299,19 @@ jobs:
           echo "device_id=${DEVICE_ID}" >> "$GITHUB_OUTPUT"
           nohup xcrun simctl bootstatus "$DEVICE_ID" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
 
-      # The Build job shares the build once it's done. Re-running only failed test jobs keeps the earlier
-      # attempt's Build, so a passed Build without this attempt's build means the newest earlier one.
-      # A Build that ended any other way has failed. The build takes at least a couple of minutes, so polling
-      # starts after one and stays at two calls per 10 s, well inside the token's API rate limit.
-      - name: Wait for the build
+      # The newest attempt's build: re-running only failed test jobs keeps the earlier attempt's Build.
+      - name: Download the build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/products"
           mkdir -p "$dir"
-          api="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          tar=""
-          sleep 60
-          for _ in $(seq 230); do
-            count="$(gh api "$api/artifacts?name=test-products-$GITHUB_RUN_ATTEMPT" --jq .total_count || echo 0)"
-            if [[ $count != 0 ]]; then
-              gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "test-products-$GITHUB_RUN_ATTEMPT" --dir "$dir"
-              tar="$dir/products.tar"
-              break
-            fi
-            build="$(gh api "$api/jobs?filter=latest" --jq '[.jobs[] | select(.name == "Build")][0].conclusion // ""' || true)"
-            if [[ $build == success ]]; then
-              gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'test-products-*' --dir "$dir/earlier" \
-                || { echo "The earlier build has expired; re-run all jobs" >&2; exit 1; }
-              newest="$(ls -d "$dir"/earlier/test-products-* | awk -F- '{ print $NF, $0 }' | sort -n | tail -1 | cut -d' ' -f2-)"
-              tar="$newest/products.tar"
-              break
-            fi
-            [[ -n $build ]] && { echo "The Build job ended ($build) without sharing the build" >&2; exit 1; }
-            sleep 10
-          done
-          [[ -n $tar && -f $tar ]] || { echo "The build never arrived" >&2; exit 1; }
-          tar -C "$dir" -xf "$tar"
+          name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select((.name | startswith("test-products-")) and (.expired | not)) | .name] | sort_by(ltrimstr("test-products-") | tonumber) | last // ""')"
+          [[ -n $name ]] || { echo "The build has expired; re-run all jobs" >&2; exit 1; }
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$dir"
+          tar -C "$dir" -xf "$dir/products.tar"
           ls "$dir"/Products/*.xctestrun
 
       - name: Wait for the simulator
