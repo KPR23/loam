@@ -265,7 +265,7 @@ struct ExpenseItemsSection: View {
     }
 
     private func name(of userId: UUID) -> String {
-        participants.first(where: { $0.userId == userId })?.name ?? String(localized: "Partner")
+        participants.first(where: { $0.userId == userId })?.name ?? String(localized: "Someone")
     }
 
     private func format(_ minor: Int) -> String {
