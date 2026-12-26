@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// One message at the top of the screen: an error, a missing or offline state, or a change that can still be undone.
+/// One message at the bottom of the screen: an error, a missing or offline state, or a change that can still be undone.
 /// Plain confirmations of what the person just saw happen get no toast.
 struct Toast: Identifiable {
     enum Style {

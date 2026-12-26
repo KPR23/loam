@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The toast card and its drop in from the top edge.
+/// The toast card and its rise from the bottom edge.
 struct ToastOverlay: View {
     @ObservedObject var center: ToastCenter
     /// Reports each card's frame in window coordinates, or nil once it's gone,
@@ -12,8 +12,9 @@ struct ToastOverlay: View {
 
     var body: some View {
         VStack {
+            Spacer(minLength: 0)
             // Stacked, so a replaced card leaves in place while the next one arrives over it.
-            ZStack(alignment: .top) {
+            ZStack(alignment: .bottom) {
                 if let toast = center.current {
                     ToastCard(
                         toast: toast,
@@ -23,8 +24,8 @@ struct ToastOverlay: View {
                         center.performAction(of: toast.id)
                     }
                     .id(toast.id)
-                    .offset(y: min(dragOffset, 0) + max(dragOffset, 0) * 0.15)
-                    // Swipe up to dismiss. No tap-to-dismiss: on the card it took taps meant for Undo.
+                    .offset(y: max(dragOffset, 0) + min(dragOffset, 0) * 0.15)
+                    // Swipe down to dismiss. No tap-to-dismiss: on the card it took taps meant for Undo.
                     .simultaneousGesture(dismissGesture(for: toast.id))
                     .background(
                         GeometryReader { proxy in
@@ -38,22 +39,22 @@ struct ToastOverlay: View {
                     .transition(reduceMotion ? Self.fade : Self.drop)
                 }
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
-        .padding(.top, 4)
+        // The window has no tab bar of its own, so this clears the app's.
+        .padding(.bottom, 64)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.current?.id)
         .onChange(of: center.current?.id) { _, _ in dragOffset = 0 }
     }
 
-    /// Drops in from under the status bar with a little settle, and lifts away quicker than it came.
+    /// Rises from above the tab bar with a little settle, and drops away quicker than it came.
     private static let drop = AnyTransition.asymmetric(
-        insertion: .move(edge: .top)
+        insertion: .move(edge: .bottom)
             .combined(with: .modifier(active: ToastMotion(isHidden: true), identity: ToastMotion(isHidden: false)))
             .animation(.spring(duration: 0.5, bounce: 0.22)),
-        removal: .move(edge: .top)
+        removal: .move(edge: .bottom)
             .combined(with: .modifier(active: ToastMotion(isHidden: true), identity: ToastMotion(isHidden: false)))
             .animation(.smooth(duration: 0.3))
     )
@@ -65,7 +66,7 @@ struct ToastOverlay: View {
         DragGesture(minimumDistance: 6)
             .onChanged { dragOffset = $0.translation.height }
             .onEnded { value in
-                if value.translation.height < -24 || value.predictedEndTranslation.height < -60 {
+                if value.translation.height > 24 || value.predictedEndTranslation.height > 60 {
                     center.dismiss(id)
                 } else {
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { dragOffset = 0 }
@@ -80,7 +81,7 @@ private struct ToastMotion: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(isHidden ? 0.92 : 1, anchor: .top)
+            .scaleEffect(isHidden ? 0.92 : 1, anchor: .bottom)
             .blur(radius: isHidden ? 6 : 0)
             .opacity(isHidden ? 0 : 1)
     }
