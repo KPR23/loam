@@ -39,6 +39,8 @@ final class ExpenseStore: ObservableObject {
     private var runningGenerations = 0
     /// Keeps changes made offline until they sync; tests use their own.
     var sync: OfflineSync = .shared
+    /// The backend; tests swap in a slow one.
+    var makeExpenseRepository: () -> any ExpenseRepository = { ExpenseRepositoryFactory.make() }
     /// Files the member's share of other people's expenses under their own categories once it is
     /// accepted. Tests turn it on for themselves, since it changes what they load.
     var filesShareCategories = !LaunchEnvironment.isAutomatedTest
@@ -58,6 +60,12 @@ final class ExpenseStore: ObservableObject {
     var onExpensesReloaded: (@MainActor () -> Void)?
     /// Set by background writes that skipped the reload, so the list catches up once Loam is open.
     private var changedInBackground = false
+
+    /// Whether Home shows its skeleton instead of the month.
+    var isLoadingMonth: Bool {
+        // Keep the skeleton until the active month has fully loaded; the dots reveal starts then.
+        isLoading && !hasLoadedPeriod
+    }
 
     var pendingAcceptanceExpenses: [ExpenseRecord] {
         expenses.filter { expense in
@@ -1907,7 +1915,7 @@ final class ExpenseStore: ObservableObject {
     }
 
     private var primaryRepository: ExpenseRepository {
-        ExpenseRepositoryFactory.make()
+        makeExpenseRepository()
     }
 
     private func repository(forSplitWith partnerUserIds: [UUID]) -> ExpenseRepository {
