@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The toast card and its drop in from the top edge.
+/// The toast card and its rise from the bottom edge.
 struct ToastOverlay: View {
     @ObservedObject var center: ToastCenter
     /// Reports each card's frame in window coordinates, or nil once it's gone,
@@ -12,9 +12,10 @@ struct ToastOverlay: View {
 
     var body: some View {
         VStack {
+            Spacer(minLength: 0)
             // Stacked, so a replaced card leaves in place while the next one arrives over it.
-            ZStack(alignment: .top) {
-                if let toast = center.current {
+            ZStack(alignment: .bottom) {
+                if let toast = center.visible {
                     ToastCard(
                         toast: toast,
                         shownAt: center.shownAt,
@@ -23,8 +24,8 @@ struct ToastOverlay: View {
                         center.performAction(of: toast.id)
                     }
                     .id(toast.id)
-                    .offset(y: min(dragOffset, 0) + max(dragOffset, 0) * 0.15)
-                    // Swipe up to dismiss. No tap-to-dismiss: on the card it took taps meant for Undo.
+                    .offset(y: max(dragOffset, 0) + min(dragOffset, 0) * 0.15)
+                    // Swipe down to dismiss. No tap-to-dismiss: on the card it took taps meant for Undo.
                     .simultaneousGesture(dismissGesture(for: toast.id))
                     .background(
                         GeometryReader { proxy in
@@ -38,22 +39,22 @@ struct ToastOverlay: View {
                     .transition(reduceMotion ? Self.fade : Self.drop)
                 }
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
-        .padding(.top, 4)
+        // The window has no tab bar of its own, so this clears the app's.
+        .padding(.bottom, 64)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.current?.id)
-        .onChange(of: center.current?.id) { _, _ in dragOffset = 0 }
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.visible?.id)
+        .onChange(of: center.visible?.id) { _, _ in dragOffset = 0 }
     }
 
-    /// Drops in from under the status bar with a little settle, and lifts away quicker than it came.
+    /// Rises from above the tab bar with a little settle, and drops away quicker than it came.
     private static let drop = AnyTransition.asymmetric(
-        insertion: .move(edge: .top)
+        insertion: .move(edge: .bottom)
             .combined(with: .modifier(active: ToastMotion(isHidden: true), identity: ToastMotion(isHidden: false)))
             .animation(.spring(duration: 0.5, bounce: 0.22)),
-        removal: .move(edge: .top)
+        removal: .move(edge: .bottom)
             .combined(with: .modifier(active: ToastMotion(isHidden: true), identity: ToastMotion(isHidden: false)))
             .animation(.smooth(duration: 0.3))
     )
@@ -65,7 +66,7 @@ struct ToastOverlay: View {
         DragGesture(minimumDistance: 6)
             .onChanged { dragOffset = $0.translation.height }
             .onEnded { value in
-                if value.translation.height < -24 || value.predictedEndTranslation.height < -60 {
+                if value.translation.height > 24 || value.predictedEndTranslation.height > 60 {
                     center.dismiss(id)
                 } else {
                     withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.2)) { dragOffset = 0 }
@@ -80,7 +81,7 @@ private struct ToastMotion: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(isHidden ? 0.92 : 1, anchor: .top)
+            .scaleEffect(isHidden ? 0.92 : 1, anchor: .bottom)
             .blur(radius: isHidden ? 6 : 0)
             .opacity(isHidden ? 0 : 1)
     }
@@ -156,9 +157,16 @@ struct ToastCard: View {
     /// The same rounded tile as `CategoryIconTile`, but its glyph keeps the row tile's size
     /// when the tile grows with longer text.
     private var icon: some View {
-        Image(systemName: toast.style.symbolName)
-            .font(.system(size: minTileSize * 0.44, weight: .semibold))
-            .foregroundStyle(toast.style.tint)
+        Group {
+            if toast.style == .progress {
+                ProgressView()
+                    .tint(toast.style.tint)
+            } else {
+                Image(systemName: toast.style.symbolName)
+                    .font(.system(size: minTileSize * 0.44, weight: .semibold))
+                    .foregroundStyle(toast.style.tint)
+            }
+        }
             .frame(width: tileSize, height: tileSize)
             .background(
                 toast.style.tint.opacity(isDark ? 0.22 : 0.14),
@@ -234,6 +242,7 @@ extension Toast.Style {
         case .error: "exclamationmark"
         case .warning: "exclamationmark.triangle.fill"
         case .info: "info"
+        case .progress: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -242,7 +251,7 @@ extension Toast.Style {
         case .success: .green
         case .error: .red
         case .warning: .orange
-        case .info: HomeTheme.accent
+        case .info, .progress: HomeTheme.accent
         }
     }
 }
@@ -258,7 +267,7 @@ struct ToastWindowInstaller<Content: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: ToastAnchorView<Content>, context: Context) {
-        uiView.update(isShowing: center.current != nil, makeContent: content)
+        uiView.update(visibleToast: center.visible?.id, makeContent: content)
     }
 
     static func dismantleUIView(_ uiView: ToastAnchorView<Content>, coordinator: ()) {
@@ -286,13 +295,14 @@ final class ToastAnchorView<Content: View>: UIView {
         installIfNeeded()
     }
 
-    func update(isShowing: Bool, makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
+    func update(visibleToast: Toast.ID?, makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
         self.makeContent = makeContent
         installIfNeeded()
         host?.rootView = content()
         guard let toastWindow else { return }
         hideWork?.cancel()
-        if isShowing {
+        toastWindow.visibleToast = visibleToast
+        if visibleToast != nil {
             toastWindow.isHidden = false
         } else {
             // Kept up until the slide-out animation finishes.
@@ -335,9 +345,17 @@ final class ToastAnchorView<Content: View>: UIView {
 /// Never key, so typing stays in the app's text fields.
 final class ToastWindow: UIWindow {
     var toastFrames: [Toast.ID: CGRect] = [:]
+    /// Only this toast's card takes touches. A replaced card can leave its frame behind,
+    /// which would otherwise block the tab bar under it.
+    var visibleToast: Toast.ID?
+
+    func takesTouch(at point: CGPoint) -> Bool {
+        guard let visibleToast, let frame = toastFrames[visibleToast] else { return false }
+        return frame.insetBy(dx: 0, dy: -8).contains(point)
+    }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard toastFrames.values.contains(where: { $0.insetBy(dx: 0, dy: -8).contains(point) }) else { return nil }
+        guard takesTouch(at: point) else { return nil }
         return super.hitTest(point, with: event)
     }
 

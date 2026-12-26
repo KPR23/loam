@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// One message at the top of the screen: an error, a missing or offline state, or a change that can still be undone.
+/// One message at the bottom of the screen: an error, a missing or offline state, or a change that can still be undone.
 /// Plain confirmations of what the person just saw happen get no toast.
 struct Toast: Identifiable {
     enum Style {
-        case success, error, warning, info
+        case success, error, warning, info, progress
     }
 
     /// A button on the trailing edge, such as Undo or Retry.
@@ -41,6 +41,11 @@ struct Toast: Identifiable {
         Toast(style: .info, message: message, duration: 3)
     }
 
+    /// Work still going on, with a spinner. It has no duration: whoever shows it takes it down.
+    static func progress(_ message: String) -> Toast {
+        Toast(style: .progress, message: message, duration: 0)
+    }
+
     /// A finished change the person can take back for `undoDuration` seconds.
     static func undoable(
         _ message: String,
@@ -68,7 +73,18 @@ final class ToastCenter: ObservableObject {
     /// How long the current toast stays, for the Undo countdown.
     @Published private(set) var currentDuration: TimeInterval = 0
 
+    /// Says that the month on screen is still being updated. Any other toast shows over it.
+    @Published private(set) var updating: Toast?
+
     private var expiry: Task<Void, Never>?
+
+    /// The toast on screen.
+    var visible: Toast? { current ?? updating }
+
+    func setUpdating(_ isUpdating: Bool) {
+        guard isUpdating != (updating != nil) else { return }
+        updating = isUpdating ? .progress(String(localized: "Updating your data…")) : nil
+    }
 
     func show(_ toast: Toast) {
         if toast.style == .error { ReviewPrompt.standard.recordError() }
@@ -107,6 +123,7 @@ final class ToastCenter: ObservableObject {
 
     /// Swiped or tapped away, or timed out.
     func dismiss(_ id: Toast.ID) {
+        if updating?.id == id { updating = nil }
         guard current?.id == id else { return }
         expireCurrent()
     }

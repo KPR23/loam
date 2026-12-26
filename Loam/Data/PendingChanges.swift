@@ -421,6 +421,13 @@ final class OfflineSync: ObservableObject {
             do {
                 try await send(entry.change, userId: userId, wasInterrupted: entry.wasInterrupted == true)
                 synced += 1
+                // The queue no longer covers it, so the saved month has to, until a reload succeeds.
+                switch entry.change {
+                case .saveExpense, .deleteExpense, .markRefunded:
+                    ExpenseStore.applyToSavedMonth(entry.change, userId: userId)
+                default:
+                    break
+                }
             } catch {
                 if Self.shouldRetryLater(error) && !hasRetriedTooLong(entry, after: error) {
                     // Waiting on a connection or a session is fine for any time; a server that keeps
