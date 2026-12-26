@@ -579,19 +579,6 @@ struct AddExpenseView: View {
         return "arrow.trianglehead.branch"
     }
 
-    /// When split UI/partners aren't available, keep existing membership instead of clearing it.
-    private var canChangeSplitMembership: Bool {
-        guard SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured) else {
-            return false
-        }
-        if SupabaseConfig.isConfigured {
-            return connectionStore.hasLoadedConnections
-                && !connectionStore.isLoading
-                && connectionStore.lastError == nil
-        }
-        return !splitPartners.isEmpty
-    }
-
     private var parsedMoney: Money? {
         Money(majorString: amountText, currencyCode: currencyCode)
     }
@@ -815,13 +802,6 @@ struct AddExpenseView: View {
     }
 
     private func saveEdit(expense: ExpenseRecord, money: Money, userId: UUID) async throws {
-        var draft = self.split
-        // Without a people picker the expense keeps the people it has.
-        if shouldPreserveExistingSplit(for: expense) {
-            draft.partnerIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: userId)
-            guard draft.isSplit else { throw ExpenseRepositoryError.invalidShares }
-        }
-
         try await expenseStore.update(
             expenseId: expense.id,
             amountMinor: money.amountMinor,
@@ -834,17 +814,14 @@ struct AddExpenseView: View {
             spentAt: spentAt,
             userId: userId,
             splitMode: .equal,
-            paidBy: draft.isSplit ? draft.payer(myUserId: userId) : userId,
-            partnerUserIds: draft.partnerIds.sorted { $0.uuidString < $1.uuidString },
-            calculatedShares: draft.isSplit ? draft.shares(totalMinor: money.amountMinor, myUserId: userId) : nil,
-            items: draft.savedItems(myUserId: userId),
+            paidBy: split.isSplit ? split.payer(myUserId: userId) : userId,
+            partnerUserIds: split.partnerIds.sorted { $0.uuidString < $1.uuidString },
+            calculatedShares: split.isSplit ? split.shares(totalMinor: money.amountMinor, myUserId: userId) : nil,
+            items: split.savedItems(myUserId: userId),
             undoable: true
         )
     }
 
-    private func shouldPreserveExistingSplit(for expense: ExpenseRecord) -> Bool {
-        expense.isShared && !canChangeSplitMembership
-    }
 }
 
 private extension String {
