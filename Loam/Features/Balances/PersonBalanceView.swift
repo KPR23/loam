@@ -14,7 +14,7 @@ struct PersonBalanceView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
     @Environment(\.scenePhase) private var scenePhase
-    @State private var loadedHistory: [BalanceHistoryEntry] = []
+    @State private var loadedHistory: [BalanceHistoryEntry]?
     @State private var hasLoaded = false
     /// Bumped by every load; only the newest may update the screen.
     @State private var historyRequest = 0
@@ -22,9 +22,9 @@ struct PersonBalanceView: View {
     @State private var showsRepayment = false
     @State private var seenSnapshot: BalanceSnapshot?
 
-    /// What this screen loaded, or the last copy from an earlier visit while the first load is still out.
+    /// What this screen loaded, or the last copy from an earlier visit until a load succeeds.
     private var history: [BalanceHistoryEntry] {
-        hasLoaded ? loadedHistory : (balanceStore.cachedHistory(with: person.personId) ?? [])
+        loadedHistory ?? balanceStore.cachedHistory(with: person.personId) ?? []
     }
 
     private var hasHistory: Bool {

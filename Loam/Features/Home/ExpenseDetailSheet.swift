@@ -932,10 +932,10 @@ private struct ExpenseActionsHost: ViewModifier {
             .sheet(item: $selectedExpense, onDismiss: { detailSheet = nil }) { expense in
                 ExpenseDetailSheet(
                     expense: expense,
-                    onEdit: isOwner(of: expense) && !expense.isRefunded ? { presentOverDetail(.edit(expense)) } : nil,
-                    onSplit: isOwner(of: expense) && !expense.isRefunded ? { presentOverDetail(.split(expense)) } : nil,
+                    onEdit: isOwner(of: expense) ? { presentOverDetail(.edit(expense)) } : nil,
+                    onSplit: isOwner(of: expense) ? { presentOverDetail(.split(expense)) } : nil,
                     onDelete: isOwner(of: expense) ? { deleteFromDetail(expense) } : nil,
-                    onProposeEdit: canPropose(expense) && !expense.isRefunded ? { presentOverDetail(.proposeEdit(expense)) } : nil,
+                    onProposeEdit: canPropose(expense) ? { presentOverDetail(.proposeEdit(expense)) } : nil,
                     onMarkRefunded: canMarkRefund(expense) ? { markRefundedFromDetail(expense) } : nil,
                     pendingActions: pendingActions(for: expense)
                 )

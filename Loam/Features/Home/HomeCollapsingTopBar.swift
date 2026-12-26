@@ -211,7 +211,9 @@ struct MonthPickerSheet: View {
         self.period = period
         self.onSelect = onSelect
 
-        let calendar = Calendar.current
+        // Gregorian like DatePeriod, whatever calendar the phone uses, with month names in its language.
+        var calendar = AppPreferences.calendar
+        calendar.locale = .current
         let currentYear = calendar.component(.year, from: Date())
         years = Array((currentYear - 20)...currentYear)
         // Standalone names, which some languages inflect differently than in a date

@@ -4,13 +4,18 @@ import SwiftUI
 /// tab view underneath it.
 struct SplitwiseImportOverlay: View {
     @ObservedObject private var importer = SplitwiseImporter.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if importer.progress != nil || importer.finished != nil {
-            SplitwiseImportBanner(importer: importer)
-                .transition(.move(edge: .top).combined(with: .opacity))
-                .animation(.default, value: importer.progress != nil)
+        // The animations sit outside the `if`, where they can run the banner's way in and out.
+        ZStack {
+            if importer.progress != nil || importer.finished != nil {
+                SplitwiseImportBanner(importer: importer)
+                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            }
         }
+        .animation(.default, value: importer.progress != nil)
+        .animation(.default, value: importer.finished != nil)
     }
 }
 
