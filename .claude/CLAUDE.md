@@ -23,6 +23,7 @@
 - Build and test with `scripts/xcb.sh build`, `scripts/xcb.sh test -only-testing:…` and, to run tests again without rebuilding, `scripts/xcb.sh retest -only-testing:…`. Don't call `xcodebuild` with your own `-derivedDataPath`: a new path means a cold build.
 - Only one `xcb.sh` runs at a time on the Mac, so a call can wait for another session's build first. Start it in the background rather than under a short timeout, and don't call `xcodebuild` directly to skip the wait.
 - Locally, test only what the change touches: pass `-only-testing:` with the test classes or methods that cover it, and re-run only what failed while fixing it. Leave the whole unit suite and the UI tests to CI, which runs them on every PR. Run a UI test locally only to write it or to reproduce its failure, and only that one.
+- Don't create or clone simulators for a task. `xcb.sh` uses the existing one, and a test run shuts it down again if it booted it. Shut down any simulator you boot yourself once you're done with it.
 - Don't pipe its output through `grep`, `tail` or `head`; it already prints only errors and the result, and a pipe hides the exit code.
 - Don't write one-off build, test or screenshot runner scripts. For PR screenshots use CI (the `pr-screenshots` skill).
 
