@@ -110,7 +110,9 @@ struct ProposeEditSheet: View {
                         options: ExpenseCategory.allCases.map(SpendCategory.builtIn) + [expense.spendCategory].filter { $0.customCategory != nil }
                     )
                     DatePicker("Date", selection: $formState.spentAt, displayedComponents: .date)
-                    ExpenseLocationPicker(location: $formState.location)
+                    if FeatureFlags.places {
+                        ExpenseLocationPicker(location: $formState.location)
+                    }
                     HStack(alignment: .top, spacing: 16) {
                         Text("Note")
                         TextField("Note", text: $formState.note, prompt: Text("Optional"), axis: .vertical)
