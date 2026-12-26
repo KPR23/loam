@@ -16,7 +16,7 @@ enum SpendingQuestionParser {
         let components = calendar.dateComponents([.year, .month], from: now)
         guard let nowYear = components.year, let nowMonth = components.month else { return nil }
         // Parts of a month, ranges and "since" questions aren't whole periods: leave them to the model or to asking again.
-        guard tokens.allSatisfy({ !unsupportedQualifiers.contains($0) }), !asksForExactDay(text) else { return nil }
+        guard !hasUnsupportedQualifier(tokens), !asksForExactDay(text) else { return nil }
         // A written-out year we can't answer for ("1850") must not fall back to the current year.
         if tokens.contains(where: { $0.count == 4 && Int($0) != nil && year($0) == nil }) { return nil }
         let mentions = periodMentions(in: tokens, thisYear: nowYear)
@@ -132,6 +132,17 @@ enum SpendingQuestionParser {
         "week", "weeks", "tydzien", "tygodniu", "tygodnia", "tygodnie", "day", "days", "dzien", "dnia", "dni",
         "from", "between", "since", "until", "od", "do", "miedzy", "quarter", "kwartale", "kwartal", "half", "polowie",
     ]
+
+    /// The words that, after "do", make it the English verb rather than the Polish "until".
+    private static let englishDoFollowers: Set<String> = ["i", "we", "you", "they", "my", "our"]
+
+    private static func hasUnsupportedQualifier(_ tokens: [String]) -> Bool {
+        tokens.indices.contains { index in
+            let token = tokens[index]
+            guard unsupportedQualifiers.contains(token) else { return false }
+            return !(token == "do" && index + 1 < tokens.count && englishDoFollowers.contains(tokens[index + 1]))
+        }
+    }
 
     private static let fillers: Set<String> = ["w", "roku", "in", "of", "r"]
 
