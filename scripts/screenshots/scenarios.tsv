@@ -7,5 +7,6 @@ month-down	00000000-0000-4000-8000-000000000103	Spending this month well below l
 previous-month-only	00000000-0000-4000-8000-000000000104	Last month's expenses, nothing yet this month
 pending	00000000-0000-4000-8000-000000000105	Splits waiting on you and on Philip, plus one you declined
 paid-for-others	00000000-0000-4000-8000-000000000106	You paid in full for Philip and for Ola (no account); Philip paid once for you
+shared-with-stranger	00000000-0000-4000-8000-000000000109	Philip split with you and Zosia, who has no account and isn't your friend
 long-names	00000000-0000-4000-8000-000000000107	Very long names and titles, English and Polish
 large-amounts	00000000-0000-4000-8000-000000000108	Six- and seven-figure amounts in PLN, EUR and USD

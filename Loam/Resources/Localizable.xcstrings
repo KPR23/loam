@@ -7233,16 +7233,6 @@
         }
       }
     },
-    "Partner": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partner"
-          }
-        }
-      }
-    },
     "Passcode": {
       "localizations": {
         "pl": {
