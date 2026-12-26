@@ -40,7 +40,6 @@ struct MonthlySpendHero: View {
                         layout: layout,
                         categoryBreakdown: isLoading ? [] : categoryBreakdown,
                         reveal: displayedReveal,
-                        tileShape: .circle,
                         collapse: reduceMotion ? 0 : easedCollapse
                     )
                     // Animate here, not with `withAnimation` around the binding write: inside the `List` row of a

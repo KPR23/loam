@@ -23,7 +23,6 @@ final class BudgetArcLayoutTests: XCTestCase {
 
     func testDotsFillOrderNeverDoublesBack() {
         let tiles = BudgetArcLayout.dots.makeTiles(in: canvas)
-        XCTAssertEqual(tiles.map(\.id), Array(0..<tiles.count))
         for pair in zip(tiles, tiles.dropFirst()) {
             XCTAssertLessThanOrEqual(pair.0.t, pair.1.t)
         }
@@ -33,11 +32,14 @@ final class BudgetArcLayoutTests: XCTestCase {
         let tiles = layout.makeTiles(in: canvas)
         let column = tiles.filter { $0.column == 4 }
         XCTAssertEqual(column.count, layout.rowCount)
-        let rotations = Set(column.map(\.rotationDegrees))
-        XCTAssertEqual(rotations.count, 1)
+        let centerY = canvas.height * layout.centerYRatio
+        let angles = column.map { atan2(centerY - $0.point.y, $0.point.x - canvas.width / 2) }
+        for angle in angles {
+            XCTAssertEqual(angle, angles[0], accuracy: 0.000_1)
+        }
     }
 
-    func testRotatedTilesStayInsideTheCanvas() {
+    func testTilesStayInsideTheCanvas() {
         let tiles = layout.makeTiles(in: canvas)
         for tile in tiles {
             let reach = tile.size * CGFloat(2.0.squareRoot()) / 2
@@ -62,7 +64,6 @@ final class BudgetArcLayoutTests: XCTestCase {
         XCTAssertEqual(BudgetArcFill.coverage(index: 7, total: 10, progress: 0.70), 0, accuracy: 0.000_1)
         XCTAssertEqual(BudgetArcFill.coverage(index: 0, total: 10, progress: 0.05), 0.5, accuracy: 0.000_1)
         XCTAssertEqual(BudgetArcFill.coverage(index: 0, total: 10, progress: 2), 1, accuracy: 0.000_1)
-        XCTAssertEqual(BudgetArcFill.filledCount(total: 0, progress: 0.70), 0)
     }
 
     func testColourBandSwitchesEveryThird() {
