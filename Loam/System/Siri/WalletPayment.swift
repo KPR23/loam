@@ -92,16 +92,9 @@ private enum WalletMerchantName {
               merchant.count <= 200, merchant.contains(where: \.isLetter),
               SystemLanguageModel.default.isAvailable else { return nil }
 
-        return await withTaskGroup(of: String?.self) { group in
-            group.addTask { try? await generateName(for: merchant) }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(6))
-                return nil
-            }
-            // The payment shortcut has limited time to finish, especially on the lock screen.
-            let first = await group.next()
-            group.cancelAll()
-            return first ?? nil
+        // The payment shortcut has limited time to finish, especially on the lock screen.
+        return await OnDeviceCategoryModel.firstAnswer(within: .seconds(6)) {
+            try? await generateName(for: merchant)
         }
     }
 
