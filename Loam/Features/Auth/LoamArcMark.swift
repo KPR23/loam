@@ -23,7 +23,7 @@ struct LoamArcMark: View {
             let anchor = layout.labelAnchor(in: geometry.size)
 
             ZStack {
-                BudgetArcMosaic(layout: layout, categoryBreakdown: Self.brandMix, reveal: reveal, tileShape: .circle)
+                BudgetArcMosaic(layout: layout, categoryBreakdown: Self.brandMix, reveal: reveal)
 
                 Text("Loam")
                     .font(.system(size: 48, weight: .bold, design: .rounded))

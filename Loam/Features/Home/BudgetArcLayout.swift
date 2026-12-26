@@ -2,8 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// One tile on the monthly spend arc. Positions are in the view's coordinate space.
-struct BudgetArcTile: Equatable, Identifiable {
-    let id: Int
+struct BudgetArcTile: Equatable {
     let row: Int
     let column: Int
     /// Side length of this tile (outer row can be larger).
@@ -11,11 +10,9 @@ struct BudgetArcTile: Equatable, Identifiable {
     /// 0 at the left horn, 1 at the right horn.
     let t: Double
     let point: CGPoint
-    /// Clockwise degrees so the tile's base faces the centre of the arc.
-    let rotationDegrees: Double
 }
 
-/// Geometry for a few concentric rows of squares following a top-facing arc.
+/// Geometry for a few concentric rows of dots following a top-facing arc.
 struct BudgetArcLayout: Equatable {
     var rowCount: Int = 2
     var columnCount: Int = 18
@@ -118,7 +115,6 @@ struct BudgetArcLayout: Equatable {
         let sweepScale = 1 - Self.maxGatherSweepReduction * min(max(gather, 0), 1)
 
         var tiles: [BudgetArcTile] = []
-        var nextID = 0
 
         // Columns share an angle across rows, so a column lights up as one radial spoke.
         for column in 0..<columnCount {
@@ -138,35 +134,19 @@ struct BudgetArcLayout: Equatable {
                 )
                 tiles.append(
                     BudgetArcTile(
-                        id: nextID,
                         row: row,
                         column: column,
                         size: tileSize,
                         t: t,
-                        point: point,
-                        rotationDegrees: 90 - degrees
+                        point: point
                     )
                 )
-                nextID += 1
             }
         }
 
         // The staggered rows interleave within a column, so emit in left-to-right order: reveal and
         // category bands go by array index and must not double back.
-        return tiles
-            .sorted { ($0.t, $0.row) < ($1.t, $1.row) }
-            .enumerated()
-            .map { index, tile in
-                BudgetArcTile(
-                    id: index,
-                    row: tile.row,
-                    column: tile.column,
-                    size: tile.size,
-                    t: tile.t,
-                    point: tile.point,
-                    rotationDegrees: tile.rotationDegrees
-                )
-            }
+        return tiles.sorted { ($0.t, $0.row) < ($1.t, $1.row) }
     }
 }
 
@@ -179,11 +159,6 @@ enum BudgetArcFill {
         if i + 1 <= exact { return 1 }
         if i >= exact { return 0 }
         return exact - i
-    }
-
-    static func filledCount(total: Int, progress: Double) -> Int {
-        guard total > 0 else { return 0 }
-        return Int((Double(total) * clamp(progress)).rounded(.down))
     }
 
     /// Maps each tile to a category based on spending share (largest categories first, left→right).
