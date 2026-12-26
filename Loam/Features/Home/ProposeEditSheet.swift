@@ -51,21 +51,24 @@ struct ProposeEditSheet: View {
 
     @State private var formState: ProposeEditFormState
     @State private var isSaving = false
-    @State private var showsPaywall = false
-    @State private var showsPlaceholderPrompt = false
+    @State private var candidateIds: Set<UUID> = []
     @State private var errorMessage: String?
     @FocusState private var amountFocused: Bool
 
     private var splitPartners: [SplitPartnerOption] {
-        if SupabaseConfig.isConfigured { return connectionStore.connections.filter { $0.userId != myUserId } }
-        #if DEBUG
-        return SplitPartnerOption.available(
-            for: myUserId,
-            savedMainAccount: authSession.savedMainAccountPartnerOption
-        )
-        #else
-        return SplitPartnerOption.available(for: myUserId)
-        #endif
+        guard SupabaseConfig.isConfigured else {
+            #if DEBUG
+            return SplitPartnerOption.available(
+                for: myUserId,
+                savedMainAccount: authSession.savedMainAccountPartnerOption
+            )
+            #else
+            return SplitPartnerOption.available(for: myUserId)
+            #endif
+        }
+        // The owner can only accept their own friends, besides who is already on the expense.
+        let allowed = candidateIds.union(expense.shares.map(\.userId))
+        return connectionStore.connections.filter { $0.userId != myUserId && allowed.contains($0.userId) }
     }
 
     private var recentSplitPartners: [SplitPartnerOption] {
@@ -144,8 +147,6 @@ struct ProposeEditSheet: View {
                     currencyCode: expense.currency,
                     recentPartners: recentSplitPartners,
                     requiresPartner: true,
-                    onRequiresPro: { showsPaywall = true },
-                    showsPlaceholderPrompt: $showsPlaceholderPrompt,
                     selectedPartnerUserIds: $formState.selectedPartnerUserIds,
                     splitMode: $formState.splitMode,
                     paidByUserId: $formState.paidByUserId,
@@ -161,11 +162,8 @@ struct ProposeEditSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
-            .proPaywall(isPresented: $showsPaywall, source: "propose_edit")
-            .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
-                formState.selectedPartnerUserIds.insert(friend.userId)
-            }
             .task { await connectionStore.refresh(userId: myUserId) }
+            .task { candidateIds = await connectionStore.expenseCandidates(expenseId: expense.id) }
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
             .navigationTitle("Suggest changes")
