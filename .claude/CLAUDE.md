@@ -9,6 +9,10 @@
 
 - Create migrations with `supabase migration new <name>`; never hand-write the timestamp prefix. Supabase keys migrations by that prefix alone, so two files sharing it break `db push` even when the names differ.
 
+## Waiting
+
+- Run anything slow (builds, tests, screenshot runs, waiting for CI) with `run_in_background` and wait to be told it ended. Don't poll with `sleep`; `.claude/hooks/block-long-sleep.py` refuses foreground sleeps of 30 s or more and sleep loops.
+
 ## Skills
 
 - `.claude/skills/swiftui-pro` is vendored from twostraws/swiftui-agent-skill (pinned in `skills-lock.json`) with local changes: the nested `skills/` copy and `.claude-plugin/` manifest are removed, and `references/api.md` only requires the `Tab` API on iOS 18+. Re-running `npx skills add` overwrites these, so reapply them after updating.
