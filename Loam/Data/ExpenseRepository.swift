@@ -49,6 +49,36 @@ protocol ExpenseRepository: Sendable {
     func respondToProposal(proposalId: UUID, accept: Bool) async throws
     func fetchTrustedUserIds(for userId: UUID) async throws -> Set<UUID>
     func addTrust(for userId: UUID, trustedUserId: UUID) async throws
+
+    // The same writes as above, for callers that don't need the saved row back, so a backend
+    // can skip reading it. Errors from the write itself are the same.
+    func createDiscardingResult(_ expense: ExpenseRecord) async throws
+    func createRecurringExpenseDiscardingResult(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws
+    func updateDiscardingResult(_ expense: ExpenseRecord) async throws
+    func markRefundedDiscardingResult(id: UUID, refunded: Bool, expectedVersion: Int) async throws
+    func createEditProposalDiscardingResult(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws
+}
+
+extension ExpenseRepository {
+    func createDiscardingResult(_ expense: ExpenseRecord) async throws {
+        _ = try await create(expense)
+    }
+
+    func createRecurringExpenseDiscardingResult(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws {
+        _ = try await createRecurringExpense(expense, rule: rule)
+    }
+
+    func updateDiscardingResult(_ expense: ExpenseRecord) async throws {
+        _ = try await update(expense)
+    }
+
+    func markRefundedDiscardingResult(id: UUID, refunded: Bool, expectedVersion: Int) async throws {
+        _ = try await markRefunded(id: id, refunded: refunded, expectedVersion: expectedVersion)
+    }
+
+    func createEditProposalDiscardingResult(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws {
+        _ = try await createEditProposal(proposal, expenseId: expenseId)
+    }
 }
 
 enum ExpenseRepositoryError: LocalizedError {

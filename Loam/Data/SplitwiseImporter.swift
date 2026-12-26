@@ -85,7 +85,7 @@ final class SplitwiseImporter: ObservableObject {
             for (index, (_, _, step)) in steps.enumerated() {
                 switch step {
                 case .expense(let expense):
-                    do { _ = try await expenses.create(expense); created += 1 } catch { failedExpenses += 1 }
+                    do { try await expenses.createDiscardingResult(expense); created += 1 } catch { failedExpenses += 1 }
                 case .payment(let payment):
                     do {
                         if payment.isReceived {
