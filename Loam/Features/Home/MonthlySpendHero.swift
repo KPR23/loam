@@ -11,12 +11,13 @@ struct MonthlySpendHero: View {
     var collapseProgress: CGFloat = 0
     /// Flips with the top bar (see `HomeTopBarCollapse`), so the amount leaves the arc as it lands in the bar.
     var isAmountHidden = false
-    var layout: BudgetArcLayout = .dots
     @Binding var displayedReveal: Double
 
     @State private var amountSize: CGFloat = 46
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let layout = BudgetArcLayout.dots
 
     private var easedCollapse: CGFloat {
         let t = min(max(collapseProgress, 0), 1)
@@ -40,7 +41,6 @@ struct MonthlySpendHero: View {
                         layout: layout,
                         categoryBreakdown: isLoading ? [] : categoryBreakdown,
                         reveal: displayedReveal,
-                        tileShape: .circle,
                         collapse: reduceMotion ? 0 : easedCollapse
                     )
                     // Animate here, not with `withAnimation` around the binding write: inside the `List` row of a
@@ -129,7 +129,7 @@ struct MonthlySpendHero: View {
             Text(Self.amountText(for: comparison))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(HomeTheme.text)
-            if let percent = Self.percentLabel(for: comparison) {
+            if let percent = Self.percentText(for: comparison) {
                 Text(percent)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(HomeTheme.secondary)
@@ -164,16 +164,11 @@ struct MonthlySpendHero: View {
         )
     }
 
-    /// The percent beside the amount; nil when nothing changed or last month had nothing by now to compare against.
-    static func percentLabel(for comparison: SpendComparison, locale: Locale = .current) -> String? {
-        guard comparison.direction != .same else { return nil }
-        return percentText(for: comparison, locale: locale)
-    }
-
-    /// Whole percent, without a sign. A change that rounds to 0 reads "<1%" so it doesn't look like none,
-    /// and anything past 999% (from a tiny start) is capped so the badge keeps its width.
+    /// Whole percent, without a sign; nil when nothing changed or last month had nothing by now to compare
+    /// against. A change that rounds to 0 reads "<1%" so it doesn't look like none, and anything past
+    /// 999% (from a tiny start) is capped so the badge keeps its width.
     static func percentText(for comparison: SpendComparison, locale: Locale = .current) -> String? {
-        guard let fraction = comparison.fractionChange.map(abs) else { return nil }
+        guard comparison.direction != .same, let fraction = comparison.fractionChange.map(abs) else { return nil }
         let style = FloatingPointFormatStyle<Double>.Percent(locale: locale).precision(.fractionLength(0))
         if fraction < 0.005 { return "<" + 0.01.formatted(style) }
         if fraction > 9.99 { return ">" + 9.99.formatted(style) }
@@ -205,7 +200,6 @@ struct MonthlySpendHero: View {
     }
 
     private var accessibilityBreakdownValue: String {
-        guard hasCategoryMix else { return String(localized: "No spending yet") }
         let totalMinor = categoryBreakdown.reduce(0) { $0 + $1.amountMinor }
         guard totalMinor > 0 else { return String(localized: "No spending yet") }
 

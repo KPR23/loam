@@ -285,7 +285,7 @@ private struct ProPaywallView: View {
     /// What the first charge is: the introductory price for a pay-up-front offer, else a renewal.
     private func headlinePrice(_ package: Package) -> String {
         if let intro = selectedIntro, intro.paymentMode == .payUpFront {
-            let duration = intro.durationText.lowercased()
+            let duration = intro.durationText
             return String(localized: "\(intro.localizedPriceString) for \(duration)", comment: "An introductory price and how long it lasts, e.g. 59,99 zł for 1 year")
         }
         return billedPrice(package)
@@ -299,7 +299,7 @@ private struct ProPaywallView: View {
             if intro.paymentMode == .payUpFront {
                 return String(localized: "Then \(then). Renews until cancelled.", comment: "Under an introductory price: what each renewal charges")
             }
-            let duration = intro.durationText.lowercased()
+            let duration = intro.durationText
             return String(localized: "Free for \(duration), then \(then). Renews until cancelled.")
         }
         switch package.packageType {
@@ -473,14 +473,6 @@ struct ProMark: View {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
         UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         let mix = { (channel: CGFloat) in channel + (1 - channel) * whiteness }
-        return Color(red: mix(red), green: mix(green), blue: mix(blue))
-    }
-
-    /// The accent mixed toward black, for surfaces that sit on dark backgrounds.
-    static func shaded(of color: Color, blackness: CGFloat) -> Color {
-        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        let mix = { (channel: CGFloat) in channel * (1 - blackness) }
         return Color(red: mix(red), green: mix(green), blue: mix(blue))
     }
 }
@@ -683,7 +675,7 @@ private extension Package {
 }
 
 private extension StoreProductDiscount {
-    /// "2 Weeks", "1 Year": the offer's whole length, in title case.
+    /// "2 weeks", "1 year": the offer's whole length, to go inside a sentence.
     var durationText: String {
         var count = subscriptionPeriod.value * numberOfPeriods
         var unit = subscriptionPeriod.unit
@@ -692,10 +684,10 @@ private extension StoreProductDiscount {
             unit = .week
         }
         switch unit {
-        case .week: return String(localized: "trial-length-week \(count)", comment: "A free trial's length, in title case for a button: 1 Week, 2 Weeks")
-        case .month: return String(localized: "trial-length-month \(count)", comment: "A free trial's length, in title case for a button: 1 Month, 3 Months")
-        case .year: return String(localized: "trial-length-year \(count)", comment: "A free trial's length, in title case for a button: 1 Year, 2 Years")
-        default: return String(localized: "trial-length-day \(count)", comment: "A free trial's length, in title case for a button: 1 Day, 3 Days")
+        case .week: return String(localized: "trial-length-week \(count)", comment: "A free trial's length inside a sentence: 1 week, 2 weeks")
+        case .month: return String(localized: "trial-length-month \(count)", comment: "A free trial's length inside a sentence: 1 month, 3 months")
+        case .year: return String(localized: "trial-length-year \(count)", comment: "A free trial's length inside a sentence: 1 year, 2 years")
+        default: return String(localized: "trial-length-day \(count)", comment: "A free trial's length inside a sentence: 1 day, 3 days")
         }
     }
 }

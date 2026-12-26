@@ -238,7 +238,6 @@ struct AddExpenseView: View {
                     .font(.system(size: 76, weight: .semibold))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(HomeTheme.accentFill)
-                    .symbolEffect(.bounce, value: showsSavedConfirmation)
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
                     .accessibilityLabel("Expense added")
             }
@@ -266,7 +265,7 @@ struct AddExpenseView: View {
                 if isEditing {
                     LabeledContent("Amount") {
                         HStack(spacing: 6) {
-                            TextField("0", text: sanitizedAmountBinding)
+                            TextField("0", text: $amountText.sanitizingAmountInput)
                                 .keyboardType(.decimalPad)
                                 .multilineTextAlignment(.trailing)
                                 .monospacedDigit()
@@ -283,7 +282,7 @@ struct AddExpenseView: View {
 
                 LabeledContent("Title") {
                     // Without a title the expense is named after its merchant, so the prompt shows that name.
-                    TextField("Title", text: $title, prompt: Text(merchant.nilIfBlank ?? String(localized: "Optional")))
+                    TextField("Title", text: $title, prompt: Text(ExpenseName.trimmed(merchant) ?? String(localized: "Optional")))
                         .multilineTextAlignment(.trailing)
                         .textInputAutocapitalization(.sentences)
                         .focused($titleFocused)
@@ -522,13 +521,6 @@ struct AddExpenseView: View {
         }
     }
 
-    private var sanitizedAmountBinding: Binding<String> {
-        Binding(
-            get: { amountText },
-            set: { amountText = Money.sanitizeTypingInput($0) }
-        )
-    }
-
     private var splitPartners: [SplitPartnerOption] {
         guard let userId = authSession.userId else { return [] }
         if SupabaseConfig.isConfigured { return connectionStore.connections.filter { $0.userId != userId } }
@@ -570,10 +562,7 @@ struct AddExpenseView: View {
     }
 
     private var splitRowSystemImage: String {
-        guard let userId = authSession.userId else {
-            return "arrow.trianglehead.branch"
-        }
-        if let paidByUserId = split.paidBy, paidByUserId != userId {
+        if let userId = authSession.userId, let paidByUserId = split.paidBy, paidByUserId != userId {
             return "arrow.trianglehead.pull"
         }
         return "arrow.trianglehead.branch"
@@ -611,7 +600,7 @@ struct AddExpenseView: View {
         if total > 0 {
             amountText = MoneyFormatter.editableAmount(from: Money(amountMinor: total, currencyCode: currencyCode))
         }
-        if merchant.nilIfBlank == nil, let name = receipt.merchant { merchant = name }
+        if ExpenseName.trimmed(merchant) == nil, let name = receipt.merchant { merchant = name }
         if !isEditing, spentAt == openedDate, let date = receipt.spendDate(calendar: AppPreferences.calendar) { spentAt = date }
         if omitted > 0 {
             errorMessage = String(localized: "An expense can have at most 100 items. Left out from the receipt: \(omitted)")
@@ -639,12 +628,8 @@ struct AddExpenseView: View {
         )
     }
 
-    private var repeatScheduleDescription: String {
-        repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount).lowercased()
-    }
-
     private var repeatFooterText: String {
-        let schedule = repeatScheduleDescription
+        let schedule = repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount).lowercased()
         var text = String(localized: "Creates a recurring expense like a subscription. Repeats \(schedule), starting from the date above.")
         if repeatHasEndDate {
             let end = repeatEndDate.formatted(date: .abbreviated, time: .omitted)
@@ -665,7 +650,6 @@ struct AddExpenseView: View {
         Form {
             SplitExpenseSection(
                 myUserId: userId,
-                myDisplayName: authSession.displayName ?? String(localized: "You"),
                 availablePartners: splitPartners,
                 recentPartners: recentSplitPartners,
                 requiresPartner: false,
@@ -691,10 +675,6 @@ struct AddExpenseView: View {
         .task { await connectionStore.refresh(userId: userId) }
     }
 
-    private func splitValidationError() -> String? {
-        split.validationError(totalMinor: parsedMoney?.amountMinor ?? 0, myUserId: authSession.userId)
-    }
-
     private func save() async {
         guard !isSaving, !isScanning else { return }
         guard let userId = authSession.userId else {
@@ -713,7 +693,7 @@ struct AddExpenseView: View {
         isSaving = true
         defer { isSaving = false }
 
-        if let validationError = splitValidationError() {
+        if let validationError = split.validationError(totalMinor: money.amountMinor, myUserId: authSession.userId) {
             errorMessage = validationError
             return
         }
@@ -763,9 +743,9 @@ struct AddExpenseView: View {
                 currency: currencyCode,
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
-                title: title.nilIfBlank,
-                merchant: merchant.nilIfBlank,
-                note: note.nilIfBlank,
+                title: ExpenseName.trimmed(title),
+                merchant: ExpenseName.trimmed(merchant),
+                note: ExpenseName.trimmed(note),
                 location: location,
                 intervalUnit: repeatInterval,
                 intervalCount: max(1, repeatIntervalCount),
@@ -783,8 +763,8 @@ struct AddExpenseView: View {
                 currency: currencyCode,
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
-                title: title.nilIfBlank,
-                merchant: merchant.nilIfBlank,
+                title: ExpenseName.trimmed(title),
+                merchant: ExpenseName.trimmed(merchant),
                 note: note,
                 location: location,
                 spentAt: spentAt,
@@ -802,8 +782,8 @@ struct AddExpenseView: View {
                 currency: currencyCode,
                 category: category.builtInCategory,
                 customCategory: category.customCategory,
-                title: title.nilIfBlank,
-                merchant: merchant.nilIfBlank,
+                title: ExpenseName.trimmed(title),
+                merchant: ExpenseName.trimmed(merchant),
                 note: note,
                 location: location,
                 spentAt: spentAt,
@@ -827,8 +807,8 @@ struct AddExpenseView: View {
             amountMinor: money.amountMinor,
             category: category.builtInCategory,
             customCategory: category.customCategory,
-            title: title.nilIfBlank,
-            merchant: merchant.nilIfBlank,
+            title: ExpenseName.trimmed(title),
+            merchant: ExpenseName.trimmed(merchant),
             note: note,
             location: location,
             spentAt: spentAt,
@@ -844,13 +824,6 @@ struct AddExpenseView: View {
 
     private func shouldPreserveExistingSplit(for expense: ExpenseRecord) -> Bool {
         expense.isShared && !canChangeSplitMembership
-    }
-}
-
-private extension String {
-    var nilIfBlank: String? {
-        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
     }
 }
 

@@ -363,8 +363,8 @@ private struct ExpenseItemRow: View {
 
     @State private var amountText: String
     @FocusState private var amountFocused: Bool
-    /// Room for two digits, so the names line up from the first item to the last.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Room for two digits, so the names line up from the first item to the last.
     @ScaledMetric(relativeTo: .subheadline) private var numberWidth = 20
 
     init(
@@ -487,7 +487,7 @@ struct AssigneeChips: View {
                         onToggle(person.userId)
                     } label: {
                         AvatarView(userId: person.userId, size: 32, name: person.name)
-                            .opacity(isSelected || assignees == nil && !keepsCustomSplit ? 1 : 0.35)
+                            .opacity(isSelected ? 1 : 0.35)
                             .overlay {
                                 Circle().strokeBorder(HomeTheme.accentFill, lineWidth: isSelected && assignees != nil ? 2.5 : 0)
                             }

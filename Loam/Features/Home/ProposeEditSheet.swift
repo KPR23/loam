@@ -80,7 +80,7 @@ struct ProposeEditSheet: View {
 
                 Section("Amount") {
                     HStack {
-                        TextField("0,00", text: sanitizedAmountBinding)
+                        TextField("0,00", text: $formState.amountText.sanitizingAmountInput)
                             .keyboardType(.decimalPad)
                             .monospacedDigit()
                             .focused($amountFocused)
@@ -122,7 +122,6 @@ struct ProposeEditSheet: View {
 
                 SplitExpenseSection(
                     myUserId: myUserId,
-                    myDisplayName: authSession.displayName ?? String(localized: "You"),
                     availablePartners: splitPartners,
                     recentPartners: recentSplitPartners,
                     requiresPartner: true,
@@ -184,13 +183,6 @@ struct ProposeEditSheet: View {
         }
     }
 
-    private var sanitizedAmountBinding: Binding<String> {
-        Binding(
-            get: { formState.amountText },
-            set: { formState.amountText = Money.sanitizeTypingInput($0) }
-        )
-    }
-
     private func submit() async {
         guard !isSaving else { return }
         guard let amountMinor = Money(majorString: formState.amountText, currencyCode: expense.currency)?.amountMinor, amountMinor > 0 else {
@@ -209,22 +201,20 @@ struct ProposeEditSheet: View {
         defer { isSaving = false }
 
         do {
-            let trimmedTitle = formState.title.trimmingCharacters(in: .whitespacesAndNewlines)
-            let trimmedNote = formState.note.trimmingCharacters(in: .whitespacesAndNewlines)
             try await expenseStore.proposeEdit(
                 for: expense,
                 userId: myUserId,
                 amountMinor: amountMinor,
                 category: formState.category.builtInCategory,
-                title: trimmedTitle.isEmpty ? nil : trimmedTitle,
+                title: ExpenseName.trimmed(formState.title),
                 merchant: ExpenseName.trimmed(formState.merchant),
-                note: trimmedNote.isEmpty ? nil : trimmedNote,
+                note: ExpenseName.trimmed(formState.note),
                 location: formState.location,
                 spentAt: formState.spentAt,
                 paidBy: formState.split.payer(myUserId: myUserId),
                 shares: shares.map { ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor) },
                 items: formState.split.savedItems(myUserId: myUserId, creatorId: expense.createdBy),
-                message: formState.message.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
+                message: ExpenseName.trimmed(formState.message),
                 // Built-in Other on an expense in a custom category moves it out; `.other` alone keeps it.
                 clearsCustomCategory: expense.customCategory != nil && formState.category == .builtIn(.other)
             )
@@ -245,11 +235,5 @@ struct ProposeEditSheet: View {
 
     private var amountMinor: Int {
         Money(majorString: formState.amountText, currencyCode: expense.currency)?.amountMinor ?? 0
-    }
-}
-
-private extension String {
-    var nilIfEmpty: String? {
-        isEmpty ? nil : self
     }
 }

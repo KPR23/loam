@@ -41,14 +41,14 @@ struct EditProposalReviewCard: View {
                         to: proposal.category.displayName
                     )
                 }
-                if normalizedNote(expense.title) != normalizedNote(proposal.title) {
+                if Self.normalizedNote(expense.title) != Self.normalizedNote(proposal.title) {
                     changeRow(
                         label: String(localized: "Title"),
                         from: displayNote(expense.title),
                         to: displayNote(proposal.title)
                     )
                 }
-                if normalizedNote(expense.merchant) != normalizedNote(proposal.merchant) {
+                if Self.normalizedNote(expense.merchant) != Self.normalizedNote(proposal.merchant) {
                     changeRow(
                         label: String(localized: "Merchant"),
                         from: displayNote(expense.merchant),
@@ -62,7 +62,7 @@ struct EditProposalReviewCard: View {
                         to: proposal.spentAt.formatted(date: .abbreviated, time: .omitted)
                     )
                 }
-                if normalizedNote(expense.note) != normalizedNote(proposal.note) {
+                if Self.normalizedNote(expense.note) != Self.normalizedNote(proposal.note) {
                     changeRow(
                         label: String(localized: "Note"),
                         from: displayNote(expense.note),
@@ -83,7 +83,7 @@ struct EditProposalReviewCard: View {
                         to: name(for: proposal.paidBy)
                     )
                 }
-                if !sharesMatch(expense.shares, proposal.shares) {
+                if !Self.sharesMatch(expense.shares, proposal.shares) {
                     changeRow(
                         label: String(localized: "Shares"),
                         from: sharesSummary(expense.shares, currency: expense.currency),
@@ -99,24 +99,7 @@ struct EditProposalReviewCard: View {
             }
 
             if let onAccept, let onReject {
-                HStack(spacing: 10) {
-                    Button(action: { LoamFeedback.tap(); onReject() }) {
-                        Text("Decline")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button(action: { LoamFeedback.tap(); onAccept() }) {
-                        Text("Apply changes")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(HomeTheme.accentFill)
-                }
-                // List swallows taps on nested bordered buttons unless the row opts out.
-                .buttonStyle(.borderless)
+                ProposalDecisionButtons(onAccept: onAccept, onReject: onReject)
             } else if let awaitingReviewFrom {
                 Label("Waiting for \(awaitingReviewFrom) to review", systemImage: "clock")
                     .font(.footnote)
@@ -200,17 +183,9 @@ struct EditProposalReviewCard: View {
         userId == viewerId ? String(localized: "You") : SplitPartnerOption.displayName(for: userId)
     }
 
-    private func normalizedNote(_ note: String?) -> String {
-        note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    }
-
     private func displayNote(_ note: String?) -> String {
-        let trimmed = normalizedNote(note)
+        let trimmed = Self.normalizedNote(note)
         return trimmed.isEmpty ? String(localized: "None") : trimmed
-    }
-
-    private func sharesMatch(_ lhs: [ExpenseShareRecord], _ rhs: [ExpenseShareRecord]) -> Bool {
-        Self.sharesMatch(lhs, rhs)
     }
 
     fileprivate static func sharesMatch(_ lhs: [ExpenseShareRecord], _ rhs: [ExpenseShareRecord]) -> Bool {
@@ -262,13 +237,13 @@ struct EditProposalSummaryCard: View {
     let proposal: ExpenseEditProposal
     let expense: ExpenseRecord
     let proposerName: String
-    var onAccept: (() -> Void)? = nil
-    var onReject: (() -> Void)? = nil
-    var onShowDetails: (() -> Void)? = nil
+    let onAccept: () -> Void
+    let onReject: () -> Void
+    let onShowDetails: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button(action: { onShowDetails?() }) {
+            Button(action: onShowDetails) {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("\(proposerName) suggested changes", systemImage: "square.and.pencil")
                         .font(.subheadline.weight(.semibold))
@@ -285,26 +260,7 @@ struct EditProposalSummaryCard: View {
             }
             .buttonStyle(.plain)
 
-            if let onAccept, let onReject {
-                HStack(spacing: 10) {
-                    Button(action: { LoamFeedback.tap(); onReject() }) {
-                        Text("Decline")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.bordered)
-
-                    Button(action: { LoamFeedback.tap(); onAccept() }) {
-                        Text("Apply changes")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(HomeTheme.accentFill)
-                }
-                // List swallows taps on nested bordered buttons unless the row opts out.
-                .buttonStyle(.borderless)
-            }
+            ProposalDecisionButtons(onAccept: onAccept, onReject: onReject)
         }
         .padding(.vertical, 4)
     }
@@ -319,5 +275,32 @@ struct EditProposalSummaryCard: View {
             let list = fields.joined(separator: ", ")
             return String(localized: "\(count) fields changed \u{2022} \(list)")
         }
+    }
+}
+
+/// The Decline and Apply changes pair under a suggestion.
+private struct ProposalDecisionButtons: View {
+    let onAccept: () -> Void
+    let onReject: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: { LoamFeedback.tap(); onReject() }) {
+                Text("Decline")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.bordered)
+
+            Button(action: { LoamFeedback.tap(); onAccept() }) {
+                Text("Apply changes")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(HomeTheme.accentFill)
+        }
+        // List swallows taps on nested bordered buttons unless the row opts out.
+        .buttonStyle(.borderless)
     }
 }

@@ -197,7 +197,6 @@ struct HomeTopBarSearchButton: View {
 }
 
 struct MonthPickerSheet: View {
-    let period: DatePeriod
     let onSelect: (DatePeriod) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -208,7 +207,6 @@ struct MonthPickerSheet: View {
     private let monthNames: [String]
 
     init(period: DatePeriod, onSelect: @escaping (DatePeriod) -> Void) {
-        self.period = period
         self.onSelect = onSelect
 
         let calendar = Calendar.current

@@ -1,34 +1,5 @@
 import SwiftUI
 
-struct PendingExpenseRow: View {
-    let expense: ExpenseRecord
-    let myUserId: UUID
-    let creatorName: String
-    var showsCreatorLabel: Bool = true
-    let onAccept: () -> Void
-    let onAcceptWithTrust: () -> Void
-    let onReject: () -> Void
-    let onProposeEdit: () -> Void
-    let onShowDetails: () -> Void
-
-    var body: some View {
-        HomeExpenseRow(
-            expense: expense,
-            myUserId: myUserId,
-            showsCreatorLabel: showsCreatorLabel,
-            creatorName: creatorName,
-            acceptance: .init(
-                creatorName: creatorName,
-                onAccept: onAccept,
-                onAcceptWithTrust: onAcceptWithTrust,
-                onReject: onReject,
-                onProposeEdit: onProposeEdit
-            ),
-            onTap: onShowDetails
-        )
-    }
-}
-
 /// Wired list row for Home preview and the See-all sheet — one place for insets + store actions.
 struct PendingExpenseListRow: View {
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -47,16 +18,19 @@ struct PendingExpenseListRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            PendingExpenseRow(
+            HomeExpenseRow(
                 expense: expense,
                 myUserId: myUserId,
-                creatorName: SplitPartnerOption.displayName(for: expense.createdBy),
                 showsCreatorLabel: showsCreatorLabel,
-                onAccept: { respond(.accept) },
-                onAcceptWithTrust: { respond(.acceptWithTrust) },
-                onReject: { respond(.reject) },
-                onProposeEdit: onProposeEdit,
-                onShowDetails: onShowDetails
+                creatorName: SplitPartnerOption.displayName(for: expense.createdBy),
+                acceptance: .init(
+                    creatorName: SplitPartnerOption.displayName(for: expense.createdBy),
+                    onAccept: { respond(.accept) },
+                    onAcceptWithTrust: { respond(.acceptWithTrust) },
+                    onReject: { respond(.reject) },
+                    onProposeEdit: onProposeEdit
+                ),
+                onTap: onShowDetails
             )
 
             if hasSentProposal {
