@@ -403,7 +403,7 @@ private struct ActivityAvatar: View {
     let event: ActivityEvent
 
     var body: some View {
-        AvatarView(userId: event.actorId, size: 36, name: event.actorName)
+        AvatarView(userId: event.actorId, size: 36, name: event.actorDisplayName)
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: event.kind.badgeSymbol)
                     .font(.system(size: 8, weight: .bold))

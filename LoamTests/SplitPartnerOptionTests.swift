@@ -110,6 +110,20 @@ final class SplitPartnerDisplayNameTests: XCTestCase {
         XCTAssertEqual(SplitPartnerOption.displayName(for: TestUser.alice), "Alice")
     }
 
+    func testOnlyTheDeletedAccountPlaceholderIsTranslated() {
+        XCTAssertEqual(ServerName.localized("Deleted user"), String(localized: "Deleted user"))
+        XCTAssertEqual(ServerName.localized("Anna"), "Anna")
+    }
+
+    func testSavedBalancesKeepTheServersName() throws {
+        let balance = PersonBalance(personId: TestUser.bob, displayName: "Deleted user", amountMinor: 100, currencyCode: "PLN")
+        let saved = try JSONEncoder().encode(balance)
+
+        XCTAssertEqual(String(bytes: saved, encoding: .utf8)?.contains(#""displayName":"Deleted user""#), true)
+        XCTAssertEqual(try JSONDecoder().decode(PersonBalance.self, from: saved), balance)
+        XCTAssertEqual(balance.displayName, String(localized: "Deleted user"))
+    }
+
     func testPartnersExcludeMe() {
         let expense = sharedExpense(900, shares: [
             ExpenseShareRecord(userId: TestUser.alice, amountMinor: 300),
