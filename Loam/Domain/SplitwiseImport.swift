@@ -388,10 +388,10 @@ enum SplitwiseImport {
         if has("heat", "electric", "water", "trash", "internet", "phone", "utilit", "cleaning") { return .utilities }
         if has("taxi", "bus", "train", "car", "fuel", "gas", "parking", "bicycle", "transport") { return .transport }
         if has("hotel", "plane", "vacation", "trip") { return .travel }
-        if has("rent", "mortgage", "household", "furniture", "home", "maintenance", "lawn", "pet") { return .housing }
+        if has("rent", "mortgage", "household", "furniture", "home", "maintenance", "lawn", "pet", "pets") { return .housing }
         if has("medical", "health", "pharmac") { return .health }
-        if has("movie", "music", "game", "sport", "entertain", "party") { return .entertainment }
-        if has("cloth", "electronic", "gift", "shopping") { return .shopping }
+        if has("movie", "music", "game", "games", "sport", "entertain", "party") { return .entertainment }
+        if has("cloth", "electronic", "gift", "gifts", "shopping") { return .shopping }
         return .other
     }
 
