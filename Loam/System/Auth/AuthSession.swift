@@ -16,7 +16,14 @@ final class AuthSession: ObservableObject {
     private static let demoDisplayNameKey = "loam.demo.displayName"
 
     @Published private(set) var state: State = .loading
-    @Published private(set) var userId: UUID?
+    @Published private(set) var userId: UUID? {
+        // The signed-in session, not a refresh that was still running, decides whose expenses Search may list.
+        didSet {
+            // Another account taking over (a Debug test account, say) must not inherit the last one's results.
+            if let oldValue, userId != oldValue { ExpenseSpotlight.removeAll() }
+            ExpenseSpotlight.activeUserId = userId
+        }
+    }
     @Published private(set) var displayName: String?
     @Published private(set) var email: String?
     @Published var lastError: String? {
@@ -528,6 +535,8 @@ final class AuthSession: ObservableObject {
     }
 
     private func clearSession() {
+        // Another person may pick up this phone next, so none of this account's expenses stay in Search.
+        ExpenseSpotlight.accountEnded()
         userId = nil
         displayName = nil
         email = nil
