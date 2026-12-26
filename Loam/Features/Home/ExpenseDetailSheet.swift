@@ -267,7 +267,7 @@ struct ExpenseDetailSheet: View {
 
                     if expense.isShared {
                         LabeledContent("Paid by") {
-                            Text(payerLabel)
+                            Text(shareLabel(for: expense.paidBy))
                         }
                     }
 
@@ -328,7 +328,7 @@ struct ExpenseDetailSheet: View {
                         ForEach(sortedShares) { share in
                             LabeledContent(shareLabel(for: share.userId)) {
                                 VStack(alignment: .trailing, spacing: 2) {
-                                    Text(MoneyFormatter.string(from: shareMoney(for: share)))
+                                    Text(MoneyFormatter.string(from: Money(amountMinor: share.amountMinor, currencyCode: expense.currency)))
                                         .monospacedDigit()
                                     // A refunded expense can't be answered anymore, so a pending share isn't waiting on anyone.
                                     if share.userId != expense.createdBy, !(expense.isRefunded && share.status == .pending) {
@@ -780,15 +780,6 @@ struct ExpenseDetailSheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var payerLabel: String {
-        guard let myUserId else {
-            return SplitPartnerOption.displayName(for: expense.paidBy)
-        }
-        return expense.paidBy == myUserId
-            ? String(localized: "You")
-            : SplitPartnerOption.displayName(for: expense.paidBy)
-    }
-
     private var sortedShares: [ExpenseShareRecord] {
         expense.shares.sorted { lhs, rhs in
             if let myUserId {
@@ -804,10 +795,6 @@ struct ExpenseDetailSheet: View {
             return SplitPartnerOption.displayName(for: userId)
         }
         return userId == myUserId ? String(localized: "You") : SplitPartnerOption.displayName(for: userId)
-    }
-
-    private func shareMoney(for share: ExpenseShareRecord) -> Money {
-        Money(amountMinor: share.amountMinor, currencyCode: expense.currency)
     }
 }
 

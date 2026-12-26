@@ -129,7 +129,7 @@ struct MonthlySpendHero: View {
             Text(Self.amountText(for: comparison))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(HomeTheme.text)
-            if let percent = Self.percentLabel(for: comparison) {
+            if let percent = Self.percentText(for: comparison) {
                 Text(percent)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(HomeTheme.secondary)
@@ -164,16 +164,11 @@ struct MonthlySpendHero: View {
         )
     }
 
-    /// The percent beside the amount; nil when nothing changed or last month had nothing by now to compare against.
-    static func percentLabel(for comparison: SpendComparison, locale: Locale = .current) -> String? {
-        guard comparison.direction != .same else { return nil }
-        return percentText(for: comparison, locale: locale)
-    }
-
-    /// Whole percent, without a sign. A change that rounds to 0 reads "<1%" so it doesn't look like none,
-    /// and anything past 999% (from a tiny start) is capped so the badge keeps its width.
+    /// Whole percent, without a sign; nil when nothing changed or last month had nothing by now to compare
+    /// against. A change that rounds to 0 reads "<1%" so it doesn't look like none, and anything past
+    /// 999% (from a tiny start) is capped so the badge keeps its width.
     static func percentText(for comparison: SpendComparison, locale: Locale = .current) -> String? {
-        guard let fraction = comparison.fractionChange.map(abs) else { return nil }
+        guard comparison.direction != .same, let fraction = comparison.fractionChange.map(abs) else { return nil }
         let style = FloatingPointFormatStyle<Double>.Percent(locale: locale).precision(.fractionLength(0))
         if fraction < 0.005 { return "<" + 0.01.formatted(style) }
         if fraction > 9.99 { return ">" + 9.99.formatted(style) }
