@@ -65,7 +65,6 @@ while [ $# -gt 0 ]; do
     --reseed) RESEED=true; shift ;;
     --scenario) SCENARIO="$(printf '%s' "$2" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"; shift 2 ;;
     --keep) KEEP=true; shift ;;
-    --stop-backend) shift ;; # The default now; kept so old commands still work.
     --jobs) JOBS="$2"; shift 2 ;;
     --list)
       grep -oE '^        "[a-z0-9-]+": \{' LoamUITests/RequestedScreenshots.swift | tr -d ' ":{'
