@@ -2,8 +2,21 @@
 
 ## Commits
 
+- Run `scripts/preflight.sh` before every commit and fix what it reports. It runs the SwiftLint and string-catalog checks that fail CI, in seconds, without a build.
+- One commit per concern. Split unrelated changes into separate commits, also when asked to just "commit my changes".
+- Leave local agent tooling (`.mcp.json`, `.codex/`, `AGENTS.md`) out of commits unless asked for it.
+
 - Author every commit as the repository owner (the configured git user), never as Claude.
 - Don't add AI attribution to commit messages: no `Co-Authored-By:`, `Claude-Session:` or similar trailers.
+
+## Branches
+
+- Name every branch `kz/<short-feature-name>`, not `claude/...` or a bare description.
+- Put work on such a branch and open a PR. Push to `main` only when asked to push to `main`.
+
+## Replies
+
+- End a task with a short report, under 600 characters: what changed, and what is left for the user to do. Skip how you investigated and what you left as it was.
 
 ## Migrations
 
