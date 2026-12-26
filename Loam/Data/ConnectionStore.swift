@@ -121,7 +121,7 @@ final class ConnectionDirectory: @unchecked Sendable {
     /// Friends' names win over the same person's entry in `sharedPeople`.
     func replace(_ friends: [SplitPartnerOption], sharedPeople: [SplitPartnerOption] = []) {
         lock.lock(); defer { lock.unlock() }
-        names = Dictionary((friends + sharedPeople).map { ($0.userId, $0.displayName) }, uniquingKeysWith: { friend, _ in friend })
+        names = Dictionary((friends + sharedPeople).map { ($0.userId, ServerName.localized($0.displayName)) }, uniquingKeysWith: { friend, _ in friend })
     }
     func name(for id: UUID) -> String? { lock.lock(); defer { lock.unlock() }; return names[id] }
 }
