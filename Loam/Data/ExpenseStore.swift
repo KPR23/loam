@@ -64,6 +64,11 @@ final class ExpenseStore: ObservableObject {
         isLoading && !hasLoadedPeriod && !hasMonthRows
     }
 
+    /// Whether the month on screen may be out of date while a fetch is under way.
+    var isUpdatingShownMonth: Bool {
+        isLoading && hasMonthRows
+    }
+
     var pendingAcceptanceExpenses: [ExpenseRecord] {
         expenses.filter { expense in
             guard let userId = currentUserId else { return false }
