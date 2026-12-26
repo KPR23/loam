@@ -1,13 +1,14 @@
 -- TAP-compatible, rollback-only integration tests. Use supabase test db.
 begin;
 set local plpgsql.check_asserts=on;
-select '1..1' as plan;
+select '1..2' as plan;
 select set_config('test.a',gen_random_uuid()::text,true),set_config('test.b',gen_random_uuid()::text,true),
   set_config('test.e',gen_random_uuid()::text,true),set_config('test.f',gen_random_uuid()::text,true);
 insert into auth.users(id,email) values(current_setting('test.a')::uuid,'cleanup-a@example.invalid'),
   (current_setting('test.b')::uuid,'cleanup-b@example.invalid');
 insert into public.user_connection(user_a,user_b,created_by,accepted_at)
   values(least(current_setting('test.a')::uuid,current_setting('test.b')::uuid),greatest(current_setting('test.a')::uuid,current_setting('test.b')::uuid),current_setting('test.a')::uuid,now());
+select public.record_pro_entitlement(current_setting('test.b')::uuid,true,null);
 
 -- A shares one expense with B, and B shares one with A. Neither is answered.
 set local role authenticated;
@@ -34,4 +35,10 @@ do $$ declare b uuid:=current_setting('test.b')::uuid; begin
 end $$;
 select 'ok 1 - deleting an account answers what was waiting on it' as result;
 
+do $$ declare b uuid:=current_setting('test.b')::uuid; begin
+  assert not exists(select 1 from private.pro_entitlement where account_id=b),'Entitlement survived deletion';
+  perform public.record_pro_entitlement(b,true,null);
+  assert not exists(select 1 from private.pro_entitlement where account_id=b),'A late webhook recreated the entitlement';
+end $$;
+select 'ok 2 - deleting an account drops its Pro entitlement for good' as result;
 rollback;
