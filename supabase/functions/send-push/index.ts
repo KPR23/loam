@@ -18,17 +18,22 @@ interface PushContext extends PushEvent {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function notConfigured(): Response {
+  console.error(JSON.stringify({ event: "push_not_configured" }));
+  return Response.json({ error: "push_not_configured" }, { status: 503 });
+}
+
 // Called by the activity_event trigger through pg_net with the new event's ID.
 Deno.serve(async (request) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
   const expectedKey = Deno.env.get("PUSH_NOTIFICATION_KEY");
-  if (!expectedKey) return Response.json({ error: "push_not_configured" }, { status: 503 });
+  if (!expectedKey) return notConfigured();
   if (!constantTimeEqual(request.headers.get("X-Push-Key") ?? "", expectedKey)) return new Response("Unauthorized", { status: 401 });
 
   const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const keyP8 = Deno.env.get("APNS_KEY_P8"), keyId = Deno.env.get("APNS_KEY_ID");
   const teamId = Deno.env.get("APNS_TEAM_ID"), topic = Deno.env.get("APNS_BUNDLE_ID");
-  if (!url || !serviceKey || !keyP8 || !keyId || !teamId || !topic) return Response.json({ error: "push_not_configured" }, { status: 503 });
+  if (!url || !serviceKey || !keyP8 || !keyId || !teamId || !topic) return notConfigured();
   const config: ApnsConfig = { keyP8: keyP8.replace(/\\n/g, "\n"), keyId, teamId, topic };
   const sandboxTopic = Deno.env.get("APNS_SANDBOX_BUNDLE_ID");
 
@@ -37,7 +42,10 @@ Deno.serve(async (request) => {
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data, error } = await admin.rpc("push_event_context", { p_event_id: eventId });
-  if (error) return Response.json({ error: "context_failed" }, { status: 500 });
+  if (error) {
+    console.error(JSON.stringify({ event: "push_context_failed", code: error.code, message: error.message }));
+    return Response.json({ error: "context_failed" }, { status: 500 });
+  }
   const context = (data as PushContext[] | null)?.[0];
   // Read, muted, own, or the account is gone: nothing to send.
   if (!context) return Response.json({ sent: 0, skipped: true });
@@ -60,7 +68,10 @@ Deno.serve(async (request) => {
     context.devices.map((device) => sendApns(configForDevice(config, device, sandboxTopic), device, payload, { collapseId: eventId }).then((outcome) => ({ device, outcome }))),
   );
   const dead = outcomes.filter((o) => o.outcome === "dead").map((o) => o.device.token);
-  if (dead.length) await admin.rpc("remove_push_devices", { p_tokens: dead });
+  if (dead.length) {
+    const { error: removeError } = await admin.rpc("remove_push_devices", { p_tokens: dead });
+    if (removeError) console.error(JSON.stringify({ event: "push_device_removal_failed", code: removeError.code }));
+  }
   const retry = outcomes.some((o) => o.outcome === "retry");
   // 502 lets a caller that retries do so; the DB trigger is fire-and-forget.
   return Response.json(

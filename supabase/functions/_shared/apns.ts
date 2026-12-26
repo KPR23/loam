@@ -77,6 +77,11 @@ export function classifyApnsResponse(status: number, reason?: string): ApnsOutco
   return "failed";
 }
 
+// The caller only counts deliveries, so this is the one place that says why a push failed.
+function logUndelivered(details: Record<string, unknown>): void {
+  console.error(JSON.stringify({ event: "apns_send_failed", ...details }));
+}
+
 export async function sendApns(
   config: ApnsConfig,
   device: { token: string; environment: "sandbox" | "production" },
@@ -112,8 +117,15 @@ export async function sendApns(
       if (cached?.token === used) resetProviderToken();
       result = await send();
     }
-    return classifyApnsResponse(result.status, result.reason);
-  } catch {
+    const outcome = classifyApnsResponse(result.status, result.reason);
+    if (outcome !== "sent") {
+      logUndelivered({ outcome, status: result.status, reason: result.reason, environment: device.environment });
+    }
+    return outcome;
+  } catch (error) {
+    // Fetch errors quote the request URL, which ends in the device token.
+    const message = String(error).replaceAll(device.token, "<token>");
+    logUndelivered({ outcome: "retry", error: message, environment: device.environment });
     return "retry";
   }
 }
