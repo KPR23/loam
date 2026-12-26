@@ -203,7 +203,7 @@ enum RepaymentPlan: Equatable {
 /// What Siri says back. Kept apart from the actions so it can be tested.
 enum SiriText {
     static func expenseAdded(_ money: Money, category: ExpenseCategory, title: String?, splitWith friend: String?) -> String {
-        let what = title?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty ?? category.displayName
+        let what = ExpenseName.trimmed(title) ?? category.displayName
         let amount = MoneyFormatter.string(from: money)
         if let friend {
             return String(localized: "Added \(amount) for \(what), split equally with \(friend). They'll be asked to accept it.")
@@ -318,8 +318,4 @@ enum SiriText {
     private static func join(_ amounts: [Money]) -> String {
         amounts.map { MoneyFormatter.string(from: $0) }.formatted(.list(type: .and))
     }
-}
-
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
 }
