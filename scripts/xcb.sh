@@ -3,6 +3,9 @@
 # (build/DerivedData), so only the first build is cold. Prints errors, failed tests and the result, keeps
 # the full log in build/xcb.log, and exits with xcodebuild's status.
 #
+# Only one xcb.sh runs xcodebuild at a time on the whole Mac, across checkouts and sessions: the others wait
+# their turn. Runs that overlap take about three times as long and can leave the simulator unresponsive.
+#
 # Usage: scripts/xcb.sh <command> [extra xcodebuild arguments]
 #   scripts/xcb.sh build
 #   scripts/xcb.sh test -only-testing:LoamTests       # build, then test
@@ -58,17 +61,25 @@ if [ -z "$DESTINATION" ]; then
 fi
 
 mkdir -p build
-# One call at a time in a checkout: two would share the log and DerivedData. The lock is released when
-# this script exits, however it exits.
-exec 9> build/xcb.lock
+# One run at a time, on the whole Mac, so the lock lives outside the checkout. That also keeps two calls in
+# one checkout off each other's log and DerivedData. The lock is released when this script exits, however
+# it exits. The file's content only names the holder, for whoever waits.
+LOCK="${XCB_LOCK:-$HOME/Library/Caches/Loam/xcb.lock}"
+mkdir -p "$(dirname "$LOCK")" || exit 1
+exec 9>> "$LOCK"
 python3 -c '
 import fcntl, sys
+lock, checkout, command = sys.argv[1:]
 try:
     fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except BlockingIOError:
-    print("Waiting for another xcb.sh run in this checkout to finish", file=sys.stderr, flush=True)
+    with open(lock) as f:
+        holder = f.read().strip() or "another checkout"
+    print(f"Waiting for the xcb.sh run in {holder} to finish", file=sys.stderr, flush=True)
     fcntl.flock(9, fcntl.LOCK_EX)
-' || exit 1
+with open(lock, "w") as f:
+    f.write(f"{checkout} ({command})\n")
+' "$LOCK" "$PWD" "$COMMAND" || exit 1
 : > "$LOG"
 
 # run <xcodebuild action> [arguments]
