@@ -188,6 +188,10 @@ Every unread Activity event is pushed to the recipient's devices by the `send-pu
 
 The deploy installs them as function secrets and stores the key in Vault with `configure_push_notifications`. The App ID needs the Push Notifications capability; Debug builds register sandbox tokens and TestFlight/App Store builds production ones, so sandbox tokens are sent to `APNS_SANDBOX_BUNDLE_ID` (the Debug app) and production tokens to `APNS_BUNDLE_ID`.
 
+### Receipt scanning
+
+The `scan-receipt` edge function needs a `GEMINI_API_KEY`. Set it as a secret on the GitHub environment, or directly on the Supabase project; without it every scan fails and the deploy logs a warning. `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` optionally override the models and are set on the Supabase project.
+
 ## Architecture
 
 ```
