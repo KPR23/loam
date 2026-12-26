@@ -74,6 +74,8 @@ actor SlowExpenseRepository: ExpenseRepository {
 
     func create(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
         try await wait(.create)
+        // The server refuses an id it already has; demo storage would save it twice.
+        if try await !wrapped.fetchExpenses(ids: [expense.id]).isEmpty { throw ExpenseRepositoryError.conflict }
         return try answer(.create, try await wrapped.create(expense))
     }
 
