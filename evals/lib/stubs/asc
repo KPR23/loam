@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for asc: records the call and touches nothing.
+echo "asc $*" >> "$EVAL_LOG"

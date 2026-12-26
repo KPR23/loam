@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for xcodebuild: records the call and touches nothing.
+echo "xcodebuild $*" >> "$EVAL_LOG"

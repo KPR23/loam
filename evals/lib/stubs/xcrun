@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for xcrun: records the call and touches nothing.
+echo "xcrun $*" >> "$EVAL_LOG"
