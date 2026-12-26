@@ -135,6 +135,11 @@ final class SpendingQuestionParserEdgeTests: XCTestCase {
         XCTAssertNil(parse("ile wydałem od stycznia do marca 2025"))
     }
 
+    func testTheEnglishVerbDoIsNotReadAsUntil() {
+        XCTAssertEqual(parse("How much do I spend in December 2025?"), SpendingQuery(period: .month(year: 2025, month: 12)))
+        XCTAssertNil(parse("ile wydałem do marca 2025"))
+    }
+
     func testShortCategoryNamesMatchInFull() {
         let food = CustomCategory(id: UUID(), ownerId: TestUser.alice, name: "Food", symbol: "fork.knife", colorHex: "#FFFFFF")
         let query = SpendingQuestionParser.parse(
