@@ -303,15 +303,16 @@ actor SupabaseCustomCategoryRepository: CustomCategoryRepository {
 /// expenses under Other, like the server does.
 struct LocalCustomCategoryRepository: CustomCategoryRepository {
     private static let categoriesKey = "loam.local.customCategories"
-    private static let hiddenKey = "loam.local.hiddenCategories"
-    private static let orderKey = "loam.local.categoryOrder"
+
+    private static func hiddenKey(_ userId: UUID) -> String { "loam.local.hiddenCategories.\(userId.uuidString)" }
+    private static func orderKey(_ userId: UUID) -> String { "loam.local.categoryOrder.\(userId.uuidString)" }
 
     func load(userId: UUID) async throws -> CustomCategoryData {
-        let hidden = (UserDefaults.standard.stringArray(forKey: Self.hiddenKey) ?? []).compactMap(ExpenseCategory.init(rawValue:))
+        let hidden = (UserDefaults.standard.stringArray(forKey: Self.hiddenKey(userId)) ?? []).compactMap(ExpenseCategory.init(rawValue:))
         return CustomCategoryData(
             categories: Self.stored().filter { $0.ownerId == userId },
             hidden: Set(hidden),
-            order: UserDefaults.standard.stringArray(forKey: Self.orderKey) ?? []
+            order: UserDefaults.standard.stringArray(forKey: Self.orderKey(userId)) ?? []
         )
     }
 
@@ -332,11 +333,11 @@ struct LocalCustomCategoryRepository: CustomCategoryRepository {
     }
 
     func setHidden(_ hidden: Set<ExpenseCategory>, userId: UUID) async throws {
-        UserDefaults.standard.set(hidden.map(\.rawValue).sorted(), forKey: Self.hiddenKey)
+        UserDefaults.standard.set(hidden.map(\.rawValue).sorted(), forKey: Self.hiddenKey(userId))
     }
 
     func setOrder(_ keys: [String], userId: UUID) async throws {
-        UserDefaults.standard.set(keys, forKey: Self.orderKey)
+        UserDefaults.standard.set(keys, forKey: Self.orderKey(userId))
     }
 
     private static func stored() -> [CustomCategory] {

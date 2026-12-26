@@ -455,6 +455,19 @@ final class LocalCustomCategoryTests: LocalStorageTestCase {
         XCTAssertTrue(loaded.categories.isEmpty)
     }
 
+    func testHiddenCategoriesAndOrderBelongToOneAccount() async throws {
+        let repository = LocalCustomCategoryRepository()
+        try await repository.setHidden([.dining], userId: TestUser.alice)
+        try await repository.setOrder(["other", "groceries"], userId: TestUser.alice)
+
+        let other = try await repository.load(userId: UUID())
+        XCTAssertTrue(other.hidden.isEmpty)
+        XCTAssertTrue(other.order.isEmpty)
+        let own = try await repository.load(userId: TestUser.alice)
+        XCTAssertEqual(own.hidden, [.dining])
+        XCTAssertEqual(own.order, ["other", "groceries"])
+    }
+
     func testCategoryOrderIsSavedAndListedCategoriesComeFirst() async throws {
         let repository = LocalCustomCategoryRepository()
         let pets = CustomCategory(id: UUID(), ownerId: TestUser.alice, name: "Pets", symbol: "pawprint.fill", colorHex: "9C7A55")
