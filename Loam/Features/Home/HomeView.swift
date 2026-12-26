@@ -139,7 +139,8 @@ struct HomeView: View {
             .onDisappear { isHomeVisible = false }
             .task(id: UnseenTrigger(
                 userId: authSession.userId, expenseCount: expenseStore.expenses.count,
-                isLoading: isLoadingMonth, isActive: scenePhase == .active && isHomeVisible
+                isLoading: isLoadingMonth, hasLoaded: expenseStore.hasLoadedPeriod,
+                isActive: scenePhase == .active && isHomeVisible
             )) {
                 await highlightUnseenApplePayExpenses()
             }
@@ -200,6 +201,8 @@ struct HomeView: View {
         let userId: UUID?
         let expenseCount: Int
         let isLoading: Bool
+        /// The server's rows can replace the saved ones without changing how many there are.
+        let hasLoaded: Bool
         let isActive: Bool
     }
 
