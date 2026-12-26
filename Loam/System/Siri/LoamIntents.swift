@@ -200,8 +200,11 @@ struct GetPendingExpensesIntent: AppIntent {
         let services = AppServices.shared
         let userId = try await services.unlockedUserId()
         // Loads friends' names for the answer.
-        _ = await services.friends(userId: userId)
-        let pending = try await services.pendingExpenses(userId: userId)
+        async let friends = services.friends(userId: userId)
+        async let fetched = services.pendingExpenses(userId: userId)
+        // Friends first, so a failed expense fetch can't cancel their load and leave an error behind.
+        _ = await friends
+        let pending = try await fetched
         return .result(dialog: "\(SiriText.pendingExpenses(pending))")
     }
 }
