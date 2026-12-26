@@ -255,14 +255,19 @@ final class ExpenseStore: ObservableObject {
         async let previousMonthLoad: Void = loadPreviousMonth(userId: userId, online: true, requestID: requestID)
         guard refreshID == requestID else { return }
 
-        if let rules = try? await primaryRepository.fetchActiveRecurringRules(for: userId) {
+        // Rules and proposals are independent, so both are requested before either is applied.
+        let repository = primaryRepository
+        async let rulesLoad = repository.fetchActiveRecurringRules(for: userId)
+        async let proposalsLoad = repository.fetchPendingProposals(for: userId)
+
+        if let rules = try? await rulesLoad {
             guard refreshID == requestID else { return }
             failingRecurringRules = rules.filter { $0.generationFailure != nil }
             await rescheduleRecurringReminders(userId: userId, rules: rules)
         }
 
         guard refreshID == requestID else { return }
-        let proposals = (try? await primaryRepository.fetchPendingProposals(for: userId)) ?? []
+        let proposals = (try? await proposalsLoad) ?? []
         guard refreshID == requestID else { return }
         pendingProposals = proposals
         let resolvedProposalExpenses = await resolveProposalExpenses(proposals: proposals, periodExpenses: expenses)
