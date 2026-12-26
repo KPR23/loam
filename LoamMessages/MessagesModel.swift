@@ -229,10 +229,16 @@ final class MessagesModel {
                     knownPayer: content.payerName.map { (id: summary.paidBy, name: $0) }
                 )
             } catch {
+                // Another device may have answered first, so read the expense again.
+                let latest = try? await cardContent(
+                    id: card.id, userId: account.userId, backend: backend,
+                    knownPayer: content.payerName.map { (id: summary.paidBy, name: $0) }
+                )
                 guard case .expense(var failed) = screen, failed.id == card.id else { return }
-                // Another device may have answered first, so what the card says may be stale.
+                if let latest { failed.content = .loaded(latest) }
                 failed.isAnswering = false
-                failed.answerFailed = true
+                // An expense that no longer waits for an answer has nothing to try again.
+                failed.answerFailed = latest.map { $0.state == .awaitingAnswer } ?? true
                 screen = .expense(failed)
             }
         }
@@ -242,29 +248,36 @@ final class MessagesModel {
         id: UUID, userId: UUID, backend: ExpenseBackend, knownPayer: (id: UUID, name: String)? = nil
     ) async {
         do {
-            let summary = try await backend.expense(id: id)
-            let payer: String?
-            if let summary, summary.paidBy != userId {
-                if let knownPayer, knownPayer.id == summary.paidBy {
-                    payer = knownPayer.name
-                } else {
-                    payer = await backend.displayName(of: summary.paidBy)
-                }
-            } else {
-                payer = nil
-            }
+            let content = try await cardContent(id: id, userId: userId, backend: backend, knownPayer: knownPayer)
             // The answer may finish after the person has moved on to another screen.
             guard !Task.isCancelled, case .expense(let current) = screen, current.id == id else { return }
-            screen = .expense(ExpenseCard(id: id, content: .loaded(.init(
-                summary: summary,
-                payerName: payer,
-                ownShareMinor: summary?.share(for: userId)?.amountMinor,
-                state: .state(of: summary, for: userId)
-            )), cameFromList: current.cameFromList))
+            screen = .expense(ExpenseCard(id: id, content: .loaded(content), cameFromList: current.cameFromList))
         } catch {
             guard !Task.isCancelled, case .expense(let current) = screen, current.id == id else { return }
             screen = .expense(ExpenseCard(id: id, content: .failed, cameFromList: current.cameFromList))
         }
+    }
+
+    private func cardContent(
+        id: UUID, userId: UUID, backend: ExpenseBackend, knownPayer: (id: UUID, name: String)?
+    ) async throws -> ExpenseCard.Content {
+        let summary = try await backend.expense(id: id)
+        let payer: String?
+        if let summary, summary.paidBy != userId {
+            if let knownPayer, knownPayer.id == summary.paidBy {
+                payer = knownPayer.name
+            } else {
+                payer = await backend.displayName(of: summary.paidBy)
+            }
+        } else {
+            payer = nil
+        }
+        return ExpenseCard.Content(
+            summary: summary,
+            payerName: payer,
+            ownShareMinor: summary?.share(for: userId)?.amountMinor,
+            state: .state(of: summary, for: userId)
+        )
     }
 
     /// The signed-in account and the backend to ask for it, or sets the screen that says why not.
