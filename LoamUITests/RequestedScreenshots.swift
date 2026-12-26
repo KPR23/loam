@@ -122,6 +122,15 @@ enum RequestedScreens {
             try test.capture("profile-settings")
             test.swipeBack()
         },
+        "profile-settings-bottom": { test in
+            test.tab("Profile").tap()
+            test.settle(1.5)
+            test.openProfileRow("Settings")
+            for _ in 0..<2 { test.app.swipeUp() }
+            test.settle(1)
+            try test.capture("profile-settings-bottom")
+            test.swipeBack()
+        },
         "friends": { test in
             test.tab("Profile").tap()
             test.settle(1.5)
