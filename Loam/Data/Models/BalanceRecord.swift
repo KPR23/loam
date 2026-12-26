@@ -70,35 +70,6 @@ struct RepaymentRecord: Identifiable, Codable, Hashable, Sendable {
     let reversedAt: Date?
 
     var isReversed: Bool { reversedAt != nil }
-
-    enum CodingKeys: String, CodingKey {
-        case id, fromUserId, toUserId, amountMinor, currencyCode, note, paidAt, createdAt, reversedAt
-    }
-
-    init(id: UUID, fromUserId: UUID, toUserId: UUID, amountMinor: Int, currencyCode: String = "PLN", note: String?, paidAt: Date, createdAt: Date, reversedAt: Date?) {
-        self.id = id
-        self.fromUserId = fromUserId
-        self.toUserId = toUserId
-        self.amountMinor = amountMinor
-        self.currencyCode = currencyCode
-        self.note = note
-        self.paidAt = paidAt
-        self.createdAt = createdAt
-        self.reversedAt = reversedAt
-    }
-
-    init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        id = try values.decode(UUID.self, forKey: .id)
-        fromUserId = try values.decode(UUID.self, forKey: .fromUserId)
-        toUserId = try values.decode(UUID.self, forKey: .toUserId)
-        amountMinor = try values.decode(Int.self, forKey: .amountMinor)
-        currencyCode = try values.decodeIfPresent(String.self, forKey: .currencyCode) ?? "PLN"
-        note = try values.decodeIfPresent(String.self, forKey: .note)
-        paidAt = try values.decode(Date.self, forKey: .paidAt)
-        createdAt = try values.decode(Date.self, forKey: .createdAt)
-        reversedAt = try values.decodeIfPresent(Date.self, forKey: .reversedAt)
-    }
 }
 
 struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {

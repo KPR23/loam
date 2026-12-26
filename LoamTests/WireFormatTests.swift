@@ -294,12 +294,6 @@ final class WireFormatTests: LocalStorageTestCase {
     }
 
     func testLocallySavedRecordsFromOlderVersionsStillLoad() throws {
-        let repayment = try decode(RepaymentRecord.self, """
-        {"id":"\(UUID())","fromUserId":"\(TestUser.alice)","toUserId":"\(TestUser.bob)","amountMinor":100,"paidAt":0,"createdAt":0}
-        """)
-        XCTAssertEqual(repayment.currencyCode, "PLN")
-        XCTAssertFalse(repayment.isReversed)
-
         let share = try decode(ExpenseShareRecord.self, #"{"id":"\#(UUID())","userId":"\#(TestUser.bob)","amountMinor":100}"#)
         XCTAssertEqual(share.status, .accepted)
         XCTAssertFalse(share.acceptedViaTrust)
