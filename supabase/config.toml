@@ -63,11 +63,8 @@ enabled = true
 schema_paths = []
 
 [db.seed]
-# If enabled, seeds the database after migrations during a db reset.
-enabled = true
-# Specifies an ordered list of seed files to load during db reset.
-# Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-sql_paths = ["./seed.sql"]
+# There is no seed file: scripts/screenshots/seed-backend.sh loads its sample data itself.
+enabled = false
 
 [db.network_restrictions]
 # Enable management of network restrictions.
@@ -98,10 +95,6 @@ port = 54323
 api_url = "http://127.0.0.1"
 # OpenAI API Key to use for Supabase AI in the Supabase Studio.
 openai_api_key = "env(OPENAI_API_KEY)"
-
-# The current Supabase CLI uses its default local mail testing service.
-# The legacy local_smtp section is intentionally omitted because newer CLI
-# versions reject that configuration key while linking remote projects.
 
 [storage]
 enabled = true
