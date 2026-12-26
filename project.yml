@@ -10,8 +10,6 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    INFOPLIST_KEY_UILaunchScreen_Generation: YES
-    INFOPLIST_KEY_CFBundleDisplayName: Loam
     # Strings live in Loam/Resources/*.xcstrings. Xcode adds each new string to the catalog
     # when it builds, and scripts/check-localizations.py fails CI on any left untranslated.
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
@@ -52,8 +50,6 @@ targets:
           - "**/*.md"
           # Local-only and gitignored; a reference would show as missing everywhere else.
           - "Config/Secrets.xcconfig"
-    resources:
-      - path: Loam/Resources
     settings:
       base:
         # Set per build type in Loam/Config/*.xcconfig.
