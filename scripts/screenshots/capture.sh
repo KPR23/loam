@@ -15,8 +15,8 @@
 #
 # Options:
 #   --out DIR          Where the PNGs go (default build/screenshots/out). Emptied first.
-#   --device NAME      Simulator device type to use (default: iPhone 17 Pro, or the first iPhone 1x that exists).
-#                      An iPad name, such as "iPad Pro 13-inch (M5)", falls back to the newest large iPad that exists.
+#   --device NAME      Simulator device type to use (default: iPhone 17 Pro). An iPhone that doesn't exist falls
+#                      back to iPhone 17 Pro, then 16 Pro; an iPad to the newest large iPad that exists.
 #                      SCREENSHOT_DEVICE sets it too.
 #   --ipad             Same as --device "iPad Pro 13-inch (M5)".
 #   --orientation O    portrait, landscape or both (default portrait). Landscape files end in -landscape, so
@@ -65,7 +65,6 @@ while [ $# -gt 0 ]; do
     --reseed) RESEED=true; shift ;;
     --scenario) SCENARIO="$(printf '%s' "$2" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-')"; shift 2 ;;
     --keep) KEEP=true; shift ;;
-    --stop-backend) shift ;; # The default now; kept so old commands still work.
     --jobs) JOBS="$2"; shift 2 ;;
     --list)
       grep -oE '^        "[a-z0-9-]+": \{' LoamUITests/RequestedScreenshots.swift | tr -d ' ":{'
@@ -177,6 +176,8 @@ xcrun simctl bootstatus "$UDID" -b >/dev/null
 
 # --- Build (incremental) --------------------------------------------------------------------------------
 echo "== Building =="
+# Noted before the build, so upload.sh names the commit and data that were captured, not what is checked out later.
+SHA="$(git rev-parse --short=8 HEAD)"
 build() {
   nice -n 15 xcodebuild build-for-testing -jobs "$JOBS" \
     -project Loam.xcodeproj -scheme Loam -configuration Debug \
@@ -215,6 +216,7 @@ xcodebuild test-without-building \
   -only-testing:LoamUITests -skip-testing:LoamUITests/LoamUITests \
   -resultBundlePath build/screenshots/Screenshots.xcresult >build/screenshots/test.log 2>&1 \
   || { tail -40 build/screenshots/test.log; echo "Capture failed; result bundle: build/screenshots/Screenshots.xcresult" >&2; exit 1; }
+printf '%s\n' "$SHA" "${SCENARIO:-baseline}" >"$ABS_OUT/.capture"
 
 echo "== Done =="
 ls -1 "$OUT"

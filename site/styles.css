@@ -17,7 +17,7 @@
 
 html {
   color-scheme: light only;
-  background: #f2f2f7;
+  background: var(--canvas);
 }
 
 body {
@@ -27,7 +27,6 @@ body {
   font-size: 1.0625rem;
   line-height: 1.5;
   color: var(--ink);
-  background: #f2f2f7;
   -webkit-font-smoothing: antialiased;
 }
 

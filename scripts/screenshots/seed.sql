@@ -1,5 +1,5 @@
 -- Sample data for PR screenshots. Runs against a throwaway local Supabase stack after the PR's own
--- migrations, as the two users that scripts/screenshots/start-backend.sh creates. Everything is fake.
+-- migrations, as the two users that scripts/screenshots/seed-backend.sh creates. Everything is fake.
 \set ON_ERROR_STOP on
 
 begin;

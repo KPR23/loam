@@ -40,19 +40,24 @@ jobs:
 
   swiftlint:
     needs: changes
+    # A required check that is skipped counts as passing, so a failed changes job must not skip it.
+    if: ${{ !cancelled() }}
     # SwiftLint 0.65.1 links libxml2.so.2, which ubuntu-latest (26.04) no longer ships.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       SWIFT_CHANGED: ${{ needs.changes.outputs.swift }}
     steps:
+      - name: Fail if the changes job didn't pass
+        if: needs.changes.result != 'success'
+        run: exit 1
       - name: Skip, no Swift changes
         if: env.SWIFT_CHANGED != 'true'
         run: echo "No Swift or SwiftLint config changes, so there is nothing to lint."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.SWIFT_CHANGED == 'true'
       # Linting is syntactic, so a Linux runner is enough and keeps it off the macOS minutes.
-      # Pinned and checksum-verified, like the Supabase CLI.
+      # Pinned and checksum-verified.
       - name: Install SwiftLint
         if: env.SWIFT_CHANGED == 'true'
         run: |

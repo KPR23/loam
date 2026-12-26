@@ -2,8 +2,8 @@
 # Boots two simulators and installs the same Debug build on both, so you can
 # sign in as Julia on one and Philip on the other for real two-device testing.
 #
-# No Apple ID needed: the debug auth screen's test-account buttons (added
-# alongside this script) sign personas in directly against Supabase.
+# No Apple ID needed: the debug auth screen's test-account buttons sign
+# personas in directly against Supabase.
 #
 # Prerequisite: Loam/Config/Secrets.xcconfig must have real Julia/Philip
 # credentials. Run scripts/create-test-personas.sh once if it doesn't.

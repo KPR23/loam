@@ -231,7 +231,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for _ in $(seq 280); do
-            status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Capture")][0].status')"
+            # A failed API call is just another wait, or the step would end and take the tunnel with it.
+            status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Capture")][0].status' || true)"
             [[ $status == completed ]] && exit 0
             sleep 10
           done
