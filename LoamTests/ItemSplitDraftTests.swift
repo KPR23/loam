@@ -260,8 +260,7 @@ final class ItemSplitDraftTests: XCTestCase {
         var draft = draft()
         draft.setUnlistedPercentages(true, myUserId: me)
         draft.setUnlistedPercentage(40, for: me, among: people)
-        XCTAssertEqual(draft.unlistedPercentages?[me], 40)
-        XCTAssertNotEqual(draft.unlistedPercentages?[bob], 60)
+        XCTAssertEqual(draft.unlistedPercentages, [me: 40, bob: 33, carol: 33])
     }
 
     func testOpeningAnUnevenSplitWithItemsAndNoWholePercentagesReopensInAmounts() {

@@ -22,7 +22,6 @@ final class RecentSplitPartnersTests: LocalStorageTestCase {
         ]
         let recent = SplitPartnerOption.recent(available: available, myUserId: me, limit: 5)
         XCTAssertEqual(recent.map(\.userId), [julia, philip])
-        XCTAssertFalse(recent.contains(where: { $0.userId == me }))
     }
 
     func testRecentIsScopedPerAccount() {

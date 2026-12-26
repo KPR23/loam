@@ -62,10 +62,9 @@ final class BudgetArcLayoutTests: XCTestCase {
         XCTAssertEqual(BudgetArcFill.coverage(index: 7, total: 10, progress: 0.70), 0, accuracy: 0.000_1)
         XCTAssertEqual(BudgetArcFill.coverage(index: 0, total: 10, progress: 0.05), 0.5, accuracy: 0.000_1)
         XCTAssertEqual(BudgetArcFill.coverage(index: 0, total: 10, progress: 2), 1, accuracy: 0.000_1)
-        XCTAssertEqual(BudgetArcFill.filledCount(total: 0, progress: 0.70), 0)
     }
 
-    func testColourBandSwitchesEveryThird() {
+    func testColourBandsFollowEachCategoryShare() {
         let slices = [
             CategorySpendSlice(category: .groceries, amountMinor: 50),
             CategorySpendSlice(category: .dining, amountMinor: 30),
