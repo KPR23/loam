@@ -84,7 +84,7 @@ struct MainTabView: View {
             navigator.pendingScreen = nil
             show(screen)
         }
-        .task(id: ReviewTrigger(tab: selection, isBusy: showAddExpense || showsAnalyticsPrompt || showAsk || homeHasSheetOpen || whatsNewUpdate != nil, isActive: scenePhase == .active)) {
+        .task(id: canAskForReview) {
             await askForReviewIfGoodMoment()
         }
         .task(id: authSession.userId) {
@@ -153,12 +153,6 @@ struct MainTabView: View {
             return nil
         }
         return update
-    }
-
-    private struct ReviewTrigger: Equatable {
-        let tab: AppTab
-        let isBusy: Bool
-        let isActive: Bool
     }
 
     /// Asks for a rating once a person is back on Home after something went well. The pause lets a

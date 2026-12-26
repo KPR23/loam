@@ -30,7 +30,7 @@ struct AmountEntryField: View {
             .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: displayValue)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isInvalid)
 
-            TextField("", text: sanitizedBinding)
+            TextField("", text: $text.sanitizingAmountInput)
                 .keyboardType(.decimalPad)
                 .focused(focus)
                 .opacity(0.015)
@@ -76,11 +76,14 @@ struct AmountEntryField: View {
         }
         return text
     }
+}
 
-    private var sanitizedBinding: Binding<String> {
+extension Binding where Value == String {
+    /// The same amount text, cleaned up as it is typed.
+    var sanitizingAmountInput: Binding<String> {
         Binding(
-            get: { text },
-            set: { text = Money.sanitizeTypingInput($0) }
+            get: { wrappedValue },
+            set: { wrappedValue = Money.sanitizeTypingInput($0) }
         )
     }
 }
