@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 import { requireAppleRevocationSuccess } from "../_shared/apple_revoke.ts";
 import { deletePostHogPerson } from "../_shared/posthog_delete.ts";
+import { matchesSecret } from "../_shared/secret.ts";
 
 async function decryptCredential(value: string): Promise<string> {
   const encodedKey = Deno.env.get("DELETION_CREDENTIAL_ENCRYPTION_KEY");
@@ -35,13 +36,7 @@ Deno.serve(async (request) => {
   const workerKey = Deno.env.get("DELETION_WORKER_KEY");
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!workerKey || !url || !key) return Response.json({ error: "worker_not_configured" }, { status: 503 });
-  const suppliedKey = request.headers.get("X-Deletion-Worker-Key") ?? "";
-  const expected = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(workerKey));
-  const supplied = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(suppliedKey));
-  const expectedBytes = new Uint8Array(expected), suppliedBytes = new Uint8Array(supplied);
-  let difference = expectedBytes.length ^ suppliedBytes.length;
-  for (let i = 0; i < expectedBytes.length; i++) difference |= expectedBytes[i] ^ suppliedBytes[i];
-  if (difference !== 0) return new Response("Unauthorized", { status: 401 });
+  if (!matchesSecret(request.headers.get("X-Deletion-Worker-Key") ?? "", workerKey)) return new Response("Unauthorized", { status: 401 });
   const admin = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: jobs, error } = await admin.rpc("claim_account_deletion_job");
   if (error) {

@@ -1,14 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 import { type ApnsConfig, configForDevice, sendApns } from "../_shared/apns.ts";
 import { type PushEvent, pushAlert, pushContent } from "../_shared/push_content.ts";
-
-function constantTimeEqual(left: string, right: string): boolean {
-  const encoder = new TextEncoder();
-  const a = encoder.encode(left), b = encoder.encode(right);
-  let mismatch = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) mismatch |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return mismatch === 0;
-}
+import { matchesSecret } from "../_shared/secret.ts";
 
 interface PushContext extends PushEvent {
   user_id: string;
@@ -23,7 +16,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
   const expectedKey = Deno.env.get("PUSH_NOTIFICATION_KEY");
   if (!expectedKey) return Response.json({ error: "push_not_configured" }, { status: 503 });
-  if (!constantTimeEqual(request.headers.get("X-Push-Key") ?? "", expectedKey)) return new Response("Unauthorized", { status: 401 });
+  if (!matchesSecret(request.headers.get("X-Push-Key") ?? "", expectedKey)) return new Response("Unauthorized", { status: 401 });
 
   const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const keyP8 = Deno.env.get("APNS_KEY_P8"), keyId = Deno.env.get("APNS_KEY_ID");

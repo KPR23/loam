@@ -1,19 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 import { appleClientSecretExpiry, appleClientSecretNeedsRenewal } from "../_shared/apple_client_secret.ts";
-
-function constantTimeEqual(left: string, right: string): boolean {
-  const encoder = new TextEncoder();
-  const a = encoder.encode(left), b = encoder.encode(right);
-  let mismatch = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) mismatch |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return mismatch === 0;
-}
+import { matchesSecret } from "../_shared/secret.ts";
 
 Deno.serve(async (request) => {
   if (request.method !== "GET") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET" } });
   const monitorKey = Deno.env.get("DELETION_MONITOR_KEY");
   if (!monitorKey) return Response.json({ error: "monitor_not_configured" }, { status: 503 });
-  if (!constantTimeEqual(request.headers.get("X-Deletion-Monitor-Key") ?? "", monitorKey)) {
+  if (!matchesSecret(request.headers.get("X-Deletion-Monitor-Key") ?? "", monitorKey)) {
     return new Response("Unauthorized", { status: 401 });
   }
   const url = Deno.env.get("SUPABASE_URL"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
