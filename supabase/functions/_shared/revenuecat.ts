@@ -94,11 +94,3 @@ export async function fetchProState(
 export function testStoreAllowed(value: string | undefined): boolean {
   return value === "true";
 }
-
-// Constant-time comparison for the webhook's shared Authorization value.
-export function matchesSecret(received: string, expected: string): boolean {
-  const a = new TextEncoder().encode(received), b = new TextEncoder().encode(expected);
-  let difference = a.length ^ b.length;
-  for (let index = 0; index < b.length; index++) difference |= (a[index] ?? 0) ^ b[index];
-  return expected.length > 0 && difference === 0;
-}

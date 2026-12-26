@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
-import { accountIdsInWebhook, fetchProState, matchesSecret, testStoreAllowed } from "../_shared/revenuecat.ts";
+import { accountIdsInWebhook, fetchProState, testStoreAllowed } from "../_shared/revenuecat.ts";
+import { matchesSecret } from "../_shared/secret.ts";
 
 // RevenueCat sends every purchase, renewal, cancellation, expiry, refund and
 // transfer here. The event only says which customers changed: their current
