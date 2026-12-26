@@ -444,11 +444,9 @@ extension ActivityEventKind {
         case .deleted: "trash.fill"
         case .proposalSuperseded: "arrow.triangle.2.circlepath"
         case .repaymentRecorded, .repaymentReceived: RepaymentRecord.symbolName
-        case .repaymentReversed: "arrow.uturn.backward"
-        case .refunded: "arrow.uturn.backward"
+        case .repaymentReversed, .refunded, .walletMerchantReverted, .walletCategoryReverted: "arrow.uturn.backward"
         case .refundUndone: "arrow.uturn.forward"
         case .shareCategoryChanged: "tag.fill"
-        case .walletMerchantReverted, .walletCategoryReverted: "arrow.uturn.backward"
         }
     }
 }

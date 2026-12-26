@@ -55,7 +55,7 @@ struct AmountEntryField: View {
 
     private var amountStyle: AnyShapeStyle {
         if isInvalid { return AnyShapeStyle(Color.red) }
-        return parsedMoney != nil || !text.isEmpty ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary)
+        return !text.isEmpty ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary)
     }
 
     private var displayValue: Double {

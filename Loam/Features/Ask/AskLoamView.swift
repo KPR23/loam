@@ -104,9 +104,8 @@ struct AskLoamView: View {
     private func send(_ text: String) {
         // A question typed while an answer is still coming stays in the box.
         guard !model.isWorking else { return }
-        let question = text
         draft = ""
-        Task { await model.ask(question, userId: authSession.userId) }
+        Task { await model.ask(text, userId: authSession.userId) }
     }
 }
 
