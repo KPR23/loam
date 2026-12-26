@@ -11,6 +11,9 @@
 #   scripts/xcb.sh test -only-testing:LoamTests       # build, then test
 #   scripts/xcb.sh retest -only-testing:LoamTests     # test the last build again, no rebuild
 #
+# Test runs on the same simulator wait for each other. A test run that found its simulator shut down shuts
+# it down again afterwards, to give the memory back; XCB_KEEP_BOOTED=1 leaves it booted.
+#
 # XCB_DEVICE picks the simulator (default "iPhone 18 Pro"). XCB_DESTINATION replaces the whole
 # destination, e.g. XCB_DESTINATION="id=<phone udid>" scripts/xcb.sh build
 
@@ -93,7 +96,7 @@ run() {
     -destination "$DESTINATION" \
     -derivedDataPath "$DERIVED_DATA" \
     COMPILER_INDEX_STORE_ENABLE=NO \
-    "$@" >> "$LOG" 2>&1 9>&- || status=$?
+    "$@" >> "$LOG" 2>&1 8>&- 9>&- || status=$?
   if [ "$status" -ne 0 ]; then
     # Compiler errors and failed tests. If xcodebuild failed some other way, show the end of the log.
     grep -E "(^|: )(fatal )?error:|^Test Case .* failed|^Failing tests:|^Testing failed:" "$LOG" \
@@ -102,6 +105,49 @@ run() {
     exit "$status"
   fi
   echo "xcodebuild $action succeeded in $((SECONDS - start))s. Full log: $LOG"
+}
+
+# Two test runs on one simulator kill each other, so test runs take turns on it, across checkouts. Booted
+# simulators hold gigabytes between runs, so a run that finds its simulator shut down shuts it down again.
+BOOT_UDID=""
+use_simulator() {
+  local udid dir
+  udid=$(printf '%s' "$DESTINATION" | tr ',' '\n' | sed -n 's/^id=//p')
+  if [ -z "$udid" ]; then
+    # A simulator picked by name would skip the lock and could be shut down under its own tests.
+    case "$DESTINATION" in
+      *Simulator*name=*|*name=*Simulator*)
+        echo "Test on a simulator by id: set XCB_DEVICE to its name, or XCB_DESTINATION=\"id=<udid>\"" >&2
+        exit 2 ;;
+    esac
+    return 0
+  fi
+  dir="${XCB_SIM_LOCKS:-$HOME/Library/Caches/Loam}"
+  mkdir -p "$dir" || exit 1
+  # Held until this script exits, so it covers the shutdown too.
+  exec 8>> "$dir/sim-$udid.lock"
+  python3 -c '
+import fcntl, sys
+try:
+    fcntl.flock(8, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    print("Waiting for another test run on this simulator to finish", file=sys.stderr, flush=True)
+    fcntl.flock(8, fcntl.LOCK_EX)
+' || exit 1
+  [ -z "${XCB_KEEP_BOOTED:-}" ] || return 0
+  # A phone's udid isn't listed by simctl, so it is never touched.
+  xcrun simctl list devices | grep -F "($udid)" | grep -q "(Shutdown)" || return 0
+  BOOT_UDID="$udid"
+  trap "xcrun simctl shutdown '$udid' >/dev/null 2>&1 || true" EXIT
+}
+case "$COMMAND" in test|retest) use_simulator ;; esac
+
+# Waits for the boot before testing: the test runner can fail to launch on a simulator that is still booting.
+test_without_building() {
+  if [ -n "$BOOT_UDID" ]; then
+    xcrun simctl bootstatus "$BOOT_UDID" -b >> "$LOG" 2>&1 8>&- 9>&- || true
+  fi
+  run test-without-building "$@"
 }
 
 case "$COMMAND" in
@@ -118,7 +164,7 @@ case "$COMMAND" in
     done
     # ${a[@]+...}: macOS bash 3.2 treats an empty array as unset under `set -u`.
     run build-for-testing ${build_args[@]+"${build_args[@]}"}
-    run test-without-building "$@"
+    test_without_building "$@"
     ;;
-  retest) run test-without-building "$@" ;;
+  retest) test_without_building "$@" ;;
 esac
