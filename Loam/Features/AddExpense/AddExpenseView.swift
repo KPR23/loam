@@ -556,19 +556,6 @@ struct AddExpenseView: View {
         return "arrow.trianglehead.branch"
     }
 
-    /// When split UI/partners aren't available, keep existing membership instead of clearing it.
-    private var canChangeSplitMembership: Bool {
-        guard SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured) else {
-            return false
-        }
-        if SupabaseConfig.isConfigured {
-            return connectionStore.hasLoadedConnections
-                && !connectionStore.isLoading
-                && connectionStore.lastError == nil
-        }
-        return !splitPartners.isEmpty
-    }
-
     private var parsedMoney: Money? {
         Money(majorString: amountText, currencyCode: currencyCode)
     }
@@ -760,7 +747,6 @@ struct AddExpenseView: View {
         }
 
         if isSplit {
-            let partners = selectedSplitPartners
             try await expenseStore.addSplit(
                 amountMinor: money.amountMinor,
                 currency: currencyCode,
@@ -774,7 +760,7 @@ struct AddExpenseView: View {
                 userId: userId,
                 splitMode: splitMode,
                 paidBy: paidByUserId ?? userId,
-                partnerUserIds: partners.map(\.userId),
+                partnerUserIds: Array(selectedPartnerUserIds),
                 myPercentage: myPercentage,
                 myExactAmountMinor: Money(majorString: myExactAmountText)?.amountMinor,
                 participantPercentages: participantPercentages,
@@ -799,63 +785,6 @@ struct AddExpenseView: View {
     }
 
     private func saveEdit(expense: ExpenseRecord, money: Money, userId: UUID) async throws {
-        if shouldPreserveExistingSplit(for: expense) {
-            try await saveEditPreservingSplit(expense: expense, money: money, userId: userId)
-            return
-        }
-
-        if isSplit {
-            let partners = selectedSplitPartners
-            try await expenseStore.update(
-                expenseId: expense.id,
-                amountMinor: money.amountMinor,
-                category: category.builtInCategory,
-                customCategory: category.customCategory,
-                title: title.nilIfBlank,
-                merchant: merchant.nilIfBlank,
-                note: note,
-                location: location,
-                spentAt: spentAt,
-                userId: userId,
-                splitMode: splitMode,
-                paidBy: paidByUserId ?? userId,
-                partnerUserIds: partners.map(\.userId),
-                myPercentage: myPercentage,
-                myExactAmountMinor: Money(majorString: myExactAmountText, currencyCode: currencyCode)?.amountMinor,
-                participantPercentages: participantPercentages,
-                participantExactAmountMinors: participantExactAmountMinors,
-                undoable: true
-            )
-        } else {
-            try await expenseStore.update(
-                expenseId: expense.id,
-                amountMinor: money.amountMinor,
-                category: category.builtInCategory,
-                customCategory: category.customCategory,
-                title: title.nilIfBlank,
-                merchant: merchant.nilIfBlank,
-                note: note,
-                location: location,
-                spentAt: spentAt,
-                userId: userId,
-                splitMode: .equal,
-                paidBy: userId,
-                partnerUserIds: [],
-                undoable: true
-            )
-        }
-    }
-
-    private func shouldPreserveExistingSplit(for expense: ExpenseRecord) -> Bool {
-        expense.isShared && !canChangeSplitMembership
-    }
-
-    private func saveEditPreservingSplit(expense: ExpenseRecord, money: Money, userId: UUID) async throws {
-        let partnerIds = Array(SplitPartnerOption.partnerUserIds(in: expense, myUserId: userId))
-        guard !partnerIds.isEmpty else {
-            throw ExpenseRepositoryError.invalidShares
-        }
-
         try await expenseStore.update(
             expenseId: expense.id,
             amountMinor: money.amountMinor,
@@ -867,9 +796,10 @@ struct AddExpenseView: View {
             location: location,
             spentAt: spentAt,
             userId: userId,
-            splitMode: splitMode,
-            paidBy: paidByUserId ?? expense.paidBy,
-            partnerUserIds: partnerIds,
+            splitMode: isSplit ? splitMode : .equal,
+            paidBy: isSplit ? paidByUserId ?? userId : userId,
+            // The form starts with the expense's people, so it's right even before friends load.
+            partnerUserIds: Array(selectedPartnerUserIds),
             myPercentage: myPercentage,
             myExactAmountMinor: Money(majorString: myExactAmountText, currencyCode: currencyCode)?.amountMinor,
             participantPercentages: participantPercentages,

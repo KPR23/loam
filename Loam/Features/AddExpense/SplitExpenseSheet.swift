@@ -51,10 +51,6 @@ struct SplitExpenseSheet: View {
         #endif
     }
 
-    private var selectedSplitPartners: [SplitPartnerOption] {
-        splitPartners.filter { formState.selectedPartnerUserIds.contains($0.userId) }
-    }
-
     private var recentSplitPartners: [SplitPartnerOption] {
         SplitPartnerOption.recent(
             available: splitPartners,
@@ -139,13 +135,12 @@ struct SplitExpenseSheet: View {
         defer { isSaving = false }
 
         do {
-            let partners = selectedSplitPartners
             try await expenseStore.applySplit(
                 to: expense.id,
                 userId: myUserId,
                 splitMode: formState.splitMode,
                 paidBy: formState.paidByUserId,
-                partnerUserIds: partners.map(\.userId),
+                partnerUserIds: Array(formState.selectedPartnerUserIds),
                 myPercentage: formState.myPercentage,
                 myExactAmountMinor: Money(majorString: formState.myExactAmountText)?.amountMinor,
                 participantPercentages: formState.participantPercentages,
