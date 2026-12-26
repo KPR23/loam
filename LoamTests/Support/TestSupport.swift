@@ -42,6 +42,10 @@ class LocalStorageTestCase: XCTestCase {
     }
 }
 
+func amounts(_ shares: [SplitCalculator.Share]) -> [UUID: Int] {
+    Dictionary(uniqueKeysWithValues: shares.map { ($0.userId, $0.amountMinor) })
+}
+
 func personalExpense(
     _ amountMinor: Int,
     by user: UUID = TestUser.alice,

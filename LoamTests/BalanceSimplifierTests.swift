@@ -2,9 +2,9 @@ import XCTest
 @testable import Loam
 
 final class BalanceSimplifierTests: XCTestCase {
-    let alice = UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")!
-    let bob = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
-    let carol = UUID(uuidString: "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC")!
+    let alice = TestUser.alice
+    let bob = TestUser.bob
+    let carol = TestUser.carol
 
     func testSimplePair() {
         let transfers = BalanceSimplifier.simplify([
