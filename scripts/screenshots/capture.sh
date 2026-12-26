@@ -15,8 +15,8 @@
 #
 # Options:
 #   --out DIR          Where the PNGs go (default build/screenshots/out). Emptied first.
-#   --device NAME      Simulator device type to use (default: iPhone 17 Pro, or the first iPhone 1x that exists).
-#                      An iPad name, such as "iPad Pro 13-inch (M5)", falls back to the newest large iPad that exists.
+#   --device NAME      Simulator device type to use (default: iPhone 17 Pro). An iPhone that doesn't exist falls
+#                      back to iPhone 17 Pro, then 16 Pro; an iPad to the newest large iPad that exists.
 #                      SCREENSHOT_DEVICE sets it too.
 #   --ipad             Same as --device "iPad Pro 13-inch (M5)".
 #   --orientation O    portrait, landscape or both (default portrait). Landscape files end in -landscape, so
