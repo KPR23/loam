@@ -246,6 +246,13 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertNil(draft.unlistedPercentages)
     }
 
+    func testTheLeftoverPercentGoesToWhoeverPaid() {
+        var draft = draft()
+        draft.paidBy = carol
+        draft.setUnlistedPercentages(true, myUserId: me)
+        XCTAssertEqual(draft.unlistedPercentages, [me: 33, bob: 33, carol: 34])
+    }
+
     func testTwoPeopleSplitByPercentageFillInTheOtherShare() {
         var draft = ItemSplitDraft()
         draft.partnerIds = [bob]

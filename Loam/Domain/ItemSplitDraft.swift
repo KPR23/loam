@@ -249,7 +249,8 @@ struct ItemSplitDraft: Equatable, Sendable {
         let people = participants(myUserId: myUserId, creatorId: creatorId)
         let base = 100 / max(1, people.count)
         var percentages = Dictionary(uniqueKeysWithValues: people.map { ($0, base) })
-        percentages[payer(myUserId: myUserId) == myUserId && people.contains(myUserId) ? myUserId : people[0], default: 0] += 100 - base * people.count
+        let payerId = payer(myUserId: myUserId)
+        percentages[people.contains(payerId) ? payerId : people[0], default: 0] += 100 - base * people.count
         unlistedPercentages = percentages
         unlistedAssignees = nil
     }
