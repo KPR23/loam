@@ -57,11 +57,6 @@ actor SupabaseBalanceRepository: BalanceRepository {
         _ = try await client.rpc("create_received_repayment", params: params).execute()
     }
 
-    func reverseRepayment(id: UUID, operationId: UUID) async throws {
-        struct Params: Encodable { let pRepaymentId: UUID; let pOperationId: UUID
-            enum CodingKeys: String, CodingKey { case pRepaymentId = "p_repayment_id", pOperationId = "p_operation_id" } }
-        _ = try await client.rpc("reverse_repayment", params: Params(pRepaymentId: id, pOperationId: operationId)).execute()
-    }
 }
 
 struct CreateRepaymentParams: Encodable, Sendable {
