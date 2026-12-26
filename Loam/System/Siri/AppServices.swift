@@ -49,16 +49,8 @@ final class AppServices {
     /// The people this account can split with, the same list Add Expense offers.
     func friends(userId: UUID) async -> [SplitPartnerOption] {
         if let friendsOverride { return friendsOverride }
-        // Same rule as the Add Expense screen.
-        if !SupabaseConfig.isConfigured {
-            #if DEBUG
-            return SplitPartnerOption.available(for: userId, savedMainAccount: authSession.savedMainAccountPartnerOption)
-            #else
-            return SplitPartnerOption.available(for: userId)
-            #endif
-        }
-        await connectionStore.refresh(userId: userId)
-        return connectionStore.connections.filter { $0.userId != userId }
+        if SupabaseConfig.isConfigured { await connectionStore.refresh(userId: userId) }
+        return SplitPartnerOption.selectable(for: userId, connections: connectionStore.connections, authSession: authSession)
     }
 
     /// True when the last friend lookup failed, so an unknown name may still be a friend.

@@ -14,6 +14,22 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
         return !usesRemoteBackend || SupabaseClientProvider.shared != nil
     }
 
+    /// Who `userId` can split with: accepted `connections` on a real backend, otherwise the
+    /// local test people.
+    @MainActor
+    static func selectable(
+        for userId: UUID,
+        connections: [SplitPartnerOption],
+        authSession: AuthSession
+    ) -> [SplitPartnerOption] {
+        if SupabaseConfig.isConfigured { return connections.filter { $0.userId != userId } }
+        #if DEBUG
+        return available(for: userId, savedMainAccount: authSession.savedMainAccountPartnerOption)
+        #else
+        return available(for: userId)
+        #endif
+    }
+
     static func available(
         for currentUserId: UUID,
         savedMainAccount: SplitPartnerOption? = nil
