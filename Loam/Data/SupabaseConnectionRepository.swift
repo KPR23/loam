@@ -16,6 +16,12 @@ actor SupabaseConnectionRepository: ConnectionRepository {
             SplitPartnerOption(userId: $0.userId, displayName: $0.displayName, isPlaceholder: placeholderIds.contains($0.userId))
         }
     }
+    /// Everyone on the caller's expenses, including people only another participant is connected to.
+    func listSharedPeople() async throws -> [SplitPartnerOption] {
+        struct Row: Decodable { let userId: UUID; let displayName: String; enum CodingKeys: String, CodingKey { case userId = "user_id", displayName = "display_name" } }
+        let rows: [Row] = try await client.rpc("list_shared_people").execute().value
+        return rows.map { SplitPartnerOption(userId: $0.userId, displayName: $0.displayName) }
+    }
     func createPlaceholderFriend(name: String) async throws -> SplitPartnerOption {
         struct Params: Encodable { let pName: String; enum CodingKeys: String, CodingKey { case pName = "p_name" } }
         struct Row: Decodable { let userId: UUID; let displayName: String; enum CodingKeys: String, CodingKey { case userId = "user_id", displayName = "display_name" } }
