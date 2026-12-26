@@ -64,9 +64,13 @@ end $$;
 select set_config('request.jwt.claim.sub',current_setting('test.c'),true);
 do $$ begin assert not exists(select 1 from public.activity_page() where repayment_id is not null),'Repayment leaked to a third person'; end $$;
 select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
-select public.reverse_repayment(current_setting('test.repayment')::uuid,gen_random_uuid());
+-- Clients cannot reverse a repayment, but reversed ones must stay readable.
+reset role;
+update public.repayment set reversed_at=now(),reversal_operation_id=gen_random_uuid() where id=current_setting('test.repayment')::uuid;
+set local role authenticated;
 do $$ begin
  assert (select count(*)=1 from public.activity_page() where kind='repayment_reversed'),'Reversal not recorded';
+ assert to_regprocedure('public.reverse_repayment(uuid,uuid)') is null,'Repayments can still be reversed by clients';
 end $$;
 -- The person owed money can record being paid; the event reads from each side.
 select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
