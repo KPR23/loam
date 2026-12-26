@@ -104,7 +104,7 @@ struct ActivityView: View {
             Task { await activityStore.loadMore(userId: userId) }
         } label: {
             Text("Load more")
-                .font(.system(.body, design: .rounded).weight(.medium))
+                .font(.body.weight(.medium))
                 .frame(maxWidth: .infinity)
         }
         .disabled(activityStore.isLoading)
@@ -130,55 +130,40 @@ struct ActivityView: View {
         pushStore.permission == .notDetermined && !promptDismissed && !authSession.usesDemoMode
     }
 
-    /// Asked here, where the value is obvious, instead of at launch.
+    /// Asked here, where the value is obvious, instead of at launch. One row: what it's for, a compact
+    /// Turn On, and a swipe to put it away.
     private var notificationPrompt: some View {
         Section {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 12) {
-                    CategoryIconTile(systemImage: "bell.badge.fill", color: HomeTheme.accent)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Get notified")
-                            .font(.system(.headline, design: .rounded))
-                            .foregroundStyle(HomeTheme.text)
-                        Text("Know when friends split an expense, reply or pay you back.")
-                            .font(.subheadline)
-                            .foregroundStyle(HomeTheme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 0)
-
-                    Button {
-                        promptDismissed = true
-                    } label: {
-                        // A 28pt circle inside a 44pt tap target; the negative padding keeps the row's layout.
-                        Image(systemName: "xmark")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(HomeTheme.secondary)
-                            .frame(width: 28, height: 28)
-                            .background(HomeTheme.tileEmpty, in: .circle)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(-8)
-                    .accessibilityLabel("Not now")
+            HStack(spacing: Aurora.Space.m) {
+                Image(systemName: "bell.badge.fill")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(HomeTheme.accent)
+                    .font(.title3)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Get notified")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(HomeTheme.text)
+                    Text("Know when friends split an expense, reply or pay you back.")
+                        .font(.footnote)
+                        .foregroundStyle(HomeTheme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Button {
+                Spacer(minLength: 0)
+                Button("Turn On") {
                     LoamFeedback.tap()
                     Task { await pushStore.requestPermission() }
-                } label: {
-                    Text("Turn on notifications")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 36)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(HomeTheme.accentFill)
+                .font(.subheadline.weight(.semibold))
+                .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
+                .accessibilityLabel("Turn on notifications")
             }
-            .padding(.vertical, 6)
+            .swipeActions(edge: .trailing) {
+                Button("Not now") { promptDismissed = true }
+            }
+            .accessibilityAction(named: "Not now") { promptDismissed = true }
         }
         .listRowBackground(HomeTheme.surface)
     }
@@ -376,11 +361,11 @@ private struct ActivityRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 // Regular weight, so the bold expense title inside stands out.
                 Text(headline)
-                    .font(.system(.body, design: .rounded))
+                    .font(.body)
                     .foregroundStyle(HomeTheme.text)
                     .multilineTextAlignment(.leading)
                 Text(caption)
-                    .font(.system(.caption, design: .rounded).weight(.medium))
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(isRequest ? HomeTheme.accent : HomeTheme.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

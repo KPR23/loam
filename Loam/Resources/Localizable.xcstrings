@@ -42,6 +42,36 @@
         }
       }
     },
+    "Hide breakdown": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj podział"
+          }
+        }
+      }
+    },
+    "Personal": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osobiste"
+          }
+        }
+      }
+    },
+    "Show breakdown": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż podział"
+          }
+        }
+      }
+    },
     "Shows what changed": {
       "localizations": {
         "pl": {
@@ -62,6 +92,16 @@
         }
       }
     },
+    "Spent this month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydano w tym miesiącu"
+          }
+        }
+      }
+    },
     "Then %@. Renews until cancelled.": {
       "comment": "Under an introductory price: what each renewal charges",
       "localizations": {
@@ -69,6 +109,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Potem %@. Odnawia się do czasu anulowania."
+          }
+        }
+      }
+    },
+    "Turn On": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Włącz"
           }
         }
       }
@@ -11581,6 +11631,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twój udział z %@"
+          }
+        }
+      }
+    },
+    "Your share of splits": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja część podziałów"
           }
         }
       }

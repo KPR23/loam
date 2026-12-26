@@ -153,7 +153,7 @@ struct RepaymentSheet: View {
                 HStack(spacing: 6) { Text("on").foregroundStyle(HomeTheme.secondary); dateToken }
             }
         }
-        .font(.system(.body, design: .rounded).weight(.medium))
+        .font(.body.weight(.medium))
     }
 
     /// A tinted capsule for the tappable parts of the sentence, led by the person's avatar or a calendar glyph.
@@ -221,7 +221,7 @@ struct RepaymentSheet: View {
                     .foregroundStyle(HomeTheme.secondary)
             }
         }
-        .font(.system(.footnote, design: .rounded).weight(.medium))
+        .font(.footnote.weight(.medium))
         .monospacedDigit()
         .animation(.easeInOut(duration: 0.18), value: exceedsDebt)
     }

@@ -364,7 +364,7 @@ private struct CategoryPreview: View {
                 .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityHidden(true)
             Text(name)
-                .font(.system(.title3, design: .rounded).weight(.semibold))
+                .font(.title3.weight(.semibold))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

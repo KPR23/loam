@@ -191,7 +191,7 @@ private struct ProPaywallView: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .font(.system(.headline, design: .rounded))
+                .font(.headline)
                 .foregroundStyle(HomeTheme.background)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .background(Color.primary, in: Capsule())
@@ -457,7 +457,7 @@ struct ProMark: View {
                 )
 
             Text("PRO")
-                .font(.system(size: 22 * scale, weight: .heavy, design: .rounded))
+                .font(.system(size: 22 * scale, weight: .heavy))
                 .tracking(1.5 * scale)
                 .foregroundStyle(
                     accent
@@ -605,7 +605,7 @@ private struct ProComparisonCard: View {
                 .foregroundStyle(.tertiary)
         case .limit(let value):
             Text(value)
-                .font(.system(.body, design: .rounded).weight(.semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(tint)
         }
     }

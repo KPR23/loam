@@ -3,6 +3,8 @@ import SwiftUI
 /// The large, centered amount typed on the first step of adding an expense or
 /// recording a repayment. A hidden field drives the keypad; the label animates.
 struct AmountEntryField: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 60
+
     @Binding var text: String
     let currencyCode: String
     var focus: FocusState<Bool>.Binding
@@ -15,7 +17,7 @@ struct AmountEntryField: View {
         ZStack {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(displayText)
-                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .font(.auroraDisplay(amountSize))
                     .monospacedDigit()
                     .foregroundStyle(amountStyle)
                     .contentTransition(.numericText(value: displayValue))
@@ -23,7 +25,7 @@ struct AmountEntryField: View {
                     .minimumScaleFactor(0.5)
 
                 Text(currencyCode)
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
+                    .font(.title3.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)

@@ -6,7 +6,7 @@ struct OnboardingPageHeader: View {
     var body: some View {
         VStack(spacing: 12) {
             Text(page.title)
-                .font(.system(.largeTitle, design: .rounded).bold())
+                .font(.largeTitle.bold())
                 .foregroundStyle(HomeTheme.text)
                 .accessibilityAddTraits(.isHeader)
             Text(page.message)

@@ -64,24 +64,17 @@ struct HomeExpenseRow: View {
 
     private var rowContent: some View {
         HStack(alignment: .center, spacing: 12) {
-            categoryIcon
-
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 ExpenseTitleLabel(
                     title: expense.displayTitle,
                     showsAI: expense.displayTitleCorrectedByAI,
                     aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
                 )
-                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(HomeTheme.text)
                     .multilineTextAlignment(.leading)
 
-                if let merchant = expense.merchantSubtitle {
-                    Text(merchant)
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.secondary)
-                        .lineLimit(1)
-                }
+                categoryLine
 
                 if FeatureFlags.places,
                    let placeName = expense.location?.name,
@@ -123,16 +116,10 @@ struct HomeExpenseRow: View {
                                     : HomeTheme.secondary
                             )
                         }
-                        if expense.isShared {
-                            amountAccessoryIcon(
-                                expense.sharedSplitSystemImage(for: myUserId),
-                                color: HomeTheme.secondary
-                            )
-                        }
                     }
 
                     Text(MoneyFormatter.string(from: myShare))
-                        .font(.system(.body, design: .rounded).weight(.semibold))
+                        .font(.body.weight(.semibold))
                         .monospacedDigit()
                         .strikethrough(expense.isRefunded)
                         .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
@@ -140,11 +127,11 @@ struct HomeExpenseRow: View {
 
                 if expense.isRefunded {
                     Text("Refunded")
-                        .font(.system(.caption, design: .rounded))
+                        .font(.footnote)
                         .foregroundStyle(HomeTheme.tertiary)
                 } else if showsShareBreakdown {
                     Text("of \(MoneyFormatter.string(from: expense.money))")
-                        .font(.system(.caption, design: .rounded))
+                        .font(.footnote)
                         .foregroundStyle(HomeTheme.secondary)
                         .monospacedDigit()
                 }
@@ -154,29 +141,33 @@ struct HomeExpenseRow: View {
         }
     }
 
-    private var categoryIcon: some View {
-        CategoryIconTile(
-            systemImage: expense.spendCategory(for: myUserId).systemImage,
-            color: expense.spendCategory(for: myUserId).color,
-            cornerRadius: HomeTheme.rowTileRadius
-        )
-        .overlay(alignment: .topTrailing) {
-            if isNewFromApplePay {
-                Circle()
-                    .fill(HomeTheme.accent)
-                    .frame(width: 10, height: 10)
-                    .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 2))
-                    .offset(x: 4, y: -4)
-                    .transition(.scale.combined(with: .opacity))
-                    .accessibilityHidden(true)
-            }
+    /// The category as a word beside a dot of its colour, then the merchant when it adds something.
+    /// A new Apple Pay expense rings its dot until it's been seen.
+    private var categoryLine: some View {
+        let category = expense.spendCategory(for: myUserId)
+        let detail = [category.displayName, expense.merchantSubtitle].compactMap { $0 }.joined(separator: " · ")
+        return HStack(spacing: 6) {
+            Circle()
+                .fill(category.color)
+                .frame(width: 7, height: 7)
+                .overlay {
+                    if isNewFromApplePay {
+                        Circle().stroke(HomeTheme.accent, lineWidth: 2).frame(width: 13, height: 13)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .accessibilityHidden(true)
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+                .lineLimit(1)
         }
     }
 
     /// Shared size/weight/spacing chrome for every glyph beside the amount.
     private func amountAccessoryIcon(_ systemName: String, color: Color) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(color)
             .accessibilityHidden(true)
@@ -256,7 +247,7 @@ struct ExpenseTitleLabel: View {
 
     private var aiBadge: some View {
         Image(systemName: "sparkles")
-            .font(.system(.footnote, design: .rounded).weight(.semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(HomeTheme.accent)
             .accessibilityLabel(aiAccessibilityLabel)
     }

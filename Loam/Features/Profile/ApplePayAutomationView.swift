@@ -322,7 +322,7 @@ private struct ApplePayIntroPage<Art: View>: View {
             ScrollView {
                 VStack(spacing: 14) {
                     Text(title)
-                        .font(.system(.title, design: .rounded).weight(.bold))
+                        .font(.title.weight(.bold))
                         .foregroundStyle(HomeTheme.text)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

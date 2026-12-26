@@ -223,7 +223,7 @@ struct ShareConnectionCodeView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(invitation.code)
-                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .font(.system(size: 30, weight: .bold))
                         Text("Expires \(invitation.expiresAt, format: .dateTime.day().month().hour().minute())")
                             .foregroundStyle(.secondary)
                     }
@@ -325,7 +325,7 @@ private struct CompactEntrySheet<Field: View>: View {
                     .multilineTextAlignment(.center)
             }
             field
-                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .padding(.vertical, 14)
                 .padding(.horizontal, 16)

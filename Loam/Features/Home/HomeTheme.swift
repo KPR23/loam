@@ -53,27 +53,24 @@ enum AppAccentColor: String, CaseIterable, Identifiable {
 
 enum HomeTheme {
     /// Dark mode uses a soft charcoal instead of pure black, with raised surfaces a step lighter.
-    static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x1C1D22) : .systemGroupedBackground })
-    static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x2A2C33) : .secondarySystemGroupedBackground })
+    static let background = Aurora.night
+    /// Opaque, so rows under a swipe action or a context menu preview never show what's behind them.
+    static let surface = Color(UIColor(hex: 0x15131F))
     static let text = Color.primary
     static let secondary = Color.secondary
     static let tertiary = Color(.tertiaryLabel)
 
     /// The user-selected accent, shared by tabs, actions, and controls.
-    static var accent: Color { accentChoice.color }
+    static var accent: Color { Aurora.tint }
 
     /// The accent for fills that carry white text or icons: prominent buttons, swipe actions,
     /// switches. The black accent turns white in dark mode, so there it fills dark grey instead.
     static var accentFill: Color {
-        accentChoice == .black ? Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.32, alpha: 1) : .black }) : accent
+        Color(red: 124 / 255, green: 99 / 255, blue: 1)
     }
 
     /// The accent as a fixed color, for artwork that mixes it into tints and shades.
-    static var solidAccent: Color { accentChoice == .black ? .black : accent }
-
-    private static var accentChoice: AppAccentColor {
-        AppAccentColor(rawValue: UserDefaults.standard.string(forKey: "loam.accentColor") ?? "") ?? .blue
-    }
+    static var solidAccent: Color { Aurora.tint }
 
     /// Blue tint for the first recurring expense indicator on Home.
     static let recurringHighlight = Color(hex: "219FFB") ?? .blue
@@ -170,7 +167,7 @@ struct LoamPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, design: .rounded))
+            .font(.headline)
             .foregroundStyle(Color(.systemBackground))
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(Color.primary, in: Capsule())
@@ -189,7 +186,7 @@ struct LoamSecondaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, design: .rounded))
+            .font(.headline)
             .foregroundStyle(Color.primary)
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(Color.primary.opacity(0.1), in: Capsule())
@@ -228,7 +225,7 @@ struct LoamEmptyState<Action: View>: View {
             CategoryIconTile(systemImage: systemImage, color: HomeTheme.accent, size: 64)
             VStack(spacing: 6) {
                 Text(title)
-                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(HomeTheme.text)
                 Text(message)
                     .font(.subheadline)

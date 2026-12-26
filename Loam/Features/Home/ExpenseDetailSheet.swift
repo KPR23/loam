@@ -9,6 +9,8 @@ struct ExpenseDetailPendingActions {
 }
 
 struct ExpenseDetailSheet: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 40
+
     /// The expense as it was when the sheet opened; `expense` follows later changes.
     private let initialExpense: ExpenseRecord
     var onEdit: (() -> Void)?
@@ -151,19 +153,19 @@ struct ExpenseDetailSheet: View {
         NavigationStack {
             List {
                 Section {
+                    // What it was, then what it cost you. The category is in Details below, so it isn't repeated here.
                     VStack(spacing: 0) {
-                        CategoryIconTile(
-                            systemImage: viewerCategory.systemImage,
-                            color: viewerCategory.color,
-                            size: 64
-                        )
+                        Text(expense.displayTitle)
+                            .font(.headline)
+                            .foregroundStyle(HomeTheme.secondary)
+                            .multilineTextAlignment(.center)
 
                         Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
-                            .font(.system(size: 34, weight: .semibold, design: .rounded))
+                            .font(.auroraDisplay(amountSize))
                             .monospacedDigit()
                             .strikethrough(expense.isRefunded)
                             .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
-                            .padding(.top, 16)
+                            .padding(.top, 6)
 
                         if expense.isRefunded {
                             Text("Refunded")
@@ -176,12 +178,8 @@ struct ExpenseDetailSheet: View {
                                 .foregroundStyle(HomeTheme.secondary)
                                 .padding(.top, 4)
                         }
-
-                        Text(viewerCategory.displayName)
-                            .font(.system(.headline, design: .rounded))
-                            .foregroundStyle(HomeTheme.secondary)
-                            .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
                     }
+                    .padding(.vertical, Aurora.Space.m)
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                 }
@@ -198,7 +196,7 @@ struct ExpenseDetailSheet: View {
                                 showsAI: expense.titleCorrectedByAI == true,
                                 alignment: alignment
                             )
-                            .font(.system(.body, design: .rounded))
+                            .font(.body)
                         }
                     }
 
@@ -210,7 +208,7 @@ struct ExpenseDetailSheet: View {
                                 aiAccessibilityLabel: ExpenseTitleLabel.merchantAILabel,
                                 alignment: alignment
                             )
-                            .font(.system(.body, design: .rounded))
+                            .font(.body)
                         }
                     }
 
@@ -228,10 +226,10 @@ struct ExpenseDetailSheet: View {
                             HStack(spacing: 6) {
                                 Image(systemName: viewerCategory.systemImage)
                                 Text(viewerCategory.displayName)
-                                    .font(.system(.body, design: .rounded))
+                                    .font(.body)
                                 if expense.categoryCorrectedByAI == true, isOwner {
                                     Image(systemName: "sparkles")
-                                        .font(.system(.footnote, design: .rounded).weight(.semibold))
+                                        .font(.footnote.weight(.semibold))
                                         .foregroundStyle(HomeTheme.accent)
                                         .accessibilityLabel("Category chosen by Apple Intelligence")
                                 }
@@ -244,7 +242,7 @@ struct ExpenseDetailSheet: View {
                         LabeledContent("Location") {
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(location.name)
-                                    .font(.system(.body, design: .rounded))
+                                    .font(.body)
                                 if let subtitle = location.displaySubtitle {
                                     Text(subtitle)
                                         .font(.caption)
@@ -470,7 +468,7 @@ struct ExpenseDetailSheet: View {
                     HStack(spacing: 10) {
                         AvatarView(userId: row.id, size: 26, name: SplitPartnerOption.displayName(for: row.id))
                         Text(shareLabel(for: row.id))
-                            .font(.system(.body, design: .rounded))
+                            .font(.body)
                         Spacer(minLength: 8)
                         statusRoleLabel(row.role)
                     }
@@ -625,7 +623,7 @@ struct ExpenseDetailSheet: View {
                 .frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(event.sentence(viewerId: myUserId ?? event.actorId))
-                    .font(.system(.subheadline, design: .rounded))
+                    .font(.subheadline)
                 Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -640,7 +638,7 @@ struct ExpenseDetailSheet: View {
                                 .font(.caption2.weight(.semibold))
                         }
                     }
-                    .font(.system(.footnote, design: .rounded))
+                    .font(.footnote)
                     .buttonStyle(.borderless)
                     .padding(.top, 2)
                     .accessibilityHint("Shows what changed")
@@ -649,7 +647,7 @@ struct ExpenseDetailSheet: View {
                     Button("Revert", systemImage: "arrow.uturn.backward") {
                         Task { await revert(field) }
                     }
-                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .buttonStyle(.borderless)
                     .disabled(isReverting)
                     .padding(.top, 2)

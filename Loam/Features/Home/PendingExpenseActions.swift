@@ -45,7 +45,7 @@ struct PendingExpenseActions: View {
                         .hidden()
                         .accessibilityHidden(true)
                     Image(systemName: "ellipsis")
-                        .font(.system(.subheadline, design: .rounded).weight(.medium))
+                        .font(.subheadline.weight(.medium))
                         .symbolRenderingMode(.monochrome)
                 }
                 .padding(.horizontal, 10)
@@ -60,7 +60,7 @@ struct PendingExpenseActions: View {
 
     private var acceptLabel: some View {
         Text("Accept")
-            .font(.system(.subheadline, design: .rounded).weight(.semibold))
+            .font(.subheadline.weight(.semibold))
     }
 
     private var acceptButton: some View {

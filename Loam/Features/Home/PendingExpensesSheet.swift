@@ -179,7 +179,7 @@ struct PendingExpensesSheet: View {
                 .textCase(nil)
             Spacer()
             Text(PendingAcceptanceFormatting.totalText(for: expenses, userId: myUserId))
-                .font(.system(.subheadline, design: .rounded))
+                .font(.subheadline)
                 .foregroundStyle(HomeTheme.tertiary)
                 .monospacedDigit()
                 .textCase(nil)

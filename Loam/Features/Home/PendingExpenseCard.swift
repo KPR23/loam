@@ -142,7 +142,7 @@ enum PendingAcceptanceFormatting {
                 .foregroundStyle(HomeTheme.secondary)
             Spacer()
             Text(totalText(for: expenses, userId: userId))
-                .font(.system(.subheadline, design: .rounded))
+                .font(.subheadline)
                 .fontWeight(.regular)
                 .foregroundStyle(HomeTheme.secondary)
                 .monospacedDigit()

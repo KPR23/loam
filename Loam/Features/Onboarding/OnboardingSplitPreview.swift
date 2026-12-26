@@ -17,7 +17,7 @@ struct OnboardingSplitPreview: View {
                     .foregroundStyle(ExpenseCategory.dining.color)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Dinner out")
-                        .font(.system(.body, design: .rounded).weight(.medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(HomeTheme.text)
                     Text("Split with Julia · 50/50")
                         .font(.subheadline)
@@ -25,7 +25,7 @@ struct OnboardingSplitPreview: View {
                 }
                 Spacer(minLength: 8)
                 Text(MoneyFormatter.string(from: Money(amountMinor: 240_00, currencyCode: currency)))
-                    .font(.system(.body, design: .rounded).weight(.semibold))
+                    .font(.body.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(HomeTheme.text)
             }
@@ -34,7 +34,7 @@ struct OnboardingSplitPreview: View {
 
             HStack(spacing: 12) {
                 Text("J")
-                    .font(.system(.headline, design: .rounded))
+                    .font(.headline)
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
                     .background(HomeTheme.accentFill.gradient, in: Circle())
@@ -43,7 +43,7 @@ struct OnboardingSplitPreview: View {
                         .font(.subheadline)
                         .foregroundStyle(HomeTheme.secondary)
                     Text(MoneyFormatter.string(from: Money(amountMinor: 120_00, currencyCode: currency)))
-                        .font(.system(.title2, design: .rounded).bold())
+                        .font(.title2.bold())
                         .monospacedDigit()
                         .foregroundStyle(HomeTheme.text)
                 }

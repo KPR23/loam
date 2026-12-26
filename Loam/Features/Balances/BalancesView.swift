@@ -97,7 +97,7 @@ struct BalancesView: View {
             .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: showsSkeleton)
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
-            .background(HomeTheme.background.ignoresSafeArea())
+            .modifier(AuroraScrollGlow(intensity: 0.55))
             .navigationTitle("Balances")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: BalancePerson.self) { person in
@@ -146,7 +146,7 @@ struct BalancesView: View {
                             awaitingNote: awaitingNote(for: balance.personId, currencyCode: balance.currencyCode)
                         ) {
                             Text(MoneyFormatter.string(from: balance.money))
-                                .font(.system(.body, design: .rounded).weight(.semibold))
+                                .font(.body.weight(.semibold))
                                 .monospacedDigit()
                                 .foregroundStyle(HomeTheme.text)
                         }
@@ -162,18 +162,15 @@ struct BalancesView: View {
     /// Expenses you paid still count toward balances only once the other person accepts them.
     private var awaitingSummary: some View {
         let amounts = snapshot.awaitingTotals.map { MoneyFormatter.string(from: $0) }.joined(separator: " + ")
-        return HStack(spacing: 6) {
-            Image(systemName: "hourglass")
-                .font(.system(size: 17, weight: .semibold))
-                .accessibilityHidden(true)
+        return Label {
             Text("\(amounts) waiting for friends to accept")
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                .multilineTextAlignment(.leading)
+                .foregroundStyle(HomeTheme.secondary)
+        } icon: {
+            Image(systemName: "hourglass")
+                .foregroundStyle(Aurora.split)
         }
-        .foregroundStyle(.orange)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .background(Color.orange.opacity(0.12), in: Capsule())
+        .font(.subheadline)
+        .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
         .frame(maxWidth: .infinity)
         .accessibilityHint("Not counted in balances until accepted")
@@ -238,6 +235,8 @@ private struct BalancesHeroSkeleton: View {
 private struct BalancesHero: View {
     let snapshot: BalanceSnapshot
 
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 52
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct CurrencyPosition: Identifiable {
@@ -280,18 +279,18 @@ private struct BalancesHero: View {
         let money = Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode)
         return VStack(spacing: 4) {
             Text(netTitle(position.netMinor))
-                .font(.system(.subheadline, design: .rounded).weight(.medium))
+                .font(.subheadline)
                 .foregroundStyle(HomeTheme.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(MoneyFormatter.heroAmount(from: money))
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
+                    .font(.auroraDisplay(amountSize))
                     .monospacedDigit()
                     .foregroundStyle(HomeTheme.text)
                     .contentTransition(.numericText(value: Double(money.amountMinor)))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                 Text(position.currencyCode)
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .font(.title3.weight(.medium))
                     .foregroundStyle(HomeTheme.secondary)
             }
             .padding(.horizontal, 28)
@@ -307,26 +306,23 @@ private struct BalancesHero: View {
     }
 
     private func otherCurrencies(_ others: [CurrencyPosition]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(others) { position in
-                let money = Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode)
-                let amount = MoneyFormatter.string(from: money)
-                Text(position.netMinor < 0 ? "You owe \(amount)" : "Owed \(amount)")
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(BalanceTone.color(for: position.netMinor))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(BalanceTone.color(for: position.netMinor).opacity(0.12), in: Capsule())
-            }
+        // One quiet line, not a row of pills: "You owe 26,19 € · Owed 12 $".
+        let lines = others.map { position in
+            let amount = MoneyFormatter.string(from: Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode))
+            return position.netMinor < 0 ? String(localized: "You owe \(amount)") : String(localized: "Owed \(amount)")
         }
+        return Text(lines.joined(separator: " · "))
+            .font(.subheadline)
+            .monospacedDigit()
+            .foregroundStyle(HomeTheme.secondary)
+            .multilineTextAlignment(.center)
     }
 
     private var settled: some View {
         VStack(spacing: 10) {
             CategoryIconTile(systemImage: "checkmark.seal.fill", color: .green, size: 64)
             Text("All settled up")
-                .font(.system(.title3, design: .rounded).weight(.semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(HomeTheme.text)
             Text("Nobody owes anything right now. Open a friend to see what you’ve shared.")
                 .font(.subheadline)
@@ -358,11 +354,11 @@ private struct BalancePersonRow<Trailing: View>: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                        .font(.system(.body, design: .rounded).weight(.medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(HomeTheme.text)
                         .lineLimit(2)
                     Text(caption)
-                        .font(.system(.caption, design: .rounded).weight(.medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(captionColor)
                 }
 
@@ -381,7 +377,7 @@ private struct BalancePersonRow<Trailing: View>: View {
                     Text(awaitingNote)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.system(.caption, design: .rounded).weight(.medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(.orange)
                 .padding(.leading, 52)
             }

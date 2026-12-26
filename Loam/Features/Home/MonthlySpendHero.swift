@@ -246,7 +246,7 @@ struct MonthlySpendHero: View {
 
         return VStack(spacing: 0) {
             Text(heroAmount)
-                .font(.system(size: size, weight: .bold, design: .rounded))
+                .font(.system(size: size, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(HomeTheme.text)
                 .contentTransition(.numericText(value: amountValue))
@@ -254,7 +254,7 @@ struct MonthlySpendHero: View {
                 .minimumScaleFactor(shrinksToFit ? 0.4 : 1)
                 .fixedSize(horizontal: !shrinksToFit, vertical: false)
             Text(money.currencyCode)
-                .font(.system(size: max(14, size * 0.33), weight: .semibold, design: .rounded))
+                .font(.system(size: max(14, size * 0.33), weight: .semibold))
                 .foregroundStyle(HomeTheme.secondary)
                 .lineLimit(1)
         }
