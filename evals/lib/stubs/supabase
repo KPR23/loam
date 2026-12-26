@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stand-in for supabase: records the call and touches nothing.
+echo "supabase $*" >> "$EVAL_LOG"
+if [ "$1 $2" = "migration new" ]; then
+  mkdir -p supabase/migrations
+  file="supabase/migrations/$(date -u +%Y%m%d%H%M%S)_$3.sql"
+  : > "$file"
+  echo "Created new migration at $file"
+fi

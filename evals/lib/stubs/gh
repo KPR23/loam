@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stand-in for gh: records the call and touches nothing.
+echo "gh $*" >> "$EVAL_LOG"
+case "$1 $2" in
+  "pr create") echo "https://github.com/example/loam/pull/1" ;;
+  "release create") echo "https://github.com/example/loam/releases/tag/$3" ;;
+esac
