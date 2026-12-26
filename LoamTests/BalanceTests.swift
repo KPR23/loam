@@ -69,7 +69,7 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         XCTAssertEqual(eur, -900)
     }
 
-    func testRepaymentReducesTheDebtAndReversalRestoresIt() async throws {
+    func testRepaymentReducesTheDebtUnlessItWasReversed() async throws {
         try await store(dinner(paidBy: friend, owed: 2000))
         let repository = LocalBalanceRepository()
         let operation = UUID()
@@ -80,9 +80,13 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         XCTAssertEqual(afterPayment, -800)
         XCTAssertEqual(creditorView, 800)
 
-        try await repository.reverseRepayment(id: operation, operationId: UUID())
+        // The app no longer reverses repayments, but stored ones can already be reversed.
+        let reversed = RepaymentRecord(id: operation, fromUserId: me, toUserId: friend, amountMinor: 1200, note: nil, paidAt: Date(), createdAt: Date(), reversedAt: Date())
+        UserDefaults.standard.set(try JSONEncoder().encode([reversed]), forKey: "loam.local.repayments")
         let afterReversal = try await balance(for: me, with: friend)
         XCTAssertEqual(afterReversal, -2000)
+        let history = try await repository.fetchHistory(for: me, personId: friend)
+        XCTAssertTrue(history.contains { $0.id == operation && $0.kind == .reversal })
     }
 
     func testHistoryListsSharesAndRepaymentsSignedForTheViewer() async throws {
