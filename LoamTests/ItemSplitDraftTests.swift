@@ -209,6 +209,15 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Beer"])
     }
 
+    func testKeptItemsAboveANewTotalAreRejectedInAmountsMode() {
+        var draft = draft(items: [ExpenseItemRecord(name: "Beer", amountMinor: 400)])
+        draft.mode = .amounts
+        draft.exactAmounts = [me: 100, bob: 100, carol: 100]
+        XCTAssertEqual(draft.validationError(totalMinor: 300, myUserId: me), "The items add up to more than the expense total.")
+        draft.clearsItemsOnSave = true
+        XCTAssertNil(draft.validationError(totalMinor: 300, myUserId: me), "Dropped items don't have to fit")
+    }
+
     func testStalePercentageEntriesAfterRemovingAPersonAreRejected() {
         var draft = draft()
         draft.partnerIds = [bob, carol]
