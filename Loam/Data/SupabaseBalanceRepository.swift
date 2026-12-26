@@ -86,13 +86,9 @@ struct CreateRepaymentParams: Encodable, Sendable {
         try container.encode(toUserId, forKey: .toUserId)
         try container.encode(amountMinor, forKey: .amountMinor)
         try container.encode(currency, forKey: .currency)
-        if let note {
-            try container.encode(note, forKey: .note)
-        } else {
-            // PostgREST resolves RPC overloads from the JSON key set. Omitting
-            // this optional key makes it search for a four-argument function.
-            try container.encodeNil(forKey: .note)
-        }
+        // PostgREST resolves RPC overloads from the JSON key set, so a missing note is sent as
+        // null. Omitting the key makes it search for a function without it.
+        try container.encode(note, forKey: .note)
         try container.encode(paidAt, forKey: .paidAt)
         try container.encode(operationId, forKey: .operationId)
     }

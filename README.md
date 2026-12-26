@@ -194,7 +194,7 @@ The deploy installs them as function secrets and stores the key in Vault with `c
 Loam/
 ├─ Core/       Money, Category, Formatters, Recurring
 ├─ Data/       Models, ExpenseStore, LocalExpenseRepository, Supabase client
-├─ Domain/     SplitCalculator, BalanceSimplifier
+├─ Domain/     SplitCalculator
 ├─ Features/   Auth, Home, AddExpense, Balances, Root (+ Profile)
 └─ System/     Auth, Notifications, Security, Siri, Subscriptions, Telemetry, Toasts
 ```

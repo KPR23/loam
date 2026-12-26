@@ -66,15 +66,10 @@ final class PlaceSearchController: NSObject, ObservableObject {
         resolveTask?.cancel()
         resolveTask = Task {
             defer { isSearching = false }
-            do {
-                let items = try await Self.search(completion: completion)
-                guard !Task.isCancelled else { return }
-                mapItems = items
-                if let first = items.first {
-                    selectMapItem(first, fallbackTitle: completion.title, fallbackSubtitle: completion.subtitle)
-                }
-            } catch {
-                guard !Task.isCancelled else { return }
+            guard let items = try? await Self.search(completion: completion), !Task.isCancelled else { return }
+            mapItems = items
+            if let first = items.first {
+                selectMapItem(first, fallbackTitle: completion.title, fallbackSubtitle: completion.subtitle)
             }
         }
     }
@@ -116,8 +111,6 @@ final class PlaceSearchController: NSObject, ObservableObject {
                 mapItems = items
                 if let first = items.first {
                     selectMapItem(first)
-                } else if selectedLocation == nil {
-                    // Keep camera as-is when nothing matched.
                 }
             } catch {
                 guard !Task.isCancelled else { return }

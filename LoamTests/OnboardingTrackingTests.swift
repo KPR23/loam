@@ -50,9 +50,7 @@ final class OnboardingTrackingTests: XCTestCase {
         XCTAssertNil(ProductEvent.inviteCreated.properties)
     }
 
-    func testFirstExpenseOmitsHoursForInstallsWithoutATimer() {
-        let without = ProductEvent.firstExpenseCreated(shared: false, source: .app, hoursSinceInstall: nil).properties
-        XCTAssertNil(without?["hours_since_install"])
+    func testFirstExpenseCarriesHoursSinceInstall() {
         let with = ProductEvent.firstExpenseCreated(shared: true, source: .siri, hoursSinceInstall: 5).properties
         XCTAssertEqual(with?["hours_since_install"] as? Int, 5)
         XCTAssertEqual(with?["source"] as? String, "siri")

@@ -25,7 +25,7 @@ enum SplitwiseImport {
 
         /// What makes a row itself, independent of where it sits in the file.
         var identity: String {
-            let day = SplitwiseImport.dayString(date)
+            let day = CalendarDateCodec.string(from: date)
             return "\(day)|\(description)|\(costMinor)|\(currency)|\(nets)"
         }
     }
@@ -73,15 +73,10 @@ enum SplitwiseImport {
         var date: Date
     }
 
-    struct Plan: Equatable, Sendable {
+    struct Plan: Sendable {
         var expenses: [PlannedExpense] = []
         var payments: [PlannedPayment] = []
         var skipped: [(row: Int, reason: SkipReason)] = []
-
-        static func == (lhs: Plan, rhs: Plan) -> Bool {
-            lhs.expenses == rhs.expenses && lhs.payments == rhs.payments
-                && lhs.skipped.map(\.row) == rhs.skipped.map(\.row)
-        }
     }
 
     // MARK: - Parsing
@@ -138,19 +133,9 @@ enum SplitwiseImport {
         return names == ["date", "description", "category", "cost", "currency"]
     }
 
-    static func dayString(_ date: Date) -> String {
-        let parts = AppPreferences.calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-    }
-
     private static func parseDate(_ raw: String) -> Date? {
-        let formatter = DateFormatter()
-        formatter.calendar = AppPreferences.calendar
-        formatter.timeZone = AppPreferences.calendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        return formatter.date(from: String(trimmed.prefix(10)))
+        return CalendarDateCodec.date(from: String(trimmed.prefix(10)))
     }
 
     /// "12.34", "12,34", "1,234.56", "-5" → minor units. Nil when it isn't a number, or is
@@ -206,7 +191,7 @@ enum SplitwiseImport {
                 inQuotes = true
             } else if c == "," {
                 record.append(field); field = ""
-            } else if c == "\n" || c == "\r\n" || c == "\r" {
+            } else if c == "\n" || c == "\r" {
                 record.append(field); field = ""
                 if !(record.count == 1 && record[0].isEmpty) { records.append(record) }
                 record = []
@@ -316,7 +301,7 @@ enum SplitwiseImport {
             .map { "\($0.userId.uuidString):\($0.amountMinor)" }
             .sorted()
             .joined(separator: ",")
-        return "\(dayString(expense.spentAt))|\(expense.amountMinor)|\(expense.currency)|\(expense.paidBy.uuidString)|\(shares)"
+        return "\(CalendarDateCodec.string(from: expense.spentAt))|\(expense.amountMinor)|\(expense.currency)|\(expense.paidBy.uuidString)|\(shares)"
     }
 
     /// Planned expenses that don't already exist, matched one for one so two identical

@@ -43,15 +43,7 @@ struct ProposeEditSheet: View {
     @FocusState private var amountFocused: Bool
 
     private var splitPartners: [SplitPartnerOption] {
-        if SupabaseConfig.isConfigured { return connectionStore.connections.filter { $0.userId != myUserId } }
-        #if DEBUG
-        return SplitPartnerOption.available(
-            for: myUserId,
-            savedMainAccount: authSession.savedMainAccountPartnerOption
-        )
-        #else
-        return SplitPartnerOption.available(for: myUserId)
-        #endif
+        SplitPartnerOption.selectable(for: myUserId, connections: connectionStore.connections, authSession: authSession)
     }
 
     private var recentSplitPartners: [SplitPartnerOption] {
@@ -245,11 +237,5 @@ struct ProposeEditSheet: View {
 
     private var amountMinor: Int {
         Money(majorString: formState.amountText, currencyCode: expense.currency)?.amountMinor ?? 0
-    }
-}
-
-private extension String {
-    var nilIfEmpty: String? {
-        isEmpty ? nil : self
     }
 }

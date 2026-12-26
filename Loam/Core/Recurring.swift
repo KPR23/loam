@@ -325,18 +325,16 @@ enum RecurringMaterializer {
     /// When a day-before reminder should fire for `reminderDay` in the expense calendar.
     static func reminderFireDate(
         reminderDay: Date,
-        hour: Int = 9,
-        minute: Int = 0,
         calendar: Calendar = AppPreferences.calendar
     ) -> Date {
         var components = calendar.dateComponents([.year, .month, .day], from: reminderDay)
-        components.hour = hour
-        components.minute = minute
+        components.hour = 9
+        components.minute = 0
         components.timeZone = calendar.timeZone
         return calendar.date(from: components) ?? reminderDay
     }
 
-    /// Upcoming day-before reminders still in the future, newest first in the result list.
+    /// Upcoming day-before reminders still in the future, soonest first.
     static func upcomingReminders(
         for rule: RecurringRuleRecord,
         from now: Date = Date(),
@@ -353,17 +351,12 @@ enum RecurringMaterializer {
         for _ in 0..<maxOccurrencesPerPass {
             if results.count >= limit { break }
             if let endDay, cursor > endDay { break }
-            if rule.isSkipped(cursor, calendar: calendar) {
-                let next = rule.nextOccurrence(after: cursor, calendar: calendar)
-                guard next > cursor else { break }
-                cursor = next
-                continue
-            }
-            guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
-            let reminderDay = calendar.startOfDay(for: dayBefore)
-            let fireDate = reminderFireDate(reminderDay: reminderDay, calendar: calendar)
-            if fireDate > now {
-                results.append((reminderDay, cursor))
+            if !rule.isSkipped(cursor, calendar: calendar) {
+                guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+                let reminderDay = calendar.startOfDay(for: dayBefore)
+                if reminderFireDate(reminderDay: reminderDay, calendar: calendar) > now {
+                    results.append((reminderDay, cursor))
+                }
             }
             let next = rule.nextOccurrence(after: cursor, calendar: calendar)
             guard next > cursor else { break }
@@ -372,46 +365,26 @@ enum RecurringMaterializer {
         return results
     }
 
-    /// The next day-before reminder still in the future, and the charge date it warns about.
-    static func nextReminder(
-        for rule: RecurringRuleRecord,
-        from now: Date = Date(),
-        calendar: Calendar = AppPreferences.calendar
-    ) -> (reminderDay: Date, chargeDay: Date)? {
-        upcomingReminders(for: rule, from: now, limit: 1, calendar: calendar).first
-    }
-
     /// Builds an occurrence using the authoritative rule, including its payer and split.
     static func occurrenceExpense(
         rule: RecurringRuleRecord,
         spentAt: Date
     ) -> ExpenseRecord {
         // Past occurrences never serve as mutable templates for future ones.
-        let amountMinor = rule.amountMinor
-        let currency = rule.currency
-        let category = rule.category
-        let title = rule.title
-        let merchant = rule.merchant
-        let note = rule.note
-        let location = rule.location
-        let paidBy = rule.paidBy
-        let createdBy = rule.ownerUserId
-        let shares = rule.shares.map { ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor) }
-
-        return ExpenseRecord(
-            amountMinor: amountMinor,
-            currency: currency,
-            category: category,
+        ExpenseRecord(
+            amountMinor: rule.amountMinor,
+            currency: rule.currency,
+            category: rule.category,
             customCategory: rule.customCategory,
-            title: title,
-            merchant: merchant,
-            note: note,
-            location: location,
+            title: rule.title,
+            merchant: rule.merchant,
+            note: rule.note,
+            location: rule.location,
             spentAt: spentAt,
-            paidBy: paidBy,
-            createdBy: createdBy,
+            paidBy: rule.paidBy,
+            createdBy: rule.ownerUserId,
             recurringId: rule.id,
-            shares: shares
+            shares: rule.shares.map { ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor) }
         )
     }
 }

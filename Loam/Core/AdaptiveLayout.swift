@@ -41,15 +41,6 @@ extension View {
     }
 }
 
-extension EnvironmentValues {
-    /// Whether the container is regular width: iPad full screen and wide Split View, iPhone Duo's inner
-    /// display, some iPhones in landscape. Read it with `@Environment(\.isRegularWidth)`; it changes as
-    /// the window resizes or the device folds, so never cache it.
-    var isRegularWidth: Bool {
-        horizontalSizeClass == .regular
-    }
-}
-
 private struct AdaptiveSheetSizingModifier: ViewModifier {
     let sizing: AdaptiveLayout.SheetSizing
 

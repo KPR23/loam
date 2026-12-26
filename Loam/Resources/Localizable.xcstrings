@@ -502,16 +502,6 @@
         }
       }
     },
-    "%@ on": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: włączone"
-          }
-        }
-      }
-    },
     "%@ only owes you %@. How much did they pay?": {
       "localizations": {
         "pl": {
@@ -2361,16 +2351,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wszystko rozliczone"
-          }
-        }
-      }
-    },
-    "Allow": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zezwól"
           }
         }
       }
@@ -5153,16 +5133,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Znajomi widzą Twoje imię przy wspólnych wydatkach. Korzystasz z lokalnego konta demo."
-          }
-        }
-      }
-    },
-    "From %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Od: %@"
           }
         }
       }
@@ -9925,16 +9895,6 @@
         }
       }
     },
-    "To %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dla: %@"
-          }
-        }
-      }
-    },
     "To accept": {
       "localizations": {
         "pl": {
@@ -11235,16 +11195,6 @@
         }
       }
     },
-    "You won’t be able to share new expenses until you connect again. Expenses you already shared stay in your history.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie podzielisz nowych wydatków, dopóki nie połączycie się ponownie. Wspólne wydatki zostaną w historii."
-          }
-        }
-      }
-    },
     "Your own category for your share": {
       "localizations": {
         "pl": {
@@ -12024,16 +11974,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Darmowa"
-          }
-        }
-      }
-    },
-    "this friend": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tego znajomego"
           }
         }
       }

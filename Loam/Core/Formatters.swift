@@ -71,14 +71,7 @@ enum MoneyFormatter {
 enum DatePeriod: Equatable, Hashable {
     case month(year: Int, month: Int)
 
-    static var currentMonth: DatePeriod {
-        let calendar = AppPreferences.calendar
-        let now = Date()
-        let components = calendar.dateComponents([.year, .month], from: now)
-        let year = components.year ?? calendar.component(.year, from: now)
-        let month = components.month ?? calendar.component(.month, from: now)
-        return .month(year: year, month: month)
-    }
+    static var currentMonth: DatePeriod { DatePeriod(from: Date()) }
 
     init(from date: Date) {
         let calendar = AppPreferences.calendar
@@ -97,10 +90,6 @@ enum DatePeriod: Equatable, Hashable {
             components.day = 1
             return AppPreferences.calendar.date(from: components) ?? Date()
         }
-    }
-
-    static func startOfMonth(for date: Date) -> Date {
-        DatePeriod(from: date).anchorDate
     }
 
     var displayTitle: String {
@@ -136,17 +125,9 @@ enum DatePeriod: Equatable, Hashable {
 
     /// Inclusive start / exclusive end as calendar dates (YYYY-MM-DD semantics).
     var dateRange: (start: Date, endExclusive: Date) {
-        switch self {
-        case let .month(year, month):
-            var startComponents = DateComponents()
-            startComponents.year = year
-            startComponents.month = month
-            startComponents.day = 1
-            let calendar = AppPreferences.calendar
-            let start = calendar.date(from: startComponents)!
-            let endExclusive = calendar.date(byAdding: .month, value: 1, to: start)!
-            return (start, endExclusive)
-        }
+        let start = anchorDate
+        let endExclusive = AppPreferences.calendar.date(byAdding: .month, value: 1, to: start)!
+        return (start, endExclusive)
     }
 }
 

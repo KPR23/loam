@@ -72,7 +72,7 @@ final class ReceiptParserTests: XCTestCase {
     }
 
     func testTextOnTheSameLineOfPaperIsOneRowEvenWhenRecognizedApart() {
-        let rows = ReceiptParser.rows(from: page([("Bread", "2,00"), ("Milk", "3,00")]))
+        let rows = ReceiptParser.layout(of: page([("Bread", "2,00"), ("Milk", "3,00")])).map(\.text)
         XCTAssertEqual(rows.count, 2)
         XCTAssertEqual(rows.first, "Bread  2,00")
     }
