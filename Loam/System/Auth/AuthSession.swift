@@ -714,26 +714,8 @@ private enum DeletionReceipt {
         load(for: accountId)?.status
     }
     static func exists(for accountId: UUID) -> Bool { load(for: accountId) != nil }
-    static func pendingReceipt() -> Value? {
-        loadAny() ?? migrateLegacyReceipt()
-    }
-    static func pendingReceipt(for accountId: UUID) -> Value? {
-        if let value = load(for: accountId) { return value }
-        guard let value = migrateLegacyReceipt(), value.accountId == accountId else { return nil }
-        return value
-    }
-    private static func migrateLegacyReceipt() -> Value? {
-        // Migrate the prior UserDefaults receipt once, then remove its plaintext copy.
-        let legacyKey = "loam.accountDeletionReceipt"
-        guard let saved = UserDefaults.standard.dictionary(forKey: legacyKey),
-              let account = saved["accountId"] as? String, let accountId = UUID(uuidString: account),
-              let operation = saved["operationId"] as? String, let operationId = UUID(uuidString: operation),
-              let secret = saved["secret"] as? String, secret.count >= 32 else { return nil }
-        let value = Value(accountId: accountId, operationId: operationId, secret: secret, status: .submissionUncertain)
-        guard save(value) else { return nil }
-        UserDefaults.standard.removeObject(forKey: legacyKey)
-        return value
-    }
+    static func pendingReceipt() -> Value? { loadAny() }
+    static func pendingReceipt(for accountId: UUID) -> Value? { load(for: accountId) }
     static func remove() {
         if let value = pendingReceipt() { delete(for: value.accountId) }
     }
