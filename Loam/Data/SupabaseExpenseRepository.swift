@@ -18,17 +18,21 @@ actor SupabaseExpenseRepository: ExpenseRepository {
         let startString = CalendarDateCodec.string(from: start)
         let endString = CalendarDateCodec.string(from: endExclusive)
 
-        let rows: [ExpenseDTO] = try await client
-            .from("expense")
-            .select(Self.expenseColumns)
-            .gte("spent_at", value: startString)
-            .lt("spent_at", value: endString)
-            .order("spent_at", ascending: false)
-            .order("created_at", ascending: false)
-            .execute()
-            .value
+        // A busy month can exceed the server's row cap, which would silently drop expenses from totals.
+        // Pages go by `id`, which never changes, so the list order is restored afterwards.
+        let rows: [ExpenseDTO] = try await PagedFetch.all { (last: ExpenseDTO?) in
+            var query = client
+                .from("expense")
+                .select(Self.expenseColumns, count: .exact)
+                .gte("spent_at", value: startString)
+                .lt("spent_at", value: endString)
+            if let id = last?.id { query = query.gt("id", value: id) }
+            let response: PostgrestResponse<[ExpenseDTO]> = try await query.order("id", ascending: true).execute()
+            return (response.value, response.count)
+        }
 
         return rows
+            .sorted { ($0.spentAt, $0.createdAt ?? .distantPast) > ($1.spentAt, $1.createdAt ?? .distantPast) }
             .compactMap { $0.toRecord() }
             .filter { expense in
                 guard let share = expense.shareRecord(for: userId) else { return false }
