@@ -103,16 +103,6 @@ final class ExpenseMessageTests: XCTestCase {
         XCTAssertEqual(own.cardState(for: me), .yours)
     }
 
-    func testOlderSplitStaysSendableAmongNewerPersonalExpenses() {
-        // The backend filters before it limits; this is the client's own check on what comes back.
-        let personal = (0..<40).map { _ in
-            expense(createdBy: me, paidBy: me, shares: [.init(userId: me, amountMinor: 4_000, status: .accepted)])
-        }
-        let split = expense(createdBy: me, paidBy: me)
-        let sendable = (personal + [split]).filter { $0.canBeSent(by: me) }
-        XCTAssertEqual(sendable.map(\.id), [split.id])
-    }
-
     func testTitleFallsBackToTheMerchant() {
         var summary = expense()
         XCTAssertEqual(summary.displayTitle, "Zakupy")

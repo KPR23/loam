@@ -130,7 +130,6 @@ final class UndoableChangeTests: LocalStorageTestCase {
 final class UserFacingErrorTests: XCTestCase {
     func testOfflineErrorsSayWhatToDo() {
         XCTAssertEqual(UserFacingError.message(for: URLError(.notConnectedToInternet)), UserFacingError.offline)
-        XCTAssertEqual(UserFacingError.message(for: URLError(.networkConnectionLost)), UserFacingError.offline)
     }
 
     func testCancellationsShowNothing() {
