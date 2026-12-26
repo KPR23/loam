@@ -662,7 +662,8 @@ struct ExpenseDetailSheet: View {
     /// The AI change this entry records, while it is still what the expense shows. A manual edit
     /// clears it, and a newer AI change of the same field takes over the button.
     private func revertableField(for event: ActivityEvent) -> WalletCorrectionField? {
-        guard expense.createdBy == myUserId, history.last(where: { $0.kind == event.kind })?.id == event.id else { return nil }
+        // The server refuses to change a refunded expense.
+        guard !expense.isRefunded, expense.createdBy == myUserId, history.last(where: { $0.kind == event.kind })?.id == event.id else { return nil }
         switch event.kind {
         case .walletMerchantCorrected: return expense.merchantCorrectedByAI == true ? .merchant : nil
         case .walletCategoryCorrected: return expense.categoryCorrectedByAI == true ? .category : nil
