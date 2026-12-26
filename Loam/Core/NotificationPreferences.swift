@@ -53,7 +53,7 @@ enum NotificationCategory: String, CaseIterable, Identifiable, Sendable {
         case .shared, .proposalCreated: self = .requests
         case .accepted, .rejected, .proposalAccepted, .proposalRejected, .autoAccepted: self = .replies
         case .edited, .walletTitleCorrected, .walletMerchantCorrected, .walletCategoryCorrected, .participantRemoved, .deleted, .proposalSuperseded, .refunded, .refundUndone, .shareCategoryChanged, .walletMerchantReverted, .walletCategoryReverted: self = .changes
-        case .repaymentRecorded, .repaymentReversed, .repaymentReceived: self = .repayments
+        case .repaymentRecorded, .repaymentReversed, .repaymentReceived, .managedRepaymentRecorded, .managedRepaymentReceived: self = .repayments
         }
     }
 }

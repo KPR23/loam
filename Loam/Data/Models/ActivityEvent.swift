@@ -21,6 +21,10 @@ enum ActivityEventKind: String, Codable, Sendable, CaseIterable {
     case repaymentReversed = "repayment_reversed"
     /// The person who was paid recorded it, so the actor is the receiver.
     case repaymentReceived = "repayment_received"
+    /// Someone recorded a repayment with a person without an account whom the viewer added. Only the viewer sees it.
+    case managedRepaymentRecorded = "managed_repayment_recorded"
+    /// The same, recorded by the one who was paid, so the actor is the receiver.
+    case managedRepaymentReceived = "managed_repayment_received"
     case refunded = "refunded"
     case refundUndone = "refund_undone"
     /// The viewer filed their own share of a shared expense under a category. Only they see it.
@@ -34,7 +38,12 @@ enum ActivityEventKind: String, Codable, Sendable, CaseIterable {
         self == .walletTitleCorrected || self == .walletMerchantCorrected || self == .walletCategoryCorrected
     }
 
-    var isRepayment: Bool { self == .repaymentRecorded || self == .repaymentReversed || self == .repaymentReceived }
+    var isRepayment: Bool {
+        switch self {
+        case .repaymentRecorded, .repaymentReversed, .repaymentReceived, .managedRepaymentRecorded, .managedRepaymentReceived: true
+        default: false
+        }
+    }
 }
 
 struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
@@ -223,6 +232,10 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             return byViewer
                 ? String(localized: "You recorded a repayment from \(someone)")
                 : String(localized: "\(actor) recorded a repayment from you")
+        case .managedRepaymentRecorded:
+            return String(localized: "\(actor) paid \(someone) back")
+        case .managedRepaymentReceived:
+            return String(localized: "\(someone) paid \(actor) back")
         case .repaymentReversed:
             return byViewer
                 ? String(localized: "You reversed a repayment to \(someone)")
@@ -307,6 +320,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .repaymentReceived:
             let someone = recipientDisplayName ?? String(localized: "Someone")
             return AttributedString(byViewer ? String(localized: "\(someone) paid you back") : String(localized: "You paid \(actor) back"))
+        case .managedRepaymentRecorded, .managedRepaymentReceived:
+            return AttributedString(sentence(viewerId: viewerId))
         case .repaymentReversed:
             let someone = recipientDisplayName ?? String(localized: "someone")
             return AttributedString(byViewer
@@ -364,7 +379,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .walletCategoryCorrected: return "sparkles"
         case .walletMerchantReverted, .walletCategoryReverted: return "arrow.uturn.backward.circle.fill"
         case .participantRemoved, .deleted, .proposalSuperseded: return "trash.circle.fill"
-        case .repaymentRecorded, .repaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
+        case .repaymentRecorded, .repaymentReceived, .managedRepaymentRecorded, .managedRepaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
         case .repaymentReversed: return "arrow.uturn.backward.circle.fill"
         case .refunded: return "arrow.uturn.backward.circle.fill"
         case .refundUndone: return "arrow.uturn.forward.circle.fill"

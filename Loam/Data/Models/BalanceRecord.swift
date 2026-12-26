@@ -37,9 +37,36 @@ struct AwaitingBalance: Identifiable, Codable, Hashable, Sendable {
     var money: Money { Money(amountMinor: amountMinor, currencyCode: currencyCode) }
 }
 
+/// What someone without an account, added by the viewer, and another person owe each other.
+/// It isn't the viewer's money, so totals leave it out.
+struct ManagedBalance: Identifiable, Codable, Hashable, Sendable {
+    let fromUserId: UUID
+    private let fromServerName: String
+    let toUserId: UUID
+    private let toServerName: String
+    let amountMinor: Int
+    let currencyCode: String
+
+    init(fromUserId: UUID, fromName: String, toUserId: UUID, toName: String, amountMinor: Int, currencyCode: String) {
+        self.fromUserId = fromUserId
+        self.fromServerName = fromName
+        self.toUserId = toUserId
+        self.toServerName = toName
+        self.amountMinor = amountMinor
+        self.currencyCode = currencyCode
+    }
+
+    var id: String { "\(fromUserId.uuidString)-\(toUserId.uuidString)-\(currencyCode.uppercased())" }
+    var fromName: String { ServerName.localized(fromServerName) }
+    var toName: String { ServerName.localized(toServerName) }
+    var money: Money { Money(amountMinor: amountMinor, currencyCode: currencyCode) }
+}
+
 struct BalanceSnapshot: Codable, Hashable, Sendable {
     var balances: [PersonBalance]
     var awaiting: [AwaitingBalance] = []
+    /// Optional so copies saved by an older version still load.
+    var managed: [ManagedBalance]?
 
     static let empty = BalanceSnapshot(balances: [])
 

@@ -611,6 +611,14 @@ final class ActivitySentenceTests: XCTestCase {
         XCTAssertEqual(repayment.sentence(viewerId: julia), "You recorded a repayment to Kacper Z")
     }
 
+    func testRepaymentsOfPeopleTheViewerAddedNameBothInPaymentOrder() {
+        let zosia = UUID()
+        let received = event(.managedRepaymentReceived, actor: philip, actorName: "Philip", recipient: zosia, recipientName: "Zosia")
+        XCTAssertEqual(received.sentence(viewerId: me), "Zosia paid Philip back")
+        let recorded = event(.managedRepaymentRecorded, actor: philip, actorName: "Philip", recipient: zosia, recipientName: "Zosia")
+        XCTAssertEqual(String(recorded.headline(viewerId: me).characters), "Philip paid Zosia back")
+    }
+
     func testRemovedParticipantIsToldDirectly() {
         let removed = event(.participantRemoved, actor: julia, actorName: "Julia", recipientIds: [me], recipientNames: ["Kacper Z"])
         XCTAssertEqual(removed.sentence(viewerId: me), "Julia removed you from an expense")

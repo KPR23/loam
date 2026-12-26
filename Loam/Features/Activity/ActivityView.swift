@@ -427,7 +427,7 @@ extension ActivityEventKind {
         case .rejected, .proposalRejected: .red
         case .edited, .refunded, .refundUndone, .shareCategoryChanged, .walletMerchantReverted, .walletCategoryReverted: .orange
         case .proposalCreated: .purple
-        case .repaymentRecorded, .repaymentReceived: .teal
+        case .repaymentRecorded, .repaymentReceived, .managedRepaymentRecorded, .managedRepaymentReceived: .teal
         case .participantRemoved, .deleted, .proposalSuperseded, .repaymentReversed: Color(.systemGray)
         }
     }
@@ -443,7 +443,7 @@ extension ActivityEventKind {
         case .participantRemoved: "person.fill.xmark"
         case .deleted: "trash.fill"
         case .proposalSuperseded: "arrow.triangle.2.circlepath"
-        case .repaymentRecorded, .repaymentReceived: RepaymentRecord.symbolName
+        case .repaymentRecorded, .repaymentReceived, .managedRepaymentRecorded, .managedRepaymentReceived: RepaymentRecord.symbolName
         case .repaymentReversed: "arrow.uturn.backward"
         case .refunded: "arrow.uturn.backward"
         case .refundUndone: "arrow.uturn.forward"

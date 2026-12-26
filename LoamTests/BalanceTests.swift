@@ -205,6 +205,17 @@ final class BalanceSnapshotTests: XCTestCase {
         XCTAssertEqual(owing.direction, "You owe")
         XCTAssertNotEqual(owing.id, PersonBalance(personId: TestUser.bob, displayName: "B", amountMinor: 1, currencyCode: "EUR").id)
     }
+
+    func testDebtsBetweenOthersStayOutOfTotalsAndOlderSavedCopiesStillLoad() throws {
+        let debt = ManagedBalance(fromUserId: TestUser.carol, fromName: "Zosia", toUserId: TestUser.bob, toName: "Ben", amountMinor: 3000, currencyCode: "PLN")
+        let snapshot = BalanceSnapshot(balances: [], managed: [debt])
+        XCTAssertTrue(snapshot.owedToYou.isEmpty)
+        XCTAssertTrue(snapshot.youOwe.isEmpty)
+        XCTAssertEqual(try JSONDecoder().decode(BalanceSnapshot.self, from: JSONEncoder().encode(snapshot)), snapshot)
+
+        let older = Data(#"{"balances":[],"awaiting":[]}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(BalanceSnapshot.self, from: older).managed)
+    }
 }
 
 final class ActivityTests: LocalStorageTestCase {
