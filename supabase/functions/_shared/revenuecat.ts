@@ -67,10 +67,6 @@ export function accountIdsInWebhook(body: unknown): string[] {
   return [...new Set(candidates.filter((id): id is string => typeof id === "string" && UUID_PATTERN.test(id)))];
 }
 
-export function isAccountId(value: string): boolean {
-  return UUID_PATTERN.test(value);
-}
-
 export async function fetchProState(
   accountId: string,
   apiKey: string,
