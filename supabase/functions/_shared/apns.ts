@@ -21,7 +21,7 @@ export function configForDevice(
 }
 
 const HOSTS = { sandbox: "https://api.sandbox.push.apple.com", production: "https://api.push.apple.com" } as const;
-// Apple rejects provider tokens older than an hour and newer than 20 minutes is the minimum reuse rule.
+// Apple rejects a provider token older than an hour, and a new one made less than 20 minutes after the last.
 const TOKEN_TTL_MS = 50 * 60_000;
 
 function base64Url(bytes: Uint8Array | string): string {
