@@ -1856,13 +1856,14 @@ final class ExpenseStore: ObservableObject {
         }
     }
 
-    /// Offline, partners show as waiting; the server applies their trust when the change syncs.
+    /// Only on-device storage can read a partner's trust: the server's rules hide it, and it
+    /// applies the trust itself when it saves. Until then, partners show as waiting.
     private func usersTrustingIfOnline(
         creatorId: UUID,
         partnerUserIds: [UUID],
         repository: ExpenseRepository
     ) async -> Set<UUID> {
-        guard isUsableOnline else { return [] }
+        guard ExpenseRepositoryFactory.usesLocalStorage, isUsableOnline else { return [] }
         return await usersTrusting(creatorId: creatorId, partnerUserIds: partnerUserIds, repository: repository)
     }
 
