@@ -327,6 +327,7 @@ final class AuthSession: ObservableObject {
             ] {
                 defaults.removeObject(forKey: key)
             }
+            if let userId { LocalCustomCategoryRepository.removeData(for: userId) }
             clearSession()
             return
         }
