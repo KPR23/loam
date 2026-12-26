@@ -3,10 +3,23 @@ import Foundation
 /// A signed pairwise balance. Positive means the other person owes the viewer.
 struct PersonBalance: Identifiable, Codable, Hashable, Sendable {
     let personId: UUID
-    let displayName: String
+    private let serverName: String
     let amountMinor: Int
     let currencyCode: String
 
+    enum CodingKeys: String, CodingKey {
+        case personId, amountMinor, currencyCode
+        case serverName = "displayName"
+    }
+
+    init(personId: UUID, displayName: String, amountMinor: Int, currencyCode: String) {
+        self.personId = personId
+        self.serverName = displayName
+        self.amountMinor = amountMinor
+        self.currencyCode = currencyCode
+    }
+
+    var displayName: String { ServerName.localized(serverName) }
     var id: String { "\(personId.uuidString)-\(currencyCode.uppercased())" }
     var money: Money { Money(amountMinor: abs(amountMinor), currencyCode: currencyCode) }
     var direction: String { amountMinor >= 0 ? String(localized: "Owes you") : String(localized: "You owe") }

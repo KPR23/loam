@@ -99,7 +99,7 @@ struct ActivityChange: Decodable, Hashable, Sendable {
         switch field {
         case .split:
             guard !people.isEmpty else { return String(localized: "Not shared") }
-            return people.map { "\($0.name): \(Self.money($0.amountMinor, currency: currency))" }.joined(separator: "\n")
+            return people.map { "\(ServerName.localized($0.name)): \(Self.money($0.amountMinor, currency: currency))" }.joined(separator: "\n")
         case .amount:
             guard let value, let minor = Int(value) else { return String(localized: "None") }
             return Self.money(minor, currency: currency)
@@ -109,7 +109,10 @@ struct ActivityChange: Decodable, Hashable, Sendable {
         case .date:
             guard let value, let date = Self.day.date(from: String(value.prefix(10))) else { return value ?? String(localized: "None") }
             return date.formatted(date: .abbreviated, time: .omitted)
-        case .title, .merchant, .note, .payer:
+        case .payer:
+            guard let value, !value.isEmpty else { return String(localized: "None") }
+            return ServerName.localized(value)
+        case .title, .merchant, .note:
             guard let value, !value.isEmpty else { return String(localized: "None") }
             return value
         }
