@@ -335,10 +335,17 @@ jobs:
           set -euo pipefail
           dir="$RUNNER_TEMP/products"
           mkdir -p "$dir"
-          name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
-            --jq '[.artifacts[] | select((.name | startswith("test-products-")) and (.expired | not)) | .name] | sort_by(ltrimstr("test-products-") | tonumber) | last // ""')"
+          # The runners' calls to GitHub sometimes time out, so each one gets three tries.
+          retry() { "$@" || { sleep 10; "$@"; } || { sleep 30; "$@"; }; }
+          lookup() {
+            name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select((.name | startswith("test-products-")) and (.expired | not)) | .name] | sort_by(ltrimstr("test-products-") | tonumber) | last // ""')"
+          }
+          retry lookup
           [[ -n $name ]] || { echo "The build has expired; re-run all jobs" >&2; exit 1; }
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$dir"
+          # A download cut off part way leaves files that the next try would refuse to overwrite.
+          download() { rm -rf "$dir" && gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$dir"; }
+          retry download
           tar -C "$dir" -xf "$dir/products.tar"
           ls "$dir"/Products/*.xctestrun
 
