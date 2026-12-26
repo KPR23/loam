@@ -163,7 +163,7 @@ enum Telemetry {
         guard postHogStarted else { return }
         let postHog = PostHogSDK.shared
 
-        guard let userId, UserDefaults.standard.bool(forKey: analyticsConsentKey(for: userId)) else {
+        guard let userId, hasAnalyticsConsent(forNormalizedId: userId) else {
             // Drop the previous user's identity before capture stops.
             if postHog.getDistinctId() != postHog.getAnonymousId() { postHog.reset() }
             postHog.optOut()

@@ -247,9 +247,3 @@ struct ProposeEditSheet: View {
         Money(majorString: formState.amountText, currencyCode: expense.currency)?.amountMinor ?? 0
     }
 }
-
-private extension String {
-    var nilIfEmpty: String? {
-        isEmpty ? nil : self
-    }
-}

@@ -37,10 +37,7 @@ final class RecurringExpenseNotifier {
     func clearAll() async {
         rescheduleToken = nil
         guard isEnabled else { return }
-        let pending = await center.pendingNotificationRequests()
-        let ids = pending.map(\.identifier).filter { $0.hasPrefix(Self.identifierPrefix) }
-        guard !ids.isEmpty else { return }
-        center.removePendingNotificationRequests(withIdentifiers: ids)
+        await removePendingRecurringRequests()
     }
 
     func reschedule(rules: [RecurringRuleRecord], userId: UUID) async {

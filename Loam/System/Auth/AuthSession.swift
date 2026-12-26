@@ -185,21 +185,17 @@ final class AuthSession: ObservableObject {
                 credentials: OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce)
             )
 
-            var appleName: String?
-            if let fullName = credential.fullName {
-                let formatted = PersonNameComponentsFormatter().string(from: fullName)
-                if !formatted.isEmpty {
-                    appleName = formatted
-                    _ = try? await client.auth.update(
-                        user: UserAttributes(data: ["full_name": .string(formatted)])
-                    )
-                    // The profile row was created from the email before Apple's
-                    // name arrived; keep what other people see in sync.
-                    _ = try? await client.rpc(
-                        "update_display_name",
-                        params: DisplayNameParams(displayName: formatted)
-                    ).execute()
-                }
+            let appleName = formattedAppleName(from: credential.fullName)
+            if let appleName {
+                _ = try? await client.auth.update(
+                    user: UserAttributes(data: ["full_name": .string(appleName)])
+                )
+                // The profile row was created from the email before Apple's
+                // name arrived; keep what other people see in sync.
+                _ = try? await client.rpc(
+                    "update_display_name",
+                    params: DisplayNameParams(displayName: appleName)
+                ).execute()
             }
 
             apply(user: session.user)
@@ -306,7 +302,7 @@ final class AuthSession: ObservableObject {
     }
 
     func deleteAccount(credential: ASAuthorizationAppleIDCredential? = nil) async throws {
-        guard userId != nil else {
+        guard let deletingAccountId = userId else {
             throw NSError(domain: "LoamAccount", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "No account is signed in.")])
         }
 
@@ -339,7 +335,6 @@ final class AuthSession: ObservableObject {
               let authorizationCode = credential.authorizationCode.flatMap({ String(data: $0, encoding: .utf8) }) else {
             throw NSError(domain: "LoamAccount", code: 4, userInfo: [NSLocalizedDescriptionKey: String(localized: "Confirm with Apple before deleting your account.")])
         }
-        guard let deletingAccountId = userId else { return }
         let receipt = try DeletionReceipt.create(for: deletingAccountId)
         DeletionReceipt.setStatus(.submissionUncertain, for: deletingAccountId)
         deletionStatus = .submissionUncertain
@@ -673,15 +668,8 @@ private enum DeletionReceipt {
         let operationId: UUID
         let secret: String
         var status: AuthSession.DeletionStatus
-        let createdAt: Date
-
-        init(accountId: UUID, operationId: UUID, secret: String, status: AuthSession.DeletionStatus, createdAt: Date = Date()) {
-            self.accountId = accountId
-            self.operationId = operationId
-            self.secret = secret
-            self.status = status
-            self.createdAt = createdAt
-        }
+        /// `var` so the default still lets a saved value be decoded.
+        var createdAt = Date()
     }
     private static var service: String {
         let host = URL(string: SupabaseConfig.url)?.host ?? "unconfigured"
@@ -726,9 +714,8 @@ private enum DeletionReceipt {
         return value
     }
     static func remove() {
-        if let value = pendingReceipt() { delete(for: value.accountId) }
+        if let value = pendingReceipt() { remove(for: value.accountId) }
     }
-    static func remove(for accountId: UUID) { delete(for: accountId) }
 
     private static func load(for accountId: UUID) -> Value? {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: accountId.uuidString, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
@@ -756,7 +743,7 @@ private enum DeletionReceipt {
         query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
     }
-    private static func delete(for accountId: UUID) {
+    static func remove(for accountId: UUID) {
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: accountId.uuidString]
         SecItemDelete(query as CFDictionary)
     }
