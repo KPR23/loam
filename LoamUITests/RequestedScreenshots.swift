@@ -23,8 +23,7 @@ enum RequestedScreens {
             test.app.textFields["Amount"].tap()
             test.app.textFields["Amount"].typeText("42")
             try test.capture("add-expense")
-            // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
-            test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+            test.closeForm()
             test.settle(1)
         },
         "ask-loam": { test in
@@ -48,8 +47,7 @@ enum RequestedScreens {
             try test.capture("balances")
         },
         "profile": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             try test.capture("profile")
         },
         "activity": { test in
@@ -58,8 +56,7 @@ enum RequestedScreens {
             try test.capture("activity")
         },
         "apple-pay-automation": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             let row = test.app.buttons["Auto-add Apple Pay payments"].firstMatch
             for _ in 0..<3 where !row.isHittable { test.app.swipeUp() }
             XCTAssertTrue(row.waitForExistence(timeout: 5), "Apple Pay row is missing in Profile")
@@ -84,15 +81,13 @@ enum RequestedScreens {
             }
         },
         "profile-bottom": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             for _ in 0..<3 { test.app.swipeUp() }
             test.settle(1)
             try test.capture("profile-bottom")
         },
         "notification-settings": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Settings")
             test.openProfileRow("Notifications")
             try test.capture("notification-settings")
@@ -100,8 +95,7 @@ enum RequestedScreens {
             test.swipeBack()
         },
         "avatar-photo-preview": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Personal details")
             let edit = test.app.buttons["Edit photo"].firstMatch
             XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit photo is missing")
@@ -116,22 +110,19 @@ enum RequestedScreens {
             test.swipeBack()
         },
         "profile-settings": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Settings")
             try test.capture("profile-settings")
             test.swipeBack()
         },
         "friends": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Friends")
             try test.capture("friends")
             test.swipeBack()
         },
         "share-code": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Friends")
             test.openProfileRow("Share my code")
             test.settle(1.5)
@@ -140,8 +131,7 @@ enum RequestedScreens {
             test.swipeBack()
         },
         "profile-about": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             for _ in 0..<2 { test.app.swipeUp() }
             test.openProfileRow("About & legal")
             try test.capture("profile-about")
@@ -180,8 +170,7 @@ enum RequestedScreens {
             test.settle(1)
         },
         "about-app": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             for _ in 0..<2 { test.app.swipeUp() }
             test.openProfileRow("About & legal")
             test.openProfileRow("About the app")
@@ -190,8 +179,7 @@ enum RequestedScreens {
             test.swipeBack()
         },
         "remove-friend": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Friends")
             let row = test.app.staticTexts["Philip"].firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
@@ -207,8 +195,7 @@ enum RequestedScreens {
         },
         "splitwise-import": { test in
             // The system file picker can't be driven, so the app opens the sheet with a built-in export.
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Friends")
             let importButton = test.app.buttons["Import from Splitwise"].firstMatch
             XCTAssertTrue(importButton.waitForExistence(timeout: 5), "Import from Splitwise row is missing")
@@ -268,8 +255,7 @@ enum RequestedScreens {
             edit.tap()
             test.settle(1.5)
             try test.capture("edit-expense")
-            // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
-            test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+            test.closeForm()
             test.settle(1)
         },
         "expense-items": { test in
@@ -291,8 +277,7 @@ enum RequestedScreens {
             test.app.swipeUp()
             test.settle(1)
             try test.capture("expense-items-edit")
-            // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
-            test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+            test.closeForm()
             test.settle(1)
         },
         "wallet-title-details": { test in
@@ -318,8 +303,7 @@ enum RequestedScreens {
             test.closeSheet(titled: ["Expense"])
         },
         "friend-remove": { test in
-            test.tab("Profile").tap()
-            test.settle(1.5)
+            test.openProfile()
             test.openProfileRow("Friends")
             let row = test.app.cells.containing(NSPredicate(format: "label CONTAINS 'Philip'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
