@@ -37,10 +37,22 @@ function importKey(pem: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
 }
 
-let cached: { token: string; issuedAt: number; keyId: string } | null = null;
+// The promise is cached, not the finished string: a cold start sends to every device at once, and
+// Apple throttles a key that signs many tokens in a row (TooManyProviderTokenUpdates).
+let cached: { token: Promise<string>; issuedAt: number; keyId: string } | null = null;
 
-export async function providerToken(config: ApnsConfig, now = Date.now()): Promise<string> {
+export function providerToken(config: ApnsConfig, now = Date.now()): Promise<string> {
   if (cached && cached.keyId === config.keyId && now - cached.issuedAt < TOKEN_TTL_MS) return cached.token;
+  const entry = { token: signProviderToken(config, now), issuedAt: now, keyId: config.keyId };
+  cached = entry;
+  // A failed signing is not reused.
+  entry.token.catch(() => {
+    if (cached === entry) cached = null;
+  });
+  return entry.token;
+}
+
+async function signProviderToken(config: ApnsConfig, now: number): Promise<string> {
   const header = base64Url(JSON.stringify({ alg: "ES256", kid: config.keyId }));
   const claims = base64Url(JSON.stringify({ iss: config.teamId, iat: Math.floor(now / 1000) }));
   const signature = await crypto.subtle.sign(
@@ -48,9 +60,7 @@ export async function providerToken(config: ApnsConfig, now = Date.now()): Promi
     await importKey(config.keyP8),
     new TextEncoder().encode(`${header}.${claims}`),
   );
-  const token = `${header}.${claims}.${base64Url(new Uint8Array(signature))}`;
-  cached = { token, issuedAt: now, keyId: config.keyId };
-  return token;
+  return `${header}.${claims}.${base64Url(new Uint8Array(signature))}`;
 }
 
 export function resetProviderToken(): void {
@@ -67,15 +77,22 @@ export function classifyApnsResponse(status: number, reason?: string): ApnsOutco
   return "failed";
 }
 
+// The caller only counts deliveries, so this is the one place that says why a push failed.
+function logUndelivered(details: Record<string, unknown>): void {
+  console.error(JSON.stringify({ event: "apns_send_failed", ...details }));
+}
+
 export async function sendApns(
   config: ApnsConfig,
   device: { token: string; environment: "sandbox" | "production" },
   payload: unknown,
   options: { collapseId?: string } = {},
 ): Promise<ApnsOutcome> {
+  let used: Promise<string> | undefined;
   const send = async () => {
+    used = providerToken(config);
     const headers: Record<string, string> = {
-      authorization: `bearer ${await providerToken(config)}`,
+      authorization: `bearer ${await used}`,
       "apns-topic": config.topic,
       "apns-push-type": "alert",
       "apns-priority": "10",
@@ -96,11 +113,19 @@ export async function sendApns(
     let result = await send();
     // An expired provider token is ours to refresh, once.
     if (result.reason === "ExpiredProviderToken") {
-      resetProviderToken();
+      // Another send may have replaced it already; only drop the one Apple refused.
+      if (cached?.token === used) resetProviderToken();
       result = await send();
     }
-    return classifyApnsResponse(result.status, result.reason);
-  } catch {
+    const outcome = classifyApnsResponse(result.status, result.reason);
+    if (outcome !== "sent") {
+      logUndelivered({ outcome, status: result.status, reason: result.reason, environment: device.environment });
+    }
+    return outcome;
+  } catch (error) {
+    // Fetch errors quote the request URL, which ends in the device token.
+    const message = String(error).replaceAll(device.token, "<token>");
+    logUndelivered({ outcome: "retry", error: message, environment: device.environment });
     return "retry";
   }
 }

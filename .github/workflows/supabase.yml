@@ -157,6 +157,8 @@ jobs:
       APNS_BUNDLE_ID: ${{ vars.APNS_BUNDLE_ID || 'app.loam.Loam' }}
       # Debug builds (sandbox tokens) have their own bundle ID; staging sets app.loam.Loam.dev.
       APNS_SANDBOX_BUNDLE_ID: ${{ vars.APNS_SANDBOX_BUNDLE_ID || vars.APNS_BUNDLE_ID || 'app.loam.Loam' }}
+      # Receipt scanning. Optional here: a key added to the Supabase project by hand is kept.
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # Only App Store builds send analytics, so staging sets this variable to false and keeps no
       # credential that can delete PostHog data.
       ANALYTICS_ENABLED: ${{ vars.ANALYTICS_ENABLED || 'true' }}
@@ -216,7 +218,11 @@ jobs:
             printf 'PUSH_NOTIFICATION_KEY=%s\nAPNS_KEY_ID=%s\nAPNS_TEAM_ID=%s\nAPNS_BUNDLE_ID=%s\nAPNS_SANDBOX_BUNDLE_ID=%s\nAPNS_KEY_P8=%s\n' \
               "$PUSH_NOTIFICATION_KEY" "$APNS_KEY_ID" "$APNS_TEAM_ID" "$APNS_BUNDLE_ID" "$APNS_SANDBOX_BUNDLE_ID" "${APNS_KEY_P8//$'\n'/\\n}" >> "$secret_file"
           fi
+          if [[ -n $GEMINI_API_KEY ]]; then printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" >> "$secret_file"; fi
           supabase secrets set --project-ref "$PROJECT_REF" --env-file "$secret_file"
+          if ! supabase secrets list --project-ref "$PROJECT_REF" | grep -qw GEMINI_API_KEY; then
+            echo "::warning::GEMINI_API_KEY is not set on this Supabase project, so receipt scanning is unavailable."
+          fi
       # Secrets are checked first so a missing one stops the deploy before any migration runs.
       # --include-all also applies a migration older than the newest one already on the database, which a
       # release branch needs when a later fix's migration reached an environment before an earlier one did.

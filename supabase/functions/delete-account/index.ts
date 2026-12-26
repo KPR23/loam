@@ -83,6 +83,9 @@ Deno.serve(async (request) => {
     return Response.json({ error: "A fresh Apple confirmation is required" }, { status: 400 });
   }
 
+  // Everything up to this flag runs before anything is written, so a failure there is definitive:
+  // the app keeps the person signed in for a 503 and treats a 500 as "may have been accepted".
+  let accepting = false;
   try {
     const clientId = Deno.env.get("APPLE_CLIENT_ID");
     const appleSubject = user.identities?.find((identity) => identity.provider === "apple")?.id;
@@ -91,6 +94,7 @@ Deno.serve(async (request) => {
     if (!clientSecret) return Response.json({ error: "Account deletion is unavailable" }, { status: 503 });
     const exchanged = await fetch("https://appleid.apple.com/auth/token", {
       method: "POST",
+      signal: AbortSignal.timeout(12_000),
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, code: payload.authorizationCode, grant_type: "authorization_code" }),
     });
@@ -104,7 +108,7 @@ Deno.serve(async (request) => {
     if (exchangedSubject !== appleSubject || submittedSubject !== appleSubject || submittedSubject !== exchangedSubject) {
       return Response.json({ error: "Apple confirmation does not match this account" }, { status: 400 });
     }
-    const { data, error } = await admin.rpc("accept_account_deletion", {
+    const acceptance = {
       p_operation_id: payload.operationId,
       p_account_id: user.id,
       p_receipt_secret_hash: await deletionHash(payload.receiptSecret),
@@ -113,10 +117,16 @@ Deno.serve(async (request) => {
       p_encrypted_notification_address: Deno.env.get("DELETION_EMAIL_ENABLED") === "true" && user.email && user.email_confirmed_at
         ? await encryptCredential(user.email)
         : "",
-    });
+    };
+    accepting = true;
+    const { data, error } = await admin.rpc("accept_account_deletion", acceptance);
     if (error) throw error;
     return Response.json({ operationId: data?.[0]?.operation_id ?? payload.operationId, status: data?.[0]?.complete ? "complete" : "processing" }, { status: data?.[0]?.complete ? 200 : 202 });
   } catch {
+    if (!accepting) {
+      console.error(JSON.stringify({ event: "account_deletion_acceptance_failed", code: "not_submitted" }));
+      return Response.json({ error: "Account deletion is unavailable" }, { status: 503 });
+    }
     console.error(JSON.stringify({ event: "account_deletion_acceptance_failed", code: "acceptance_unconfirmed" }));
     return Response.json({ error: "Could not confirm account deletion. Check the saved deletion status before retrying." }, { status: 500 });
   }
