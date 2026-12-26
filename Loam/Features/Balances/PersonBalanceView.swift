@@ -275,13 +275,8 @@ private struct BalanceHistoryRow: View {
     /// Pending, declined and refunded purchases, and reversed repayments, don't move the balance.
     private var counts: Bool { entry.countsTowardBalance }
 
-    /// Servers without per-row currencies get the bare number; guessing would mislabel
-    /// settled or mixed-currency history.
     private var amountText: String {
-        if let currencyCode = entry.currencyCode {
-            return MoneyFormatter.string(from: Money(amountMinor: abs(entry.amountMinor), currencyCode: currencyCode))
-        }
-        return (Decimal(abs(entry.amountMinor)) / 100).formatted(.number.precision(.fractionLength(2)))
+        MoneyFormatter.string(from: Money(amountMinor: abs(entry.amountMinor), currencyCode: entry.currencyCode))
     }
 
     var body: some View {
@@ -306,7 +301,6 @@ private struct BalanceHistoryRow: View {
                     .monospacedDigit()
                     .strikethrough(!counts)
                     .foregroundStyle(counts ? HomeTheme.text : HomeTheme.tertiary)
-                    .accessibilityLabel(entry.currencyCode == nil ? String(localized: "\(amountText), currency unavailable") : amountText)
                 Text(status)
                     .font(.system(.caption, design: .rounded).weight(.medium))
                     .foregroundStyle(statusColor)
