@@ -21,6 +21,7 @@
 ## Building and testing
 
 - Build and test with `scripts/xcb.sh build`, `scripts/xcb.sh test -only-testing:…` and, to run tests again without rebuilding, `scripts/xcb.sh retest -only-testing:…`. Don't call `xcodebuild` with your own `-derivedDataPath`: a new path means a cold build.
+- Only one `xcb.sh` runs at a time on the Mac, so a call can wait for another session's build first. Start it in the background rather than under a short timeout, and don't call `xcodebuild` directly to skip the wait.
 - Don't pipe its output through `grep`, `tail` or `head`; it already prints only errors and the result, and a pipe hides the exit code.
 - Don't write one-off build, test or screenshot runner scripts. For PR screenshots use CI (the `pr-screenshots` skill).
 
