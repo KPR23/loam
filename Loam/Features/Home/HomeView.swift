@@ -40,6 +40,14 @@ struct HomeView: View {
         HomeMonthChange.animation(reduceMotion: reduceMotion)
     }
 
+    /// Waits a moment first, so a quick refresh doesn't flash a toast.
+    private func showUpdatingToast() async {
+        guard expenseStore.isUpdatingShownMonth else { return ToastCenter.shared.setUpdating(false) }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        ToastCenter.shared.setUpdating(true)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -125,6 +133,8 @@ struct HomeView: View {
             .onChange(of: showMonthPicker || showAllPendingExpenses || selectedExpense != nil || actionRequest != nil || isSearchPresented, initial: true) { _, isOpen in
                 hasSheetOpen.wrappedValue = isOpen
             }
+            .onDisappear { ToastCenter.shared.setUpdating(false) }
+            .task(id: expenseStore.isUpdatingShownMonth) { await showUpdatingToast() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { expenseStore.recomputeSummary() }
             }
