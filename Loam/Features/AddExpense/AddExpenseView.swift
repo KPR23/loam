@@ -531,15 +531,7 @@ struct AddExpenseView: View {
 
     private var splitPartners: [SplitPartnerOption] {
         guard let userId = authSession.userId else { return [] }
-        if SupabaseConfig.isConfigured { return connectionStore.connections.filter { $0.userId != userId } }
-        #if DEBUG
-        return SplitPartnerOption.available(
-            for: userId,
-            savedMainAccount: authSession.savedMainAccountPartnerOption
-        )
-        #else
-        return SplitPartnerOption.available(for: userId)
-        #endif
+        return SplitPartnerOption.selectable(for: userId, connections: connectionStore.connections, authSession: authSession)
     }
 
     private var recentSplitPartners: [SplitPartnerOption] {
