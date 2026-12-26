@@ -102,10 +102,6 @@ enum ReceiptParser {
     // MARK: - Rows
 
     /// Text on the same line of paper, left to right, top to bottom.
-    static func rows(from lines: [ReceiptTextLine]) -> [String] {
-        layout(of: lines).map(\.text)
-    }
-
     static func layout(of lines: [ReceiptTextLine]) -> [ReceiptRow] {
         let sorted = lines
             .filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }

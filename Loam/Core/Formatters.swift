@@ -99,10 +99,6 @@ enum DatePeriod: Equatable, Hashable {
         }
     }
 
-    static func startOfMonth(for date: Date) -> Date {
-        DatePeriod(from: date).anchorDate
-    }
-
     var displayTitle: String {
         Self.monthTitle(for: anchorDate)
     }

@@ -25,7 +25,6 @@ final class AuthSession: ObservableObject {
     }
     @Published private(set) var deletionPending = false
     @Published private(set) var deletionStatus: DeletionStatus = .none
-    @Published private(set) var deletionUpdatedAt: Date?
     @Published private(set) var isCheckingDeletionStatus = false
     @Published private(set) var deletionCheckedAt: Date?
 
@@ -361,7 +360,6 @@ final class AuthSession: ObservableObject {
                 DeletionReceipt.remove(for: deletingAccountId)
                 deletionPending = false
                 deletionStatus = .none
-                deletionUpdatedAt = nil
                 let message = Self.deletionRejectionMessage(for: code)
                 lastError = message
                 throw NSError(domain: "LoamAccountDeletion", code: code, userInfo: [NSLocalizedDescriptionKey: message])
@@ -470,9 +468,7 @@ final class AuthSession: ObservableObject {
                 UserDefaults.standard.set(false, forKey: OnboardingView.completedKey)
             }
             switch status.status {
-            case "complete":
-                deletionStatus = .complete
-                deletionUpdatedAt = status.completedAt.flatMap { ISO8601DateFormatter().date(from: $0) }
+            case "complete": deletionStatus = .complete
             case "failed", "needs_attention": deletionStatus = .needsAttention
             default: deletionStatus = .processing
             }
@@ -669,11 +665,6 @@ private struct AccountDeletionRequest: Encodable {
 
 private struct DeletionStatusResponse: Decodable {
     let status: String
-    let completedAt: String?
-    enum CodingKeys: String, CodingKey {
-        case status
-        case completedAt = "completed_at"
-    }
 }
 
 private enum DeletionReceipt {

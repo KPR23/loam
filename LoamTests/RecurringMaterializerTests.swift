@@ -56,7 +56,7 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
     func testNextReminderIsDayBeforeUpcomingCharge() {
         let today = date(2026, 9, 14)
         let rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))
-        let schedule = RecurringMaterializer.nextReminder(for: rule, from: today, calendar: calendar)
+        let schedule = RecurringMaterializer.upcomingReminders(for: rule, from: today, calendar: calendar).first
         XCTAssertEqual(schedule?.reminderDay, date(2026, 9, 30))
         XCTAssertEqual(schedule?.chargeDay, date(2026, 10, 1))
     }
@@ -65,7 +65,7 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
         let todayMorning = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: date(2026, 9, 14))!
         var rule = makeRule(unit: .day, count: 1, next: date(2026, 9, 1))
         rule.nextOccurrence = date(2026, 9, 15)
-        let schedule = RecurringMaterializer.nextReminder(for: rule, from: todayMorning, calendar: calendar)
+        let schedule = RecurringMaterializer.upcomingReminders(for: rule, from: todayMorning, calendar: calendar).first
         XCTAssertEqual(schedule?.reminderDay, date(2026, 9, 15))
         XCTAssertEqual(schedule?.chargeDay, date(2026, 9, 16))
     }
@@ -90,7 +90,7 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
         let today = date(2026, 10, 1)
         var rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))
         rule.nextOccurrence = date(2026, 10, 1)
-        let schedule = RecurringMaterializer.nextReminder(for: rule, from: today, calendar: calendar)
+        let schedule = RecurringMaterializer.upcomingReminders(for: rule, from: today, calendar: calendar).first
         XCTAssertEqual(schedule?.reminderDay, date(2026, 10, 31))
         XCTAssertEqual(schedule?.chargeDay, date(2026, 11, 1))
     }
@@ -98,7 +98,7 @@ final class RecurringMaterializerTests: LocalStorageTestCase {
     func testNextReminderRespectsSkippedOccurrence() {
         var rule = makeRule(unit: .month, count: 1, next: date(2026, 9, 1))
         rule.skipOccurrence(on: date(2026, 10, 1))
-        let schedule = RecurringMaterializer.nextReminder(for: rule, from: date(2026, 9, 14), calendar: calendar)
+        let schedule = RecurringMaterializer.upcomingReminders(for: rule, from: date(2026, 9, 14), calendar: calendar).first
         XCTAssertEqual(schedule?.chargeDay, date(2026, 11, 1))
         XCTAssertEqual(schedule?.reminderDay, date(2026, 10, 31))
     }

@@ -372,15 +372,6 @@ enum RecurringMaterializer {
         return results
     }
 
-    /// The next day-before reminder still in the future, and the charge date it warns about.
-    static func nextReminder(
-        for rule: RecurringRuleRecord,
-        from now: Date = Date(),
-        calendar: Calendar = AppPreferences.calendar
-    ) -> (reminderDay: Date, chargeDay: Date)? {
-        upcomingReminders(for: rule, from: now, limit: 1, calendar: calendar).first
-    }
-
     /// Builds an occurrence using the authoritative rule, including its payer and split.
     static func occurrenceExpense(
         rule: RecurringRuleRecord,
