@@ -33,11 +33,17 @@ final class LoamUITests: XCTestCase {
 
         quickAdd.tap()
         XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5))
-        XCTAssertTrue(monthlyTotal(containing: "5").exists)
+        assertMonthlyTotal(containing: "5")
     }
 
+    /// Also covers Cancel saving nothing, which the Add tab test only checks from iOS 26.
     func testAddingWithDetailsUsesTheTitle() {
         signInToDemo()
+        openAddExpense()
+        typeAmount("40")
+        cancelButton.tap()
+        XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
+
         openAddExpense()
         typeAmount("80")
         app.buttons["Add details"].tap()
@@ -49,16 +55,7 @@ final class LoamUITests: XCTestCase {
         app.navigationBars.buttons["Save"].tap()
 
         XCTAssertTrue(expenseRow(containing: "Concert tickets").waitForExistence(timeout: 5))
-        XCTAssertTrue(monthlyTotal(containing: "80").exists)
-    }
-
-    func testCancellingAddSavesNothing() {
-        signInToDemo()
-        openAddExpense()
-        typeAmount("40")
-        cancelButton.tap()
-
-        XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
+        assertMonthlyTotal(containing: "80")
     }
 
     /// From iOS 26 the form is its own tab: Cancel returns to the tab it was opened from, Save goes to Expenses,
@@ -82,7 +79,7 @@ final class LoamUITests: XCTestCase {
         app.buttons["Add now"].tap()
 
         XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5), "Save didn't land on Expenses")
-        XCTAssertTrue(monthlyTotal(containing: "15").exists)
+        assertMonthlyTotal(containing: "15")
     }
 
     func testDemoExpensesSurviveARelaunchAndCanBeDeleted() {
@@ -95,7 +92,7 @@ final class LoamUITests: XCTestCase {
         signInToDemo()
 
         XCTAssertTrue(expenseRow(containing: "Groceries").waitForExistence(timeout: 5))
-        XCTAssertTrue(monthlyTotal(containing: "45").exists)
+        assertMonthlyTotal(containing: "45")
 
         let row = expenseRow(containing: "Groceries")
         row.swipeLeft()
@@ -107,7 +104,7 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
     }
 
-    func testEveryTabOpens() {
+    func testEveryTabOpensAndSigningOutReturnsToSignIn() {
         signInToDemo()
 
         tab("Balances").tap()
@@ -116,12 +113,6 @@ final class LoamUITests: XCTestCase {
         tab("Activity").tap()
         XCTAssertTrue(app.staticTexts["You’re all caught up"].waitForExistence(timeout: 5))
 
-        tab("Profile").tap()
-        XCTAssertTrue(scrollDown(to: signOutButton).exists)
-    }
-
-    func testSigningOutReturnsToSignIn() {
-        signInToDemo()
         tab("Profile").tap()
 
         scrollDown(to: signOutButton).tap()
@@ -177,10 +168,12 @@ final class LoamUITests: XCTestCase {
         app.buttons.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    private func monthlyTotal(containing amount: String) -> XCUIElement {
-        app.descendants(matching: .any)
+    /// The total can update after the new row appears, so this waits for it.
+    private func assertMonthlyTotal(containing amount: String, file: StaticString = #filePath, line: UInt = #line) {
+        let total = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH 'You spent' AND label CONTAINS %@", amount))
             .firstMatch
+        XCTAssertTrue(total.waitForExistence(timeout: 5), "The month's total never showed \(amount)", file: file, line: line)
     }
 
     /// Sign out is the last row of the Profile list, below the fold.
