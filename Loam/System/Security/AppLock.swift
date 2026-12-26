@@ -171,5 +171,7 @@ final class AppLock: ObservableObject {
     private func setStored(_ enabled: Bool) {
         isEnabled = enabled
         defaults.set(enabled, forKey: Self.enabledKey)
+        // Search shows amounts on a locked phone, so nothing stays listed once the lock is on.
+        if enabled { ExpenseSpotlight.removeAll() }
     }
 }

@@ -569,6 +569,27 @@ private struct SmartApplePayToggle: View {
     }
 }
 
+private struct SpotlightToggle: View {
+    @AppStorage(ExpenseSpotlight.preferenceKey) private var enabled = true
+    @EnvironmentObject private var expenseStore: ExpenseStore
+    /// Redraws the accent-tinted controls when the accent changes in Settings.
+    @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
+
+    var body: some View {
+        Toggle(isOn: $enabled) {
+            ProfileRow("Show expenses in Search", symbol: "magnifyingglass", color: .gray)
+        }
+        .tint(HomeTheme.accentFill)
+        .onChange(of: enabled) { _, newValue in
+            if newValue {
+                expenseStore.updateSpotlightIndex()
+            } else {
+                ExpenseSpotlight.removeAll()
+            }
+        }
+    }
+}
+
 private struct CrashReportsToggle: View {
     @State private var enabled = Telemetry.crashReportsEnabled
     /// Redraws the accent-tinted controls when the accent changes in Settings.
@@ -796,6 +817,13 @@ private struct AppSettingsView: View {
                     SmartApplePayToggle()
                 } footer: {
                     Text("Apple Pay payments pick a category from your past choices and Apple's on-device model, and tidy the shop's name. Turn off to keep the name from Wallet and a category from keywords only.")
+                }
+                .listRowBackground(HomeTheme.surface)
+
+                Section {
+                    SpotlightToggle()
+                } footer: {
+                    Text("Find an expense from your iPhone's Search by name, shop or note. Search lists the months you've opened in Loam, shows amounts on the Lock Screen, and is cleared while the app lock is on.")
                 }
                 .listRowBackground(HomeTheme.surface)
             }

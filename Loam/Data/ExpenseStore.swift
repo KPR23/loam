@@ -183,6 +183,7 @@ final class ExpenseStore: ObservableObject {
             previousMonth = nil
         }
         currentUserId = userId
+        ExpenseSpotlight.activeUserId = userId
         guard let userId else {
             expenses = []
             pendingProposals = []
@@ -194,6 +195,7 @@ final class ExpenseStore: ObservableObject {
             summary = .zero(currency: AppPreferences.defaultCurrencyCode)
             hasLoadedPeriod = false
             isLoading = false
+            ExpenseSpotlight.removeAll()
             await RecurringExpenseNotifier.shared.clearAll()
             return
         }
@@ -276,6 +278,7 @@ final class ExpenseStore: ObservableObject {
         let resolvedDetachedExpenses = await refreshDetachedExpenses(userId: userId)
         guard refreshID == requestID else { return }
         detachedExpenses = withStagedChanges(withPendingChanges(resolvedDetachedExpenses, userId: userId, addsMissing: false))
+        updateSpotlightForDetached(userId: userId)
         await previousMonthLoad
         guard refreshID == requestID else { return }
         saveCopy(userId: userId)
@@ -418,6 +421,9 @@ final class ExpenseStore: ObservableObject {
             }
             return (period: previousPeriod, expenses: withStagedChanges(expenses))
         }
+        if sync.isEnabled(), let previousMonth {
+            ExpenseSpotlight.replace(previousMonth.expenses, userId: userId, period: previousMonth.period)
+        }
         updateSpendComparison()
     }
 
@@ -501,12 +507,29 @@ final class ExpenseStore: ObservableObject {
         detachedExpenses = withStagedChanges(withPendingChanges(detachedExpenses, userId: userId, addsMissing: false))
         summary = makeSummary(expenses, userId: userId)
         lastError = nil
+        updateSpotlightIndex()
     }
 
     private func saveCopy(userId: UUID) {
         guard sync.isEnabled(), currentUserId == userId else { return }
         let snapshot = OfflineSnapshot(expenses: expenses, proposals: pendingProposals, proposalExpenses: proposalExpenses)
         OfflineCache.save(snapshot, key: period.offlineCacheKey, userId: userId)
+        ExpenseSpotlight.replace(expenses, userId: userId, period: period)
+    }
+
+    /// Keeps Search's entries for expenses opened from outside the loaded months in step with their edits.
+    private func updateSpotlightForDetached(userId: UUID) {
+        guard sync.isEnabled(), currentUserId == userId else { return }
+        ExpenseSpotlight.update(detachedExpenses, userId: userId)
+    }
+
+    /// Lists the loaded months in iPhone Search again, such as after its switch is turned on.
+    func updateSpotlightIndex() {
+        guard let userId = currentUserId, sync.isEnabled() else { return }
+        ExpenseSpotlight.replace(expenses, userId: userId, period: period)
+        if let previousMonth {
+            ExpenseSpotlight.replace(previousMonth.expenses, userId: userId, period: previousMonth.period)
+        }
     }
 
     private func withPendingChanges(_ list: [ExpenseRecord], userId: UUID, addsMissing: Bool = true) -> [ExpenseRecord] {
@@ -591,6 +614,7 @@ final class ExpenseStore: ObservableObject {
         expenses = PendingChange.apply([change], to: expenses, userId: userId, period: period)
         proposalExpenses = PendingChange.apply([change], to: proposalExpenses, userId: userId, period: nil, addsMissing: false)
         detachedExpenses = PendingChange.apply([change], to: detachedExpenses, userId: userId, period: nil, addsMissing: false)
+        updateSpotlightForDetached(userId: userId)
         // A change can land in last month too (an expense dated then), which the comparison counts.
         if let previous = previousMonth {
             previousMonth = (period: previous.period, expenses: PendingChange.apply([change], to: previous.expenses, userId: userId, period: previous.period))
@@ -684,6 +708,7 @@ final class ExpenseStore: ObservableObject {
         } else {
             detachedExpenses.removeAll { $0.id == expenseId }
             detachedExpenses.append(fetched)
+            updateSpotlightForDetached(userId: userId)
         }
     }
 
@@ -1171,6 +1196,7 @@ final class ExpenseStore: ObservableObject {
     /// may not be the month loaded. Otherwise an offline refresh would show it again.
     private func forget(_ expense: ExpenseRecord, userId: UUID) {
         changedInBackground = true
+        ExpenseSpotlight.remove(expenseId: expense.id)
         if currentUserId == userId {
             expenses.removeAll { $0.id == expense.id }
             proposalExpenses.removeAll { $0.id == expense.id }
@@ -1220,6 +1246,8 @@ final class ExpenseStore: ObservableObject {
         userId: UUID,
         recurringMode: RecurringDeletionMode?
     ) async throws {
+        // The expense may sit in a month that isn't loaded, so no reload would drop it from Search.
+        ExpenseSpotlight.remove(expenseId: id)
         if let expense {
             let activeRepository = repository(for: expense)
             let outcome = try await sendOrQueue(.deleteExpense(expense, recurringMode: recurringMode), userId: userId) {

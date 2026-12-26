@@ -1,5 +1,6 @@
 import SwiftUI
 import Sentry
+import CoreSpotlight
 import Foundation
 
 @main
@@ -87,8 +88,14 @@ struct LoamApp: App {
                 }
             )
             .environmentObject(navigator)
+            .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                guard let id = ExpenseSpotlight.expenseId(from: activity) else { return }
+                navigator.pendingScreen = .expenses
+                navigator.pendingExpenseId = id
+            }
             .task {
                 connectivity.start()
+                ExpenseSpotlight.retryPendingCleanup()
                 LegacyDemoFixtureCleanup.removeIfNeeded()
                 await authSession.bootstrapIfNeeded()
                 // Analytics resume at launch as the last account left them; a launch that
