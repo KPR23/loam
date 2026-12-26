@@ -113,8 +113,7 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
     let status: ExpenseShareStatus?
     /// The payer's answer on their own share; the balance counts a purchase only once both are accepted.
     let payerStatus: ExpenseShareStatus?
-    /// Older servers omit these. A row without a currency shows its amount without one rather than a guess.
-    let currencyCode: String?
+    let currencyCode: String
     let categoryName: String?
     /// Present once the server knows about refunds; older rows decode as not refunded.
     let isRefunded: Bool
@@ -155,7 +154,7 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
         case isRefunded = "is_refunded"
     }
 
-    init(id: UUID, kind: Kind, title: String, amountMinor: Int, occurredAt: Date, status: ExpenseShareStatus?, payerStatus: ExpenseShareStatus?, currencyCode: String?, categoryName: String?, isRefunded: Bool = false) {
+    init(id: UUID, kind: Kind, title: String, amountMinor: Int, occurredAt: Date, status: ExpenseShareStatus?, payerStatus: ExpenseShareStatus?, currencyCode: String, categoryName: String?, isRefunded: Bool = false) {
         self.id = id
         self.kind = kind
         self.title = title
@@ -177,7 +176,7 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
         occurredAt = try values.decode(Date.self, forKey: .occurredAt)
         status = try values.decodeIfPresent(ExpenseShareStatus.self, forKey: .status)
         payerStatus = try values.decodeIfPresent(ExpenseShareStatus.self, forKey: .payerStatus)
-        currencyCode = try values.decodeIfPresent(String.self, forKey: .currencyCode)
+        currencyCode = try values.decode(String.self, forKey: .currencyCode)
         categoryName = try values.decodeIfPresent(String.self, forKey: .categoryName)
         isRefunded = try values.decodeIfPresent(Bool.self, forKey: .isRefunded) ?? false
     }

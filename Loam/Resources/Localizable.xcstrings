@@ -1077,16 +1077,6 @@
         }
       }
     },
-    "%@, currency unavailable": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, waluta niedostępna"
-          }
-        }
-      }
-    },
     "%@/%@": {
       "comment": "A price and how often it's billed, e.g. 99,99 zł/year",
       "localizations": {

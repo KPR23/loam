@@ -249,11 +249,11 @@ final class WireFormatTests: LocalStorageTestCase {
 
     func testBalanceHistoryDecodesServerKeys() throws {
         let entries = try JSONDecoder().decode([BalanceHistoryEntry].self, from: Data("""
-        [{"id":"\(UUID())","kind":"repayment","title":"Cash","amount_minor":-500,"occurred_at":0,"status":null}]
+        [{"id":"\(UUID())","kind":"repayment","title":"Cash","amount_minor":-500,"occurred_at":0,"status":null,"currency":"PLN"}]
         """.utf8))
         XCTAssertEqual(entries.first?.kind, .repayment)
         XCTAssertEqual(entries.first?.amountMinor, -500)
-        XCTAssertNil(entries.first?.currencyCode)
+        XCTAssertEqual(entries.first?.currencyCode, "PLN")
         XCTAssertEqual(entries.first?.isRefunded, false)
 
         let purchase = try JSONDecoder().decode([BalanceHistoryEntry].self, from: Data("""
@@ -281,7 +281,7 @@ final class WireFormatTests: LocalStorageTestCase {
         func purchase(status: String, payerStatus: String?) throws -> BalanceHistoryEntry {
             let payer = payerStatus.map { #","payer_status":"\#($0)""# } ?? ""
             return try decode(BalanceHistoryEntry.self, """
-            {"id":"\(UUID())","kind":"purchase","title":"Dinner","amount_minor":-500,"occurred_at":0,"status":"\(status)"\(payer)}
+            {"id":"\(UUID())","kind":"purchase","title":"Dinner","amount_minor":-500,"occurred_at":0,"status":"\(status)","currency":"PLN"\(payer)}
             """)
         }
 
