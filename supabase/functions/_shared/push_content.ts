@@ -1,5 +1,5 @@
 // Turns an activity event into the text of a push. Mirrors ActivityEvent.headline
-// in the app and the category rules in private.notification_category.
+// in the app.
 
 export interface PushEvent {
   kind: string;
@@ -17,7 +17,6 @@ export interface PushEvent {
 export interface PushContent {
   title: string;
   body: string;
-  category: "requests" | "replies" | "changes" | "repayments";
   // The same text as keys of the app's string catalog, for builds that can translate it.
   titleLocKey?: string;
   locKey: string;
@@ -52,17 +51,6 @@ export const PUSH_STRINGS = {
   repaymentReversed: "%@ reversed a repayment of %@",
 } as const;
 
-const REQUESTS = new Set(["shared", "proposal_created"]);
-const REPLIES = new Set(["accepted", "rejected", "proposal_accepted", "proposal_rejected", "auto_accepted"]);
-const REPAYMENTS = new Set(["repayment_recorded", "repayment_reversed", "repayment_received"]);
-
-export function notificationCategory(kind: string): PushContent["category"] {
-  if (REQUESTS.has(kind)) return "requests";
-  if (REPLIES.has(kind)) return "replies";
-  if (REPAYMENTS.has(kind)) return "repayments";
-  return "changes";
-}
-
 function possessive(name: string): string {
   return name.endsWith("s") ? `${name}'` : `${name}'s`;
 }
@@ -87,9 +75,8 @@ export function pushContent(event: PushEvent, viewerId: string): PushContent | n
   const recipient = event.recipient_name ?? "a participant";
   const yours = event.recipient_id === viewerId;
   const expenseTitle = event.expense_title.trim();
-  const category = notificationCategory(event.kind);
   const push = (locKey: string, locArgs: string[], title: string, titleLocKey?: string): PushContent => ({
-    title, body: english(locKey, locArgs), category, locKey, locArgs, ...(titleLocKey ? { titleLocKey } : {}),
+    title, body: english(locKey, locArgs), locKey, locArgs, ...(titleLocKey ? { titleLocKey } : {}),
   });
   const expense = (locKey: string, ...args: string[]) =>
     expenseTitle ? push(locKey, args, expenseTitle) : push(locKey, args, PUSH_STRINGS.expense, PUSH_STRINGS.expense);
