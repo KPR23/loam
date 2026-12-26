@@ -550,7 +550,7 @@ final class SpendComparisonTests: XCTestCase {
         XCTAssertEqual(comparison.direction, .up)
         XCTAssertNil(comparison.fractionChange)
         XCTAssertEqual(MonthlySpendHero.amountText(for: comparison, locale: Locale(identifier: "en_US")), "40 zł")
-        XCTAssertNil(MonthlySpendHero.percentLabel(for: comparison, locale: Locale(identifier: "en_US")))
+        XCTAssertNil(MonthlySpendHero.percentText(for: comparison, locale: Locale(identifier: "en_US")))
     }
 
     // MARK: Text
@@ -562,9 +562,9 @@ final class SpendComparisonTests: XCTestCase {
     func testBadgeShowsAmountAndPercentWithoutSigns() {
         let polish = Locale(identifier: "pl_PL")
         XCTAssertEqual(MonthlySpendHero.amountText(for: comparison(115_00, 100_00), locale: polish), "15 zł")
-        XCTAssertEqual(MonthlySpendHero.percentLabel(for: comparison(115_00, 100_00), locale: polish), "15%")
+        XCTAssertEqual(MonthlySpendHero.percentText(for: comparison(115_00, 100_00), locale: polish), "15%")
         XCTAssertEqual(MonthlySpendHero.amountText(for: comparison(60_00, 100_00), locale: polish), "40 zł")
-        XCTAssertEqual(MonthlySpendHero.percentLabel(for: comparison(60_00, 100_00), locale: polish), "40%")
+        XCTAssertEqual(MonthlySpendHero.percentText(for: comparison(60_00, 100_00), locale: polish), "40%")
         XCTAssertEqual(MonthlySpendHero.symbol(for: .up), "arrow.up.right")
         XCTAssertEqual(MonthlySpendHero.symbol(for: .down), "arrow.down.right")
     }
@@ -573,7 +573,7 @@ final class SpendComparisonTests: XCTestCase {
         let same = comparison(100_00, 100_00)
         XCTAssertEqual(same.direction, .same)
         XCTAssertEqual(MonthlySpendHero.amountText(for: same, locale: Locale(identifier: "pl_PL")), "0 zł")
-        XCTAssertNil(MonthlySpendHero.percentLabel(for: same, locale: Locale(identifier: "pl_PL")))
+        XCTAssertNil(MonthlySpendHero.percentText(for: same, locale: Locale(identifier: "pl_PL")))
     }
 
     func testTinyAndHugeChangesStayReadable() {

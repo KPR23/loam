@@ -34,12 +34,12 @@ struct RepaymentSheet: View {
         balances.first { $0.id == selectedId }
     }
 
-    /// The other person owes the viewer, so the money came in rather than went out.
     /// Settling usually means the whole balance, so that is where the amount starts.
     private var fullAmountText: String {
         target.map { MoneyFormatter.editableAmount(from: $0.money) } ?? ""
     }
 
+    /// The other person owes the viewer, so the money came in rather than went out.
     private var isReceiving: Bool { (target?.amountMinor ?? 0) > 0 }
 
     private var parsedMoney: Money? {
@@ -135,7 +135,7 @@ struct RepaymentSheet: View {
     /// where the name and the date are tappable chips. Wraps onto two lines when it doesn't fit.
     private func detailSentence(_ target: PersonBalance) -> some View {
         let name = recipientMenu(target) {
-            sentenceToken(target.displayName, showsChevron: showsRecipientChevron) {
+            sentenceToken(target.displayName, showsChevron: balances.count > 1) {
                 AvatarView(userId: target.personId, size: 22, name: target.displayName)
             }
         }
@@ -198,8 +198,6 @@ struct RepaymentSheet: View {
                 .accessibilityElement(children: .combine)
         }
     }
-
-    private var showsRecipientChevron: Bool { balances.count > 1 }
 
     private var recipientOptions: some View {
         Picker("Person", selection: $selectedId) {
@@ -264,21 +262,19 @@ struct RepaymentSheet: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "text.alignleft")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(HomeTheme.secondary)
-                        .accessibilityHidden(true)
-                    TextField("Add a note", text: $note)
-                        .font(.subheadline)
-                        .submitLabel(.done)
-                        .focused($noteFocused)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 52)
-                .background(HomeTheme.surface, in: Capsule())
+            HStack(spacing: 8) {
+                Image(systemName: "text.alignleft")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(HomeTheme.secondary)
+                    .accessibilityHidden(true)
+                TextField("Add a note", text: $note)
+                    .font(.subheadline)
+                    .submitLabel(.done)
+                    .focused($noteFocused)
             }
+            .padding(.horizontal, 14)
+            .frame(height: 52)
+            .background(HomeTheme.surface, in: Capsule())
 
             Button {
                 amountFocused = false

@@ -635,12 +635,8 @@ struct AddExpenseView: View {
         )
     }
 
-    private var repeatScheduleDescription: String {
-        repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount).lowercased()
-    }
-
     private var repeatFooterText: String {
-        let schedule = repeatScheduleDescription
+        let schedule = repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount).lowercased()
         var text = String(localized: "Creates a recurring expense like a subscription. Repeats \(schedule), starting from the date above.")
         if repeatHasEndDate {
             let end = repeatEndDate.formatted(date: .abbreviated, time: .omitted)
@@ -686,10 +682,6 @@ struct AddExpenseView: View {
         .task { await connectionStore.refresh(userId: userId) }
     }
 
-    private func splitValidationError() -> String? {
-        split.validationError(totalMinor: parsedMoney?.amountMinor ?? 0, myUserId: authSession.userId)
-    }
-
     private func save() async {
         guard !isSaving, !isScanning else { return }
         guard let userId = authSession.userId else {
@@ -708,7 +700,7 @@ struct AddExpenseView: View {
         isSaving = true
         defer { isSaving = false }
 
-        if let validationError = splitValidationError() {
+        if let validationError = split.validationError(totalMinor: money.amountMinor, myUserId: authSession.userId) {
             errorMessage = validationError
             return
         }

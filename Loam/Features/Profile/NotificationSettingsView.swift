@@ -20,7 +20,7 @@ struct NotificationSettingsView: View {
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
-                            NotificationCategoryIcon(symbolName: category.symbolName, tint: category.tint)
+                            CategoryIconTile(systemImage: category.symbolName, color: category.tint, size: 30)
                         }
                     }
                     .tint(HomeTheme.accentFill)
@@ -73,7 +73,7 @@ struct NotificationSettingsView: View {
                 Label {
                     Text("Notifications are off for Loam")
                 } icon: {
-                    NotificationCategoryIcon(symbolName: "bell.slash", tint: Color(.systemGray))
+                    CategoryIconTile(systemImage: "bell.slash", color: Color(.systemGray), size: 30)
                 }
                 Button("Open iOS Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
@@ -92,15 +92,5 @@ struct NotificationSettingsView: View {
             get: { pushStore.preferences[category] },
             set: { enabled in Task { await pushStore.setPreference(category, enabled: enabled) } }
         )
-    }
-}
-
-/// A glyph on a tinted tile, the way the rows in Profile mark themselves.
-private struct NotificationCategoryIcon: View {
-    let symbolName: String
-    let tint: Color
-
-    var body: some View {
-        CategoryIconTile(systemImage: symbolName, color: tint, size: 30)
     }
 }

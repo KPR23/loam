@@ -595,7 +595,27 @@ private func analyticsUserId(_ authSession: AuthSession) -> UUID? {
 /// The app's version screen.
 private struct AboutAppView: View {
     var body: some View {
-        ProfileInfoView(title: "About the app", symbol: "app.badge", message: "Money, kept simple.", detail: "Loam keeps track of what you spend and what you share. Split an expense with a friend and you both see who owes whom, so settling up is easy.\n\nOnly you and the friends you split an expense with can see it.\n\n\(ProfileView.version)")
+        ScrollView {
+            VStack(spacing: 16) {
+                Image(systemName: "app.badge")
+                    .font(.system(size: 44, weight: .light))
+                    .foregroundStyle(HomeTheme.secondary)
+                    .accessibilityHidden(true)
+                Text("Money, kept simple.")
+                    .font(.system(.title2, design: .rounded).weight(.semibold))
+                Text("Loam keeps track of what you spend and what you share. Split an expense with a friend and you both see who owes whom, so settling up is easy.\n\nOnly you and the friends you split an expense with can see it.\n\n\(ProfileView.version)")
+                    .font(.body)
+                    .foregroundStyle(HomeTheme.secondary)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(32)
+            .padding(.top, 48)
+        }
+        .readableContentWidth()
+        .background(HomeTheme.background)
+        .navigationTitle("About the app")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -1508,37 +1528,6 @@ private struct TimeZoneSettingsView: View {
         let sign = seconds >= 0 ? "+" : "−"
         let absoluteSeconds = abs(seconds)
         return String(format: "UTC%@%02d:%02d", sign, absoluteSeconds / 3_600, (absoluteSeconds % 3_600) / 60)
-    }
-}
-
-private struct ProfileInfoView: View {
-    let title: LocalizedStringKey
-    let symbol: String
-    let message: LocalizedStringKey
-    let detail: LocalizedStringKey
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                Image(systemName: symbol)
-                    .font(.system(size: 44, weight: .light))
-                    .foregroundStyle(HomeTheme.secondary)
-                    .accessibilityHidden(true)
-                Text(message)
-                    .font(.system(.title2, design: .rounded).weight(.semibold))
-                Text(detail)
-                    .font(.body)
-                    .foregroundStyle(HomeTheme.secondary)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(32)
-            .padding(.top, 48)
-        }
-        .readableContentWidth()
-        .background(HomeTheme.background)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

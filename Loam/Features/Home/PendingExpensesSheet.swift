@@ -1,12 +1,5 @@
 import SwiftUI
 
-private struct PendingProposeEditPresentation: Identifiable {
-    let expense: ExpenseRecord
-    let myUserId: UUID
-
-    var id: UUID { expense.id }
-}
-
 private enum PendingBulkDeclineTarget: Identifiable {
     case all
     case creator(id: UUID, name: String)
@@ -28,9 +21,9 @@ struct PendingExpensesSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedExpense: ExpenseRecord?
-    @State private var expensePendingProposeEdit: PendingProposeEditPresentation?
+    @State private var expensePendingProposeEdit: ExpenseRecord?
     /// A proposal stacked over the detail screen, which stays underneath.
-    @State private var detailProposeEdit: PendingProposeEditPresentation?
+    @State private var detailProposeEdit: ExpenseRecord?
     @State private var bulkDeclineTarget: PendingBulkDeclineTarget?
     @State private var isProcessingBulk = false
 
@@ -68,20 +61,7 @@ struct PendingExpensesSheet: View {
                     ForEach(creatorGroups, id: \.id) { group in
                         Section {
                             ForEach(group.expenses) { expense in
-                                PendingExpenseListRow(
-                                    expense: expense,
-                                    myUserId: myUserId,
-                                    showsCreatorLabel: false,
-                                    onProposeEdit: {
-                                        expensePendingProposeEdit = PendingProposeEditPresentation(
-                                            expense: expense,
-                                            myUserId: myUserId
-                                        )
-                                    },
-                                    onShowDetails: {
-                                        selectedExpense = expense
-                                    }
-                                )
+                                row(for: expense, showsCreatorLabel: false)
                             }
                         } header: {
                             personSectionHeader(
@@ -95,20 +75,7 @@ struct PendingExpensesSheet: View {
                 } else {
                     Section {
                         ForEach(expenses) { expense in
-                            PendingExpenseListRow(
-                                expense: expense,
-                                myUserId: myUserId,
-                                showsCreatorLabel: true,
-                                onProposeEdit: {
-                                    expensePendingProposeEdit = PendingProposeEditPresentation(
-                                        expense: expense,
-                                        myUserId: myUserId
-                                    )
-                                },
-                                onShowDetails: {
-                                    selectedExpense = expense
-                                }
-                            )
+                            row(for: expense, showsCreatorLabel: true)
                         }
                     } header: {
                         summaryHeader
@@ -144,12 +111,12 @@ struct PendingExpensesSheet: View {
                 expense: expense,
                 pendingActions: detailActions(for: expense)
             )
-            .sheet(item: $detailProposeEdit) { presentation in
-                ProposeEditSheet(expense: presentation.expense, myUserId: presentation.myUserId)
+            .sheet(item: $detailProposeEdit) { expense in
+                ProposeEditSheet(expense: expense, myUserId: myUserId)
             }
         }
-        .sheet(item: $expensePendingProposeEdit) { presentation in
-            ProposeEditSheet(expense: presentation.expense, myUserId: presentation.myUserId)
+        .sheet(item: $expensePendingProposeEdit) { expense in
+            ProposeEditSheet(expense: expense, myUserId: myUserId)
         }
         .alert(
             declineAlertTitle,
@@ -169,6 +136,16 @@ struct PendingExpensesSheet: View {
         } message: {
             Text(declineAlertMessage)
         }
+    }
+
+    private func row(for expense: ExpenseRecord, showsCreatorLabel: Bool) -> some View {
+        PendingExpenseListRow(
+            expense: expense,
+            myUserId: myUserId,
+            showsCreatorLabel: showsCreatorLabel,
+            onProposeEdit: { expensePendingProposeEdit = expense },
+            onShowDetails: { selectedExpense = expense }
+        )
     }
 
     private var summaryHeader: some View {
@@ -298,10 +275,7 @@ struct PendingExpensesSheet: View {
                 respond(to: expense, action: .reject)
             },
             onProposeEdit: {
-                detailProposeEdit = PendingProposeEditPresentation(
-                    expense: expense,
-                    myUserId: myUserId
-                )
+                detailProposeEdit = expense
             }
         )
     }
