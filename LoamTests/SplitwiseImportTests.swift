@@ -129,6 +129,9 @@ final class SplitwiseImportTests: XCTestCase {
         XCTAssertEqual(SplitwiseImport.mapCategory("Childcare"), .other)
         XCTAssertEqual(SplitwiseImport.mapCategory("Heat/gas"), .utilities)
         XCTAssertEqual(SplitwiseImport.mapCategory("Gas/fuel"), .transport)
+        XCTAssertEqual(SplitwiseImport.mapCategory("Games"), .entertainment)
+        XCTAssertEqual(SplitwiseImport.mapCategory("Gifts"), .shopping)
+        XCTAssertEqual(SplitwiseImport.mapCategory("Pets"), .housing)
     }
 
     func testSkipsExpensesYouAlreadyHave() throws {
