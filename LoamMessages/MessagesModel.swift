@@ -82,6 +82,7 @@ final class MessagesModel {
     /// Called once a repayment is recorded, so a bubble can tell the other person.
     var didSettle: ((UUID) -> Void)?
 
+    private var expenseVisit = UUID()
     private var work: Task<Void, Never>?
 
     func showExpenses() {
@@ -194,6 +195,7 @@ final class MessagesModel {
 
     func showExpense(id: UUID, fromList: Bool = false) {
         guard let (account, backend) = start() else { return }
+        expenseVisit = UUID()
         screen = .expense(ExpenseCard(id: id, cameFromList: fromList))
         work?.cancel()
         work = Task { await loadCard(id: id, userId: account.userId, backend: backend) }
@@ -220,6 +222,8 @@ final class MessagesModel {
         screen = .expense(card)
         // Not kept in `work`: opening another screen must not cancel an answer already on its way.
         work?.cancel()
+        let visit = UUID()
+        expenseVisit = visit
         Task {
             do {
                 try await backend.respond(to: card.id, action: action)
@@ -234,7 +238,8 @@ final class MessagesModel {
                     id: card.id, userId: account.userId, backend: backend,
                     knownPayer: content.payerName.map { (id: summary.paidBy, name: $0) }
                 )
-                guard case .expense(var failed) = screen, failed.id == card.id else { return }
+                // Opening or answering it again since then has newer information than this read.
+                guard visit == expenseVisit, case .expense(var failed) = screen, failed.id == card.id else { return }
                 if let latest { failed.content = .loaded(latest) }
                 failed.isAnswering = false
                 // An expense that no longer waits for an answer has nothing to try again.

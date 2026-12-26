@@ -3,8 +3,9 @@ import SwiftUI
 
 final class MessagesViewController: MSMessagesAppViewController {
     private let model = MessagesModel()
-    /// The session of the bubble that was opened, so that answering updates it.
-    private var openedSession: MSSession?
+    /// The session of each expense's opened bubble, so that answering updates that one, even when
+    /// another bubble was tapped before the answer was saved.
+    private var openedSessions: [UUID: MSSession] = [:]
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -35,15 +36,13 @@ final class MessagesViewController: MSMessagesAppViewController {
     /// A tapped bubble opens its expense or repayment; anything else opens the list to send from.
     private func open(_ message: MSMessage?) {
         if let id = RepaymentMessageLink.repaymentId(from: message?.url) {
-            openedSession = nil
             requestPresentationStyle(.expanded)
             model.showRepayment(id: id)
         } else if let id = ExpenseMessageLink.expenseId(from: message?.url) {
-            openedSession = message?.session
+            openedSessions[id] = message?.session
             requestPresentationStyle(.expanded)
             model.showExpense(id: id)
         } else {
-            openedSession = nil
             model.showExpenses()
         }
     }
@@ -54,6 +53,6 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
 
     private func updateBubble(for expense: SharedExpenseSummary, status: ExpenseBubbleStatus) {
-        activeConversation?.insert(ExpenseBubble.message(for: expense, status: status, session: openedSession)) { _ in }
+        activeConversation?.insert(ExpenseBubble.message(for: expense, status: status, session: openedSessions[expense.id])) { _ in }
     }
 }
