@@ -6,11 +6,8 @@ final class CategoryCustomizerTests: XCTestCase {
         let style = CategoryStyleOverride(colorHex: ExpenseCategory.groceries.defaultColorHex)
         XCTAssertNil(style.normalized(for: .groceries).colorHex)
         XCTAssertTrue(style.normalized(for: .groceries).isEmpty)
-    }
-
-    func testBuiltInColorMatchIgnoresCase() {
-        let style = CategoryStyleOverride(colorHex: ExpenseCategory.groceries.defaultColorHex.lowercased())
-        XCTAssertNil(style.normalized(for: .groceries).colorHex)
+        let lowercased = CategoryStyleOverride(colorHex: ExpenseCategory.groceries.defaultColorHex.lowercased())
+        XCTAssertNil(lowercased.normalized(for: .groceries).colorHex)
     }
 
     func testAnotherCategorysColorIsKept() {

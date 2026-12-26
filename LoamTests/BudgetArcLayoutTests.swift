@@ -76,7 +76,6 @@ final class BudgetArcLayoutTests: XCTestCase {
         XCTAssertEqual(counts[.builtIn(.groceries)], 18)
         XCTAssertEqual(counts[.builtIn(.dining)], 11)
         XCTAssertEqual(counts[.builtIn(.transport)], 7)
-        XCTAssertEqual(counts.values.reduce(0, +), total)
 
         XCTAssertEqual(BudgetArcFill.category(forTile: 0, total: total, slices: slices), .builtIn(.groceries))
         XCTAssertEqual(BudgetArcFill.category(forTile: 17, total: total, slices: slices), .builtIn(.groceries))

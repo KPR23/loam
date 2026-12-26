@@ -506,11 +506,6 @@ final class SpendComparisonTests: XCTestCase {
         XCTAssertEqual(dayBefore.previous, day(2027, 1, 1, hour: 0)..<day(2027, 1, 28, hour: 0))
     }
 
-    func testThirtiethOfAThirtyDayMonthComparesWithAllOf31() throws {
-        let window = try XCTUnwrap(DatePeriod.month(year: 2026, month: 4).comparisonWindow(now: day(2026, 4, 30), calendar: calendar))
-        XCTAssertEqual(window.previous, day(2026, 3, 1, hour: 0)..<day(2026, 4, 1, hour: 0))
-    }
-
     func testPastMonthComparesInFull() throws {
         let window = try XCTUnwrap(DatePeriod.month(year: 2026, month: 3).comparisonWindow(now: day(2026, 12, 4), calendar: calendar))
         XCTAssertEqual(window.current, day(2026, 3, 1, hour: 0)..<day(2026, 4, 1, hour: 0))

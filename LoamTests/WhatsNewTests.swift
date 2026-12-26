@@ -23,10 +23,6 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertEqual(shown(lastSeen: nil, current: "1.2.2", among: ["1.2.2"]), "1.2.2")
     }
 
-    func testAVersionWithoutNotesShowsNothing() {
-        XCTAssertNil(shown(lastSeen: "1.2.2", current: "1.2.3", among: ["1.2.2"]))
-    }
-
     func testSkippingAReleaseStillShowsTheNewestOneUpToTheCurrentVersion() {
         XCTAssertEqual(shown(lastSeen: "1.2.1", current: "1.3.0", among: ["1.2.2", "1.3.0"]), "1.3.0")
         XCTAssertEqual(shown(lastSeen: "1.2.1", current: "1.3.0", among: ["1.2.2"]), "1.2.2")

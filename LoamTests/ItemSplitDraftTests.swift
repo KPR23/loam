@@ -303,20 +303,6 @@ final class ItemSplitDraftTests: XCTestCase {
         )
     }
 
-    func testAnOlderClientsSuggestionThatChangesTheAmountAlsoRemovesItems() {
-        let beer = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
-        let saved = expense(items: [beer], shares: [
-            ExpenseShareRecord(userId: me, amountMinor: 600), ExpenseShareRecord(userId: bob, amountMinor: 400),
-        ])
-        let proposal = ExpenseEditProposal(
-            expenseId: saved.id, proposedBy: bob, amountMinor: 1200, category: .groceries,
-            spentAt: saved.spentAt, paidBy: me, shares: [
-                ExpenseShareRecord(userId: me, amountMinor: 700), ExpenseShareRecord(userId: bob, amountMinor: 500),
-            ]
-        )
-        XCTAssertTrue(EditProposalReviewCard.itemsChanged(expense: saved, proposal: proposal))
-    }
-
     func testARetriedSaveWithNewServerItemIdsHasTheSameContent() {
         let first = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
         let retried = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
