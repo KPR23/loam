@@ -914,10 +914,7 @@ final class ExpenseStore: ObservableObject {
         RecentSplitPartners.record(partnerUserIds, for: userId)
         guard outcome == .sent else { return }
         await recordActivity(kind: .shared, actorId: userId, expense: expense, recipients: partnerUserIds)
-        if recurringRule != nil {
-            try await materializeDueRecurring(userId: userId, repository: activeRepository)
-        }
-        await refresh(userId: userId)
+        await showSaved(expense, rule: recurringRule, userId: userId)
     }
 
     /// Returns the new expense's id, so a notification can offer to undo it. `reloads: false`
@@ -999,12 +996,44 @@ final class ExpenseStore: ObservableObject {
                 saveCopy(userId: userId)
             }
         }
-        if recurringRule != nil, outcome == .sent {
+        guard outcome == .sent else { return expense.id }
+        if reloads {
+            await showSaved(expense, rule: recurringRule, userId: userId)
+        } else if recurringRule != nil {
             try await materializeDueRecurring(userId: userId, repository: activeRepository)
         }
-        guard outcome == .sent, reloads else { return expense.id }
-        await refresh(userId: userId)
         return expense.id
+    }
+
+    /// Shows an expense the server has just saved and reloads behind it, so Save doesn't wait for
+    /// the reload, which also adds whatever occurrences a new recurring rule already owes.
+    private func showSaved(_ expense: ExpenseRecord, rule: RecurringRuleRecord?, userId: UUID) async {
+        guard currentUserId == userId else {
+            // A store that has loaded nothing yet, as in a Siri launch, has nothing to add it to.
+            // One that has moved on to another account keeps that account's expenses.
+            if currentUserId == nil { await refresh(userId: userId) }
+            return
+        }
+        // A load already running may have read the month before this was saved.
+        refreshID = UUID()
+        let change = PendingChange.saveExpense(expense, isNew: true, rule: rule)
+        if let rule { recurringStartDatesById[rule.id] = rule.startDate }
+        // Before the first rows of a month arrive, `expenses` can still hold another month's.
+        // Only this month's are kept, so a reload that fails still has the new one to show.
+        if !hasMonthRows { expenses = expenses.filter { period.contains($0.spentAt) } }
+        expenses = PendingChange.apply([change], to: expenses, userId: userId, period: period)
+        summary = makeSummary(expenses, userId: userId)
+        if let previous = previousMonth {
+            previousMonth = (period: previous.period, expenses: PendingChange.apply([change], to: previous.expenses, userId: userId, period: previous.period))
+            updateSpendComparison()
+        }
+        searchRevision += 1
+        // Balances are worked out by the server, so they are out of date from now on.
+        onExpensesReloaded?()
+        Task {
+            guard currentUserId == userId else { return }
+            await refresh(userId: userId)
+        }
     }
 
     func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async {
