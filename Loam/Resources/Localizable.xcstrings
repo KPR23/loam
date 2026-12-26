@@ -624,6 +624,12 @@
     },
     "%@ suggested changes": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ suggested changes"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -974,6 +980,12 @@
     },
     "%@'s suggested changes were replaced": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@'s suggested changes were replaced"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -4819,6 +4831,12 @@
     },
     "Expense": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expense"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -7895,6 +7913,12 @@
     },
     "Repayment": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repayment"
+          }
+        },
         "pl": {
           "stringUnit": {
             "state": "translated",
@@ -12720,6 +12744,294 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tytuły, sprzedawcy i notatki są teraz wyrównane do prawej krawędzi."
+          }
+        }
+      }
+    },
+    "%@ shared this with you": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ shared this with you"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dzieli z Tobą ten wydatek"
+          }
+        }
+      }
+    },
+    "%@ accepted this expense": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ accepted this expense"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ akceptuje ten wydatek"
+          }
+        }
+      }
+    },
+    "%@ declined this expense": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ declined this expense"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ odrzuca ten wydatek"
+          }
+        }
+      }
+    },
+    "%@ accepted your changes": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ accepted your changes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ akceptuje Twoje zmiany"
+          }
+        }
+      }
+    },
+    "%@ accepted %@'s changes": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ accepted %@'s changes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ akceptuje zmiany od: %2$@"
+          }
+        }
+      }
+    },
+    "%@ declined your changes": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ declined your changes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ odrzuca Twoje zmiany"
+          }
+        }
+      }
+    },
+    "%@ declined %@'s changes": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ declined %@'s changes"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ odrzuca zmiany od: %2$@"
+          }
+        }
+      }
+    },
+    "%@ edited this expense": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ edited this expense"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ edytuje ten wydatek"
+          }
+        }
+      }
+    },
+    "%@ removed you from this expense": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ removed you from this expense"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ usuwa Cię z tego wydatku"
+          }
+        }
+      }
+    },
+    "%@ deleted this expense": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deleted this expense"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ usuwa ten wydatek"
+          }
+        }
+      }
+    },
+    "This expense was accepted automatically": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This expense was accepted automatically"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten wydatek został zaakceptowany automatycznie"
+          }
+        }
+      }
+    },
+    "%@ marked this as a refund — check your balance": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ marked this as a refund — check your balance"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ oznacza ten wydatek jako zwrot — sprawdź saldo"
+          }
+        }
+      }
+    },
+    "%@ undid the refund on this expense": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ undid the refund on this expense"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cofa zwrot tego wydatku"
+          }
+        }
+      }
+    },
+    "%@ paid you back %@": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ paid you back %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ oddaje Ci %2$@"
+          }
+        }
+      }
+    },
+    "%@ recorded that you paid them back %@": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ recorded that you paid them back %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ zapisuje spłatę od Ciebie: %2$@"
+          }
+        }
+      }
+    },
+    "%@ reversed a repayment of %@": {
+      "comment": "Push notification text, sent by the server as a loc-key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reversed a repayment of %@"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cofa spłatę na kwotę %2$@"
           }
         }
       }

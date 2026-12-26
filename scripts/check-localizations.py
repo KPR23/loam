@@ -25,6 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CATALOGS = [ROOT / "Loam/Resources/Localizable.xcstrings", ROOT / "Loam/Resources/InfoPlist.xcstrings"]
 PROJECT = ROOT / "Loam.xcodeproj/project.pbxproj"
+# The keys push notifications name; only the server uses them, so the Swift extraction can't see them.
+PUSH_CONTENT = ROOT / "supabase/functions/_shared/push_content.ts"
 
 # CLDR plural categories each language uses for whole numbers. Add a row with a new language.
 PLURAL_FORMS = {
@@ -143,6 +145,16 @@ def check_catalog(path, required):
     return catalog, problems
 
 
+def push_problems(catalog):
+    """Push loc-keys the app can't look up. English is required too: iOS needs the entry in every language."""
+    block = re.search(r"PUSH_STRINGS = \{(.*?)\} as const;", PUSH_CONTENT.read_text(encoding="utf-8"), re.S)
+    keys = re.findall(r'^\s*\w+: "(.*)",$', block.group(1), re.M) if block else []
+    if not keys:
+        return [f"No PUSH_STRINGS found in {PUSH_CONTENT.relative_to(ROOT)}"]
+    return [f"Localizable.xcstrings: push notification key {key!r} needs an English entry"
+            for key in keys if "en" not in catalog["strings"].get(key, {}).get("localizations", {})]
+
+
 def read_stringsdata(path):
     raw = path.read_bytes()
     try:
@@ -181,6 +193,7 @@ def main():
         catalog, found = check_catalog(path, required)
         catalogs[path.stem] = catalog
         problems += [f"{path.name}: {problem}" for problem in found]
+    problems += push_problems(catalogs["Localizable"])
 
     if args.stringsdata:
         extracted = extracted_keys(args.stringsdata)
