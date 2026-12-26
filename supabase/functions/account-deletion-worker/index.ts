@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { avatarFiles } from "../_shared/avatar_files.ts";
 import { requireAppleRevocationSuccess } from "../_shared/apple_revoke.ts";
 import { deletePostHogPerson } from "../_shared/posthog_delete.ts";
 
@@ -69,13 +70,13 @@ Deno.serve(async (request) => {
         await requireAppleRevocationSuccess(result);
         await advance(admin, job, "delete_avatars", true);
       } else if (job.stage === "delete_avatars") {
-        const storage = admin.storage.from("avatars"), { data: files, error: listError } = await storage.list(job.account_id, { limit: 100 });
-        if (listError) throw new Error("avatar_list_failed");
-        if (files?.length) {
-          const { error: removeError } = await storage.remove(files.map((file) => `${job.account_id}/${file.name}`));
+        const storage = admin.storage.from("avatars");
+        const files = await avatarFiles((folder) => storage.list(folder, { limit: 100 }), job.account_id);
+        if (files.length) {
+          const { error: removeError } = await storage.remove(files);
           if (removeError) throw new Error("avatar_remove_failed");
         }
-        await advance(admin, job, files?.length ? "delete_avatars" : "delete_analytics", true);
+        await advance(admin, job, files.length ? "delete_avatars" : "delete_analytics", true);
       } else if (job.stage === "delete_analytics" && Deno.env.get("ANALYTICS_ENABLED") === "false") {
         // Only App Store builds send analytics, so this environment has nothing to erase.
         await advance(admin, job, "delete_auth", true);
