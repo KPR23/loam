@@ -12053,7 +12053,7 @@
       }
     },
     "trial-length-day %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Day, 3 Days",
+      "comment": "A free trial's length inside a sentence: 1 day, 3 days",
       "localizations": {
         "en": {
           "variations": {
@@ -12061,13 +12061,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Day"
+                  "value": "%lld day"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Days"
+                  "value": "%lld days"
                 }
               }
             }
@@ -12106,7 +12106,7 @@
       }
     },
     "trial-length-month %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Month, 3 Months",
+      "comment": "A free trial's length inside a sentence: 1 month, 3 months",
       "localizations": {
         "en": {
           "variations": {
@@ -12114,13 +12114,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Month"
+                  "value": "%lld month"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Months"
+                  "value": "%lld months"
                 }
               }
             }
@@ -12159,7 +12159,7 @@
       }
     },
     "trial-length-week %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Week, 2 Weeks",
+      "comment": "A free trial's length inside a sentence: 1 week, 2 weeks",
       "localizations": {
         "en": {
           "variations": {
@@ -12167,13 +12167,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Week"
+                  "value": "%lld week"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Weeks"
+                  "value": "%lld weeks"
                 }
               }
             }
@@ -12212,7 +12212,7 @@
       }
     },
     "trial-length-year %lld": {
-      "comment": "A free trial's length, in title case for a button: 1 Year, 2 Years",
+      "comment": "A free trial's length inside a sentence: 1 year, 2 years",
       "localizations": {
         "en": {
           "variations": {
@@ -12220,13 +12220,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Year"
+                  "value": "%lld year"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld Years"
+                  "value": "%lld years"
                 }
               }
             }

@@ -363,8 +363,8 @@ private struct ExpenseItemRow: View {
 
     @State private var amountText: String
     @FocusState private var amountFocused: Bool
-    /// Room for two digits, so the names line up from the first item to the last.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Room for two digits, so the names line up from the first item to the last.
     @ScaledMetric(relativeTo: .subheadline) private var numberWidth = 20
 
     init(

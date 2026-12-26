@@ -1183,7 +1183,7 @@ private struct PersonalDetailsView: View {
         !isSaving && !trimmedName.isEmpty && trimmedName != authSession.displayName
     }
 
-    /// The photo uploads as soon as it's picked, so only the name can be left unsaved.
+    /// A new photo is saved or cancelled in its own sheet, so only the name can be left unsaved.
     private var hasUnsavedChanges: Bool {
         hasLoadedName && !isSaving && trimmedName != (authSession.displayName ?? "")
     }
