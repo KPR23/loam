@@ -73,6 +73,11 @@ final class ConnectionStore: ObservableObject {
     private func savedSharedPeople(userId: UUID) -> [SplitPartnerOption] {
         OfflineCache.load([SplitPartnerOption].self, key: "shared-people", userId: userId) ?? []
     }
+    /// Friends who can be suggested for someone else's expense. Empty when it can't be told.
+    func expenseCandidates(expenseId: UUID) async -> Set<UUID> {
+        guard let client = SupabaseClientProvider.shared else { return [] }
+        return (try? await SupabaseConnectionRepository(client: client).listExpenseCandidates(expenseId: expenseId)) ?? []
+    }
     private func setSharedPeople(_ people: [SplitPartnerOption], userId: UUID) {
         sharedPeople = people
         ConnectionDirectory.shared.replace(connections, sharedPeople: people)

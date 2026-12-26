@@ -17,7 +17,8 @@ struct SplitExpenseSection: View {
 
     /// Owned by the host, which presents the sheet from outside the list: a sheet attached to a
     /// list row is torn down whenever the row reloads, for example when the keyboard appears.
-    @Binding var showsPlaceholderPrompt: Bool
+    /// Nil on someone else's expense, whose owner can't accept a friend only the viewer has.
+    var showsPlaceholderPrompt: Binding<Bool>?
     @Binding var selectedPartnerUserIds: Set<UUID>
     @Binding var paidByUserId: UUID
 
@@ -105,23 +106,29 @@ struct SplitExpenseSection: View {
     var body: some View {
         Section {
             partnerSearchField
-            NavigationLink {
-                AddFriendView { friend in
-                    selectedPartnerUserIds.insert(friend.userId)
-                    onFriendConnected?(friend)
+            if let showsPlaceholderPrompt {
+                NavigationLink {
+                    AddFriendView { friend in
+                        selectedPartnerUserIds.insert(friend.userId)
+                        onFriendConnected?(friend)
+                    }
+                } label: {
+                    ProfileRow("Add friend", symbol: "person.badge.plus", color: .blue)
                 }
-            } label: {
-                ProfileRow("Add friend", symbol: "person.badge.plus", color: .blue)
-            }
-            if SupabaseConfig.isConfigured {
-                Button { showsPlaceholderPrompt = true } label: {
-                    AddWithoutAccountRow(showsProBadge: !subscriptions.isPro)
+                if SupabaseConfig.isConfigured {
+                    Button { showsPlaceholderPrompt.wrappedValue = true } label: {
+                        AddWithoutAccountRow(showsProBadge: !subscriptions.isPro)
+                    }
                 }
             }
         } header: {
             Text("People")
         } footer: {
-            Text("Search for people to include in this expense.")
+            if showsPlaceholderPrompt == nil {
+                Text("You can suggest friends you share with the expense owner.")
+            } else {
+                Text("Search for people to include in this expense.")
+            }
         }
         .onAppear {
             if retainedPartnerIds.isEmpty {

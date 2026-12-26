@@ -73,6 +73,16 @@
         }
       }
     },
+    "You can suggest friends you share with the expense owner.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możesz zaproponować znajomych, których macie wspólnych z autorem wydatku."
+          }
+        }
+      }
+    },
     "You undid Apple Intelligence’s merchant “%@” and restored “%@”": {
       "localizations": {
         "pl": {
