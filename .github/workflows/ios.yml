@@ -382,12 +382,6 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Delete iOS simulator
-        if: always() && steps.simulator.outputs.device_id != ''
-        run: |
-          xcrun simctl shutdown "${{ steps.simulator.outputs.device_id }}" || true
-          xcrun simctl delete "${{ steps.simulator.outputs.device_id }}"
-
   # The check main requires. It passes when the build and every test job passed, or when they were
   # skipped because the pull request doesn't touch the app. On main the tests are also skipped when an
   # earlier run passed them on the same app files.
