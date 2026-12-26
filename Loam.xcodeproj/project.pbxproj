@@ -71,6 +71,7 @@
 		3BCDCA3429A253C31EA0E72D /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FB98AFF06EF831CF3B3A9F3 /* ToastView.swift */; };
 		4073F2855B289627DE134FA1 /* ApplePayAutomationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F32BA2C72E19AC49FBD58F61 /* ApplePayAutomationView.swift */; };
 		40CE985228700649412B0057 /* SupabaseConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E49E2A84778450763BB7A2F /* SupabaseConfigTests.swift */; };
+		5B7E1C9A4D2F4A8E9C310002 /* SupabaseExpenseRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B7E1C9A4D2F4A8E9C310001 /* SupabaseExpenseRepositoryTests.swift */; };
 		410D13FF6F9576806F36C37F /* SharedAuthStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43E5662E2835FC10537BF6F3 /* SharedAuthStorage.swift */; };
 		41EDC82D8EF6050E59F437F9 /* ExpenseBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B7050B02AE1944C151551B /* ExpenseBubble.swift */; };
 		44BD31911071B1FA10E17446 /* OnboardingHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A0FE023D456F1920A75A8A /* OnboardingHistory.swift */; };
@@ -350,6 +351,7 @@
 		3948B301AA209E7B7EFF2BE8 /* ExpenseListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseListView.swift; sourceTree = "<group>"; };
 		3DE84AFEC1B640F27F3AF72B /* SplitExpenseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitExpenseSheet.swift; sourceTree = "<group>"; };
 		3E49E2A84778450763BB7A2F /* SupabaseConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseConfigTests.swift; sourceTree = "<group>"; };
+		5B7E1C9A4D2F4A8E9C310001 /* SupabaseExpenseRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseExpenseRepositoryTests.swift; sourceTree = "<group>"; };
 		3EEF20B20ADA2609D8DC1547 /* WalletPaymentNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletPaymentNotifier.swift; sourceTree = "<group>"; };
 		3FC6686FB2CA445D68060B5D /* OnboardingPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingPage.swift; sourceTree = "<group>"; };
 		4090C96B64F2484BBED4C783 /* LoamArcMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoamArcMark.swift; sourceTree = "<group>"; };
@@ -894,6 +896,7 @@
 				6C0334CD52C6BA2DB298B560 /* SplitPartnerOptionTests.swift */,
 				28E9E80A79F734D370CEC719 /* SplitwiseImportTests.swift */,
 				3E49E2A84778450763BB7A2F /* SupabaseConfigTests.swift */,
+				5B7E1C9A4D2F4A8E9C310001 /* SupabaseExpenseRepositoryTests.swift */,
 				92D1F314E5F508BF092A5EA3 /* ToastTests.swift */,
 				0A8497DC733F24030334FBDB /* UITestStorageTests.swift */,
 				BF3D6EEB1A9DA27A29050FCA /* WalletPaymentTests.swift */,
@@ -1315,6 +1318,7 @@
 				DC77BD553FA9AEC0E6B91C60 /* SplitPartnerOptionTests.swift in Sources */,
 				D0354C61A6E7B9B07D68531D /* SplitwiseImportTests.swift in Sources */,
 				40CE985228700649412B0057 /* SupabaseConfigTests.swift in Sources */,
+				5B7E1C9A4D2F4A8E9C310002 /* SupabaseExpenseRepositoryTests.swift in Sources */,
 				A15AFB79C7F55A44566E7A2E /* TestSupport.swift in Sources */,
 				6A95A48C82C38E5555886A53 /* ToastTests.swift in Sources */,
 				F6A051DA5229C09A10E1D723 /* UITestStorageTests.swift in Sources */,

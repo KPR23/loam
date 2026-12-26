@@ -794,11 +794,12 @@ final class ExpenseStore: ObservableObject {
             items: ItemSplit.sanitized(items, participants: shareRecords.map(\.userId))
         )
         let outcome = try await sendOrQueue(.saveExpense(expense, isNew: true, rule: recurringRule), userId: userId, timeout: createTimeout) {
-            _ = try await LoamErrorCapture.withCapture("expense.shared_create_failed") {
+            try await LoamErrorCapture.withCapture("expense.shared_create_failed") {
                 if let recurringRule {
-                    return try await activeRepository.createRecurringExpense(expense, rule: recurringRule)
+                    try await activeRepository.createRecurringExpenseDiscardingResult(expense, rule: recurringRule)
+                } else {
+                    try await activeRepository.createDiscardingResult(expense)
                 }
-                return try await activeRepository.create(expense)
             }
         }
         Telemetry.capture(.expenseCreated(shared: true, recurring: recurringRule != nil, participantCount: shareRecords.count, source: source))
@@ -868,11 +869,20 @@ final class ExpenseStore: ObservableObject {
         let change = PendingChange.saveExpense(expense, isNew: true, rule: recurringRule)
         var savedExpense: ExpenseRecord?
         let outcome = try await sendOrQueue(change, userId: userId, timeout: createTimeout) {
-            savedExpense = try await LoamErrorCapture.withCapture("expense.personal_create_failed") {
+            savedExpense = try await LoamErrorCapture.withCapture("expense.personal_create_failed") { () async throws -> ExpenseRecord? in
+                // Only the no-reload path below uses the saved row; a refresh loads it otherwise.
                 if let recurringRule {
-                    return try await activeRepository.createRecurringExpense(expense, rule: recurringRule)
+                    if !reloads {
+                        return try await activeRepository.createRecurringExpense(expense, rule: recurringRule)
+                    }
+                    try await activeRepository.createRecurringExpenseDiscardingResult(expense, rule: recurringRule)
+                } else {
+                    if !reloads {
+                        return try await activeRepository.create(expense)
+                    }
+                    try await activeRepository.createDiscardingResult(expense)
                 }
-                return try await activeRepository.create(expense)
+                return nil
             }
         }
         Telemetry.capture(.expenseCreated(shared: false, recurring: recurringRule != nil, participantCount: 1, source: source))
@@ -1072,8 +1082,8 @@ final class ExpenseStore: ObservableObject {
         let updated = expense
         let persist: @MainActor () async throws -> Void = { [self] in
             let outcome = try await sendOrQueue(.saveExpense(updated, isNew: false, rule: nil), userId: userId) {
-                _ = try await LoamErrorCapture.withCapture("expense.update_failed") {
-                    try await activeRepository.update(updated)
+                try await LoamErrorCapture.withCapture("expense.update_failed") {
+                    try await activeRepository.updateDiscardingResult(updated)
                 }
             }
             // The next Apple Pay payment at this merchant goes to the category chosen here, unless
@@ -1351,8 +1361,8 @@ final class ExpenseStore: ObservableObject {
         let updated = expense
         let persist: @MainActor () async throws -> Void = { [self] in
             let outcome = try await sendOrQueue(.saveExpense(updated, isNew: false, rule: nil), userId: userId) {
-                _ = try await LoamErrorCapture.withCapture("expense.split_setup_failed") {
-                    try await activeRepository.update(updated)
+                try await LoamErrorCapture.withCapture("expense.split_setup_failed") {
+                    try await activeRepository.updateDiscardingResult(updated)
                 }
             }
             guard outcome == .sent else { return }
@@ -1648,8 +1658,8 @@ final class ExpenseStore: ObservableObject {
             clearsCustomCategory: clearsCustomCategory
         )
         let activeRepository = repository(for: expense)
-        _ = try await LoamErrorCapture.withCapture("expense.edit_proposal_create_failed") {
-            try await activeRepository.createEditProposal(proposal, expenseId: expense.id)
+        try await LoamErrorCapture.withCapture("expense.edit_proposal_create_failed") {
+            try await activeRepository.createEditProposalDiscardingResult(proposal, expenseId: expense.id)
         }
         await recordActivity(kind: .proposalCreated, actorId: userId, expense: expense, recipients: [expense.createdBy])
         let partnerIds = shares.map(\.userId).filter { $0 != userId }
@@ -1749,8 +1759,8 @@ final class ExpenseStore: ObservableObject {
         let outcome: WriteOutcome
         do {
             outcome = try await sendOrQueue(.markRefunded(expense, refunded: refunded), userId: userId) {
-                _ = try await LoamErrorCapture.withCapture("expense.refund_failed") {
-                    try await activeRepository.markRefunded(id: id, refunded: refunded, expectedVersion: expectedVersion)
+                try await LoamErrorCapture.withCapture("expense.refund_failed") {
+                    try await activeRepository.markRefundedDiscardingResult(id: id, refunded: refunded, expectedVersion: expectedVersion)
                 }
             }
         } catch {

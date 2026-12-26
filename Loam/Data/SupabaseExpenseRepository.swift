@@ -53,11 +53,18 @@ actor SupabaseExpenseRepository: ExpenseRepository {
     }
 
     func createRecurringExpense(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws -> ExpenseRecord {
+        try await fetchExpense(id: sendRecurringExpense(expense, rule: rule))
+    }
+
+    func createRecurringExpenseDiscardingResult(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws {
+        _ = try await sendRecurringExpense(expense, rule: rule)
+    }
+
+    private func sendRecurringExpense(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws -> UUID {
         try validate(expense)
-        let id: UUID = try await client.rpc("create_recurring_expense", params: CreateRecurringExpenseParams(
+        return try await client.rpc("create_recurring_expense", params: CreateRecurringExpenseParams(
             pRule: RecurringRuleInsertDTO(from: rule), pExpense: ExpenseInsertDTO(from: expense)
         )).execute().value
-        return try await fetchExpense(id: id)
     }
 
     func updateRecurringRule(_ rule: RecurringRuleRecord) async throws -> RecurringRuleRecord {
@@ -148,22 +155,37 @@ actor SupabaseExpenseRepository: ExpenseRepository {
     }
 
     func create(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
-        try validate(expense)
-        let id: UUID = try await client.rpc("save_expense", params: SaveExpenseParams(
-            pExpense: ExpenseInsertDTO(from: expense), pExpectedVersion: nil
-        )).execute().value
-        return try await fetchExpense(id: id)
+        try await fetchExpense(id: sendExpense(expense, expectedVersion: nil))
+    }
+
+    func createDiscardingResult(_ expense: ExpenseRecord) async throws {
+        _ = try await sendExpense(expense, expectedVersion: nil)
     }
 
     func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
+        try await fetchExpense(id: sendExpense(expense, expectedVersion: expense.version ?? 1))
+    }
+
+    func updateDiscardingResult(_ expense: ExpenseRecord) async throws {
+        _ = try await sendExpense(expense, expectedVersion: expense.version ?? 1)
+    }
+
+    private func sendExpense(_ expense: ExpenseRecord, expectedVersion: Int?) async throws -> UUID {
         try validate(expense)
-        let id: UUID = try await client.rpc("save_expense", params: SaveExpenseParams(
-            pExpense: ExpenseInsertDTO(from: expense), pExpectedVersion: expense.version ?? 1
+        return try await client.rpc("save_expense", params: SaveExpenseParams(
+            pExpense: ExpenseInsertDTO(from: expense), pExpectedVersion: expectedVersion
         )).execute().value
-        return try await fetchExpense(id: id)
     }
 
     func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord {
+        try await fetchExpense(id: sendRefunded(id: id, refunded: refunded, expectedVersion: expectedVersion))
+    }
+
+    func markRefundedDiscardingResult(id: UUID, refunded: Bool, expectedVersion: Int) async throws {
+        _ = try await sendRefunded(id: id, refunded: refunded, expectedVersion: expectedVersion)
+    }
+
+    private func sendRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> UUID {
         struct Params: Encodable {
             let pExpenseId: UUID
             let pRefunded: Bool
@@ -174,11 +196,10 @@ actor SupabaseExpenseRepository: ExpenseRepository {
                 case pExpectedVersion = "p_expected_version"
             }
         }
-        let savedId: UUID = try await client.rpc(
+        return try await client.rpc(
             "mark_expense_refunded",
             params: Params(pExpenseId: id, pRefunded: refunded, pExpectedVersion: expectedVersion)
         ).execute().value
-        return try await fetchExpense(id: savedId)
     }
 
     func delete(id: UUID) async throws {
@@ -349,11 +370,7 @@ actor SupabaseExpenseRepository: ExpenseRepository {
     }
 
     func createEditProposal(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws -> ExpenseEditProposal {
-        let params = CreateEditProposalParams(pExpenseId: expenseId, pExpectedVersion: proposal.baseVersion ?? 1, pProposal: ProposalPayload(proposal))
-        let proposalId: UUID = try await client
-            .rpc("create_expense_edit_proposal", params: params)
-            .execute()
-            .value
+        let proposalId = try await sendEditProposal(proposal, expenseId: expenseId)
 
         let row: ExpenseEditProposalDTO = try await client
             .from("expense_edit_proposal")
@@ -367,6 +384,18 @@ actor SupabaseExpenseRepository: ExpenseRepository {
             throw ExpenseRepositoryError.notFound
         }
         return record
+    }
+
+    func createEditProposalDiscardingResult(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws {
+        _ = try await sendEditProposal(proposal, expenseId: expenseId)
+    }
+
+    private func sendEditProposal(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws -> UUID {
+        let params = CreateEditProposalParams(pExpenseId: expenseId, pExpectedVersion: proposal.baseVersion ?? 1, pProposal: ProposalPayload(proposal))
+        return try await client
+            .rpc("create_expense_edit_proposal", params: params)
+            .execute()
+            .value
     }
 
     func respondToProposal(proposalId: UUID, accept: Bool) async throws {
