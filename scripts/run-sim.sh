@@ -10,7 +10,7 @@ set -euo pipefail
 DEVICE_NAME="${1:-iPhone 18 Pro}"
 SCHEME="Loam"
 BUNDLE_ID="app.loam.Loam.dev"
-DERIVED_DATA="build/run-sim"
+DERIVED_DATA="build/DerivedData"
 
 # Prints the UDID of the available device named "$1" on the newest iOS runtime.
 find_device() {
@@ -44,21 +44,9 @@ open -a Simulator 2>/dev/null \
   || echo "Could not open the Simulator UI automatically — open it manually to view the device." >&2
 
 echo "== Building Debug ($SCHEME) =="
-build() {
-  xcodebuild build \
-    -project Loam.xcodeproj \
-    -scheme "$SCHEME" \
-    -configuration Debug \
-    -destination "id=$UDID" \
-    -derivedDataPath "$DERIVED_DATA"
-}
-if command -v xcpretty >/dev/null 2>&1; then
-  build | xcpretty
-else
-  build
-fi
+XCB_DESTINATION="id=$UDID" "$(dirname "$0")/xcb.sh" build
 
-APP_PATH=$(find "$DERIVED_DATA/Build/Products" -maxdepth 2 -iname "Loam.app" -print -quit)
+APP_PATH=$(find "$DERIVED_DATA/Build/Products/Debug-iphonesimulator" -maxdepth 1 -iname "Loam.app" -print -quit)
 if [ -z "$APP_PATH" ]; then
   echo "Could not find built Loam.app under $DERIVED_DATA" >&2
   exit 1

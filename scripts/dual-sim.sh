@@ -19,7 +19,7 @@ SCHEME="Loam"
 BUNDLE_ID="app.loam.Loam.dev"
 SIM_A="Loam - Julia"
 SIM_B="Loam - Philip"
-DERIVED_DATA="build/dual-sim"
+DERIVED_DATA="build/DerivedData"
 SECRETS_FILE="Loam/Config/Secrets.xcconfig"
 
 runtime_id() {
@@ -128,24 +128,9 @@ open -a Simulator 2>/dev/null \
   || echo "Could not open the Simulator UI automatically — open it manually to view the devices." >&2
 
 echo "== Building Debug ($SCHEME) =="
-if command -v xcpretty >/dev/null 2>&1; then
-  xcodebuild build \
-    -project Loam.xcodeproj \
-    -scheme "$SCHEME" \
-    -configuration Debug \
-    -destination "generic/platform=iOS Simulator" \
-    -derivedDataPath "$DERIVED_DATA" \
-    | xcpretty
-else
-  xcodebuild build \
-    -project Loam.xcodeproj \
-    -scheme "$SCHEME" \
-    -configuration Debug \
-    -destination "generic/platform=iOS Simulator" \
-    -derivedDataPath "$DERIVED_DATA"
-fi
+XCB_DESTINATION="id=$UDID_A" "$(dirname "$0")/xcb.sh" build
 
-APP_PATH=$(find "$DERIVED_DATA/Build/Products" -maxdepth 2 -iname "Loam.app" -print -quit)
+APP_PATH=$(find "$DERIVED_DATA/Build/Products/Debug-iphonesimulator" -maxdepth 1 -iname "Loam.app" -print -quit)
 if [ -z "$APP_PATH" ]; then
   echo "Could not find built Loam.app under $DERIVED_DATA" >&2
   exit 1

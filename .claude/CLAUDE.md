@@ -18,6 +18,12 @@
 
 - End a task with a short report, under 600 characters: what changed, and what is left for the user to do. Skip how you investigated and what you left as it was.
 
+## Building and testing
+
+- Build and test with `scripts/xcb.sh build`, `scripts/xcb.sh test -only-testing:…` and, to run tests again without rebuilding, `scripts/xcb.sh retest -only-testing:…`. Don't call `xcodebuild` with your own `-derivedDataPath`: a new path means a cold build.
+- Don't pipe its output through `grep`, `tail` or `head`; it already prints only errors and the result, and a pipe hides the exit code.
+- Don't write one-off build, test or screenshot runner scripts. For PR screenshots use CI (the `pr-screenshots` skill).
+
 ## Migrations
 
 - Create migrations with `supabase migration new <name>`; never hand-write the timestamp prefix. Supabase keys migrations by that prefix alone, so two files sharing it break `db push` even when the names differ.
