@@ -86,13 +86,18 @@ jobs:
             fi
           done
 
-  # Skipped along with check-migration-versions when the backend didn't change.
+  # Skipped when the backend didn't change. A required check that is skipped counts as passing, so
+  # when an earlier job fails this one runs and fails instead.
   verify-database:
-    needs: check-migration-versions
+    needs: [changes, check-migration-versions]
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-latest
     # A normal run takes about 5 minutes; a hung install shouldn't burn half an hour.
     timeout-minutes: 15
     steps:
+      - name: Fail if an earlier job didn't pass
+        if: needs.changes.result != 'success' || needs.check-migration-versions.result != 'success'
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-supabase
       - name: Pin the Postgres image
@@ -107,12 +112,16 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
+  # Runs and fails when changes did, for the same reason as verify-database.
   test-functions:
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Fail if the changes job didn't pass
+        if: needs.changes.result != 'success'
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:

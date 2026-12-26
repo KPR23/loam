@@ -34,7 +34,7 @@ Always go through the script. Never create rc/v tags, release branches or versio
 - **Fixes land on `main` first**, through a PR, then go onto the release branch with `pick`. Never commit a fix only on a release branch, and never merge a release branch back into `main`.
 - **Migrations must be backward compatible.** Production migrates before Apple approves the build, while the current App Store version still runs against it. Add columns, tables and functions in one release; remove the old ones in a later release. Flag any migration that drops, renames or tightens something the shipped app uses.
 - `MARKETING_VERSION` on `main` is provisional (the next minor). The released version is fixed at `cut` and must match the version in App Store Connect. The user creates that version in App Store Connect; remind them after `cut` and `hotfix`. Xcode Cloud sets the build number.
-- `main` only accepts PRs that pass `verify-database` and `test-functions`. Merge with rebase to keep atomic commits.
+- `main` only accepts PRs that pass `verify-database`, `test-functions`, `Build & Test`, `swiftlint` and `localizations`. Merge with rebase to keep atomic commits.
 
 ## Typical flows
 
