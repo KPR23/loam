@@ -63,7 +63,7 @@ final class SpendingQueryEngineTests: XCTestCase {
         XCTAssertNil(result.differencePercent)
     }
 
-    func testCategoryLimitsTheTotalAndMatchesWithoutDiacritics() throws {
+    func testCategoryLimitsTheTotalAndMatchesRegardlessOfCase() throws {
         let expenses = [
             personalExpense(100, category: .groceries, spentAt: day(2025, 5, 2)),
             personalExpense(900, category: .dining, spentAt: day(2025, 5, 3)),

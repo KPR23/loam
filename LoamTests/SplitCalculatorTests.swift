@@ -17,9 +17,6 @@ final class SplitCalculatorTests: XCTestCase {
         let shares = SplitCalculator.equal(totalMinor: 1001, participants: [alice, bob], paidByUserId: alice)
         XCTAssertTrue(SplitCalculator.sharesSumEqualsTotal(shares, totalMinor: 1001))
         let aliceShare = shares.first { $0.userId == alice }!.amountMinor
-        let bobShare = shares.first { $0.userId == bob }!.amountMinor
-        XCTAssertEqual(aliceShare + bobShare, 1001)
-        XCTAssertEqual(abs(aliceShare - bobShare), 1)
         XCTAssertEqual(aliceShare, 501) // remainder to payer
     }
 

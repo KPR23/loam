@@ -362,8 +362,7 @@ final class ReceiptParserTests: XCTestCase {
         XCTAssertEqual(both.items.count, 2)
         guard case .unavailable = ReceiptRemoteReader.joined([page, .unavailable("timeout")]) else { return XCTFail("A page was lost") }
         guard case .limitReached = ReceiptRemoteReader.joined([.unavailable("timeout"), .limitReached]) else { return XCTFail("Limit lost") }
-        guard case .limitReached = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 429, data: Data())),
-              case .unavailable = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 503, data: Data()))
+        guard case .limitReached = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 429, data: Data()))
         else { return XCTFail("Status misread") }
         guard case .unavailable("server error 503") = ReceiptRemoteReader.outcome(for: FunctionsError.httpError(code: 503, data: Data())),
               case .unavailable("offline") = ReceiptRemoteReader.outcome(for: URLError(.notConnectedToInternet))
