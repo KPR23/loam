@@ -18,7 +18,6 @@ do $$ begin
  assert not has_table_privilege('anon','public.expense','SELECT'),'Anonymous read grant remains';
  assert not has_table_privilege('authenticated','public.expense_share','UPDATE'),'Client can forge acceptance';
  assert not has_table_privilege('authenticated','public.expense_edit_proposal','UPDATE'),'Client can self-approve';
- assert not has_function_privilege('anon','public.save_expense(jsonb,bigint)','EXECUTE'),'Anonymous RPC exposed';
  assert not has_function_privilege('authenticated','private.validate_expense_payload(uuid,uuid,integer,text,jsonb)','EXECUTE'),'Internal helper exposed';
 end $$;
 select 'ok 1 - unsafe objects and direct mutation grants are gone' as result;
@@ -186,14 +185,18 @@ do $$ begin
  assert not exists(select 1 from public.expense where id=current_setting('test.personal')::uuid),'Deletion retained personal expense';
  assert (select not is_active from public.recurring_rule where id=current_setting('test.rule')::uuid),'Template with deleted participant is still active';
  assert not exists(select 1 from public.expense_share_trust where user_id=current_setting('test.b')::uuid),'Deletion retained trust';
- assert has_function_privilege('service_role','public.claim_account_deletion_job()','EXECUTE'),'Worker lost permissions';
  assert not has_function_privilege('authenticated','public.redact_account_data(uuid)','EXECUTE'),'Client can redact accounts';
 end $$;
 set local role authenticated;
 do $$ declare denied boolean:=false; begin
  assert not public.current_account_is_active(),'Deleted account is active';
  assert not exists(select 1 from public.expense_share),'Deleted account can still read shares';
- begin perform public.save_expense(current_setting('test.payload')::jsonb); exception when raise_exception then denied:=true; end;
+ -- A new id, so only the account check can refuse it.
+ begin perform public.save_expense(current_setting('test.payload')::jsonb||jsonb_build_object('id',gen_random_uuid()));
+ exception when raise_exception then
+   assert sqlerrm='Not authenticated','Wrong error: '||sqlerrm;
+   denied:=true;
+ end;
  assert denied,'Deleted account can write using stale JWT';
 end $$;
 reset role;

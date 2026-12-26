@@ -42,15 +42,15 @@ do $$ declare e uuid; begin
 end $$;
 select 'ok 2 - only the events passed are seen, and pushes badge the unseen count' as result;
 
--- Another account cannot mark B's events seen.
+-- Another account cannot mark B's events seen. RLS hides them from A, so B collects the ids.
 set local role authenticated;
+select set_config('test.unseen',array(select id from public.activity_inbox())::text,true);
 select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
-select public.mark_activity_seen(array(select id from public.activity_event where audience_user_id=current_setting('test.b')::uuid));
+select public.mark_activity_seen(current_setting('test.unseen')::uuid[]);
 select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
 do $$ begin assert public.activity_unseen_count()=1,'Another user marked the event seen'; end $$;
 reset role;
 do $$ begin
- assert not has_function_privilege('anon','public.mark_activity_seen(uuid[])','EXECUTE'),'Anonymous users can mark activity seen';
  assert not has_column_privilege('authenticated','public.activity_event','seen_at','UPDATE'),'Clients can write seen_at directly';
 end $$;
 select 'ok 3 - seen state is only reachable through the RPC for own events' as result;

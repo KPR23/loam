@@ -53,11 +53,30 @@ begin
 end $$;
 select 'ok 3 - the badge follows the current AI title and historical attribution survives a manual rename' as result;
 
+-- An expense the owner could still correct, so only the caller check can refuse anyone else.
+select set_config('test.guarded',gen_random_uuid()::text,true);
+select public.save_expense(pg_temp.expense_payload(current_setting('test.guarded')::uuid,'Shell xyz')
+  ||jsonb_build_object('merchant','Shell xyz'));
 select set_config('request.jwt.claim.sub',current_setting('test.other'),true);
-do $$ begin
-  assert not public.correct_wallet_title(current_setting('test.expense')::uuid,current_setting('test.owner')::uuid,'Orlen','ORLEN');
-  assert not public.correct_wallet_title(current_setting('test.expense')::uuid,auth.uid(),'Orlen','ORLEN');
+do $$ declare g uuid:=current_setting('test.guarded')::uuid; o uuid:=current_setting('test.owner')::uuid; begin
+  assert not public.correct_wallet_title(g,o,'Shell xyz','Shell');
+  assert not public.correct_wallet_title(g,auth.uid(),'Shell xyz','Shell');
+  assert not public.correct_wallet_merchant(g,o,'Shell xyz','Shell',true);
+  assert not public.correct_wallet_merchant(g,auth.uid(),'Shell xyz','Shell',true);
+  assert not public.correct_wallet_category(g,o,'transport','dining',true);
+  assert not public.correct_wallet_category(g,auth.uid(),'transport','dining',true);
   assert not exists(select 1 from public.expense_activity(current_setting('test.expense')::uuid));
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('test.owner'),true);
+do $$ declare g uuid:=current_setting('test.guarded')::uuid; begin
+  assert public.correct_wallet_title(g,auth.uid(),'Shell xyz','Shell'),'The owner could not correct the title';
+  assert public.correct_wallet_merchant(g,auth.uid(),'Shell xyz','Shell',true),'The owner could not correct the merchant';
+  assert public.correct_wallet_category(g,auth.uid(),'transport','dining',true),'The owner could not correct the category';
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('test.other'),true);
+do $$ declare g uuid:=current_setting('test.guarded')::uuid; begin
+  assert not public.revert_wallet_correction(g,'merchant');
+  assert not public.revert_wallet_correction(g,'category');
 end $$;
 select 'ok 4 - correction and history are restricted to the owner' as result;
 rollback;

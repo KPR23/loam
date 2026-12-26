@@ -57,7 +57,8 @@ select public.save_expense(jsonb_build_object('id',current_setting('test.e'),'am
  'spent_at',current_date,'paid_by',current_setting('test.a'),'shares',jsonb_build_array(
  jsonb_build_object('user_id',current_setting('test.a'),'amount_minor',450),jsonb_build_object('user_id',current_setting('test.b'),'amount_minor',450))));
 reset role;
-insert into private.push_device(token,user_id,environment) values(repeat('ef',32),current_setting('test.b')::uuid,'sandbox');
+insert into private.push_device(token,user_id,environment) values(repeat('ef',32),current_setting('test.b')::uuid,'sandbox'),
+ (repeat('12',32),current_setting('test.a')::uuid,'sandbox');
 do $$ declare e uuid; begin
  select id into e from public.activity_event where audience_user_id=current_setting('test.b')::uuid and kind='shared';
  assert e is not null,'Shared event missing';
@@ -65,7 +66,9 @@ do $$ declare e uuid; begin
  assert (select badge from public.push_event_context(e))=1,'Badge is not the unread count';
  assert (select jsonb_array_length(devices) from public.push_event_context(e))=2,'Devices missing';
  assert (select bool_and(d->>'push_strings'='0') from public.push_event_context(e) c, jsonb_array_elements(c.devices) d),'Push strings version missing';
- -- The actor's own event is never pushed.
+ -- The actor's own event is never pushed, even unread on a registered device.
+ update public.activity_event set read_at=null where audience_user_id=current_setting('test.a')::uuid;
+ assert exists(select 1 from public.activity_event where audience_user_id=current_setting('test.a')::uuid and read_at is null),'Actor has no event';
  assert not exists(select 1 from public.activity_event a, lateral public.push_event_context(a.id) c where a.audience_user_id=current_setting('test.a')::uuid),'Own action pushed';
  -- Muting the category suppresses it.
  insert into private.notification_preference(user_id,requests) values(current_setting('test.b')::uuid,false);

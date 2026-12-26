@@ -65,9 +65,15 @@ do $$ begin
 end $$;
 select 'ok 3 - the hourly pass isolates failing rules' as result;
 
+select set_config('test.due',gen_random_uuid()::text,true);
 set local role authenticated;
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+select public.save_recurring_rule(pg_temp.rule(jsonb_build_object('id',current_setting('test.due'),'interval_unit','day',
+ 'start_date',current_date,'next_occurrence',current_date)));
 select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
 do $$ begin assert public.materialize_recurring_rules()=0,'Non-owner generated another owner''s rule'; end $$;
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+do $$ begin assert public.materialize_recurring_rules()=1,'The rule was not due'; end $$;
 reset role;
 select 'ok 4 - only the owner''s rules are generated on request' as result;
 
