@@ -468,6 +468,28 @@ final class LocalCustomCategoryTests: LocalStorageTestCase {
         XCTAssertEqual(own.order, ["other", "groceries"])
     }
 
+    func testRemovingAnAccountsDataLeavesOtherAccountsAlone() async throws {
+        let repository = LocalCustomCategoryRepository()
+        let other = UUID()
+        for owner in [TestUser.alice, other] {
+            let pets = CustomCategory(id: UUID(), ownerId: owner, name: "Pets", symbol: "pawprint.fill", colorHex: "9C7A55")
+            try await repository.save(pets, userId: owner)
+            try await repository.setHidden([.dining], userId: owner)
+            try await repository.setOrder(["other"], userId: owner)
+        }
+
+        LocalCustomCategoryRepository.removeData(for: TestUser.alice)
+
+        let removed = try await repository.load(userId: TestUser.alice)
+        XCTAssertTrue(removed.categories.isEmpty)
+        XCTAssertTrue(removed.hidden.isEmpty)
+        XCTAssertTrue(removed.order.isEmpty)
+        let kept = try await repository.load(userId: other)
+        XCTAssertEqual(kept.categories.count, 1)
+        XCTAssertEqual(kept.hidden, [.dining])
+        XCTAssertEqual(kept.order, ["other"])
+    }
+
     func testCategoryOrderIsSavedAndListedCategoriesComeFirst() async throws {
         let repository = LocalCustomCategoryRepository()
         let pets = CustomCategory(id: UUID(), ownerId: TestUser.alice, name: "Pets", symbol: "pawprint.fill", colorHex: "9C7A55")

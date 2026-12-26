@@ -340,6 +340,13 @@ struct LocalCustomCategoryRepository: CustomCategoryRepository {
         UserDefaults.standard.set(keys, forKey: Self.orderKey(userId))
     }
 
+    /// Forgets a deleted demo account's categories, hidden categories and picker order.
+    static func removeData(for userId: UUID) {
+        store(stored().filter { $0.ownerId != userId })
+        UserDefaults.standard.removeObject(forKey: hiddenKey(userId))
+        UserDefaults.standard.removeObject(forKey: orderKey(userId))
+    }
+
     private static func stored() -> [CustomCategory] {
         guard let data = UserDefaults.standard.data(forKey: categoriesKey) else { return [] }
         return (try? JSONDecoder().decode([CustomCategory].self, from: data)) ?? []
