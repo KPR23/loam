@@ -156,11 +156,8 @@ struct LoamApp: App {
                     appLock.refreshMethod()
                     SyncNotifier.shared.appDidBecomeActive()
                     Task {
-                        if let userId = accountId {
-                            await expenseStore.rescheduleRecurringReminders(userId: userId)
-                        }
                         // A Wallet payment may have been added or undone while Loam was in the background.
-                        await expenseStore.refreshIfChangedInBackground(userId: authSession.userId)
+                        await expenseStore.refreshOnForeground(userId: authSession.userId) { accountId }
                         // Category model picks that ran out of lock-screen background time finish here.
                         if let userId = authSession.userId {
                             await PendingWalletCategoryCorrection.resumePending(userId: userId)
