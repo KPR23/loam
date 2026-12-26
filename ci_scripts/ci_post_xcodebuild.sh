@@ -12,7 +12,7 @@ if [[ -z ${SENTRY_AUTH_TOKEN:-} ]]; then
   exit 1
 fi
 
-# Pinned and checksum-verified, like the Supabase CLI in GitHub Actions.
+# Pinned and checksum-verified.
 version=3.8.0
 sha256=2c26914636c47ab9bf9e710484ad7b44d371cbec8bd29cafb36b3cf877bf4285
 cli="$(mktemp -d)/sentry-cli"
