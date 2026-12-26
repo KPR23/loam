@@ -2,6 +2,8 @@
 # Puts the screenshots from capture.sh into a pull request's description (light and dark side by side),
 # the same way the Screenshots workflow does: a short-lived comment uploads the images, and their table
 # replaces the collapsed section of the description. Use --print to get the markdown without posting.
+# The summary names the commit and sample data that capture.sh noted in the folder; a folder without that
+# note (such as one ci.sh downloaded) gets neither.
 #
 # Usage: scripts/screenshots/upload.sh [--dir DIR] [--print] <pr-number>
 
@@ -22,7 +24,6 @@ done
 names="$(cd "$DIR" 2>/dev/null && ls -- *-light.png *-dark.png 2>/dev/null | sed -E 's/-(light|dark)\.png$//' | sort -u)" || true
 [ -n "$names" ] || { echo "No screenshots in $DIR. Run scripts/screenshots/capture.sh first." >&2; exit 1; }
 
-sha="$(git rev-parse --short=8 HEAD)"
 attach=()
 count=0
 body="$(mktemp)"
@@ -42,7 +43,21 @@ body="$(mktemp)"
 } > "$body"
 screens="$count screens"
 [ "$count" = 1 ] && screens="1 screen"
-export SUMMARY="${screens}, light and dark, at <code>${sha}</code> (sample data from <code>scripts/screenshots/seed.sql</code>)"
+if ! compgen -G "$DIR/*-dark.png" >/dev/null; then appearances="light only"
+elif ! compgen -G "$DIR/*-light.png" >/dev/null; then appearances="dark only"
+else appearances="light and dark"
+fi
+SUMMARY="${screens}, ${appearances}"
+if [ -f "$DIR/.capture" ]; then
+  { read -r sha; read -r scenario; } < "$DIR/.capture"
+  if [ "$scenario" = baseline ]; then
+    data="sample data from <code>scripts/screenshots/seed.sql</code>"
+  else
+    data="scenario <code>${scenario}</code> from <code>scripts/screenshots/scenarios.sql</code>"
+  fi
+  SUMMARY="$SUMMARY, at <code>${sha}</code> (${data})"
+fi
+export SUMMARY
 
 if $PRINT; then cat "$body"; exit 0; fi
 gh pr comment --help | grep -q -- '--attach' || { echo "This gh can't attach images; update it (brew upgrade gh)." >&2; exit 1; }
