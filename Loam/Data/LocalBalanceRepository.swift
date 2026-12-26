@@ -110,13 +110,6 @@ actor LocalBalanceRepository: BalanceRepository {
         try save(records)
     }
 
-    func reverseRepayment(id: UUID, operationId: UUID) async throws {
-        var records = try loadRepayments()
-        guard let index = records.firstIndex(where: { $0.id == id }), !records[index].isReversed else { return }
-        records[index] = RepaymentRecord(id: records[index].id, fromUserId: records[index].fromUserId, toUserId: records[index].toUserId, amountMinor: records[index].amountMinor, currencyCode: records[index].currencyCode, note: records[index].note, paidAt: records[index].paidAt, createdAt: records[index].createdAt, reversedAt: Date())
-        try save(records)
-    }
-
     private func loadExpenses() throws -> [ExpenseRecord] {
         guard let data = UserDefaults.standard.data(forKey: "loam.local.expenses") else { return [] }
         return try JSONDecoder().decode([ExpenseRecord].self, from: data)
