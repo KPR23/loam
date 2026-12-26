@@ -121,6 +121,9 @@ jobs:
         run: deno lint supabase/functions
       - name: Test edge functions
         run: deno test supabase/functions
+      # A backend-only change skips the iOS workflow, which otherwise checks the push keys.
+      - name: Check push notification strings
+        run: python3 scripts/check-localizations.py
 
   # main deploys staging. A release branch deploys production before its App Store build
   # goes to review, so the reviewed build already talks to the migrated backend.

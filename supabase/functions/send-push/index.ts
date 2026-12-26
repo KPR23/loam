@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
 import { type ApnsConfig, configForDevice, sendApns } from "../_shared/apns.ts";
-import { type PushEvent, pushContent } from "../_shared/push_content.ts";
+import { type PushEvent, pushAlert, pushContent } from "../_shared/push_content.ts";
 
 function constantTimeEqual(left: string, right: string): boolean {
   const encoder = new TextEncoder();
@@ -13,7 +13,7 @@ function constantTimeEqual(left: string, right: string): boolean {
 interface PushContext extends PushEvent {
   user_id: string;
   badge: number;
-  devices: { token: string; environment: "sandbox" | "production" }[];
+  devices: { token: string; environment: "sandbox" | "production"; push_strings: number }[];
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,9 +44,9 @@ Deno.serve(async (request) => {
   const content = pushContent(context, context.user_id);
   if (!content) return Response.json({ sent: 0, skipped: true });
 
-  const payload = {
+  const payload = (pushStrings: number) => ({
     aps: {
-      alert: { title: content.title, body: content.body },
+      alert: pushAlert(content, pushStrings),
       sound: "default",
       badge: context.badge,
       "thread-id": context.expense_id ?? context.repayment_id ?? context.user_id,
@@ -55,9 +55,9 @@ Deno.serve(async (request) => {
     user_id: context.user_id,
     kind: context.kind,
     ...(context.expense_id ? { expense_id: context.expense_id } : {}),
-  };
+  });
   const outcomes = await Promise.all(
-    context.devices.map((device) => sendApns(configForDevice(config, device, sandboxTopic), device, payload, { collapseId: eventId }).then((outcome) => ({ device, outcome }))),
+    context.devices.map((device) => sendApns(configForDevice(config, device, sandboxTopic), device, payload(device.push_strings), { collapseId: eventId }).then((outcome) => ({ device, outcome }))),
   );
   const dead = outcomes.filter((o) => o.outcome === "dead").map((o) => o.device.token);
   if (dead.length) await admin.rpc("remove_push_devices", { p_tokens: dead });
