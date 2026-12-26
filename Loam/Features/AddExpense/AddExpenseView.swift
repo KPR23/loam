@@ -238,7 +238,6 @@ struct AddExpenseView: View {
                     .font(.system(size: 76, weight: .semibold))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(HomeTheme.accentFill)
-                    .symbolEffect(.bounce, value: showsSavedConfirmation)
                     .transition(.scale(scale: 0.5).combined(with: .opacity))
                     .accessibilityLabel("Expense added")
             }
@@ -665,7 +664,6 @@ struct AddExpenseView: View {
         Form {
             SplitExpenseSection(
                 myUserId: userId,
-                myDisplayName: authSession.displayName ?? String(localized: "You"),
                 availablePartners: splitPartners,
                 recentPartners: recentSplitPartners,
                 requiresPartner: false,

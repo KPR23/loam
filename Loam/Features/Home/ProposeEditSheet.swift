@@ -122,7 +122,6 @@ struct ProposeEditSheet: View {
 
                 SplitExpenseSection(
                     myUserId: myUserId,
-                    myDisplayName: authSession.displayName ?? String(localized: "You"),
                     availablePartners: splitPartners,
                     recentPartners: recentSplitPartners,
                     requiresPartner: true,
