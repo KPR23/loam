@@ -20,6 +20,8 @@ final class ExpenseStore: ObservableObject {
     @Published private(set) var spendComparison: SpendComparison?
     /// The month before `period`, loaded only to compare against.
     private var previousMonth: (period: DatePeriod, expenses: [ExpenseRecord])?
+    /// The detached expenses Search lists, to drop the ones a later load no longer returns.
+    private var spotlightDetachedIds: Set<UUID> = []
     @Published private(set) var isLoading = false
     /// True once the active month has loaded for the signed-in account. Later visits to Expenses
     /// show it as is; only a pull to refresh (or a change of month or account) loads it again.
@@ -252,6 +254,7 @@ final class ExpenseStore: ObservableObject {
             hasLoadedPeriod = false
             hasMonthRows = false
             isLoading = false
+            ExpenseSpotlight.removeAll()
             await RecurringExpenseNotifier.shared.clearAll()
             return
         }
@@ -358,6 +361,7 @@ final class ExpenseStore: ObservableObject {
         let resolvedDetachedExpenses = await refreshDetachedExpenses(userId: userId)
         guard refreshID == requestID else { return }
         detachedExpenses = withStagedChanges(withPendingChanges(resolvedDetachedExpenses, userId: userId, addsMissing: false))
+        updateSpotlightForDetached(userId: userId)
         await previousMonthLoad
         guard refreshID == requestID else { return }
         // Without the month from the server there is nothing new to keep, and saving an empty
@@ -483,6 +487,7 @@ final class ExpenseStore: ObservableObject {
         // Search rows are saved copies, so a search on screen reloads to show the new icon.
         searchRevision += 1
         saveCopy(userId: userId)
+        updateSpotlightForDetached(userId: userId)
     }
 
     // MARK: Month over month
@@ -515,6 +520,9 @@ final class ExpenseStore: ObservableObject {
                 expenses = PendingChange.apply(sync.pendingChanges(for: userId), to: expenses, userId: userId, period: previousPeriod)
             }
             return (period: previousPeriod, expenses: withStagedChanges(expenses))
+        }
+        if sync.isEnabled(), let previousMonth {
+            ExpenseSpotlight.replace(previousMonth.expenses, userId: userId, period: previousMonth.period)
         }
         updateSpendComparison()
     }
@@ -619,6 +627,7 @@ final class ExpenseStore: ObservableObject {
         summary = makeSummary(expenses, userId: userId)
         hasMonthRows = true
         lastError = nil
+        updateSpotlightIndex()
     }
 
     private func saveCopy(userId: UUID, holdsServerRows: Bool = false) {
@@ -632,6 +641,30 @@ final class ExpenseStore: ObservableObject {
             snapshot.expenses += saved.expenses.filter { $0.isPendingAcceptance(for: userId) && !shown.contains($0.id) }
         }
         OfflineCache.save(snapshot, key: period.offlineCacheKey, userId: userId)
+        ExpenseSpotlight.replace(expenses, userId: userId, period: period)
+    }
+
+    /// Keeps Search's entries for expenses opened from outside the loaded months in step with their edits.
+    private func updateSpotlightForDetached(userId: UUID) {
+        guard sync.isEnabled(), currentUserId == userId else { return }
+        // One that is gone, or no longer listable, leaves Search too, unless a loaded month still holds it.
+        let listed = Set(ExpenseSpotlight.indexable(detachedExpenses, userId: userId).map(\.id))
+        let loaded = Set(expenses.map(\.id)).union(previousMonth?.expenses.map(\.id) ?? [])
+        // One waiting on Undo keeps its entry; the accepted delete removes it.
+        let staged = Set(stagedChanges.keys)
+        ExpenseSpotlight.remove(expenseIds: spotlightDetachedIds.subtracting(listed).subtracting(loaded).subtracting(staged))
+        spotlightDetachedIds = listed.union(spotlightDetachedIds.intersection(staged))
+        ExpenseSpotlight.update(detachedExpenses, userId: userId)
+    }
+
+    /// Lists the loaded months in iPhone Search again, such as after its switch is turned on.
+    func updateSpotlightIndex() {
+        guard let userId = currentUserId, sync.isEnabled() else { return }
+        // Until this month's rows are in, the ones in memory can be another month's.
+        if hasMonthRows { ExpenseSpotlight.replace(expenses, userId: userId, period: period) }
+        if let previousMonth {
+            ExpenseSpotlight.replace(previousMonth.expenses, userId: userId, period: previousMonth.period)
+        }
     }
 
     private func withPendingChanges(_ list: [ExpenseRecord], userId: UUID, addsMissing: Bool = true) -> [ExpenseRecord] {
@@ -742,9 +775,13 @@ final class ExpenseStore: ObservableObject {
         expenses = PendingChange.apply([change], to: expenses, userId: userId, period: period)
         proposalExpenses = PendingChange.apply([change], to: proposalExpenses, userId: userId, period: nil, addsMissing: false)
         detachedExpenses = PendingChange.apply([change], to: detachedExpenses, userId: userId, period: nil, addsMissing: false)
+        updateSpotlightForDetached(userId: userId)
         // A change can land in last month too (an expense dated then), which the comparison counts.
         if let previous = previousMonth {
             previousMonth = (period: previous.period, expenses: PendingChange.apply([change], to: previous.expenses, userId: userId, period: previous.period))
+            if sync.isEnabled(), let updated = previousMonth {
+                ExpenseSpotlight.replace(updated.expenses, userId: userId, period: updated.period)
+            }
         }
         summary = makeSummary(expenses, userId: userId)
         saveCopy(userId: userId)
@@ -825,11 +862,19 @@ final class ExpenseStore: ObservableObject {
         }
         // A change waiting on Undo stays as shown until it is saved.
         guard stagedChanges[expenseId] == nil,
-              let server = try? await primaryRepository.fetchExpenses(ids: [expenseId]).first,
-              server.shareRecord(for: userId) != nil,
-              currentUserId == userId,
-              // An edit still waiting to sync stays on top; one waiting to be deleted stays gone.
-              let fetched = withPendingChanges([server], userId: userId, addsMissing: false).first else { return }
+              let rows = try? await primaryRepository.fetchExpenses(ids: [expenseId]),
+              currentUserId == userId else { return }
+        guard let server = rows.first, server.shareRecord(for: userId) != nil else {
+            // Confirmed gone (or no longer shared with this user): drop it from Search too.
+            if rows.isEmpty, !expenses.contains(where: { $0.id == expenseId }) {
+                detachedExpenses.removeAll { $0.id == expenseId }
+                ExpenseSpotlight.remove(expenseId: expenseId)
+                spotlightDetachedIds.remove(expenseId)
+            }
+            return
+        }
+        // An edit still waiting to sync stays on top; one waiting to be deleted stays gone.
+        guard let fetched = withPendingChanges([server], userId: userId, addsMissing: false).first else { return }
         if let index = expenses.firstIndex(where: { $0.id == expenseId }) {
             expenses[index] = fetched
             summary = makeSummary(expenses, userId: userId)
@@ -838,6 +883,7 @@ final class ExpenseStore: ObservableObject {
         } else {
             detachedExpenses.removeAll { $0.id == expenseId }
             detachedExpenses.append(fetched)
+            updateSpotlightForDetached(userId: userId)
         }
     }
 
@@ -1076,6 +1122,9 @@ final class ExpenseStore: ObservableObject {
         summary = makeSummary(expenses, userId: userId)
         if let previous = previousMonth {
             previousMonth = (period: previous.period, expenses: PendingChange.apply([change], to: previous.expenses, userId: userId, period: previous.period))
+            if sync.isEnabled(), let updated = previousMonth {
+                ExpenseSpotlight.replace(updated.expenses, userId: userId, period: updated.period)
+            }
             updateSpendComparison()
         }
         searchRevision += 1
@@ -1352,6 +1401,7 @@ final class ExpenseStore: ObservableObject {
     /// may not be the month loaded. Otherwise an offline refresh would show it again.
     private func forget(_ expense: ExpenseRecord, userId: UUID) {
         changedInBackground = true
+        ExpenseSpotlight.remove(expenseId: expense.id)
         if currentUserId == userId {
             expenses.removeAll { $0.id == expense.id }
             proposalExpenses.removeAll { $0.id == expense.id }
@@ -1406,6 +1456,8 @@ final class ExpenseStore: ObservableObject {
             let outcome = try await sendOrQueue(.deleteExpense(expense, recurringMode: recurringMode), userId: userId) {
                 try await activeRepository.delete(id: id)
             }
+            // Sent or saved to send: the expense may sit in a month that isn't loaded, so no reload would drop it.
+            ExpenseSpotlight.remove(expenseId: id)
             guard outcome == .sent else { return }
             if expense.isShared { await recordActivity(kind: .deleted, actorId: userId, expense: expense, recipients: expense.shares.map(\.userId).filter { $0 != userId }) }
             if let recurringId = expense.recurringId, let mode = recurringMode {
@@ -1419,6 +1471,7 @@ final class ExpenseStore: ObservableObject {
             }
         } else {
             try await primaryRepository.delete(id: id)
+            ExpenseSpotlight.remove(expenseId: id)
         }
     }
 
@@ -1599,7 +1652,12 @@ final class ExpenseStore: ObservableObject {
             if let index = proposalExpenses.firstIndex(where: { $0.id == id }) { proposalExpenses[index] = original }
             if let index = detachedExpenses.firstIndex(where: { $0.id == id }) { detachedExpenses[index] = original }
         }
-        if currentUserId == userId { summary = makeSummary(expenses, userId: userId) }
+        if currentUserId == userId {
+            summary = makeSummary(expenses, userId: userId)
+            // A refresh while Undo was showing may have taken the expense out of Search.
+            updateSpotlightIndex()
+            updateSpotlightForDetached(userId: userId)
+        }
         LoamFeedback.tap()
     }
 

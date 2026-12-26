@@ -153,6 +153,8 @@ final class AppLock: ObservableObject {
         switch result {
         case .success:
             setStored(enabled)
+            // Turning the lock off lists the loaded months in Search again, if the person still wants that.
+            if !enabled, !LaunchEnvironment.isAutomatedTest { AppServices.shared.expenseStore.updateSpotlightIndex() }
         case .unavailable:
             setStored(false)
             refreshMethod()
@@ -171,5 +173,7 @@ final class AppLock: ObservableObject {
     private func setStored(_ enabled: Bool) {
         isEnabled = enabled
         defaults.set(enabled, forKey: Self.enabledKey)
+        // Search shows amounts on a locked phone, so nothing stays listed once the lock is on.
+        if enabled { ExpenseSpotlight.removeAll() }
     }
 }
