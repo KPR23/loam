@@ -35,6 +35,17 @@ struct SpendingQuery: Equatable, Sendable {
     var categoryName: String?
 }
 
+extension SpendingQuery {
+    /// Every month the question needs, each once.
+    var months: [DatePeriod] {
+        var months: [DatePeriod] = []
+        for period in [period] + (comparison.map { [$0] } ?? []) {
+            for month in period.months where !months.contains(month) { months.append(month) }
+        }
+        return months
+    }
+}
+
 /// What one period came to.
 struct SpendingPeriodTotal: Equatable, Sendable {
     var period: SpendingPeriod
@@ -120,23 +131,34 @@ enum SpendingQueryEngine {
         currency: String = AppPreferences.defaultCurrencyCode,
         rates: ExchangeRates = .empty
     ) async throws -> SpendingAnswer {
-        var months: [DatePeriod] = []
-        for period in [query.period] + (query.comparison.map { [$0] } ?? []) {
-            for month in period.months where !months.contains(month) { months.append(month) }
+        let expenses = try await load(query.months) { month in
+            try await repository.fetchExpenses(for: userId, in: month)
         }
-        // The same expense must never count twice: an edit can move it to another month between two fetches,
-        // so the newest copy of each wins.
-        var newest: [UUID: ExpenseRecord] = [:]
-        for month in months {
-            for expense in try await repository.fetchExpenses(for: userId, in: month) {
-                if let known = newest[expense.id], known.updatedAt >= expense.updatedAt { continue }
-                newest[expense.id] = expense
-            }
-        }
-        let expenses = Array(newest.values)
         return try answer(
             query, expenses: expenses, userId: userId, categories: categories, currency: currency, rates: rates
         )
+    }
+
+    /// Fetches all the months at once: a year against a year is 24 requests, too slow one after another.
+    static func load(
+        _ months: [DatePeriod],
+        fetch: @escaping @Sendable (DatePeriod) async throws -> [ExpenseRecord]
+    ) async throws -> [ExpenseRecord] {
+        try await withThrowingTaskGroup(of: [ExpenseRecord].self) { group in
+            for month in months {
+                group.addTask { try await fetch(month) }
+            }
+            // The same expense must never count twice: an edit can move it to another month between two fetches,
+            // so the newest copy of each wins.
+            var newest: [UUID: ExpenseRecord] = [:]
+            for try await expenses in group {
+                for expense in expenses {
+                    if let known = newest[expense.id], known.updatedAt >= expense.updatedAt { continue }
+                    newest[expense.id] = expense
+                }
+            }
+            return Array(newest.values)
+        }
     }
 }
 

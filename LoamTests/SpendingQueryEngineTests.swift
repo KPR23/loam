@@ -30,6 +30,27 @@ final class SpendingQueryEngineTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(result.differencePercent), 66.666, accuracy: 0.01)
     }
 
+    func testMonthsAreFetchedTogetherAndTheNewestCopyOfAMovedExpenseWins() async throws {
+        let months = SpendingQuery(period: .year(2025), comparison: .year(2024)).months
+        XCTAssertEqual(months.count, 24)
+        var stale = personalExpense(100, spentAt: day(2025, 1, 31))
+        stale.updatedAt = day(2025, 2, 1)
+        var moved = stale
+        moved.spentAt = day(2025, 2, 1)
+        moved.updatedAt = day(2025, 2, 2)
+        let january = months[0], february = months[1]
+        let (old, new) = (stale, moved)
+        let gate = Gate(expected: months.count)
+
+        let loaded = try await SpendingQueryEngine.load(months) { month in
+            // Returns only once every month has been asked for, so one-at-a-time fetching would time out.
+            try await gate.arrive()
+            return month == january ? [old] : month == february ? [new] : []
+        }
+
+        XCTAssertEqual(loaded.map(\.spentAt), [new.spentAt])
+    }
+
     func testYearSumsEveryMonthOfThatYear() throws {
         let expenses = [
             personalExpense(100, spentAt: day(2025, 1, 1)),
@@ -116,5 +137,23 @@ final class SpendingQueryEngineTests: XCTestCase {
             userId: user, categories: [.custom(accented)], currency: "PLN", calendar: calendar
         )
         XCTAssertEqual(result.categoryName, "Żółć")
+    }
+}
+
+/// Holds every caller until `expected` of them are waiting at the same time.
+private actor Gate {
+    private let expected: Int
+    private var arrived = 0
+
+    init(expected: Int) {
+        self.expected = expected
+    }
+
+    func arrive() async throws {
+        arrived += 1
+        for _ in 0..<500 where arrived < expected {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        if arrived < expected { throw CancellationError() }
     }
 }
