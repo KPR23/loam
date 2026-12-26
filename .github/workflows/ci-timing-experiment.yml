@@ -9,11 +9,11 @@ jobs:
   trial:
     name: ${{ matrix.variant }}
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        variant: [single, half-1, half-2, no-animations, parallel-2]
+        variant: [on-first, off-first]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,12 +47,12 @@ jobs:
           nohup xcrun simctl bootstatus "$DEVICE_ID" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
 
       - name: Turn animations off
-        if: matrix.variant == 'no-animations'
+        if: always()
         run: |
           python3 - <<'PY'
           p = "Loam/LoamApp.swift"
           s = open(p).read()
-          s = s.replace("            UITestAppearance.startListening()\n", "            UITestAppearance.startListening()\n            UIView.setAnimationsEnabled(false)\n", 1)
+          s = s.replace("            UITestAppearance.startListening()\n", "            UITestAppearance.startListening()\n            if ProcessInfo.processInfo.environment[\"LOAM_NO_ANIMATIONS\"] != nil { UIView.setAnimationsEnabled(false) }\n", 1)
           open(p, "w").write(s)
           PY
       - name: Show Xcode version
@@ -172,24 +172,25 @@ jobs:
 
       - name: Wait for the simulator
         run: xcrun simctl bootstatus "${{ steps.simulator.outputs.device_id }}" -b
-      - name: Test
+      - name: Package cache size
+        run: du -sh .spm .spm/* "$RUNNER_TEMP"/DerivedData/* 2>/dev/null || true
+      - name: Test, with and without animations on the same simulator
         env:
           VARIANT: ${{ matrix.variant }}
+          DEVICE: ${{ steps.simulator.outputs.device_id }}
         run: |
           set -o pipefail
-          u=LoamUITests/LoamUITests
-          only=()
-          extra=()
-          case "$VARIANT" in
-            half-1) only=(-only-testing:LoamTests -only-testing:$u/testAddButtonsStayDisabledUntilThereIsAnAmount -only-testing:$u/testAddingWithDetailsUsesTheTitle -only-testing:$u/testCancellingAddSavesNothing) ;;
-            half-2) only=(-only-testing:$u/testAddTabReturnsToTheRightTabAndStartsEmpty -only-testing:$u/testDemoExpensesSurviveARelaunchAndCanBeDeleted -only-testing:$u/testEveryTabOpens -only-testing:$u/testSigningOutReturnsToSignIn) ;;
-            *) only=(-only-testing:LoamTests -only-testing:$u) ;;
-          esac
-          [[ $VARIANT == parallel-2 ]] && extra=(-parallel-testing-enabled YES -parallel-testing-worker-count 2)
-          xcodebuild test-without-building \
-            -xctestrun "$(ls "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun | head -1)" \
-            -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
-            "${only[@]}" ${extra[@]+"${extra[@]}"} \
-            -collect-test-diagnostics never \
-            -retry-tests-on-failure -test-iterations 3 \
-            | tee "$RUNNER_TEMP/test.log" | grep -E "Test Case|TEST EXECUTE|Clone|Executed"
+          run() {
+            if [[ $1 == off ]]; then xcrun simctl spawn "$DEVICE" launchctl setenv LOAM_NO_ANIMATIONS 1
+            else xcrun simctl spawn "$DEVICE" launchctl unsetenv LOAM_NO_ANIMATIONS; fi
+            start=$SECONDS
+            xcodebuild test-without-building \
+              -xctestrun "$(ls "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun | head -1)" \
+              -destination "platform=iOS Simulator,id=$DEVICE" \
+              -only-testing:LoamUITests/LoamUITests -collect-test-diagnostics never \
+              > "$RUNNER_TEMP/test-$2.log" 2>&1 || true
+            echo "RESULT pass=$2 animations=$1 total=$((SECONDS - start))s"
+            grep -E "Test Case .*(passed|failed)" "$RUNNER_TEMP/test-$2.log" | sed -E "s/.*LoamUITests (\w+)\]' (\w+) \(([0-9.]+).*/RESULT   \1 \2 \3/"
+          }
+          if [[ $VARIANT == on-first ]]; then order=(on on off on off); else order=(on off on off on); fi
+          for i in "${!order[@]}"; do run "${order[$i]}" "$i"; done
