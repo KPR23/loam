@@ -240,6 +240,30 @@ enum RequestedScreens {
             try test.capture("expense-long-details")
             test.closeSheet(titled: ["Expense"])
         },
+        // Needs `Scenario: shared-with-stranger`: Philip split with you and with Zosia, who has no account
+        // and is only Philip's friend.
+        "shared-with-stranger": { test in
+            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Cabin weekend")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "Cabin weekend is missing; use `Scenario: shared-with-stranger`")
+            row.tap()
+            test.settle(2)
+            try test.capture("shared-with-stranger-details")
+            test.app.swipeUp()
+            test.settle(1)
+            try test.capture("shared-with-stranger-split")
+            test.closeSheet(titled: ["Expense"])
+
+            row.swipeRight()
+            let suggest = test.app.buttons["Suggest changes"].firstMatch
+            XCTAssertTrue(suggest.waitForExistence(timeout: 5), "Suggest changes swipe action is missing")
+            suggest.tap()
+            test.settle(2)
+            test.app.swipeUp()
+            test.settle(1)
+            try test.capture("shared-with-stranger-suggest")
+            test.app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+            test.settle(1)
+        },
         // Needs `Scenario: paid-for-others`, where Philip paid for you ("Your pizza").
         "swipe-suggest-changes": { test in
             let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Your pizza")).firstMatch

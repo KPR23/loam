@@ -21,6 +21,8 @@ struct ExpenseDetailSheet: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var activityStore: ActivityStore
+    /// Names everyone on the expense, so the sheet updates when they load.
+    @EnvironmentObject private var connectionStore: ConnectionStore
     @Environment(\.dismiss) private var dismiss
 
     @State private var recurringRule: RecurringRuleRecord?
@@ -426,6 +428,9 @@ struct ExpenseDetailSheet: View {
                 guard let myUserId else { return }
                 await expenseStore.reloadForDetail(expenseId: initialExpense.id, userId: myUserId)
             }
+            .task(id: expense.shares.map(\.userId)) {
+                await connectionStore.loadMissingNames(for: expense.shares.map(\.userId))
+            }
             .task(id: historyReloadKey) {
                 await loadHistory()
             }
@@ -522,7 +527,7 @@ struct ExpenseDetailSheet: View {
             proposal: proposal,
             expense: expense,
             proposerName: proposerIsMe ? String(localized: "You") : SplitPartnerOption.displayName(for: proposal.proposedBy),
-            viewerId: myUserId,
+            nameFor: shareLabel(for:),
             awaitingReviewFrom: isOwner ? nil : ownerName,
             onAccept: isOwner && !isResponding ? { respond(to: proposal, accept: true) } : nil,
             onReject: isOwner && !isResponding ? { respond(to: proposal, accept: false) } : nil
@@ -824,6 +829,7 @@ struct ExpenseDetailSheet: View {
     .environmentObject(AuthSession())
     .environmentObject(ExpenseStore())
     .environmentObject(ActivityStore())
+    .environmentObject(ConnectionStore())
 }
 
 #Preview("Shared") {
@@ -843,6 +849,7 @@ struct ExpenseDetailSheet: View {
     .environmentObject(AuthSession())
     .environmentObject(ExpenseStore())
     .environmentObject(ActivityStore())
+    .environmentObject(ConnectionStore())
 }
 
 /// An action on an expense started outside its detail screen (swipe actions,

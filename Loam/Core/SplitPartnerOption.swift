@@ -88,7 +88,7 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
         return ordered
     }
 
-    static func displayName(for userId: UUID, fallback: String = String(localized: "Partner")) -> String {
+    static func displayName(for userId: UUID, fallback: String = String(localized: "Someone")) -> String {
         if let name = ConnectionDirectory.shared.name(for: userId) { return name }
         #if DEBUG
         if let account = TestAccount.configured.first(where: { $0.userId == userId }) {
@@ -98,13 +98,22 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
         return fallback
     }
 
-    static func displayNames(for userIds: some Sequence<UUID>, fallback: String = String(localized: "Partner")) -> String {
+    static func displayNames(for userIds: some Sequence<UUID>, fallback: String = String(localized: "Someone")) -> String {
         let names = userIds.map { displayName(for: $0, fallback: fallback) }
         guard !names.isEmpty else { return fallback }
         // "Anna, Bob, and Carol" in English, "Anna, Bob i Carol" in Polish.
         return names.formatted(.list(type: .and))
     }
 
+}
+
+/// Names the server sends, some of which stand in for a person and need translating.
+/// Translate them when showing them: saved copies keep the server's text, so they follow the app's language.
+enum ServerName {
+    /// Account deletion replaces a name with this English text.
+    static func localized(_ name: String) -> String {
+        name == "Deleted user" ? String(localized: "Deleted user") : name
+    }
 }
 
 /// Lightweight persistence for recent split-partner quick picks (most-recent first).

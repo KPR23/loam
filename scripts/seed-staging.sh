@@ -66,11 +66,11 @@ PHILIP="$(value LOAM_TEST_PHILIP_USER_ID)"
 uuid='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
 [[ $JULIA =~ $uuid && $PHILIP =~ $uuid ]] || { echo "No Julia/Philip user IDs in $SECRETS (scripts/create-test-personas.sh)" >&2; exit 1; }
 
-# Expenses whose every participant is Julia, Philip or one of Julia's friends without an account, by creator.
+# Expenses whose every participant is Julia, Philip or a friend without an account of either, by creator.
 SELECT_SQL="
 with allowed(id) as (
   select :'julia'::uuid union select :'philip'::uuid
-  union select p.id from public.profile p where p.managed_by = :'julia'::uuid
+  union select p.id from public.profile p where p.managed_by in (:'julia'::uuid, :'philip'::uuid)
 )
 select e.id, e.created_by from public.expense e
 where e.created_by in (:'julia'::uuid, :'philip'::uuid)
