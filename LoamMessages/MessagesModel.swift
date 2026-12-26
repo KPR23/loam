@@ -224,7 +224,10 @@ final class MessagesModel {
             do {
                 try await backend.respond(to: card.id, action: action)
                 if let status = ExpenseBubbleStatus(answer: action), !card.cameFromList { didAnswer?(summary, status) }
-                await loadCard(id: card.id, userId: account.userId, backend: backend)
+                await loadCard(
+                    id: card.id, userId: account.userId, backend: backend,
+                    knownPayer: content.payerName.map { (id: summary.paidBy, name: $0) }
+                )
             } catch {
                 guard case .expense(var failed) = screen, failed.id == card.id else { return }
                 // Another device may have answered first, so what the card says may be stale.
@@ -235,12 +238,18 @@ final class MessagesModel {
         }
     }
 
-    private func loadCard(id: UUID, userId: UUID, backend: ExpenseBackend) async {
+    private func loadCard(
+        id: UUID, userId: UUID, backend: ExpenseBackend, knownPayer: (id: UUID, name: String)? = nil
+    ) async {
         do {
             let summary = try await backend.expense(id: id)
             let payer: String?
             if let summary, summary.paidBy != userId {
-                payer = await backend.displayName(of: summary.paidBy)
+                if let knownPayer, knownPayer.id == summary.paidBy {
+                    payer = knownPayer.name
+                } else {
+                    payer = await backend.displayName(of: summary.paidBy)
+                }
             } else {
                 payer = nil
             }
