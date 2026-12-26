@@ -13035,6 +13035,776 @@
           }
         }
       }
+    },
+    "Fork and knife in a circle": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widelec i nóż w kółku"
+          }
+        }
+      }
+    },
+    "Bus": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autobus"
+          }
+        }
+      }
+    },
+    "House": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dom"
+          }
+        }
+      }
+    },
+    "Ticket": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilet"
+          }
+        }
+      }
+    },
+    "Shopping bag": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torba na zakupy"
+          }
+        }
+      }
+    },
+    "Airplane in a circle": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samolot w kółku"
+          }
+        }
+      }
+    },
+    "Three dots": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trzy kropki"
+          }
+        }
+      }
+    },
+    "Fuel pump": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dystrybutor paliwa"
+          }
+        }
+      }
+    },
+    "Cup and saucer": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filiżanka ze spodkiem"
+          }
+        }
+      }
+    },
+    "Graduation cap": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biret"
+          }
+        }
+      }
+    },
+    "Open book": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwarta książka"
+          }
+        }
+      }
+    },
+    "T-shirt": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koszulka"
+          }
+        }
+      }
+    },
+    "Wrench and screwdriver": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klucz i śrubokręt"
+          }
+        }
+      }
+    },
+    "Runner": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biegacz"
+          }
+        }
+      }
+    },
+    "Film strip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taśma filmowa"
+          }
+        }
+      }
+    },
+    "Stethoscope": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stetoskop"
+          }
+        }
+      }
+    },
+    "Tram": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tramwaj"
+          }
+        }
+      }
+    },
+    "Double bed": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Łóżko dwuosobowe"
+          }
+        }
+      }
+    },
+    "Wi-Fi": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
+        }
+      }
+    },
+    "Takeaway food and drink": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedzenie i napój na wynos"
+          }
+        }
+      }
+    },
+    "Wine glass": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kieliszek wina"
+          }
+        }
+      }
+    },
+    "Birthday cake": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tort urodzinowy"
+          }
+        }
+      }
+    },
+    "Carrot": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marchewka"
+          }
+        }
+      }
+    },
+    "Basket": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koszyk na zakupy"
+          }
+        }
+      }
+    },
+    "Scooter": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hulajnoga"
+          }
+        }
+      }
+    },
+    "Ferry": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prom"
+          }
+        }
+      }
+    },
+    "Sailboat": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żaglówka"
+          }
+        }
+      }
+    },
+    "Parking sign": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znak parkingu"
+          }
+        }
+      }
+    },
+    "Train": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pociąg"
+          }
+        }
+      }
+    },
+    "Dumbbell": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hantle"
+          }
+        }
+      }
+    },
+    "Yoga": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joga"
+          }
+        }
+      }
+    },
+    "Hiker": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turysta na szlaku"
+          }
+        }
+      }
+    },
+    "Football": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piłka nożna"
+          }
+        }
+      }
+    },
+    "Tennis racket": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rakieta tenisowa"
+          }
+        }
+      }
+    },
+    "Swimmer": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pływak"
+          }
+        }
+      }
+    },
+    "Pills": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabletki"
+          }
+        }
+      }
+    },
+    "First aid kit": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apteczka"
+          }
+        }
+      }
+    },
+    "Syringe": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strzykawka"
+          }
+        }
+      }
+    },
+    "Glasses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okulary"
+          }
+        }
+      }
+    },
+    "Comb": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grzebień"
+          }
+        }
+      }
+    },
+    "Scissors": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nożyczki"
+          }
+        }
+      }
+    },
+    "Phone": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon"
+          }
+        }
+      }
+    },
+    "Laptop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laptop"
+          }
+        }
+      }
+    },
+    "Headphones": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Słuchawki"
+          }
+        }
+      }
+    },
+    "Television": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telewizor"
+          }
+        }
+      }
+    },
+    "Printer": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drukarka"
+          }
+        }
+      }
+    },
+    "Light bulb": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żarówka"
+          }
+        }
+      }
+    },
+    "Water drop": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kropla wody"
+          }
+        }
+      }
+    },
+    "Washing machine": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pralka"
+          }
+        }
+      }
+    },
+    "Sofa": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanapa"
+          }
+        }
+      }
+    },
+    "Hammer": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Młotek"
+          }
+        }
+      }
+    },
+    "Two people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dwie osoby"
+          }
+        }
+      }
+    },
+    "Smiling face": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uśmiechnięta buźka"
+          }
+        }
+      }
+    },
+    "Hare": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zając"
+          }
+        }
+      }
+    },
+    "Ant": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mrówka"
+          }
+        }
+      }
+    },
+    "Banknote": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banknot"
+          }
+        }
+      }
+    },
+    "Percent sign": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znak procentu"
+          }
+        }
+      }
+    },
+    "Rising chart": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosnący wykres"
+          }
+        }
+      }
+    },
+    "Bank building": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budynek banku"
+          }
+        }
+      }
+    },
+    "Briefcase": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teczka"
+          }
+        }
+      }
+    },
+    "Shield": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarcza"
+          }
+        }
+      }
+    },
+    "Beach umbrella": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parasol plażowy"
+          }
+        }
+      }
+    },
+    "Tent": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namiot"
+          }
+        }
+      }
+    },
+    "Mountains": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Góry"
+          }
+        }
+      }
+    },
+    "Suitcase": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walizka"
+          }
+        }
+      }
+    },
+    "Party popper": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuba z konfetti"
+          }
+        }
+      }
+    },
+    "Balloon": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balon"
+          }
+        }
+      }
+    },
+    "Theatre masks": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maski teatralne"
+          }
+        }
+      }
+    },
+    "Paint palette": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paleta malarska"
+          }
+        }
+      }
+    },
+    "Guitars": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gitary"
+          }
+        }
+      }
+    },
+    "Popcorn": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Popcorn"
+          }
+        }
+      }
+    },
+    "Pencil and ruler": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ołówek i linijka"
+          }
+        }
+      }
+    },
+    "Bell": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzwonek"
+          }
+        }
+      }
+    },
+    "Health record": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta zdrowia"
+          }
+        }
+      }
+    },
+    "Sparkling hands": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dłonie z iskierkami"
+          }
+        }
+      }
+    },
+    "Medical cross": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krzyż medyczny"
+          }
+        }
+      }
+    },
+    "Price tag": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metka z ceną"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
