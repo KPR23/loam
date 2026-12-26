@@ -138,6 +138,33 @@ final class OfflineSyncTests: LocalStorageTestCase {
         XCTAssertEqual(store.summary.totalMine.amountMinor, 900)
     }
 
+    func testReturningToLoamFetchesTheRecurringRulesOnce() async throws {
+        let store = makeStore()
+        await store.refresh(userId: me)
+        try await store.addPersonal(amountMinor: 900, category: .groceries, title: "Lidl", note: nil, spentAt: Date(), userId: me, reloads: false)
+        var fetches = 0
+        var failsNext = false
+        store.activeRulesLookup = { _ in
+            fetches += 1
+            guard failsNext else { return [] }
+            failsNext = false
+            throw ExpenseRepositoryError.notFound
+        }
+
+        await store.refreshOnForeground(userId: me) { me }
+        XCTAssertEqual(fetches, 1, "The reload of a changed month also covers the reminders")
+
+        fetches = 0
+        await store.refreshOnForeground(userId: me) { me }
+        XCTAssertEqual(fetches, 1, "Without a reload the reminders are still rescheduled")
+
+        try await store.addPersonal(amountMinor: 500, category: .dining, title: "Coffee", note: nil, spentAt: Date(), userId: me, reloads: false)
+        fetches = 0
+        failsNext = true
+        await store.refreshOnForeground(userId: me) { me }
+        XCTAssertEqual(fetches, 2, "Rules that failed to load with the month are fetched again")
+    }
+
     func testUndoingAnExpenseThatAlreadySyncedDeletesIt() async throws {
         let store = makeStore()
         let id = try await store.addPersonal(amountMinor: 900, category: .groceries, title: "Lidl", note: nil, spentAt: Date(), userId: me, reloads: false)

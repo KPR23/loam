@@ -37,6 +37,8 @@ final class ExpenseStore: ObservableObject {
     /// Recurring generations started and still running, so `refresh` can tell when another one overlapped its own.
     private var startedGenerations = 0
     private var runningGenerations = 0
+    /// Replaces the backend lookup of active recurring rules, so tests can count it and make it fail.
+    var activeRulesLookup: (@MainActor (UUID) async throws -> [RecurringRuleRecord])?
     /// Keeps changes made offline until they sync; tests use their own.
     var sync: OfflineSync = .shared
     /// Files the member's share of other people's expenses under their own categories once it is
@@ -58,6 +60,8 @@ final class ExpenseStore: ObservableObject {
     var onExpensesReloaded: (@MainActor () -> Void)?
     /// Set by background writes that skipped the reload, so the list catches up once Loam is open.
     private var changedInBackground = false
+    /// Counts the reloads that got as far as rescheduling the recurring reminders.
+    private var reloadReminderReschedules = 0
 
     var pendingAcceptanceExpenses: [ExpenseRecord] {
         expenses.filter { expense in
@@ -162,9 +166,23 @@ final class ExpenseStore: ObservableObject {
     }
 
     /// Reloads only when a background write skipped its reload since the last refresh.
-    func refreshIfChangedInBackground(userId: UUID?) async {
-        guard changedInBackground else { return }
+    /// Returns whether the reload also rescheduled the recurring reminders.
+    @discardableResult
+    func refreshIfChangedInBackground(userId: UUID?) async -> Bool {
+        guard changedInBackground else { return false }
+        let reschedulesBefore = reloadReminderReschedules
         await refresh(userId: userId)
+        return reloadReminderReschedules != reschedulesBefore
+    }
+
+    /// Catches up on returning to Loam and reschedules the recurring reminders, fetching the rules once.
+    /// `accountId` is read after the reload, in case the account changed meanwhile.
+    func refreshOnForeground(userId: UUID?, accountId: () -> UUID?) async {
+        let rescheduled = await refreshIfChangedInBackground(userId: userId)
+        // Without a reload that got that far (nothing changed, offline, failed), do it here.
+        if !rescheduled, let accountId = accountId() {
+            await rescheduleRecurringReminders(userId: accountId)
+        }
     }
 
     /// Loads the active month only if it hasn't been loaded yet, so switching back to Expenses keeps what is shown.
@@ -278,13 +296,14 @@ final class ExpenseStore: ObservableObject {
 
         // Rules and proposals are independent, so both are requested before either is applied.
         let repository = primaryRepository
-        async let rulesLoad = repository.fetchActiveRecurringRules(for: userId)
+        async let rulesLoad = fetchActiveRules(for: userId)
         async let proposalsLoad = repository.fetchPendingProposals(for: userId)
 
         if let rules = try? await rulesLoad {
             guard refreshID == requestID else { return }
             failingRecurringRules = rules.filter { $0.generationFailure != nil }
             await rescheduleRecurringReminders(userId: userId, rules: rules)
+            reloadReminderReschedules += 1
         }
 
         guard refreshID == requestID else { return }
@@ -1824,8 +1843,13 @@ final class ExpenseStore: ObservableObject {
     }
 
     func rescheduleRecurringReminders(userId: UUID) async {
-        guard let active = try? await primaryRepository.fetchActiveRecurringRules(for: userId) else { return }
+        guard let active = try? await fetchActiveRules(for: userId) else { return }
         await RecurringExpenseNotifier.shared.reschedule(rules: active, userId: userId)
+    }
+
+    private func fetchActiveRules(for userId: UUID) async throws -> [RecurringRuleRecord] {
+        if let activeRulesLookup { return try await activeRulesLookup(userId) }
+        return try await primaryRepository.fetchActiveRecurringRules(for: userId)
     }
 
     private func rescheduleRecurringReminders(userId: UUID, rules: [RecurringRuleRecord]) async {
