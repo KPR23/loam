@@ -88,7 +88,7 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
         return ordered
     }
 
-    static func displayName(for userId: UUID, fallback: String = String(localized: "Partner")) -> String {
+    static func displayName(for userId: UUID, fallback: String = String(localized: "Someone")) -> String {
         if let name = ConnectionDirectory.shared.name(for: userId) { return name }
         #if DEBUG
         if let account = TestAccount.configured.first(where: { $0.userId == userId }) {
@@ -98,7 +98,7 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
         return fallback
     }
 
-    static func displayNames(for userIds: some Sequence<UUID>, fallback: String = String(localized: "Partner")) -> String {
+    static func displayNames(for userIds: some Sequence<UUID>, fallback: String = String(localized: "Someone")) -> String {
         let names = userIds.map { displayName(for: $0, fallback: fallback) }
         guard !names.isEmpty else { return fallback }
         // "Anna, Bob, and Carol" in English, "Anna, Bob i Carol" in Polish.
