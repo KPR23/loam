@@ -8,10 +8,11 @@ actor SupabaseConnectionRepository: ConnectionRepository {
     func listConnections() async throws -> [SplitPartnerOption] {
         struct Row: Decodable { let userId: UUID; let displayName: String; enum CodingKeys: String, CodingKey { case userId = "user_id", displayName = "display_name" } }
         struct PlaceholderRow: Decodable { let userId: UUID; enum CodingKeys: String, CodingKey { case userId = "user_id" } }
-        let rows: [Row] = try await client.rpc("list_connections").execute().value
-        let placeholders: [PlaceholderRow] = try await client.rpc("list_placeholder_friends").execute().value
-        let placeholderIds = Set(placeholders.map(\.userId))
-        return rows.map {
+        async let rows: [Row] = client.rpc("list_connections").execute().value
+        async let placeholders: [PlaceholderRow] = client.rpc("list_placeholder_friends").execute().value
+        let (connections, placeholderRows) = try await (rows, placeholders)
+        let placeholderIds = Set(placeholderRows.map(\.userId))
+        return connections.map {
             SplitPartnerOption(userId: $0.userId, displayName: $0.displayName, isPlaceholder: placeholderIds.contains($0.userId))
         }
     }
