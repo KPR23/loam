@@ -19,10 +19,9 @@ struct Money: Hashable, Codable, Sendable, Comparable {
 
         let normalized = trimmed.replacingOccurrences(of: ",", with: ".")
         let parts = normalized.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count <= 2 else { return nil }
 
         let majorPart = String(parts[0])
-        guard !majorPart.isEmpty, let major = Int(majorPart), major >= 0 else { return nil }
+        guard let major = Int(majorPart) else { return nil }
 
         let fraction: Int
         if parts.count == 2 {
@@ -30,7 +29,7 @@ struct Money: Hashable, Codable, Sendable, Comparable {
             if fracRaw.isEmpty {
                 fraction = 0
             } else {
-                guard fracRaw.count <= 2, fracRaw.allSatisfy(\.isNumber), let fracDigits = Int(fracRaw) else {
+                guard fracRaw.count <= 2, let fracDigits = Int(fracRaw) else {
                     return nil
                 }
                 fraction = fracRaw.count == 1 ? fracDigits * 10 : fracDigits
