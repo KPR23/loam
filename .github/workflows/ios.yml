@@ -40,7 +40,12 @@ jobs:
     timeout-minutes: 5
     outputs:
       app: ${{ steps.diff.outputs.app }}
+      tested: ${{ steps.tested.outputs.tested }}
+      hash: ${{ steps.tested.outputs.hash }}
       shards: ${{ steps.tests.outputs.shards }}
+    permissions:
+      contents: read
+      actions: read
     env:
       # Test shards. Keep in step with the test job's matrix.
       SHARDS: 3
@@ -60,6 +65,29 @@ jobs:
             echo app=true >> "$GITHUB_OUTPUT"
           else
             echo app=false >> "$GITHUB_OUTPUT"
+          fi
+
+      # A hash of the files that feed the app build (the same paths as on.push.paths), as checked out: on a
+      # pull request that is the merge with the base, which is what its tests run. A passing run records it
+      # (Build & Test, below). A rebase merge often lands exactly those files, so main then only builds, to
+      # save the build products for later runs, and leaves the test Macs to open pull requests. Release
+      # branches, and anything unclear, run the tests. Fork runs' records don't count.
+      - name: Check whether these files already passed the tests
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files="$(git ls-tree HEAD -- Loam LoamMessages LoamTests LoamUITests Loam.xcodeproj project.yml scripts/check-localizations.py .github/workflows/ios.yml)"
+          hash="$(git hash-object --stdin <<< "$files")"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main ]] || exit 0
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ios-tested-$hash&per_page=100" \
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length' || true)"
+          if [[ $passed =~ ^[1-9] ]]; then
+            echo "The tests already passed on these app files, so they are skipped"
+            echo tested=true >> "$GITHUB_OUTPUT"
+          else
+            echo "No passing run on record for these app files, so they get tested"
           fi
 
       # Picked here, on Linux, so the test Macs don't spend a minute checking out the repository. The first
@@ -262,7 +290,7 @@ jobs:
   test:
     name: Tests (${{ matrix.shard }}/3)
     needs: [changes, build]
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: macos-26
     timeout-minutes: 40
     permissions:
@@ -361,7 +389,8 @@ jobs:
           xcrun simctl delete "${{ steps.simulator.outputs.device_id }}"
 
   # The check main requires. It passes when the build and every test job passed, or when they were
-  # skipped because the pull request doesn't touch the app.
+  # skipped because the pull request doesn't touch the app. On main the tests are also skipped when an
+  # earlier run passed them on the same app files.
   build-and-test:
     name: Build & Test
     needs: [changes, build, test]
@@ -371,6 +400,7 @@ jobs:
     steps:
       - env:
           APP_CHANGED: ${{ needs.changes.outputs.app }}
+          TESTED: ${{ needs.changes.outputs.tested }}
           CHANGES: ${{ needs.changes.result }}
           BUILD: ${{ needs.build.result }}
           TEST: ${{ needs.test.result }}
@@ -381,4 +411,22 @@ jobs:
             echo "No changes to the app, its tests or its project, so there is nothing to build."
             exit 0
           fi
-          [[ $BUILD == success && $TEST == success ]]
+          if [[ $TESTED == true ]]; then
+            [[ $BUILD == success ]]
+          else
+            [[ $BUILD == success && $TEST == success ]]
+          fi
+
+      # Recorded only after the tests actually ran and passed, for main's check in the changes job.
+      - name: Note the tested files
+        if: needs.changes.outputs.app == 'true' && needs.test.result == 'success'
+        run: echo "${{ github.sha }}" > tested.txt
+
+      - name: Record the tested files
+        if: needs.changes.outputs.app == 'true' && needs.test.result == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-tested-${{ needs.changes.outputs.hash }}
+          path: tested.txt
+          retention-days: 30
+          overwrite: true
