@@ -160,7 +160,7 @@ Every push to a release branch migrates production at once. GitHub only offers r
 
 Once a month, check dependencies Dependabot doesn't cover (it only updates GitHub Actions): the Swift packages in `Loam.xcodeproj` (`Package.resolved`), the `npm:` imports in `supabase/functions`, and the Deno and `cloudflared` versions pinned in `.github/workflows`. Update them in a PR to `main`, not on a release branch.
 
-`main` accepts changes through pull requests that pass `verify-database` and `test-functions`. Merges rebase or squash, so history stays linear, and merged branches are deleted. Release branches reject force pushes.
+`main` accepts changes through pull requests that pass `verify-database`, `test-functions`, `Build & Test`, `swiftlint` and `localizations`. Merges rebase or squash, so history stays linear, and merged branches are deleted. Release branches reject force pushes.
 
 **Export compliance:** `Info.plist` sets `ITSAppUsesNonExemptEncryption = false` (HTTPS/Supabase only — no custom crypto). That skips the manual “App Encryption Documentation” step in App Store Connect and prevents TestFlight post-actions from hanging while waiting for compliance.
 
