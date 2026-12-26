@@ -63,7 +63,7 @@ private struct ExpenseRow: View {
 extension SharedExpenseSummary {
     /// The day the expense was made, when the database's text reads as one.
     var date: Date? {
-        try? Date(spentAt, strategy: .iso8601.year().month().day())
+        CalendarDateCodec.date(from: spentAt)
     }
 }
 
