@@ -38,19 +38,9 @@ final class CategoryCustomizer: @unchecked Sendable {
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
            let saved = try? JSONDecoder().decode([String: CategoryStyleOverride].self, from: data) {
-            overrides = Self.normalized(saved)
-            if overrides != saved { persistLocked() }
+            overrides = saved
         } else {
             overrides = [:]
-        }
-    }
-
-    /// Earlier versions saved the built-in color when it was picked from the swatches; drop those
-    /// so they follow the default again.
-    static func normalized(_ saved: [String: CategoryStyleOverride]) -> [String: CategoryStyleOverride] {
-        saved.reduce(into: [:]) { result, entry in
-            let style = ExpenseCategory(rawValue: entry.key).map(entry.value.normalized(for:)) ?? entry.value
-            if !style.isEmpty { result[entry.key] = style }
         }
     }
 

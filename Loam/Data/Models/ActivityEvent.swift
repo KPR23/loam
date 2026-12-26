@@ -61,7 +61,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     let expenseTotalMinor: Int
     let currency: String
     /// For an edit: what it changed. Only the backend provides it.
-    let changes: [ActivityChange]
+    var changes: [ActivityChange] = []
 
     enum CodingKeys: String, CodingKey {
         case id, occurredAt, kind, actorId, actorName, recipientId, recipientName, recipientNames, recipientIds
@@ -82,33 +82,6 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         self.categoryLabel = categoryLabel
         self.expenseTotalMinor = expenseTotalMinor; self.currency = currency
         self.changes = changes
-    }
-
-    init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        id = try values.decode(UUID.self, forKey: .id)
-        occurredAt = try values.decode(Date.self, forKey: .occurredAt)
-        kind = try values.decode(ActivityEventKind.self, forKey: .kind)
-        actorId = try values.decode(UUID.self, forKey: .actorId)
-        actorName = try values.decode(String.self, forKey: .actorName)
-        recipientId = try values.decodeIfPresent(UUID.self, forKey: .recipientId)
-        recipientName = try values.decodeIfPresent(String.self, forKey: .recipientName)
-        recipientNames = try values.decodeIfPresent([String].self, forKey: .recipientNames)
-            ?? (recipientName.map { [$0] } ?? [])
-        recipientIds = try values.decodeIfPresent([UUID].self, forKey: .recipientIds)
-            ?? (recipientId.map { [$0] } ?? [])
-        expenseId = try values.decodeIfPresent(UUID.self, forKey: .expenseId)
-        repaymentId = try values.decodeIfPresent(UUID.self, forKey: .repaymentId)
-        expenseTitle = try values.decode(String.self, forKey: .expenseTitle)
-        previousExpenseTitle = try values.decodeIfPresent(String.self, forKey: .previousExpenseTitle)
-        usedAppleIntelligence = try values.decodeIfPresent(Bool.self, forKey: .usedAppleIntelligence)
-        previousCategoryLabel = try values.decodeIfPresent(String.self, forKey: .previousCategoryLabel)
-        categoryLabel = try values.decodeIfPresent(String.self, forKey: .categoryLabel)
-        category = try values.decode(ExpenseCategory.self, forKey: .category)
-        affectedShareMinor = try values.decode(Int.self, forKey: .affectedShareMinor)
-        expenseTotalMinor = try values.decode(Int.self, forKey: .expenseTotalMinor)
-        currency = try values.decode(String.self, forKey: .currency)
-        changes = []
     }
 
     /// A built-in category's key shows in the reader's language; a custom category shows its own name.
