@@ -18,7 +18,9 @@ struct BalancesView: View {
         return connectionStore.connections.filter { !open.contains($0.userId) }
     }
 
-    private var isEmpty: Bool { snapshot.balances.isEmpty && connectionStore.connections.isEmpty }
+    private var isEmpty: Bool {
+        snapshot.balances.isEmpty && (snapshot.managed ?? []).isEmpty && connectionStore.connections.isEmpty
+    }
 
     /// True from the first frame until the first load ends, so neither the empty state nor a
     /// half-filled list shows before the balances arrive.
@@ -69,6 +71,7 @@ struct BalancesView: View {
 
                     peopleSection(String(localized: "Owed to you"), balances: credits)
                     peopleSection(String(localized: "You owe"), balances: debts)
+                    managedSection
 
                     if !settledPeople.isEmpty {
                         Section {
@@ -145,10 +148,7 @@ struct BalancesView: View {
                             captionColor: BalanceTone.color(for: balance.amountMinor),
                             awaitingNote: awaitingNote(for: balance.personId, currencyCode: balance.currencyCode)
                         ) {
-                            Text(MoneyFormatter.string(from: balance.money))
-                                .font(.system(.body, design: .rounded).weight(.semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(HomeTheme.text)
+                            amount(balance.money)
                         }
                     }
                 }
@@ -157,6 +157,38 @@ struct BalancesView: View {
             }
             .listRowBackground(HomeTheme.surface)
         }
+    }
+
+    /// Debts of people without an account whom the viewer added. They belong to others, so there is nothing to open or settle.
+    @ViewBuilder
+    private var managedSection: some View {
+        if let managed = snapshot.managed, !managed.isEmpty {
+            Section {
+                ForEach(managed) { balance in
+                    BalancePersonRow(
+                        personId: balance.fromUserId,
+                        name: balance.fromName,
+                        caption: String(localized: "Owes \(balance.toName)"),
+                        captionColor: HomeTheme.secondary,
+                        opensHistory: false
+                    ) {
+                        amount(balance.money)
+                    }
+                }
+            } header: {
+                sectionHeader(String(localized: "People without an account"))
+            } footer: {
+                Text("What people you added and others owe each other. The other person records repayments.")
+            }
+            .listRowBackground(HomeTheme.surface)
+        }
+    }
+
+    private func amount(_ money: Money) -> some View {
+        Text(MoneyFormatter.string(from: money))
+            .font(.system(.body, design: .rounded).weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(HomeTheme.text)
     }
 
     /// Expenses you paid still count toward balances only once the other person accepts them.
@@ -328,7 +360,9 @@ private struct BalancesHero: View {
             Text("All settled up")
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .foregroundStyle(HomeTheme.text)
-            Text("Nobody owes anything right now. Open a friend to see what you’ve shared.")
+            Text(snapshot.managed?.isEmpty == false
+                ? "You don’t owe anyone, and nobody owes you."
+                : "Nobody owes anything right now. Open a friend to see what you’ve shared.")
                 .font(.subheadline)
                 .foregroundStyle(HomeTheme.secondary)
                 .multilineTextAlignment(.center)
@@ -349,6 +383,7 @@ private struct BalancePersonRow<Trailing: View>: View {
     let captionColor: Color
     /// Shares this person hasn't accepted yet, which the balance leaves out.
     var awaitingNote: String? = nil
+    var opensHistory = true
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
@@ -388,7 +423,7 @@ private struct BalancePersonRow<Trailing: View>: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Shows your history with \(name)")
+        .accessibilityHint(opensHistory ? Text("Shows your history with \(name)") : Text(verbatim: ""))
     }
 }
 

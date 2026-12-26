@@ -27,7 +27,7 @@ struct SupabaseNotificationRepository: NotificationRepository {
 
     /// Which push `loc-key`s this build's catalog has; see `PUSH_STRINGS` in
     /// `supabase/functions/_shared/push_content.ts`. The server sends English text to builds without one.
-    private static let pushStringsVersion = 1
+    private static let pushStringsVersion = 2
 
     func registerDevice(token: String, environment: PushEnvironment) async throws {
         struct Params: Encodable {
