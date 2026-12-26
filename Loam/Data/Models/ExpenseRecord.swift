@@ -114,10 +114,8 @@ struct ExpenseRecord: Identifiable, Codable, Hashable, Sendable {
     /// The on-device repository stores this alongside the title so both are written together.
     var walletTitleCorrection: WalletTitleCorrection?
     var walletCategoryCorrection: WalletCategoryCorrection?
-    /// How many of the versions so far were AI corrections (nil before any). Like the server, the
-    /// AI only changes an expense while every version was one, so a member's edit or revert ends it.
+    /// How many of the versions so far were AI corrections (nil before any).
     var aiCorrectionCount: Int?
-    var onlyAICorrectionsSoFar: Bool { (version ?? 1) == 1 + (aiCorrectionCount ?? 0) }
 
     init(
         id: UUID = UUID(),

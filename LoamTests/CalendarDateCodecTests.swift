@@ -38,7 +38,7 @@ final class DatePeriodTests: LocalStorageTestCase {
 
     func testPeriodFromDateAndStartOfMonth() {
         XCTAssertEqual(DatePeriod(from: day(2026, 9, 30)), .month(year: 2026, month: 9))
-        XCTAssertEqual(DatePeriod.startOfMonth(for: day(2026, 9, 30)), day(2026, 9, 1))
+        XCTAssertEqual(DatePeriod(from: day(2026, 9, 30)).anchorDate, day(2026, 9, 1))
     }
 
     /// Expenses are stored as days in the selected time zone, so the month

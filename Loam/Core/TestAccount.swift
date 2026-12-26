@@ -38,10 +38,6 @@ enum TestAccount: String, CaseIterable, Identifiable {
         }
     }
 
-    static func contains(userId: UUID) -> Bool {
-        configured.contains { $0.userId == userId }
-    }
-
     static var configured: [TestAccount] {
         guard SupabaseConfig.allowsTestAccounts else { return [] }
         return allCases.filter(\.isConfigured)
