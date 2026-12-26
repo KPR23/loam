@@ -216,9 +216,8 @@ enum ProductEvent {
     case onboardingPageViewed(page: String, position: Int, secondsIn: Int)
     /// Skip was tapped on `page`. Sent with the summary.
     case onboardingSkipped(fromPage: String)
-    /// The account's first expense on a fresh install, once per account. `hoursSinceInstall` is nil
-    /// only in tests.
-    case firstExpenseCreated(shared: Bool, source: ExpenseSource, hoursSinceInstall: Int?)
+    /// The account's first expense on a fresh install, once per account.
+    case firstExpenseCreated(shared: Bool, source: ExpenseSource, hoursSinceInstall: Int)
     /// A friend invitation (code) was created. Not whether it was then sent or used.
     case inviteCreated
     /// The Pro paywall appeared. `source` is the screen that opened it.
@@ -272,7 +271,7 @@ enum ProductEvent {
         case let .onboardingSkipped(fromPage):
             ["from_page": fromPage]
         case let .firstExpenseCreated(shared, source, hoursSinceInstall):
-            Self.firstExpenseProperties(shared: shared, source: source, hoursSinceInstall: hoursSinceInstall)
+            ["shared": shared, "source": source.rawValue, "hours_since_install": hoursSinceInstall]
         case let .paywallViewed(source), let .paywallDismissed(source):
             ["source": source]
         case let .notificationsPromptAnswered(trigger, allowed):
@@ -304,14 +303,6 @@ private extension Telemetry {
             scope.setLevel(.warning)
             scope.setContext(value: event.properties ?? [:], key: "apple_pay_input")
         }
-    }
-}
-
-private extension ProductEvent {
-    static func firstExpenseProperties(shared: Bool, source: ExpenseSource, hoursSinceInstall: Int?) -> [String: Any] {
-        var properties: [String: Any] = ["shared": shared, "source": source.rawValue]
-        if let hoursSinceInstall { properties["hours_since_install"] = hoursSinceInstall }
-        return properties
     }
 }
 
