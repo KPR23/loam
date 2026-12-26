@@ -4,6 +4,8 @@ import SwiftUI
 @MainActor
 final class ConnectionStore: ObservableObject {
     @Published private(set) var connections: [SplitPartnerOption] = []
+    /// Everyone on the viewer's expenses, friends or not. Only names them; new splits offer `connections`.
+    @Published private(set) var sharedPeople: [SplitPartnerOption] = []
     @Published private(set) var isLoading = false
     @Published private(set) var hasLoadedConnections = false
     @Published var lastError: String? {
@@ -16,6 +18,7 @@ final class ConnectionStore: ObservableObject {
     func refresh(userId: UUID?) async {
         if accountId != userId {
             connections = []
+            sharedPeople = []
             ConnectionDirectory.shared.replace([])
             hasLoadedConnections = false
             lastError = nil
@@ -23,6 +26,7 @@ final class ConnectionStore: ObservableObject {
         accountId = userId
         guard let userId, let client = SupabaseClientProvider.shared else {
             connections = []
+            sharedPeople = []
             ConnectionDirectory.shared.replace([])
             hasLoadedConnections = false
             return
@@ -30,19 +34,54 @@ final class ConnectionStore: ObservableObject {
         let token = UUID(); requestID = token; isLoading = true
         defer { if requestID == token { isLoading = false } }
         do {
-            let fetched = try await SupabaseConnectionRepository(client: client).listConnections()
+            let repository = SupabaseConnectionRepository(client: client)
+            // Optional extra: friends still load when it fails.
+            async let shared = try? repository.listSharedPeople()
+            let fetched = try await repository.listConnections()
+            let people = await shared
             guard requestID == token, accountId == userId else { return }
-            connections = fetched; ConnectionDirectory.shared.replace(fetched); hasLoadedConnections = true; lastError = nil
+            connections = fetched; hasLoadedConnections = true; lastError = nil
+            if let people {
+                setSharedPeople(people, userId: userId)
+            } else {
+                if sharedPeople.isEmpty { sharedPeople = savedSharedPeople(userId: userId) }
+                ConnectionDirectory.shared.replace(fetched, sharedPeople: sharedPeople)
+            }
             OfflineCache.save(fetched, key: "connections", userId: userId)
         } catch where Connectivity.isOfflineError(error) {
             // Offline, friends as last loaded, so expenses can still be split with them.
             guard requestID == token, accountId == userId else { return }
             if let saved = OfflineCache.load([SplitPartnerOption].self, key: "connections", userId: userId) {
-                connections = saved; ConnectionDirectory.shared.replace(saved); hasLoadedConnections = true; lastError = nil
+                connections = saved; hasLoadedConnections = true; lastError = nil
+                sharedPeople = savedSharedPeople(userId: userId)
+                ConnectionDirectory.shared.replace(saved, sharedPeople: sharedPeople)
             } else {
                 lastError = UserFacingError.message(for: error)
             }
         } catch { guard requestID == token else { return }; lastError = UserFacingError.message(for: error) }
+    }
+    /// Loads names again when an expense has someone without one yet, such as an expense shared since the last refresh.
+    func loadMissingNames(for userIds: [UUID]) async {
+        let token = requestID
+        guard let userId = accountId, let client = SupabaseClientProvider.shared,
+              userIds.contains(where: { $0 != userId && ConnectionDirectory.shared.name(for: $0) == nil }),
+              let people = try? await SupabaseConnectionRepository(client: client).listSharedPeople(),
+              // A refresh started meanwhile brings newer names.
+              accountId == userId, requestID == token else { return }
+        setSharedPeople(people, userId: userId)
+    }
+    private func savedSharedPeople(userId: UUID) -> [SplitPartnerOption] {
+        OfflineCache.load([SplitPartnerOption].self, key: "shared-people", userId: userId) ?? []
+    }
+    /// Friends who can be suggested for someone else's expense. Empty when it can't be told.
+    func expenseCandidates(expenseId: UUID) async -> Set<UUID> {
+        guard let client = SupabaseClientProvider.shared else { return [] }
+        return (try? await SupabaseConnectionRepository(client: client).listExpenseCandidates(expenseId: expenseId)) ?? []
+    }
+    private func setSharedPeople(_ people: [SplitPartnerOption], userId: UUID) {
+        sharedPeople = people
+        ConnectionDirectory.shared.replace(connections, sharedPeople: people)
+        OfflineCache.save(people, key: "shared-people", userId: userId)
     }
     func createInvitation() async throws -> ConnectionInvitation {
         guard let client = SupabaseClientProvider.shared else { throw ConnectionError.unavailable }
@@ -84,6 +123,10 @@ final class ConnectionDirectory: @unchecked Sendable {
     static let shared = ConnectionDirectory()
     private var names: [UUID: String] = [:]
     private let lock = NSLock()
-    func replace(_ people: [SplitPartnerOption]) { lock.lock(); defer { lock.unlock() }; names = Dictionary(uniqueKeysWithValues: people.map { ($0.userId, $0.displayName) }) }
+    /// Friends' names win over the same person's entry in `sharedPeople`.
+    func replace(_ friends: [SplitPartnerOption], sharedPeople: [SplitPartnerOption] = []) {
+        lock.lock(); defer { lock.unlock() }
+        names = Dictionary((friends + sharedPeople).map { ($0.userId, ServerName.localized($0.displayName)) }, uniquingKeysWith: { friend, _ in friend })
+    }
     func name(for id: UUID) -> String? { lock.lock(); defer { lock.unlock() }; return names[id] }
 }

@@ -73,6 +73,16 @@
         }
       }
     },
+    "You can suggest friends you share with the expense owner.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możesz zaproponować znajomych, których macie wspólnych z autorem wydatku."
+          }
+        }
+      }
+    },
     "You undid Apple Intelligence’s merchant “%@” and restored “%@”": {
       "localizations": {
         "pl": {
@@ -4079,6 +4089,16 @@
         }
       }
     },
+    "Deleted user": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunięte konto"
+          }
+        }
+      }
+    },
     "Deletes local demo expenses and recurring rules you created. This can’t be undone.": {
       "localizations": {
         "pl": {
@@ -7229,16 +7249,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oddaje Ci"
-          }
-        }
-      }
-    },
-    "Partner": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partner"
           }
         }
       }

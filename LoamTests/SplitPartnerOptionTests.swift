@@ -91,10 +91,37 @@ final class SplitPartnerDisplayNameTests: XCTestCase {
         ])
 
         XCTAssertEqual(SplitPartnerOption.displayName(for: UUID(), fallback: "Someone"), "Someone")
-        XCTAssertEqual(SplitPartnerOption.displayNames(for: [UUID]()), "Partner")
+        XCTAssertEqual(SplitPartnerOption.displayNames(for: [UUID]()), "Someone")
         XCTAssertEqual(SplitPartnerOption.displayNames(for: [TestUser.alice]), "Alice")
         XCTAssertEqual(SplitPartnerOption.displayNames(for: [TestUser.alice, TestUser.bob]), "Alice and Bob")
         XCTAssertEqual(SplitPartnerOption.displayNames(for: [TestUser.alice, TestUser.bob, TestUser.carol]), "Alice, Bob, and Carol")
+    }
+
+    func testSomeoneWhoIsNotAFriendIsNamedFromSharedExpenses() {
+        ConnectionDirectory.shared.replace(
+            [SplitPartnerOption(userId: TestUser.alice, displayName: "Alice")],
+            sharedPeople: [
+                SplitPartnerOption(userId: TestUser.alice, displayName: "Old name"),
+                SplitPartnerOption(userId: TestUser.bob, displayName: "Bob"),
+            ]
+        )
+
+        XCTAssertEqual(SplitPartnerOption.displayName(for: TestUser.bob), "Bob")
+        XCTAssertEqual(SplitPartnerOption.displayName(for: TestUser.alice), "Alice")
+    }
+
+    func testOnlyTheDeletedAccountPlaceholderIsTranslated() {
+        XCTAssertEqual(ServerName.localized("Deleted user"), String(localized: "Deleted user"))
+        XCTAssertEqual(ServerName.localized("Anna"), "Anna")
+    }
+
+    func testSavedBalancesKeepTheServersName() throws {
+        let balance = PersonBalance(personId: TestUser.bob, displayName: "Deleted user", amountMinor: 100, currencyCode: "PLN")
+        let saved = try JSONEncoder().encode(balance)
+
+        XCTAssertEqual(String(bytes: saved, encoding: .utf8)?.contains(#""displayName":"Deleted user""#), true)
+        XCTAssertEqual(try JSONDecoder().decode(PersonBalance.self, from: saved), balance)
+        XCTAssertEqual(balance.displayName, String(localized: "Deleted user"))
     }
 
     func testPartnersExcludeMe() {
