@@ -32,6 +32,8 @@ struct LoamApp: App {
         }
         if LaunchEnvironment.isUITesting {
             UITestAppearance.startListening()
+            // XCUITest waits for animations before every step, and can stall 60 s on one that never reports finishing.
+            UIView.setAnimationsEnabled(false)
         }
         #endif
         // Test runs must never report to Sentry or PostHog, or reach RevenueCat.
