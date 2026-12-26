@@ -536,6 +536,8 @@ final class AuthSession: ObservableObject {
     }
 
     private func clearSession() {
+        // Another person may pick up this phone next, so none of this account's expenses stay in Search.
+        ExpenseSpotlight.accountEnded()
         userId = nil
         displayName = nil
         email = nil
