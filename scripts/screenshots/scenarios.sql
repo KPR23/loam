@@ -138,6 +138,19 @@ begin
     -- Philip paid in full for you once.
     perform pg_temp.respond(s, pg_temp.add(p, pg_temp.this_month(2), 5200, 'dining', 'Your pizza', s, 5200), 'accept');
 
+  when 'shared-with-stranger' then
+    -- Philip split with you and with Zosia, who has no account and whom only he added.
+    ola := pg_temp.placeholder(p, 'Zosia');
+    e := gen_random_uuid();
+    perform set_config('request.jwt.claim.sub', p::text, true);
+    perform public.save_expense(jsonb_build_object(
+      'id', e, 'amount_minor', 9000, 'currency', 'PLN', 'category', 'travel', 'title', 'Cabin weekend',
+      'spent_at', pg_temp.this_month(0), 'paid_by', ola,
+      'shares', jsonb_build_array(jsonb_build_object('user_id', s, 'amount_minor', 3000),
+                                  jsonb_build_object('user_id', p, 'amount_minor', 3000),
+                                  jsonb_build_object('user_id', ola, 'amount_minor', 3000))));
+    perform pg_temp.respond(s, e, 'accept');
+
   when 'long-names' then
     ola := pg_temp.placeholder(s, 'Aleksandra Grzegorzewska-Szczebrzeszyńska from the climbing club');
     perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(0), 18450, 'groceries',
