@@ -147,14 +147,16 @@ struct ItemSplitDraft: Equatable, Sendable {
     func validationError(totalMinor: Int, requiresPartner: Bool = false, myUserId: UUID? = nil, creatorId: UUID? = nil) -> String? {
         if !isSplit, requiresPartner { return String(localized: "Select at least one person to split with.") }
         guard totalMinor > 0 else { return isSplit || !items.isEmpty ? String(localized: "Enter a valid amount.") : nil }
-        if isSplit, mode == .amounts { return amountsError(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId) }
+        if isSplit, mode == .amounts {
+            if let error = amountsError(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId) { return error }
+            // Items that are still saved have to fit the total too.
+            return clearsItemsOnSave ? nil : itemsTotalError(totalMinor: totalMinor)
+        }
         if items.count > Self.maxItems { return String(localized: "An expense can have at most 100 items.") }
         if items.contains(where: { !Self.isBlank($0) && ($0.amountMinor <= 0 || $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }) {
             return String(localized: "Give every item a name and an amount.")
         }
-        if unlistedMinor(totalMinor: totalMinor) < 0 {
-            return String(localized: "The items add up to more than the expense total.")
-        }
+        if let error = itemsTotalError(totalMinor: totalMinor) { return error }
         if isSplit, let unlistedPercentages, let myUserId {
             let people = participants(myUserId: myUserId, creatorId: creatorId)
             // Keys must match the current people, same as activePercentages: a removed
@@ -168,6 +170,10 @@ struct ItemSplitDraft: Equatable, Sendable {
             }
         }
         return nil
+    }
+
+    private func itemsTotalError(totalMinor: Int) -> String? {
+        unlistedMinor(totalMinor: totalMinor) < 0 ? String(localized: "The items add up to more than the expense total.") : nil
     }
 
     private func amountsError(totalMinor: Int, myUserId: UUID?, creatorId: UUID?) -> String? {
