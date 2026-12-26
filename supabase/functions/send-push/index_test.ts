@@ -1,5 +1,5 @@
 import { classifyApnsResponse, configForDevice, providerToken, resetProviderToken } from "../_shared/apns.ts";
-import { notificationCategory, pushAlert, pushContent, type PushEvent } from "../_shared/push_content.ts";
+import { pushAlert, pushContent, type PushEvent } from "../_shared/push_content.ts";
 
 function assertEquals(actual: unknown, expected: unknown): void {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -14,23 +14,22 @@ const event = (overrides: Partial<PushEvent>): PushEvent => ({
   expense_title: "Dinner", affected_share_minor: 2500, currency: "PLN", ...overrides,
 });
 
-Deno.test("every activity kind maps to a switch", () => {
-  const kinds: Record<string, string> = {
-    shared: "requests", proposal_created: "requests",
-    accepted: "replies", rejected: "replies", proposal_accepted: "replies", proposal_rejected: "replies", auto_accepted: "replies",
-    edited: "changes", participant_removed: "changes", deleted: "changes", proposal_superseded: "changes",
-    refunded: "changes", refund_undone: "changes",
-    repayment_recorded: "repayments", repayment_reversed: "repayments", repayment_received: "repayments",
-  };
-  for (const [kind, category] of Object.entries(kinds)) {
-    assertEquals(notificationCategory(kind), category);
+Deno.test("every activity kind has text", () => {
+  const kinds = [
+    "shared", "proposal_created",
+    "accepted", "rejected", "proposal_accepted", "proposal_rejected", "auto_accepted",
+    "edited", "participant_removed", "deleted", "proposal_superseded",
+    "refunded", "refund_undone",
+    "repayment_recorded", "repayment_reversed", "repayment_received",
+  ];
+  for (const kind of kinds) {
     if (pushContent(event({ kind }), viewer) === null) throw new Error(`${kind} has no text`);
   }
 });
 
 Deno.test("an expense push names the expense and the actor", () => {
   const shared = pushContent(event({}), viewer);
-  assertEquals([shared?.title, shared?.body, shared?.category], ["Dinner", "Anna shared this with you", "requests"]);
+  assertEquals([shared?.title, shared?.body], ["Dinner", "Anna shared this with you"]);
   assertEquals(pushContent(event({ kind: "deleted" }), viewer)?.body, "Anna deleted this expense");
   assertEquals(pushContent(event({ kind: "participant_removed" }), viewer)?.body, "Anna removed you from this expense");
   assertEquals(
@@ -49,7 +48,6 @@ Deno.test("suggestion answers address the proposer", () => {
 Deno.test("repayments carry the amount and ignore the expense title", () => {
   const recorded = pushContent(event({ kind: "repayment_recorded", expense_id: null, expense_title: "" }), viewer);
   assertEquals(recorded?.title, "Repayment");
-  assertEquals(recorded?.category, "repayments");
   if (!/25,00/.test(recorded?.body ?? "")) throw new Error(`Amount missing: ${recorded?.body}`);
 });
 
