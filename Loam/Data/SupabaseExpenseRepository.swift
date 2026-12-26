@@ -121,12 +121,12 @@ actor SupabaseExpenseRepository: ExpenseRepository {
         return rows.first?.toRecord()
     }
 
-    func materializeRecurringRules(through date: Date) async throws -> Bool {
+    func materializeRecurringRules(through date: Date) async throws -> Int? {
         // The server builds occurrences from the rule and advances it atomically.
-        let _: Int = try await client.rpc("materialize_recurring_rules", params: MaterializeRecurringParams(
+        let created: Int = try await client.rpc("materialize_recurring_rules", params: MaterializeRecurringParams(
             pThrough: CalendarDateCodec.string(from: date)
         )).execute().value
-        return true
+        return created
     }
 
     func createRecurringOccurrence(_ expense: ExpenseRecord) async throws -> ExpenseRecord {

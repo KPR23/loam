@@ -104,9 +104,9 @@ actor LocalExpenseRepository: ExpenseRepository {
         }
     }
 
-    func materializeRecurringRules(through date: Date) async throws -> Bool {
+    func materializeRecurringRules(through date: Date) async throws -> Int? {
         _ = date
-        return false
+        return nil
     }
 
     func createRecurringOccurrence(_ expense: ExpenseRecord) async throws -> ExpenseRecord {

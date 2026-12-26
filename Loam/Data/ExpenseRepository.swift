@@ -20,8 +20,8 @@ protocol ExpenseRepository: Sendable {
     /// another client won the same (rule, date) race.
     func createRecurringOccurrence(_ expense: ExpenseRecord) async throws -> ExpenseRecord
     /// Generates due recurring occurrences through `date` on the backend.
-    /// Returns false when the caller must generate them on the device.
-    func materializeRecurringRules(through date: Date) async throws -> Bool
+    /// Returns how many expenses it created, or nil when the caller must generate them on the device.
+    func materializeRecurringRules(through date: Date) async throws -> Int?
     func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord
     /// Marks or clears a merchant refund. Creator only; bumps version and writes history.
     func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord

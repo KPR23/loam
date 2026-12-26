@@ -33,6 +33,101 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         XCTAssertEqual(store.expenses.count, 1)
     }
 
+    /// Lets the fetch running alongside the generation happen first; it never would if the two ran in turn.
+    private func waitFor(_ condition: () -> Bool) async {
+        for _ in 0..<2000 where !condition() { try? await Task.sleep(for: .milliseconds(1)) }
+        XCTAssertTrue(condition())
+    }
+
+    func testRefreshFetchesTheMonthOnceWhenNothingIsDue() async throws {
+        let store = ExpenseStore()
+        var fetches = 0
+        store.monthFetch = { _, _ in
+            fetches += 1
+            return [personalExpense(700)]
+        }
+        store.recurringGeneration = {
+            await self.waitFor { fetches == 1 }
+            return 0
+        }
+
+        await store.refresh(userId: me)
+
+        XCTAssertEqual(fetches, 1)
+        XCTAssertEqual(store.expenses.map(\.amountMinor), [700])
+        XCTAssertNil(store.lastError)
+    }
+
+    func testRefreshFetchesAgainWhenARecurringExpenseWasCreated() async throws {
+        let store = ExpenseStore()
+        var fetches = 0
+        store.monthFetch = { _, _ in
+            fetches += 1
+            return fetches == 1 ? [] : [personalExpense(700)]
+        }
+        store.recurringGeneration = {
+            await self.waitFor { fetches == 1 }
+            return 1
+        }
+
+        await store.refresh(userId: me)
+
+        XCTAssertEqual(fetches, 2)
+        XCTAssertEqual(store.expenses.map(\.amountMinor), [700])
+    }
+
+    func testRefreshFetchesAgainWhenAnotherGenerationOverlaps() async throws {
+        let store = ExpenseStore()
+        var fetches = 0
+        var committed = false
+        store.monthFetch = { _, _ in
+            fetches += 1
+            return committed ? [personalExpense(700)] : []
+        }
+        var generations = 0
+        var finishFirst: CheckedContinuation<Void, Never>?
+        store.recurringGeneration = {
+            generations += 1
+            if generations == 1 {
+                await withCheckedContinuation { finishFirst = $0 }
+                committed = true
+                return 1
+            }
+            await self.waitFor { fetches == 1 }
+            // Like the server, which locks each due rule, this one returns only once the first has committed.
+            finishFirst?.resume()
+            finishFirst = nil
+            await self.waitFor { committed }
+            return 0
+        }
+        let first = Task { try await store.materializeDueRecurring(userId: self.me) }
+        await waitFor { finishFirst != nil }
+
+        await store.refresh(userId: me)
+        try await first.value
+
+        XCTAssertEqual(fetches, 2)
+        XCTAssertEqual(store.expenses.map(\.amountMinor), [700])
+    }
+
+    func testRefreshReportsAFailedGenerationEvenThoughTheFetchSucceeded() async throws {
+        let store = ExpenseStore()
+        var fetches = 0
+        store.monthFetch = { _, _ in
+            fetches += 1
+            return [personalExpense(700)]
+        }
+        store.recurringGeneration = {
+            await self.waitFor { fetches == 1 }
+            throw ExpenseRepositoryError.conflict
+        }
+
+        await store.refresh(userId: me)
+
+        XCTAssertEqual(store.lastError, UserFacingError.message(for: ExpenseRepositoryError.conflict))
+        XCTAssertTrue(store.expenses.isEmpty)
+    }
+
     func testAddingAPersonalExpenseTrimsTextAndUpdatesTheSummary() async throws {
         let store = ExpenseStore()
         try await store.addPersonal(amountMinor: 1250, currency: "PLN", category: .groceries, title: "  Weekly shop ", note: "   ", spentAt: Date(), userId: me)

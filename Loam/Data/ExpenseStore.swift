@@ -30,6 +30,13 @@ final class ExpenseStore: ObservableObject {
     }
     /// Replaces the backend lookup of every expense still waiting on a user, so tests can make it fail.
     var pendingAcceptanceLookup: ((UUID) async throws -> [ExpenseRecord])?
+    /// Replaces the backend's recurring generation, returning how many expenses it created, so tests can control it.
+    var recurringGeneration: (@MainActor () async throws -> Int)?
+    /// Replaces the month's fetch in `refresh`, so tests can count it and hand back stale rows.
+    var monthFetch: (@MainActor (UUID, DatePeriod) async throws -> [ExpenseRecord])?
+    /// Recurring generations started and still running, so `refresh` can tell when another one overlapped its own.
+    private var startedGenerations = 0
+    private var runningGenerations = 0
     /// Keeps changes made offline until they sync; tests use their own.
     var sync: OfflineSync = .shared
     /// Files the member's share of other people's expenses under their own categories once it is
@@ -222,9 +229,23 @@ final class ExpenseStore: ObservableObject {
         }
 
         do {
-            try await materializeDueRecurring(userId: userId, repository: primaryRepository)
+            // Usually nothing is due, so the month is fetched while recurring expenses are added,
+            // and fetched again only if that may have changed it.
+            let repository = primaryRepository
+            let overlapsEarlier = runningGenerations > 0
+            let startedBefore = startedGenerations
+            async let alongside = fetchMonth(userId: userId, period: loadedPeriod, from: repository)
+            let created = try await materializeDueRecurring(userId: userId, repository: repository)
             guard refreshID == requestID else { return }
-            let fetched = try await primaryRepository.fetchExpenses(for: userId, in: loadedPeriod)
+            // Another generation running at the same time may have created the rows this one didn't count.
+            // This one returns only after those are saved, so fetching again now includes them.
+            let overlapped = overlapsEarlier || startedGenerations > startedBefore + 1
+            let fetched: [ExpenseRecord]
+            if created > 0 || overlapped {
+                fetched = try await fetchMonth(userId: userId, period: loadedPeriod, from: repository)
+            } else {
+                fetched = try await alongside
+            }
             guard refreshID == requestID else { return }
             expenses = withStagedChanges(withPendingChanges(fetched, userId: userId))
             summary = makeSummary(expenses, userId: userId)
@@ -280,6 +301,11 @@ final class ExpenseStore: ObservableObject {
         guard refreshID == requestID else { return }
         saveCopy(userId: userId)
         scheduleShareFiling(userId: userId)
+    }
+
+    private func fetchMonth(userId: UUID, period: DatePeriod, from repository: ExpenseRepository) async throws -> [ExpenseRecord] {
+        if let monthFetch { return try await monthFetch(userId, period) }
+        return try await repository.fetchExpenses(for: userId, in: period)
     }
 
     // MARK: Categories of shared expenses
@@ -1806,12 +1832,19 @@ final class ExpenseStore: ObservableObject {
         await RecurringExpenseNotifier.shared.reschedule(rules: rules, userId: userId)
     }
 
-    private func materializeDueRecurring(userId: UUID, repository: ExpenseRepository) async throws {
+    /// Returns how many expenses it created.
+    @discardableResult
+    private func materializeDueRecurring(userId: UUID, repository: ExpenseRepository) async throws -> Int {
+        startedGenerations += 1
+        runningGenerations += 1
+        defer { runningGenerations -= 1 }
+
+        if let recurringGeneration { return try await recurringGeneration() }
         let today = AppPreferences.calendar.startOfDay(for: Date())
-        if try await repository.materializeRecurringRules(through: today) { return }
+        if let created = try await repository.materializeRecurringRules(through: today) { return created }
 
         let rules = try await repository.fetchActiveRecurringRules(for: userId)
-        guard !rules.isEmpty else { return }
+        var created = 0
 
         for var rule in rules {
             let calendar = AppPreferences.calendar
@@ -1849,6 +1882,7 @@ final class ExpenseStore: ObservableObject {
                 }
                 let materialized = try await repository.createRecurringOccurrence(occurrence)
                 createdAny = materialized.id == occurrence.id
+                if createdAny { created += 1 }
             }
 
             if let last = dueDates.last {
@@ -1859,6 +1893,7 @@ final class ExpenseStore: ObservableObject {
                 }
             }
         }
+        return created
     }
 
     /// Only on-device storage can read a partner's trust: the server's rules hide it, and it
