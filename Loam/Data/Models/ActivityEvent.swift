@@ -84,6 +84,9 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         self.changes = changes
     }
 
+    var actorDisplayName: String { ServerName.localized(actorName) }
+    private var recipientDisplayName: String? { recipientName.map(ServerName.localized) }
+
     /// A built-in category's key shows in the reader's language; a custom category shows its own name.
     private static func categoryName(_ label: String) -> String {
         ExpenseCategory(rawValue: label)?.displayName ?? label
@@ -94,9 +97,9 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     func sentence(viewerId: UUID) -> String {
         let byViewer = actorId == viewerId
         let toViewer = recipientId == viewerId
-        let actor = actorName
-        let recipient = recipientName ?? String(localized: "a participant")
-        let someone = recipientName ?? String(localized: "someone")
+        let actor = actorDisplayName
+        let recipient = recipientDisplayName ?? String(localized: "a participant")
+        let someone = recipientDisplayName ?? String(localized: "someone")
         switch kind {
         case .shared:
             let people = list(recipientMentions(viewerId: viewerId))
@@ -218,8 +221,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     func headline(viewerId: UUID) -> AttributedString {
         let byViewer = actorId == viewerId
         let toViewer = recipientId == viewerId
-        let actor = actorName
-        let recipient = recipientName ?? String(localized: "a participant")
+        let actor = actorDisplayName
+        let recipient = recipientDisplayName ?? String(localized: "a participant")
         // Stands in for the title, so a translation can put it anywhere in the sentence.
         let title = Self.titleSlot
         let text: String
@@ -272,13 +275,13 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
                 ? String(localized: "Your changes to \(title) were replaced")
                 : String(localized: "\(actor)'s changes to \(title) were replaced")
         case .repaymentRecorded:
-            let someone = recipientName ?? String(localized: "someone")
+            let someone = recipientDisplayName ?? String(localized: "someone")
             return AttributedString(byViewer ? String(localized: "You paid \(someone) back") : String(localized: "\(actor) paid you back"))
         case .repaymentReceived:
-            let someone = recipientName ?? String(localized: "Someone")
+            let someone = recipientDisplayName ?? String(localized: "Someone")
             return AttributedString(byViewer ? String(localized: "\(someone) paid you back") : String(localized: "You paid \(actor) back"))
         case .repaymentReversed:
-            let someone = recipientName ?? String(localized: "someone")
+            let someone = recipientDisplayName ?? String(localized: "someone")
             return AttributedString(byViewer
                 ? String(localized: "You reversed a repayment to \(someone)")
                 : String(localized: "\(actor) reversed a repayment to you"))
@@ -303,12 +306,12 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     /// Recipient names with the viewer as "you", listed first.
     private func recipientMentions(viewerId: UUID) -> [String] {
         let you = String(localized: "you", comment: "The person using the app, in a list of people")
-        guard !recipientNames.isEmpty else { return [recipientId == viewerId ? you : (recipientName ?? String(localized: "a participant"))] }
-        guard recipientIds.count == recipientNames.count else { return recipientNames }
+        guard !recipientNames.isEmpty else { return [recipientId == viewerId ? you : (recipientDisplayName ?? String(localized: "a participant"))] }
+        guard recipientIds.count == recipientNames.count else { return recipientNames.map(ServerName.localized) }
         var others: [String] = []
         var includesViewer = false
         for (id, name) in zip(recipientIds, recipientNames) {
-            if id == viewerId { includesViewer = true } else { others.append(name) }
+            if id == viewerId { includesViewer = true } else { others.append(ServerName.localized(name)) }
         }
         return includesViewer ? [you] + others : others
     }

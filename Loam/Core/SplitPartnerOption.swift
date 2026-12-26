@@ -107,6 +107,15 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
 
 }
 
+/// Names the server sends, some of which stand in for a person and need translating.
+/// Translate them when showing them: saved copies keep the server's text, so they follow the app's language.
+enum ServerName {
+    /// Account deletion replaces a name with this English text.
+    static func localized(_ name: String) -> String {
+        name == "Deleted user" ? String(localized: "Deleted user") : name
+    }
+}
+
 /// Lightweight persistence for recent split-partner quick picks (most-recent first).
 /// Keys are scoped per signed-in / active user so DEBUG account switches do not bleed.
 enum RecentSplitPartners {
