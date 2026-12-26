@@ -175,7 +175,9 @@ def main():
     if not required:
         print("error: no languages besides English in knownRegions or the catalogs")
         return 1
-    problems = []
+    # Without its row, a language's missing plural forms would pass unnoticed.
+    problems = [f"{language}: no PLURAL_FORMS row in scripts/check-localizations.py"
+                for language in required if language not in PLURAL_FORMS]
     catalogs = {}
     for path in CATALOGS:
         catalog, found = check_catalog(path, required)
@@ -199,9 +201,9 @@ def main():
     for problem in problems:
         print(f"error: {problem}")
     if problems:
-        print(f"\n{len(problems)} localization problem(s). Languages checked: {', '.join(required) or 'none'}.")
+        print(f"\n{len(problems)} localization problem(s). Languages checked: {', '.join(required)}.")
         return 1
-    print(f"Localizations OK for {', '.join(required) or 'no languages besides English'}.")
+    print(f"Localizations OK for {', '.join(required)}.")
     return 0
 
 
