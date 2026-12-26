@@ -2,15 +2,11 @@ import XCTest
 @testable import Loam
 
 final class ItemSplitTests: XCTestCase {
-    let alice = UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")!
-    let bob = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
-    let carol = UUID(uuidString: "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC")!
+    let alice = TestUser.alice
+    let bob = TestUser.bob
+    let carol = TestUser.carol
 
     private var everyone: [UUID] { [alice, bob, carol] }
-
-    private func amounts(_ shares: [SplitCalculator.Share]) -> [UUID: Int] {
-        Dictionary(uniqueKeysWithValues: shares.map { ($0.userId, $0.amountMinor) })
-    }
 
     private func split(
         _ total: Int,
