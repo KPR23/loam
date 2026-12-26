@@ -39,6 +39,7 @@ final class FasterSaveTests: SlowStoreTestCase {
         }
         let time = await milliseconds(since: start, until: { returned })
         report(label, time, calls: await repository.calls)
+        XCTAssertNotNil(time)
         task.cancel()
         _ = await task.result
         return time
@@ -54,6 +55,7 @@ final class FasterSaveTests: SlowStoreTestCase {
         let store = await loadedStore()
         await repository.configure(latency: latency)
         _ = await time("add expense, time for Save to return") { try await self.add("Bread", to: store) }
+        XCTAssertTrue(store.isLoading, "Save must not wait for the reload")
         await settle(store)
         XCTAssertEqual(store.expenses.map(\.title), ["Bread"])
     }
@@ -62,6 +64,7 @@ final class FasterSaveTests: SlowStoreTestCase {
         let store = await loadedStore()
         await repository.configure(latency: latency)
         _ = await time("add split expense, time for Save to return") { try await self.addSplit(to: store) }
+        XCTAssertTrue(store.isLoading, "Save must not wait for the reload")
         await settle(store)
         XCTAssertEqual(store.expenses.map(\.title), ["Dinner"])
     }
@@ -71,6 +74,9 @@ final class FasterSaveTests: SlowStoreTestCase {
         let store = await loadedStore(fixedMonth: month)
         await repository.configure(latency: latency, fixedMonth: month)
         _ = await time("add to a month of 1000 expenses, time for Save to return") { try await self.add("Bread", to: store) }
+        XCTAssertTrue(store.isLoading, "Save must not wait for the reload")
+        // The reload must not outlive the test and its cache folder.
+        await settle(store)
     }
 
     func testTimeForSaveToReturnWhenNoReadEverReturns() async throws {
@@ -93,5 +99,92 @@ final class FasterSaveTests: SlowStoreTestCase {
         XCTAssertTrue(store.sync.pendingChanges(for: me).isEmpty)
         let stored = try await repository.fetchExpenses(for: me, in: .currentMonth)
         XCTAssertEqual(stored.map(\.title), ["Bread"])
+    }
+    func testTheExpenseShowsAsSoonAsSaveReturns() async throws {
+        let store = await loadedStore()
+        var balancesMarkedStale = 0
+        store.onExpensesReloaded = { balancesMarkedStale += 1 }
+        await repository.configure(hanging: Set(SlowExpenseRepository.Method.allCases).subtracting([.create]))
+
+        try await add("Bread", to: store)
+
+        XCTAssertEqual(store.expenses.map(\.title), ["Bread"])
+        XCTAssertEqual(store.summary.totalMine.amountMinor, 1250)
+        XCTAssertEqual(balancesMarkedStale, 1)
+    }
+
+    func testALoadStartedBeforeTheSaveDoesNotRemoveTheExpense() async throws {
+        let store = await loadedStore()
+        await repository.configure(latency: latency)
+        // Reads the month before the expense exists, and answers after Save returns.
+        let load = Task { await store.refresh(userId: me) }
+        try await Task.sleep(for: .milliseconds(350))
+        await repository.configure()
+
+        try await add("Bread", to: store)
+
+        for _ in 0..<40 {
+            XCTAssertEqual(store.expenses.map(\.title), ["Bread"])
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        await load.value
+        await settle(store)
+        XCTAssertEqual(store.expenses.map(\.title), ["Bread"])
+    }
+
+    func testSwitchingMonthWhileSavingKeepsTheExpenseInItsOwnMonth() async throws {
+        let store = await loadedStore()
+        await repository.configure(latency: latency)
+        let save = Task { try await self.add("Bread", to: store) }
+        try await Task.sleep(for: .milliseconds(100))
+        store.applyPeriod(DatePeriod(from: lastMonth))
+        let load = Task { await store.refresh(userId: me) }
+        try await save.value
+        await load.value
+        await settle(store)
+        XCTAssertTrue(store.expenses.isEmpty)
+
+        await store.setPeriod(.currentMonth, userId: me)
+        XCTAssertEqual(store.expenses.map(\.title), ["Bread"])
+    }
+
+    func testSwitchingAccountWhileSavingKeepsTheNewAccountsScreen() async throws {
+        let store = await loadedStore()
+        await repository.configure(latency: latency)
+        let save = Task { try await self.add("Bread", to: store) }
+        try await Task.sleep(for: .milliseconds(100))
+        let load = Task { await store.refresh(userId: partner) }
+        try await save.value
+        await load.value
+        await settle(store)
+        XCTAssertTrue(store.expenses.isEmpty)
+    }
+
+    func testAnExpenseSavedForAnotherMonthIsInItsSavedCopy() async throws {
+        let store = await loadedStore()
+        await store.setPeriod(DatePeriod(from: lastMonth), userId: me)
+        await store.setPeriod(.currentMonth, userId: me)
+
+        try await add("Last month's", to: store, spentAt: lastMonth)
+        await settle(store)
+        await repository.configure(hanging: Set(SlowExpenseRepository.Method.allCases))
+        store.applyPeriod(DatePeriod(from: lastMonth))
+        let load = Task { await store.refresh(userId: me) }
+        _ = await milliseconds(since: .now, until: { !store.isLoadingMonth })
+
+        XCTAssertEqual(store.expenses.map(\.title), ["Last month's"])
+        load.cancel()
+        await load.value
+    }
+
+    func testANewRecurringExpenseIsMarkedAsTheFirstOneAtOnce() async throws {
+        let store = await loadedStore()
+        let today = AppPreferences.calendar.startOfDay(for: Date())
+        let rule = RecurringRuleRecord(ownerUserId: me, amountMinor: 1250, category: .groceries, intervalUnit: .month, startDate: today)
+        await repository.configure(hanging: Set(SlowExpenseRepository.Method.allCases).subtracting([.createRecurring]))
+
+        try await store.addPersonal(amountMinor: 1250, category: .groceries, note: nil, spentAt: today, userId: me, recurring: rule)
+
+        XCTAssertTrue(store.isInitialRecurringOccurrence(try XCTUnwrap(store.expenses.first)))
     }
 }
