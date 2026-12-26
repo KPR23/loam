@@ -92,3 +92,14 @@ Deno.test("sandbox tokens go to the Debug app's topic and production tokens to t
   assertEquals(configForDevice(config, sandbox, "").topic, "app.loam.Loam.rc");
   assertEquals(config.topic, "app.loam.Loam.rc");
 });
+
+Deno.test("concurrent sends share one signed provider token", async () => {
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+  const der = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+  const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----`;
+  const config = { keyP8: pem, keyId: "ABC123DEFG", teamId: "TEAM123456", topic: "app.loam.Loam" };
+  resetProviderToken();
+  // ECDSA signatures are randomized, so two signings never produce the same token.
+  const [first, second] = await Promise.all([providerToken(config), providerToken(config)]);
+  assertEquals(first, second);
+});
