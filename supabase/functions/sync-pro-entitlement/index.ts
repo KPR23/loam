@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.116.0";
-import { fetchProState, isAccountId, testStoreAllowed } from "../_shared/revenuecat.ts";
+import { fetchProState, testStoreAllowed } from "../_shared/revenuecat.ts";
 
 // Called by the app right after a purchase or restore, so the backend knows
 // about Pro before RevenueCat's webhook arrives. It only ever syncs the caller,
@@ -21,7 +21,7 @@ Deno.serve(async (request) => {
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data: { user }, error: authError } = await admin.auth.getUser(token);
-  if (authError || !user || !isAccountId(user.id)) return Response.json({ error: "Not authenticated" }, { status: 401 });
+  if (authError || !user) return Response.json({ error: "Not authenticated" }, { status: 401 });
 
   try {
     const state = await fetchProState(user.id, apiKey, allowTestStore);

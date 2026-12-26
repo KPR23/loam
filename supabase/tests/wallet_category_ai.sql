@@ -32,19 +32,27 @@ do $$ declare w uuid:=current_setting('test.w')::uuid; begin
  assert (select category='other' and not category_corrected_by_ai from public.expense where id=w),'Not reverted';
  assert not public.revert_wallet_correction(w,'category'),'Reverted twice';
  assert (select merchant='Cafe' and merchant_corrected_by_ai from public.expense where id=w),'Revert touched the merchant';
- assert not public.correct_wallet_merchant(w,auth.uid(),'Cafe','CAFE',true),'The AI corrected after a revert';
+ assert not public.correct_wallet_merchant(w,auth.uid(),'Cafe','CAFE',true),'The merchant was corrected twice';
  assert public.revert_wallet_correction(w,'merchant'),'The merchant could not be reverted';
  assert (select merchant='Cafe xyz234' and not merchant_corrected_by_ai from public.expense where id=w);
 end $$;
 select 'ok 2 - reverting ends AI changes' as result;
 
--- A manual edit clears the label, so there is nothing to revert and the AI stays out.
-select public.save_expense(jsonb_build_object('id',current_setting('test.w'),'amount_minor',800,'currency','PLN','category','dining',
- 'spent_at',current_date,'paid_by',auth.uid(),'merchant','Cafe',
- 'shares',jsonb_build_array(jsonb_build_object('user_id',auth.uid(),'amount_minor',800))),(select version from public.expense where id=current_setting('test.w')::uuid));
-do $$ declare w uuid:=current_setting('test.w')::uuid; begin
- assert (select not category_corrected_by_ai from public.expense where id=w);
- assert not public.revert_wallet_correction(w,'category');
+-- A manual edit clears the label, so there is nothing to revert.
+select set_config('test.m',gen_random_uuid()::text,true);
+select public.save_expense(jsonb_build_object('id',current_setting('test.m'),'amount_minor',800,'currency','PLN','category','other',
+ 'spent_at',current_date,'paid_by',auth.uid(),'merchant','Bar',
+ 'shares',jsonb_build_array(jsonb_build_object('user_id',auth.uid(),'amount_minor',800))));
+do $$ declare m uuid:=current_setting('test.m')::uuid; begin
+ assert public.correct_wallet_category(m,auth.uid(),'other','dining',true);
+ assert (select category_corrected_by_ai from public.expense where id=m),'The AI label was not set';
+end $$;
+select public.save_expense(jsonb_build_object('id',current_setting('test.m'),'amount_minor',800,'currency','PLN','category','shopping',
+ 'spent_at',current_date,'paid_by',auth.uid(),'merchant','Bar',
+ 'shares',jsonb_build_array(jsonb_build_object('user_id',auth.uid(),'amount_minor',800))),(select version from public.expense where id=current_setting('test.m')::uuid));
+do $$ declare m uuid:=current_setting('test.m')::uuid; begin
+ assert (select category='shopping' and not category_corrected_by_ai from public.expense where id=m),'A manual edit kept the AI label';
+ assert not public.revert_wallet_correction(m,'category'),'Reverted over a manual edit';
 end $$;
 select 'ok 3 - a manual edit clears the AI label' as result;
 

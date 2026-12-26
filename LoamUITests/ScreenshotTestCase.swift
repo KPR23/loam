@@ -2,7 +2,8 @@ import XCTest
 
 /// Base class for the PR screenshot flows. They run only in the screenshots workflow, which points the
 /// app at a throwaway local backend filled by scripts/screenshots/seed.sql; every other run skips them.
-/// A PR that changes a screen adds its own subclass here and calls `capture` for the screens it touches.
+/// A PR that needs another screen adds an entry to `RequestedScreens.steps` in RequestedScreenshots.swift. The
+/// workflow runs only the classes screenshots.yml names, so a new subclass has to be listed there too.
 class ScreenshotTestCase: XCTestCase {
     private(set) var app: XCUIApplication!
 
@@ -56,9 +57,9 @@ class ScreenshotTestCase: XCTestCase {
 
     /// Launches the app and signs in as the seeded sample user. `buttonTitle` is the sign-in button's
     /// title in the flow's language.
-    func signIn(as name: String = "Julia", buttonTitle: String? = nil, firstTabTitle: String = "Expenses") {
+    func signIn(buttonTitle: String = "Continue as Julia", firstTabTitle: String = "Expenses") {
         app.launch()
-        let button = app.buttons[buttonTitle ?? "Continue as \(name)"]
+        let button = app.buttons[buttonTitle]
         XCTAssertTrue(button.waitForExistence(timeout: 15), "No test account button; is the app pointed at the local backend?")
         button.tap()
         XCTAssertTrue(app.waitForMainTabs(firstTabTitle: firstTabTitle, timeout: 20), "No main tabs after signing in:\n\(app.debugDescription)")
@@ -66,6 +67,17 @@ class ScreenshotTestCase: XCTestCase {
 
     func tab(_ name: String) -> XCUIElement {
         app.mainTab(name)
+    }
+
+    /// Opens the Profile tab and lets it settle.
+    func openProfile() {
+        tab("Profile").tap()
+        settle(1.5)
+    }
+
+    /// Dismisses the open form: "Cancel" before iOS 26, the system close button (×, labelled "Close") from iOS 26.
+    func closeForm() {
+        app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
     }
 
     /// Lets lists and loading states settle before a capture.

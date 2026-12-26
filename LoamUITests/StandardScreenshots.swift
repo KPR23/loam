@@ -17,8 +17,7 @@ final class StandardScreenshots: ScreenshotTestCase {
         app.textFields["Amount"].tap()
         app.textFields["Amount"].typeText("42")
         try capture("02-add-expense")
-        // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
-        app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+        closeForm()
 
         tab("Balances").tap()
         settle(2.5)
@@ -28,8 +27,7 @@ final class StandardScreenshots: ScreenshotTestCase {
         settle(2)
         try capture("04-activity")
 
-        tab("Profile").tap()
-        settle(1.5)
+        openProfile()
         try capture("05-profile")
     }
 }

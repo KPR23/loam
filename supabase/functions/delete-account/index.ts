@@ -76,7 +76,7 @@ Deno.serve(async (request) => {
     return Response.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const payload = await request.clone().json().catch(() => ({})) as {
+  const payload = await request.json().catch(() => ({})) as {
     operationId?: string; receiptSecret?: string; authorizationCode?: string; identityToken?: string;
   };
   if (!payload.operationId || !payload.receiptSecret || payload.receiptSecret.length < 32 || !payload.authorizationCode || !payload.identityToken) {
@@ -101,7 +101,7 @@ Deno.serve(async (request) => {
     // code to the currently authenticated Supabase Apple identity. The client
     // supplied token is retained only as a second fresh-authorization check.
     const submittedSubject = await verifiedAppleSubject(payload.identityToken, clientId);
-    if (exchangedSubject !== appleSubject || submittedSubject !== appleSubject || submittedSubject !== exchangedSubject) {
+    if (exchangedSubject !== appleSubject || submittedSubject !== appleSubject) {
       return Response.json({ error: "Apple confirmation does not match this account" }, { status: 400 });
     }
     const { data, error } = await admin.rpc("accept_account_deletion", {

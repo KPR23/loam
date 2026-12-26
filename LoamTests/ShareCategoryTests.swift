@@ -116,7 +116,18 @@ final class ShareCategoryTests: XCTestCase {
         XCTAssertEqual(asked.senderCategories, ["Coffee"])
     }
 
-    func testTheModelNamesTheSendersBuiltInCategoryInEnglishWhateverTheMemberRenamedIt() {
+    func testTheModelNamesTheSendersBuiltInCategoryByItsDefaultNameWhateverTheMemberRenamedIt() {
+        let customizer = CategoryCustomizer.shared
+        let savedStyle = customizer.savedStyle(for: .dining)
+        let wasActive = customizer.isActive
+        defer {
+            customizer.save(savedStyle ?? CategoryStyleOverride(), for: .dining)
+            customizer.isActive = wasActive
+        }
+        customizer.save(CategoryStyleOverride(name: "Eating out"), for: .dining)
+        customizer.isActive = true
+
+        XCTAssertEqual(ExpenseCategory.dining.displayName, "Eating out")
         XCTAssertEqual(SpendCategory.builtIn(.dining).sharedLabel, ExpenseCategory.dining.defaultDisplayName)
     }
 

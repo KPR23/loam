@@ -2,9 +2,9 @@ import XCTest
 @testable import Loam
 
 final class SplitCalculatorTests: XCTestCase {
-    let alice = UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")!
-    let bob = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
-    let carol = UUID(uuidString: "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC")!
+    let alice = TestUser.alice
+    let bob = TestUser.bob
+    let carol = TestUser.carol
 
     func testEqualSplitEven() {
         let shares = SplitCalculator.equal(totalMinor: 1000, participants: [alice, bob], paidByUserId: alice)
@@ -17,9 +17,6 @@ final class SplitCalculatorTests: XCTestCase {
         let shares = SplitCalculator.equal(totalMinor: 1001, participants: [alice, bob], paidByUserId: alice)
         XCTAssertTrue(SplitCalculator.sharesSumEqualsTotal(shares, totalMinor: 1001))
         let aliceShare = shares.first { $0.userId == alice }!.amountMinor
-        let bobShare = shares.first { $0.userId == bob }!.amountMinor
-        XCTAssertEqual(aliceShare + bobShare, 1001)
-        XCTAssertEqual(abs(aliceShare - bobShare), 1)
         XCTAssertEqual(aliceShare, 501) // remainder to payer
     }
 

@@ -213,7 +213,7 @@ ci_scripts/       Xcode Cloud hooks (Xcode Cloud only looks next to the project)
 .greptile/        Greptile review config
 .claude/          Claude Code project instructions and skills
 skills-lock.json  Pins the vendored skills; `npx skills` reads it from the root
-Design/           App icon source (.icon bundle + exports), brand marks, App Store screenshots and the scripts that compose them
+Design/           App icon exports, brand marks, App Store screenshots and the scripts that compose them
 docs/             Runbooks and reference notes
 scripts/          Local tooling: simulators, release, screenshots, localization check
 site/             Public website (privacy, terms, support), deployed to GitHub Pages by deploy-site.yml

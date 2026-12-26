@@ -631,9 +631,9 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 }
 
 final class ActivitySentenceTests: XCTestCase {
-    let me = UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")!
-    let julia = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
-    let philip = UUID(uuidString: "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC")!
+    let me = TestUser.alice
+    let julia = TestUser.bob
+    let philip = TestUser.carol
 
     private func event(
         _ kind: ActivityEventKind,

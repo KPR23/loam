@@ -202,7 +202,7 @@ final class WalletPaymentTests: LocalStorageTestCase {
         let saved = try await repository.fetchExpenses(ids: [id]).first
         XCTAssertEqual(saved?.merchant, "Fuel")
         let history = try await ActivityStore().history(forExpense: id, userId: me)
-        XCTAssertFalse(history.contains { $0.usedAppleIntelligence == true })
+        XCTAssertFalse(history.contains { $0.kind == .walletMerchantCorrected })
     }
 
     func testAMissingAmountSavesNothing() async throws {
@@ -667,8 +667,12 @@ final class WalletPaymentTests: LocalStorageTestCase {
             .filed(under: .builtIn(.other), modelPending: true)
         let id = try await LogWalletPaymentIntent.save(payment, userId: me)
         PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: me)
+        let pendingKey = "loam.pendingWalletCategory.\(me.uuidString.lowercased())"
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: pendingKey))
 
         await PendingWalletCategoryCorrection.resumePending(userId: me)
+
+        XCTAssertNil(UserDefaults.standard.data(forKey: pendingKey), "The applied pick is still pending")
 
         let expenseRows = try await LocalExpenseRepository().fetchExpenses(ids: [id])
         XCTAssertEqual(expenseRows.first?.category, .entertainment)

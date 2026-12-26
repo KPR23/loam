@@ -181,11 +181,6 @@ enum BudgetArcFill {
         return exact - i
     }
 
-    static func filledCount(total: Int, progress: Double) -> Int {
-        guard total > 0 else { return 0 }
-        return Int((Double(total) * clamp(progress)).rounded(.down))
-    }
-
     /// Maps each tile to a category based on spending share (largest categories first, left→right).
     static func category(forTile index: Int, total: Int, slices: [CategorySpendSlice]) -> SpendCategory? {
         guard total > 0, index >= 0, index < total, !slices.isEmpty else { return nil }

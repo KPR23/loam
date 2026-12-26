@@ -67,10 +67,6 @@ export function accountIdsInWebhook(body: unknown): string[] {
   return [...new Set(candidates.filter((id): id is string => typeof id === "string" && UUID_PATTERN.test(id)))];
 }
 
-export function isAccountId(value: string): boolean {
-  return UUID_PATTERN.test(value);
-}
-
 export async function fetchProState(
   accountId: string,
   apiKey: string,
@@ -93,12 +89,4 @@ export async function fetchProState(
 // Off unless the deploy sets it, so production never grants Pro for Test Store purchases.
 export function testStoreAllowed(value: string | undefined): boolean {
   return value === "true";
-}
-
-// Constant-time comparison for the webhook's shared Authorization value.
-export function matchesSecret(received: string, expected: string): boolean {
-  const a = new TextEncoder().encode(received), b = new TextEncoder().encode(expected);
-  let difference = a.length ^ b.length;
-  for (let index = 0; index < b.length; index++) difference |= (a[index] ?? 0) ^ b[index];
-  return expected.length > 0 && difference === 0;
 }

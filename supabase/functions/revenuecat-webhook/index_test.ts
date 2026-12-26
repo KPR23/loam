@@ -1,4 +1,5 @@
-import { accountIdsInWebhook, fetchProState, matchesSecret, proStateFrom, testStoreAllowed } from "../_shared/revenuecat.ts";
+import { accountIdsInWebhook, fetchProState, proStateFrom, testStoreAllowed } from "../_shared/revenuecat.ts";
+import { matchesSecret } from "../_shared/secret.ts";
 
 const now = new Date("2026-09-30T12:00:00Z");
 const account = "5481122e-1e46-4b1c-8453-a55a4cf21189";

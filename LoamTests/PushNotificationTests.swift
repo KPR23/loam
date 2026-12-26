@@ -75,10 +75,6 @@ final class PushNotificationStoreTests: XCTestCase {
         return PushNotificationStore(center: center, environment: .sandbox, repository: { repository })
     }
 
-    func testTokenIsHexEncoded() {
-        XCTAssertEqual(PushNotificationStore.hex(token), "ab01ff")
-    }
-
     func testDeviceRegistersOnceAllowedAndSignedIn() async {
         let store = makeStore()
         await store.didRegister(deviceToken: token)

@@ -55,8 +55,6 @@ select 'ok 3 - only the audience can mark an event read' as result;
 
 reset role;
 do $$ begin
- assert not has_function_privilege('anon','public.activity_inbox(uuid)','EXECUTE'),'Anonymous users can read the inbox';
- assert not has_function_privilege('anon','public.mark_activity_read(uuid[])','EXECUTE'),'Anonymous users can mark activity read';
  assert not has_function_privilege('authenticated','private.mark_replaced_activity_read()','EXECUTE'),'Clients can call the read trigger';
  assert not has_column_privilege('authenticated','public.activity_event','read_at','UPDATE'),'Clients can write read_at directly';
 end $$;

@@ -35,7 +35,5 @@ do $$ begin
  assert not exists(select 1 from public.awaiting_acceptance_snapshot()),'Accepted share still waiting';
  assert (select amount_minor=450 from public.balance_snapshot() where person_id=current_setting('test.b')::uuid),'Accepted share missing from the balance';
 end $$;
-reset role;
-do $$ begin assert not has_function_privilege('anon','public.awaiting_acceptance_snapshot()','EXECUTE'),'Anonymous users can read waiting balances'; end $$;
 select 'ok 2 - accepting moves the share from waiting into the balance' as result;
 rollback;

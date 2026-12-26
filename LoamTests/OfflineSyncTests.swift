@@ -131,11 +131,13 @@ final class OfflineSyncTests: LocalStorageTestCase {
         // A Shortcut that runs while Loam is on screen shows the expense at once; in the background it waits.
         let isActive = UIApplication.shared.applicationState == .active
         XCTAssertEqual(store.expenses.map(\.title), isActive ? ["Lidl"] : [])
+        // Only a reload can show this one, so the check below holds whether or not the test host is active.
+        _ = try await repository.create(personalExpense(100, by: me))
 
         await store.refreshIfChangedInBackground(userId: me)
 
-        XCTAssertEqual(store.expenses.map(\.title), ["Lidl"])
-        XCTAssertEqual(store.summary.totalMine.amountMinor, 900)
+        XCTAssertEqual(store.expenses.count, 2)
+        XCTAssertEqual(store.summary.totalMine.amountMinor, 1000)
     }
 
     func testUndoingAnExpenseThatAlreadySyncedDeletesIt() async throws {

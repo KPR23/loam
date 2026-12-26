@@ -27,6 +27,11 @@ do $$ declare w uuid:=current_setting('test.e')::uuid; begin
  assert public.correct_wallet_category(w,auth.uid(),'other','shopping',true),'Shared category not corrected';
  assert (select merchant='Lego Store' and category='shopping' and version=4 from public.expense where id=w);
 end $$;
+select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
+do $$ begin
+ assert (select merchant='Lego Store' from public.expense where id=current_setting('test.e')::uuid),'The other person sees the old title';
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
 select 'ok 1 - AI corrects a shared expense' as result;
 
 -- Undoing is recorded in the history.
