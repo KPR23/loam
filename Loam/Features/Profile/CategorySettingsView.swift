@@ -431,7 +431,7 @@ private struct CategoryIconSection: View {
                             )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(option)
+                    .accessibilityLabel(CategoryStyleOptions.name(forSymbol: option))
                     .accessibilityAddTraits(symbol == option ? .isSelected : [])
                 }
             }
