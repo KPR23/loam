@@ -138,6 +138,34 @@ begin
     -- Philip paid in full for you once.
     perform pg_temp.respond(s, pg_temp.add(p, pg_temp.this_month(2), 5200, 'dining', 'Your pizza', s, 5200), 'accept');
 
+  when 'shared-with-stranger' then
+    -- Philip split with you and with Zosia, who has no account and whom only he added.
+    ola := pg_temp.placeholder(p, 'Zosia');
+    e := gen_random_uuid();
+    perform set_config('request.jwt.claim.sub', p::text, true);
+    perform public.save_expense(jsonb_build_object(
+      'id', e, 'amount_minor', 9000, 'currency', 'PLN', 'category', 'travel', 'title', 'Cabin weekend',
+      'spent_at', pg_temp.this_month(0), 'paid_by', ola,
+      'shares', jsonb_build_array(jsonb_build_object('user_id', s, 'amount_minor', 3000),
+                                  jsonb_build_object('user_id', p, 'amount_minor', 3000),
+                                  jsonb_build_object('user_id', ola, 'amount_minor', 3000))));
+    perform pg_temp.respond(s, e, 'accept');
+
+  when 'friend-owes-friend' then
+    -- You added Zosia, who has no account. Philip paid for the three of you, and she paid part of it back.
+    ola := pg_temp.placeholder(s, 'Zosia');
+    e := gen_random_uuid();
+    perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(1), 8000, 'groceries', 'Groceries', p, 4000), 'accept');
+    perform set_config('request.jwt.claim.sub', s::text, true);
+    perform public.save_expense(jsonb_build_object(
+      'id', e, 'amount_minor', 9000, 'currency', 'PLN', 'category', 'travel', 'title', 'Cabin weekend',
+      'spent_at', pg_temp.this_month(0), 'paid_by', p,
+      'shares', jsonb_build_array(jsonb_build_object('user_id', s, 'amount_minor', 3000),
+                                  jsonb_build_object('user_id', p, 'amount_minor', 3000),
+                                  jsonb_build_object('user_id', ola, 'amount_minor', 3000))));
+    perform pg_temp.respond(p, e, 'accept');
+    perform public.create_received_repayment(ola, 1000, 'PLN', null, current_date, gen_random_uuid());
+
   when 'long-names' then
     ola := pg_temp.placeholder(s, 'Aleksandra Grzegorzewska-Szczebrzeszyńska from the climbing club');
     perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(0), 18450, 'groceries',

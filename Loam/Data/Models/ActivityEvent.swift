@@ -21,6 +21,10 @@ enum ActivityEventKind: String, Codable, Sendable, CaseIterable {
     case repaymentReversed = "repayment_reversed"
     /// The person who was paid recorded it, so the actor is the receiver.
     case repaymentReceived = "repayment_received"
+    /// Someone recorded a repayment with a person without an account whom the viewer added. Only the viewer sees it.
+    case managedRepaymentRecorded = "managed_repayment_recorded"
+    /// The same, recorded by the one who was paid, so the actor is the receiver.
+    case managedRepaymentReceived = "managed_repayment_received"
     case refunded = "refunded"
     case refundUndone = "refund_undone"
     /// The viewer filed their own share of a shared expense under a category. Only they see it.
@@ -34,7 +38,12 @@ enum ActivityEventKind: String, Codable, Sendable, CaseIterable {
         self == .walletTitleCorrected || self == .walletMerchantCorrected || self == .walletCategoryCorrected
     }
 
-    var isRepayment: Bool { self == .repaymentRecorded || self == .repaymentReversed || self == .repaymentReceived }
+    var isRepayment: Bool {
+        switch self {
+        case .repaymentRecorded, .repaymentReversed, .repaymentReceived, .managedRepaymentRecorded, .managedRepaymentReceived: true
+        default: false
+        }
+    }
 }
 
 struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
@@ -111,6 +120,9 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         changes = []
     }
 
+    var actorDisplayName: String { ServerName.localized(actorName) }
+    private var recipientDisplayName: String? { recipientName.map(ServerName.localized) }
+
     /// A built-in category's key shows in the reader's language; a custom category shows its own name.
     private static func categoryName(_ label: String) -> String {
         ExpenseCategory(rawValue: label)?.displayName ?? label
@@ -121,9 +133,9 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     func sentence(viewerId: UUID) -> String {
         let byViewer = actorId == viewerId
         let toViewer = recipientId == viewerId
-        let actor = actorName
-        let recipient = recipientName ?? String(localized: "a participant")
-        let someone = recipientName ?? String(localized: "someone")
+        let actor = actorDisplayName
+        let recipient = recipientDisplayName ?? String(localized: "a participant")
+        let someone = recipientDisplayName ?? String(localized: "someone")
         switch kind {
         case .shared:
             let people = list(recipientMentions(viewerId: viewerId))
@@ -220,6 +232,10 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
             return byViewer
                 ? String(localized: "You recorded a repayment from \(someone)")
                 : String(localized: "\(actor) recorded a repayment from you")
+        case .managedRepaymentRecorded:
+            return String(localized: "\(actor) paid \(someone) back")
+        case .managedRepaymentReceived:
+            return String(localized: "\(someone) paid \(actor) back")
         case .repaymentReversed:
             return byViewer
                 ? String(localized: "You reversed a repayment to \(someone)")
@@ -245,8 +261,8 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     func headline(viewerId: UUID) -> AttributedString {
         let byViewer = actorId == viewerId
         let toViewer = recipientId == viewerId
-        let actor = actorName
-        let recipient = recipientName ?? String(localized: "a participant")
+        let actor = actorDisplayName
+        let recipient = recipientDisplayName ?? String(localized: "a participant")
         // Stands in for the title, so a translation can put it anywhere in the sentence.
         let title = Self.titleSlot
         let text: String
@@ -299,13 +315,15 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
                 ? String(localized: "Your changes to \(title) were replaced")
                 : String(localized: "\(actor)'s changes to \(title) were replaced")
         case .repaymentRecorded:
-            let someone = recipientName ?? String(localized: "someone")
+            let someone = recipientDisplayName ?? String(localized: "someone")
             return AttributedString(byViewer ? String(localized: "You paid \(someone) back") : String(localized: "\(actor) paid you back"))
         case .repaymentReceived:
-            let someone = recipientName ?? String(localized: "Someone")
+            let someone = recipientDisplayName ?? String(localized: "Someone")
             return AttributedString(byViewer ? String(localized: "\(someone) paid you back") : String(localized: "You paid \(actor) back"))
+        case .managedRepaymentRecorded, .managedRepaymentReceived:
+            return AttributedString(sentence(viewerId: viewerId))
         case .repaymentReversed:
-            let someone = recipientName ?? String(localized: "someone")
+            let someone = recipientDisplayName ?? String(localized: "someone")
             return AttributedString(byViewer
                 ? String(localized: "You reversed a repayment to \(someone)")
                 : String(localized: "\(actor) reversed a repayment to you"))
@@ -330,12 +348,12 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
     /// Recipient names with the viewer as "you", listed first.
     private func recipientMentions(viewerId: UUID) -> [String] {
         let you = String(localized: "you", comment: "The person using the app, in a list of people")
-        guard !recipientNames.isEmpty else { return [recipientId == viewerId ? you : (recipientName ?? String(localized: "a participant"))] }
-        guard recipientIds.count == recipientNames.count else { return recipientNames }
+        guard !recipientNames.isEmpty else { return [recipientId == viewerId ? you : (recipientDisplayName ?? String(localized: "a participant"))] }
+        guard recipientIds.count == recipientNames.count else { return recipientNames.map(ServerName.localized) }
         var others: [String] = []
         var includesViewer = false
         for (id, name) in zip(recipientIds, recipientNames) {
-            if id == viewerId { includesViewer = true } else { others.append(name) }
+            if id == viewerId { includesViewer = true } else { others.append(ServerName.localized(name)) }
         }
         return includesViewer ? [you] + others : others
     }
@@ -361,7 +379,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .walletCategoryCorrected: return "sparkles"
         case .walletMerchantReverted, .walletCategoryReverted: return "arrow.uturn.backward.circle.fill"
         case .participantRemoved, .deleted, .proposalSuperseded: return "trash.circle.fill"
-        case .repaymentRecorded, .repaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
+        case .repaymentRecorded, .repaymentReceived, .managedRepaymentRecorded, .managedRepaymentReceived: return "\(RepaymentRecord.symbolName).circle.fill"
         case .repaymentReversed: return "arrow.uturn.backward.circle.fill"
         case .refunded: return "arrow.uturn.backward.circle.fill"
         case .refundUndone: return "arrow.uturn.forward.circle.fill"

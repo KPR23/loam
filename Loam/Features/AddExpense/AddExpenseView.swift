@@ -551,21 +551,18 @@ struct AddExpenseView: View {
         )
     }
 
-    private var selectedSplitPartners: [SplitPartnerOption] {
-        splitPartners.filter { split.partnerIds.contains($0.userId) }
-    }
-
     private var canShowSplitRow: Bool {
         authSession.userId != nil && (SupabaseConfig.isConfigured || !splitPartners.isEmpty)
     }
 
     private var splitSummaryText: String {
-        let partners = selectedSplitPartners
-        guard !partners.isEmpty else { return String(localized: "Not split") }
-        if partners.count == 1, let partner = partners.first {
-            return String(localized: "With \(partner.displayName)")
+        // Counts everyone on the expense, including people who are no longer friends.
+        let partnerIds = split.partnerIds
+        guard !partnerIds.isEmpty else { return String(localized: "Not split") }
+        if partnerIds.count == 1, let partnerId = partnerIds.first {
+            return String(localized: "With \(SplitPartnerOption.displayName(for: partnerId))")
         }
-        let count = partners.count
+        let count = partnerIds.count
         return String(localized: "\(count) people")
     }
 

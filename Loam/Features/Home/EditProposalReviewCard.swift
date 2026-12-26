@@ -4,8 +4,8 @@ struct EditProposalReviewCard: View {
     let proposal: ExpenseEditProposal
     let expense: ExpenseRecord
     let proposerName: String
-    /// Labels this person's own share and payment as "You".
-    var viewerId: UUID? = nil
+    /// What to call each person, with the viewer as "You".
+    let nameFor: (UUID) -> String
     /// Shown instead of the buttons when someone else decides.
     var awaitingReviewFrom: String? = nil
     var onAccept: (() -> Void)? = nil
@@ -79,8 +79,8 @@ struct EditProposalReviewCard: View {
                 if expense.paidBy != proposal.paidBy {
                     changeRow(
                         label: String(localized: "Payer"),
-                        from: name(for: expense.paidBy),
-                        to: name(for: proposal.paidBy)
+                        from: nameFor(expense.paidBy),
+                        to: nameFor(proposal.paidBy)
                     )
                 }
                 if !sharesMatch(expense.shares, proposal.shares) {
@@ -151,7 +151,7 @@ struct EditProposalReviewCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(name)
                 if let assignees {
-                    Text(assignees.map(self.name(for:)).formatted(.list(type: .and)))
+                    Text(assignees.map(nameFor).formatted(.list(type: .and)))
                         .foregroundStyle(HomeTheme.tertiary)
                 }
             }
@@ -196,10 +196,6 @@ struct EditProposalReviewCard: View {
         }
     }
 
-    private func name(for userId: UUID) -> String {
-        userId == viewerId ? String(localized: "You") : SplitPartnerOption.displayName(for: userId)
-    }
-
     private func normalizedNote(_ note: String?) -> String {
         note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     }
@@ -242,12 +238,12 @@ struct EditProposalReviewCard: View {
     private func sharesSummary(_ shares: [ExpenseShareRecord], currency: String) -> String {
         shares
             .sorted {
-                name(for: $0.userId)
-                    .localizedCaseInsensitiveCompare(name(for: $1.userId))
+                nameFor($0.userId)
+                    .localizedCaseInsensitiveCompare(nameFor($1.userId))
                     == .orderedAscending
             }
             .map { share in
-                let label = name(for: share.userId)
+                let label = nameFor(share.userId)
                 let amount = MoneyFormatter.string(
                     from: Money(amountMinor: share.amountMinor, currencyCode: currency)
                 )

@@ -17,7 +17,8 @@ struct SplitExpenseSection: View {
 
     /// Owned by the host, which presents the sheet from outside the list: a sheet attached to a
     /// list row is torn down whenever the row reloads, for example when the keyboard appears.
-    @Binding var showsPlaceholderPrompt: Bool
+    /// Nil on someone else's expense, whose owner can't accept a friend only the viewer has.
+    var showsPlaceholderPrompt: Binding<Bool>?
     @Binding var selectedPartnerUserIds: Set<UUID>
     @Binding var paidByUserId: UUID
 
@@ -27,26 +28,21 @@ struct SplitExpenseSection: View {
     /// opened: connections load asynchronously, and a co-participant may not
     /// be connected to the person editing. They stay listed, even after being
     /// deselected, so they can be removed and added back.
-    @State private var retainedPartners: [SplitPartnerOption] = []
+    @State private var retainedPartnerIds: Set<UUID> = []
 
     private var isSplit: Bool { !selectedPartnerUserIds.isEmpty }
 
     /// Current user is never selectable in the picker UI.
     private var selectablePartners: [SplitPartnerOption] {
-        let available = availablePartners.filter { $0.userId != myUserId }
-        var listedIds = Set(available.map(\.userId))
-        var retained: [SplitPartnerOption] = []
-        for partner in retainedPartners + unlistedSelectedPartners where listedIds.insert(partner.userId).inserted {
-            retained.append(partner)
-        }
-        return available + retained
+        availablePartners.filter { $0.userId != myUserId } + unlistedPartners
     }
 
-    /// Selected people without a row in `availablePartners`. Dropping them
-    /// would reset the payer and the prefilled shares.
-    private var unlistedSelectedPartners: [SplitPartnerOption] {
+    /// Selected or retained people without a row in `availablePartners`. Dropping them
+    /// would reset the payer and the prefilled shares. Named here rather than when
+    /// retained, since names can load after the form opens.
+    private var unlistedPartners: [SplitPartnerOption] {
         let availableIds = Set(availablePartners.map(\.userId))
-        return selectedPartnerUserIds
+        return selectedPartnerUserIds.union(retainedPartnerIds)
             .filter { $0 != myUserId && !availableIds.contains($0) }
             .map { SplitPartnerOption(userId: $0, displayName: SplitPartnerOption.displayName(for: $0)) }
             .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
@@ -110,27 +106,33 @@ struct SplitExpenseSection: View {
     var body: some View {
         Section {
             partnerSearchField
-            NavigationLink {
-                AddFriendView { friend in
-                    selectedPartnerUserIds.insert(friend.userId)
-                    onFriendConnected?(friend)
+            if let showsPlaceholderPrompt {
+                NavigationLink {
+                    AddFriendView { friend in
+                        selectedPartnerUserIds.insert(friend.userId)
+                        onFriendConnected?(friend)
+                    }
+                } label: {
+                    ProfileRow("Add friend", symbol: "person.badge.plus", color: .blue)
                 }
-            } label: {
-                ProfileRow("Add friend", symbol: "person.badge.plus", color: .blue)
-            }
-            if SupabaseConfig.isConfigured {
-                Button { showsPlaceholderPrompt = true } label: {
-                    AddWithoutAccountRow(showsProBadge: !subscriptions.isPro)
+                if SupabaseConfig.isConfigured {
+                    Button { showsPlaceholderPrompt.wrappedValue = true } label: {
+                        AddWithoutAccountRow(showsProBadge: !subscriptions.isPro)
+                    }
                 }
             }
         } header: {
             Text("People")
         } footer: {
-            Text("Search for people to include in this expense.")
+            if showsPlaceholderPrompt == nil {
+                Text("You can suggest friends you share with the expense owner.")
+            } else {
+                Text("Search for people to include in this expense.")
+            }
         }
         .onAppear {
-            if retainedPartners.isEmpty {
-                retainedPartners = unlistedSelectedPartners
+            if retainedPartnerIds.isEmpty {
+                retainedPartnerIds = Set(unlistedPartners.map(\.userId))
             }
         }
 
@@ -284,7 +286,7 @@ struct SplitExpenseSection: View {
             if requiresPartner, selectedPartnerUserIds.count == 1 { return }
             selectedPartnerUserIds.remove(userId)
             clampPaidByToSplitParticipants()
-        } else if let partner = (availablePartners + retainedPartners).first(where: { $0.userId == userId }), needsPro(partner) {
+        } else if let partner = availablePartners.first(where: { $0.userId == userId }), needsPro(partner) {
             onRequiresPro?()
         } else {
             selectedPartnerUserIds.insert(userId)
@@ -300,7 +302,7 @@ struct SplitExpenseSection: View {
 
     private func displayName(for userId: UUID) -> String {
         if userId == myUserId { return String(localized: "You") }
-        return selectedPartners.first(where: { $0.userId == userId })?.displayName ?? String(localized: "Partner")
+        return selectedPartners.first(where: { $0.userId == userId })?.displayName ?? String(localized: "Someone")
     }
 }
 

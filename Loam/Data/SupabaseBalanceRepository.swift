@@ -10,11 +10,23 @@ actor SupabaseBalanceRepository: BalanceRepository {
         struct Row: Decodable { let personId: UUID; let displayName: String; let amountMinor: Int; let currency: String
             enum CodingKeys: String, CodingKey { case personId = "person_id", displayName = "display_name", amountMinor = "amount_minor", currency } }
         async let awaiting = fetchAwaiting()
+        async let managed = fetchManaged()
         let rows: [Row] = try await client.rpc("balance_snapshot").execute().value
         return BalanceSnapshot(
             balances: rows.map { PersonBalance(personId: $0.personId, displayName: $0.displayName, amountMinor: $0.amountMinor, currencyCode: $0.currency) },
-            awaiting: await awaiting
+            awaiting: await awaiting,
+            managed: await managed
         )
+    }
+
+    /// Optional extra: balances still load when it fails.
+    private func fetchManaged() async -> [ManagedBalance]? {
+        struct Row: Decodable { let fromUser: UUID; let fromName: String; let toUser: UUID; let toName: String; let amountMinor: Int; let currency: String
+            enum CodingKeys: String, CodingKey { case fromUser = "from_user", fromName = "from_name", toUser = "to_user", toName = "to_name", amountMinor = "amount_minor", currency } }
+        guard let rows: [Row] = try? await client.rpc("managed_balances").execute().value else { return nil }
+        return rows
+            .map { ManagedBalance(fromUserId: $0.fromUser, fromName: $0.fromName, toUserId: $0.toUser, toName: $0.toName, amountMinor: $0.amountMinor, currencyCode: $0.currency) }
+            .sorted { ($0.fromName, $0.toName, $0.currencyCode) < ($1.fromName, $1.toName, $1.currencyCode) }
     }
 
     /// Optional extra: balances still load when it fails.

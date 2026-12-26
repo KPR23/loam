@@ -21,6 +21,7 @@ Deno.test("every activity kind maps to a switch", () => {
     edited: "changes", participant_removed: "changes", deleted: "changes", proposal_superseded: "changes",
     refunded: "changes", refund_undone: "changes",
     repayment_recorded: "repayments", repayment_reversed: "repayments", repayment_received: "repayments",
+    managed_repayment_recorded: "repayments", managed_repayment_received: "repayments",
   };
   for (const [kind, category] of Object.entries(kinds)) {
     assertEquals(notificationCategory(kind), category);
@@ -50,6 +51,15 @@ Deno.test("repayments carry the amount and ignore the expense title", () => {
   assertEquals(recorded?.title, "Repayment");
   assertEquals(recorded?.category, "repayments");
   if (!/25,00/.test(recorded?.body ?? "")) throw new Error(`Amount missing: ${recorded?.body}`);
+});
+
+Deno.test("a repayment with someone the viewer added names both people in payment order", () => {
+  const managed = { recipient_id: "c1", recipient_name: "Zosia", expense_id: null, expense_title: "Repayment" };
+  const received = pushContent(event({ ...managed, kind: "managed_repayment_received" }), viewer);
+  assertEquals(received?.title, "Repayment");
+  if (!/^Zosia paid Anna back 25,00/.test(received?.body ?? "")) throw new Error(`Wrong text: ${received?.body}`);
+  const recorded = pushContent(event({ ...managed, kind: "managed_repayment_recorded" }), viewer);
+  if (!/^Anna paid Zosia back 25,00/.test(recorded?.body ?? "")) throw new Error(`Wrong text: ${recorded?.body}`);
 });
 
 Deno.test("a blank title falls back and an unknown kind sends nothing", () => {
