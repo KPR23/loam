@@ -1836,16 +1836,6 @@
         }
       }
     },
-    "A personal expense can't include others.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wydatek osobisty nie może obejmować innych osób."
-          }
-        }
-      }
-    },
     "A shared expense is edited or deleted, or you're removed from it.": {
       "localizations": {
         "pl": {
@@ -4351,16 +4341,6 @@
         }
       }
     },
-    "Edit your own expenses directly.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Własne wydatki edytuj bezpośrednio."
-          }
-        }
-      }
-    },
     "Either option removes this occurrence for %@.": {
       "localizations": {
         "pl": {
@@ -4471,16 +4451,6 @@
         }
       }
     },
-    "Enter a valid email.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz prawidłowy adres e-mail."
-          }
-        }
-      }
-    },
     "Enter an amount for every person.": {
       "localizations": {
         "pl": {
@@ -4497,16 +4467,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wpisz ośmioznakowy kod od znajomego."
-          }
-        }
-      }
-    },
-    "Enter your name.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz swoje imię."
           }
         }
       }
@@ -6871,16 +6831,6 @@
         }
       }
     },
-    "Only the person who added this expense can answer.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odpowiedzieć może tylko osoba, która dodała ten wydatek."
-          }
-        }
-      }
-    },
     "Only you see this name. It updates everywhere you split with them.": {
       "localizations": {
         "pl": {
@@ -8849,16 +8799,6 @@
         }
       }
     },
-    "Split with 1 to 8 people.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podziel z 1–8 osobami."
-          }
-        }
-      }
-    },
     "Split with 1 to 9 people.": {
       "localizations": {
         "pl": {
@@ -9289,16 +9229,6 @@
         }
       }
     },
-    "That's your own code.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To Twój własny kod."
-          }
-        }
-      }
-    },
     "That’s more than they owe you": {
       "localizations": {
         "pl": {
@@ -9519,16 +9449,6 @@
         }
       }
     },
-    "They need a Loam account for that.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Do tego ta osoba potrzebuje konta Loam."
-          }
-        }
-      }
-    },
     "They paid me": {
       "localizations": {
         "pl": {
@@ -9679,16 +9599,6 @@
         }
       }
     },
-    "This expense isn't shared.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ten wydatek nie jest wspólny."
-          }
-        }
-      }
-    },
     "This expense keeps the uneven split it was saved with. Pick people to change it.": {
       "localizations": {
         "pl": {
@@ -9775,16 +9685,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spowoduje to trwałe usunięcie danych demo z tego urządzenia. Tej operacji nie można cofnąć."
-          }
-        }
-      }
-    },
-    "This repayment was already undone.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ta spłata została już cofnięta."
           }
         }
       }
@@ -10509,16 +10409,6 @@
         }
       }
     },
-    "Whoever paid must be part of the split.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Osoba, która zapłaciła, musi uczestniczyć w podziale."
-          }
-        }
-      }
-    },
     "With %@": {
       "localizations": {
         "pl": {
@@ -10929,16 +10819,6 @@
         }
       }
     },
-    "You must be the payer of a personal expense.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wydatek osobisty musi być opłacony przez Ciebie."
-          }
-        }
-      }
-    },
     "You only owe %@ %@. How much did you pay?": {
       "localizations": {
         "pl": {
@@ -11239,16 +11119,6 @@
         }
       }
     },
-    "You're no longer part of this expense.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie uczestniczysz już w tym wydatku."
-          }
-        }
-      }
-    },
     "You're offline. Changes will sync when you're back online.": {
       "localizations": {
         "pl": {
@@ -11495,16 +11365,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twój własny kącik w Loam."
-          }
-        }
-      }
-    },
-    "Your profile couldn't be found. Sign in again.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie znaleziono Twojego profilu. Zaloguj się ponownie."
           }
         }
       }
