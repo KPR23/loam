@@ -661,7 +661,7 @@ final class ExpenseStore: ObservableObject {
         do {
             if let timeout, sync.isEnabled() {
                 guard try await Self.finishes(send, within: timeout) else {
-                    queue(change, userId: userId, announce: true)
+                    queue(change, userId: userId, announce: true, stillSending: true)
                     Task {
                         await sync.flush(userId: userId)
                         await refresh(userId: userId)
@@ -736,8 +736,8 @@ final class ExpenseStore: ObservableObject {
         }
     }
 
-    private func queue(_ change: PendingChange, userId: UUID, announce: Bool, retrying: Bool = false) {
-        sync.enqueue(change, userId: userId, announce: announce, retrying: retrying)
+    private func queue(_ change: PendingChange, userId: UUID, announce: Bool, retrying: Bool = false, stillSending: Bool = false) {
+        sync.enqueue(change, userId: userId, announce: announce, retrying: retrying, stillSending: stillSending)
         guard currentUserId == userId else { return }
         expenses = PendingChange.apply([change], to: expenses, userId: userId, period: period)
         proposalExpenses = PendingChange.apply([change], to: proposalExpenses, userId: userId, period: nil, addsMissing: false)
