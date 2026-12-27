@@ -334,6 +334,7 @@ struct MainTabView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.borderedProminent)
+        .tint(HomeTheme.accentFill)
         .buttonBorderShape(.capsule)
         .padding(.horizontal)
         .padding(.bottom, 8)
