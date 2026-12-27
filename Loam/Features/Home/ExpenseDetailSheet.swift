@@ -733,7 +733,7 @@ struct ExpenseDetailSheet: View {
 
     // MARK: - Items
 
-    /// What the expense was made of and who had each part. Whatever no item covers shows last, as Unlisted.
+    /// What the expense was made of and who had each part. Whatever no item covers shows last, as the rest.
     private var itemsSection: some View {
         let seed = ItemSplitDraft(expense: expense, myUserId: expense.createdBy)
         return Section("Items") {
@@ -742,10 +742,10 @@ struct ExpenseDetailSheet: View {
             }
             if expense.unlistedMinor > 0 {
                 itemRow(
-                    name: String(localized: "Unlisted"),
+                    name: String(localized: "The rest"),
                     amountMinor: expense.unlistedMinor,
                     assignees: seed.unlistedAssignees,
-                    splitUnevenly: seed.unlistedCustomShares != nil || seed.unlistedPercentages != nil
+                    splitUnevenly: seed.mode == .amounts
                 )
             }
         }

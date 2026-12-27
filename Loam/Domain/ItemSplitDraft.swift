@@ -1,72 +1,97 @@
 import Foundation
 
-/// What a form knows about how an expense is split: who is in it, who paid, the items and
-/// who the unlisted remainder is assigned to. Forms keep one as state; the math lives in `ItemSplit`.
+/// What a form knows about how an expense is split: who is in it, who paid, the way it is split
+/// and what was entered for it. Forms keep one as state; the math lives in `ItemSplit`.
 struct ItemSplitDraft: Equatable, Sendable {
     /// The people besides the one filling in the form.
-    var partnerIds: Set<UUID> = []
+    var partnerIds: Set<UUID> = [] {
+        // Someone who leaves and comes back is in the split again, like anyone new.
+        didSet { leftOutOfEqual.subtract(oldValue.subtracting(partnerIds)) }
+    }
     /// Nil until chosen, which means the person filling in the form.
     var paidBy: UUID?
     var items: [ExpenseItemRecord] = []
-    /// Who the unlisted remainder is split among; nil for everyone.
+    /// Who shares what no item covers in `.items` mode; nil for everyone.
     var unlistedAssignees: [UUID]?
-    /// A split saved before items existed (percentages, exact amounts) that the remainder keeps
-    /// until someone is picked for it.
-    var unlistedCustomShares: [UUID: Int]?
+    /// Who doesn't pay in `.equal` mode. It holds who is out, so people added later are in.
+    var leftOutOfEqual: Set<UUID> = []
 
     /// The server's limit. The message that names it says 100, so change both.
     static let maxItems = 100
 
-    /// How the split is entered: from items, or as what each person owes.
-    enum Mode: Equatable, Sendable {
-        case items
+    /// How the expense is split. Only `.items` uses the items; the others split the whole amount.
+    enum Mode: Equatable, Sendable, CaseIterable {
+        case equal
+        case percentages
         case amounts
+        case items
     }
 
-    var mode: Mode = .items
+    var mode: Mode = .equal
     /// What each person owes in `.amounts` mode, in minor units. A person with no entry has none typed yet.
     var exactAmounts: [UUID: Int] = [:]
-    /// Splits the unlisted remainder by percentage instead of equally. Only the remainder has them.
-    var unlistedPercentages: [UUID: Int]?
-    /// True after the member picks Amounts. Reopening an uneven split in Amounts
-    /// leaves this false so a title-only save can keep the stored items.
+    /// What each person pays in `.percentages` mode, as whole percentages of the amount.
+    var percentages: [UUID: Int] = [:]
+    /// True after the member picks a way to split that has no items. Reopening an uneven split
+    /// in Amounts leaves this false so a title-only save can keep the stored items.
     var clearsItemsOnSave = false
+
+    /// Everything that was entered, to tell whether a way to split was changed or only looked at.
+    private struct Entered: Equatable, Sendable {
+        var totalMinor: Int
+        var partnerIds: Set<UUID>
+        var items: [ExpenseItemRecord]
+        var unlistedAssignees: [UUID]?
+        var leftOutOfEqual: Set<UUID>
+        var exactAmounts: [UUID: Int]
+        var percentages: [UUID: Int]
+    }
+
+    /// What was entered when the current mode was opened. Nil in a new split.
+    private var enteredAtModeStart: Entered?
+    /// The modes that start from the split as it stands when opened next, because it changed in another one.
+    private var modesToRefill: Set<Mode> = [.amounts, .percentages]
+    /// Set while Amounts holds the split of an expense saved with items, which going back to it keeps.
+    private var amountsKeepItems = false
 
     var isSplit: Bool { !partnerIds.isEmpty }
 
-    /// Opens an existing expense: its items, and who its remainder was split among, worked out from its shares.
+    /// Opens an existing expense the way it was split, worked out from its items and shares.
     /// `myUserId` is whoever is editing; the creator hands out remainder cents first.
     init(expense: ExpenseRecord, myUserId: UUID) {
         partnerIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: myUserId)
         paidBy = expense.paidBy
         items = expense.items
+        mode = items.isEmpty ? .equal : .items
         guard isSplit else { return }
+        let people = participants(myUserId: myUserId, creatorId: expense.createdBy)
         let seed = ItemSplit.seedUnlisted(
             totalMinor: expense.amountMinor,
             items: expense.items,
             storedShares: expense.shares.map { SplitCalculator.Share(userId: $0.userId, amountMinor: $0.amountMinor) },
-            participants: participants(myUserId: myUserId, creatorId: expense.createdBy),
+            participants: people,
             paidBy: expense.paidBy
         )
-        unlistedAssignees = seed.assignees
-        unlistedCustomShares = seed.customShares
+        if items.isEmpty {
+            if let sharing = seed.assignees { leftOutOfEqual = Set(people).subtracting(sharing) }
+        } else {
+            unlistedAssignees = seed.assignees
+        }
+        defer { enteredAtModeStart = entered(totalMinor: expense.amountMinor) }
         guard let custom = seed.customShares else { return }
-        let unlisted = ItemSplit.unlistedMinor(totalMinor: expense.amountMinor, items: expense.items)
-        let people = participants(myUserId: myUserId, creatorId: expense.createdBy)
         // An uneven split reopens as percentages when they give back exactly what was saved, and as
-        // the exact amounts otherwise. The remainder's stored split stays, so Items shows it unchanged.
-        if let percentages = ItemSplit.matchingPercentages(custom, of: unlisted, participants: people, paidBy: expense.paidBy) {
-            unlistedPercentages = percentages
-            unlistedCustomShares = nil
+        // the exact amounts otherwise. Percentages are of the whole amount, so not next to items.
+        if items.isEmpty,
+           let matching = ItemSplit.matchingPercentages(custom, of: expense.amountMinor, participants: people, paidBy: expense.paidBy) {
+            mode = .percentages
+            percentages = matching
+            modesToRefill.remove(.percentages)
         } else {
             mode = .amounts
             let stored = Dictionary(expense.shares.map { ($0.userId, $0.amountMinor) }, uniquingKeysWith: +)
             exactAmounts = Dictionary(uniqueKeysWithValues: people.map { ($0, stored[$0] ?? 0) })
-            // Negative remainder shares mean items and balances disagree; amounts
-            // mode keeps the stored split, and Items must not reuse the negatives.
-            if custom.values.contains(where: { $0 < 0 }) {
-                unlistedCustomShares = nil
-            }
+            modesToRefill.remove(.amounts)
+            amountsKeepItems = !items.isEmpty
         }
     }
 
@@ -83,41 +108,33 @@ struct ItemSplitDraft: Equatable, Sendable {
         ItemSplit.unlistedMinor(totalMinor: totalMinor, items: items)
     }
 
-    /// The custom split only applies to the people it was saved for and while nobody was picked.
-    private func activeCustomShares(participants: [UUID]) -> [UUID: Int]? {
-        guard unlistedAssignees == nil, let custom = unlistedCustomShares,
-              Set(custom.keys) == Set(participants) else { return nil }
-        return custom
-    }
-
-    /// Whether the remainder is still a split from before items, which the form shows as it is.
-    func keepsCustomSplit(myUserId: UUID, creatorId: UUID? = nil) -> Bool {
-        isSplit && activeCustomShares(participants: participants(myUserId: myUserId, creatorId: creatorId)) != nil
-    }
-
     func shares(totalMinor: Int, myUserId: UUID, creatorId: UUID? = nil) -> [SplitCalculator.Share] {
         guard isSplit else { return SplitCalculator.personal(totalMinor: totalMinor, userId: myUserId) }
         let people = participants(myUserId: myUserId, creatorId: creatorId)
         if mode == .amounts, let amounts = enteredAmounts(participants: people), amounts.values.reduce(0, +) == totalMinor {
             return people.map { SplitCalculator.Share(userId: $0, amountMinor: amounts[$0] ?? 0) }
         }
-        let items = mode == .items ? items : []
         return ItemSplit.shares(
             totalMinor: totalMinor,
-            items: items,
-            unlistedAssignees: unlistedAssignees,
+            items: mode == .items ? items : [],
+            unlistedAssignees: mode == .items ? unlistedAssignees : equalSharers(among: people),
             participants: people,
             paidBy: payer(myUserId: myUserId),
-            unlistedCustomShares: activePercentages(participants: people) ?? activeCustomShares(participants: people)
+            unlistedCustomShares: mode == .percentages ? completePercentages(participants: people) : nil
         )
     }
 
-    /// The percentages, when everyone in the expense has one.
-    private func activePercentages(participants: [UUID]) -> [UUID: Int]? {
-        guard mode == .items, let percentages = unlistedPercentages,
-              Set(percentages.keys) == Set(participants), percentages.values.allSatisfy({ $0 >= 0 }),
-              percentages.values.reduce(0, +) == 100 else { return nil }
-        return percentages
+    /// Who pays in an equal split. Everyone when only people who were left out remain.
+    func equalSharers(among participants: [UUID]) -> [UUID] {
+        let sharers = participants.filter { !leftOutOfEqual.contains($0) }
+        return sharers.isEmpty ? participants : sharers
+    }
+
+    /// The percentages of the people in the expense, once everyone has one and they come to 100.
+    func completePercentages(participants: [UUID]) -> [UUID: Int]? {
+        let entered = percentages.filter { participants.contains($0.key) }
+        guard entered.count == participants.count, entered.values.reduce(0, +) == 100 else { return nil }
+        return entered
     }
 
     /// What everyone owes, or nil while someone has nothing entered.
@@ -135,11 +152,16 @@ struct ItemSplitDraft: Equatable, Sendable {
         item.amountMinor == 0 && item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Whether saving keeps the items. Another way to split drops them only after the member chooses it:
+    /// an expense with items that reopens in Amounts keeps them.
+    private var savesItems: Bool { !isSplit || mode == .items || !clearsItemsOnSave }
+
+    /// Whether there are items that the chosen way to split would drop, which the form warns about.
+    var losesItemsOnSave: Bool { !savesItems && items.contains { !Self.isBlank($0) } }
+
     /// The items as they are saved: no empty rows, and only people in the expense assigned.
     func savedItems(myUserId: UUID, creatorId: UUID? = nil) -> [ExpenseItemRecord] {
-        // Amounts mode drops items only after the member chooses it. An expense that
-        // reopens in Amounts because the remainder isn't whole percentages keeps them.
-        if mode == .amounts, isSplit, clearsItemsOnSave { return [] }
+        guard savesItems else { return [] }
         return ItemSplit.sanitized(items.filter { !Self.isBlank($0) }, participants: participants(myUserId: myUserId, creatorId: creatorId))
     }
 
@@ -149,27 +171,18 @@ struct ItemSplitDraft: Equatable, Sendable {
         guard totalMinor > 0 else { return isSplit || !items.isEmpty ? String(localized: "Enter a valid amount.") : nil }
         if isSplit, mode == .amounts {
             if let error = amountsError(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId) { return error }
-            // Items that are still saved have to fit the total too.
-            return clearsItemsOnSave ? nil : itemsTotalError(totalMinor: totalMinor)
         }
+        if isSplit, mode == .percentages, let myUserId {
+            let people = participants(myUserId: myUserId, creatorId: creatorId)
+            guard people.allSatisfy({ percentages[$0] != nil }) else { return String(localized: "Enter a percentage for every person.") }
+            guard completePercentages(participants: people) != nil else { return String(localized: "Percentage shares must total 100%.") }
+        }
+        guard savesItems else { return nil }
         if items.count > Self.maxItems { return String(localized: "An expense can have at most 100 items.") }
         if items.contains(where: { !Self.isBlank($0) && ($0.amountMinor <= 0 || $0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }) {
             return String(localized: "Give every item a name and an amount.")
         }
-        if let error = itemsTotalError(totalMinor: totalMinor) { return error }
-        if isSplit, let unlistedPercentages, let myUserId {
-            let people = participants(myUserId: myUserId, creatorId: creatorId)
-            // Keys must match the current people, same as activePercentages: a removed
-            // person's leftover entry must not let a partial split pass validation.
-            guard Set(unlistedPercentages.keys) == Set(people),
-                  unlistedPercentages.values.allSatisfy({ $0 >= 0 }) else {
-                return String(localized: "Enter a percentage for every person.")
-            }
-            guard unlistedPercentages.values.reduce(0, +) == 100 else {
-                return String(localized: "Percentage shares must total 100%.")
-            }
-        }
-        return nil
+        return itemsTotalError(totalMinor: totalMinor)
     }
 
     private func itemsTotalError(totalMinor: Int) -> String? {
@@ -190,7 +203,8 @@ struct ItemSplitDraft: Equatable, Sendable {
     /// Taps a person on an item (or the remainder): everyone becomes just them, then each tap adds or
     /// removes someone. Nobody left, or everybody, is everyone again.
     static func toggled(_ assignees: [UUID]?, userId: UUID, participants: [UUID]) -> [UUID]? {
-        guard let assignees else { return [userId] }
+        // Someone leaving the expense can turn the people picked into everyone, which the chips show as such.
+        guard let assignees = ItemSplit.normalized(assignees, participants: participants) else { return [userId] }
         var chosen = Set(ItemSplit.assigned(assignees, among: participants))
         if chosen.contains(userId) { chosen.remove(userId) } else { chosen.insert(userId) }
         return ItemSplit.normalized(participants.filter(chosen.contains), participants: participants)
@@ -203,7 +217,18 @@ struct ItemSplitDraft: Equatable, Sendable {
 
     mutating func toggleUnlisted(userId: UUID, participants: [UUID]) {
         unlistedAssignees = Self.toggled(unlistedAssignees, userId: userId, participants: participants)
-        unlistedCustomShares = nil
+    }
+
+    /// Adds someone to an equal split or takes them out of it. The last person stays: someone has to pay.
+    mutating func toggleEqual(userId: UUID, participants: [UUID]) {
+        var sharers = Set(equalSharers(among: participants))
+        if sharers.contains(userId) {
+            guard sharers.count > 1 else { return }
+            sharers.remove(userId)
+        } else {
+            sharers.insert(userId)
+        }
+        leftOutOfEqual = Set(participants).subtracting(sharers)
     }
 
     mutating func assignItemToEveryone(_ itemId: UUID) {
@@ -213,45 +238,81 @@ struct ItemSplitDraft: Equatable, Sendable {
 
     mutating func assignUnlistedToEveryone() {
         unlistedAssignees = nil
-        unlistedCustomShares = nil
+    }
+
+    // MARK: - Items
+
+    /// Adds an empty item to fill in and returns its id. Items belong to `.items`, so someone who lists
+    /// them before adding people finds them there.
+    mutating func addItem() -> UUID {
+        let item = ExpenseItemRecord(name: "", amountMinor: 0)
+        items.append(item)
+        mode = .items
+        clearsItemsOnSave = false
+        return item.id
+    }
+
+    /// Removes items. With none left there is no rest to give anyone, and an expense that is only mine
+    /// goes back to splitting equally.
+    mutating func removeItems(atOffsets offsets: IndexSet) {
+        for index in offsets.sorted(by: >) { items.remove(at: index) }
+        guard items.isEmpty else { return }
+        unlistedAssignees = nil
+        if !isSplit { mode = .equal }
     }
 
     // MARK: - Modes
 
-    /// Switches between items and amounts. Amounts start from the split as it stands, so nothing moves.
+    private func entered(totalMinor: Int) -> Entered {
+        Entered(
+            totalMinor: totalMinor,
+            partnerIds: partnerIds,
+            items: items,
+            unlistedAssignees: unlistedAssignees,
+            leftOutOfEqual: leftOutOfEqual,
+            exactAmounts: exactAmounts,
+            percentages: percentages
+        )
+    }
+
+    /// Changes how the expense is split. Amounts and percentages start from the split as it stands. Going
+    /// back to one finds what was typed there, unless the split was changed in another mode since.
     mutating func setMode(_ newMode: Mode, totalMinor: Int, myUserId: UUID, creatorId: UUID? = nil) {
         guard newMode != mode else { return }
-        if newMode == .amounts {
-            let current = shares(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId)
-            exactAmounts = Dictionary(uniqueKeysWithValues: current.map { ($0.userId, $0.amountMinor) })
-            clearsItemsOnSave = true
-        } else {
-            clearsItemsOnSave = false
+        if let enteredAtModeStart, enteredAtModeStart != entered(totalMinor: totalMinor) {
+            modesToRefill = Set([.amounts, .percentages]).subtracting([mode])
+            if mode != .amounts { amountsKeepItems = false }
         }
+        if modesToRefill.remove(newMode) != nil {
+            let people = participants(myUserId: myUserId, creatorId: creatorId)
+            let current = Dictionary(uniqueKeysWithValues: shares(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId).map { ($0.userId, $0.amountMinor) })
+            if newMode == .amounts {
+                exactAmounts = current
+            } else {
+                percentages = wholePercentages(of: current, total: totalMinor, participants: people, paidBy: payer(myUserId: myUserId))
+            }
+        }
+        clearsItemsOnSave = newMode != .items && !(newMode == .amounts && amountsKeepItems)
         mode = newMode
+        enteredAtModeStart = entered(totalMinor: totalMinor)
     }
 
-    /// Sets one person's percentage of the remainder. With two people the other share is what's left of
-    /// 100, so 30 on one makes the other 70. It is written here, not through the other person's field, so
-    /// the two can't set each other off. Three or more people keep their own values.
-    mutating func setUnlistedPercentage(_ value: Int?, for userId: UUID, among participants: [UUID]) {
+    /// The whole percentages closest to `amounts`: exactly them when there are such, otherwise rounded
+    /// down with what's left on whoever paid. Equal while there is no amount yet.
+    private func wholePercentages(of amounts: [UUID: Int], total: Int, participants: [UUID], paidBy: UUID) -> [UUID: Int] {
+        if let matching = ItemSplit.matchingPercentages(amounts, of: total, participants: participants, paidBy: paidBy) { return matching }
+        let weights = amounts.values.contains { $0 > 0 } ? amounts : amounts.mapValues { _ in 1 }
+        let rounded = ItemSplit.scaledCustomShares(weights, to: 100, participants: participants, paidBy: paidBy) ?? [:]
+        return Dictionary(uniqueKeysWithValues: participants.map { ($0, rounded[$0] ?? 0) })
+    }
+
+    /// Sets one person's percentage. With two people the other share is what's left of 100, so 30 on
+    /// one makes the other 70. It is written here, not through the other person's field, so the two
+    /// can't set each other off. Three or more people keep their own values.
+    mutating func setPercentage(_ value: Int?, for userId: UUID, among participants: [UUID]) {
         let value = value.map { min(max($0, 0), 100) }
-        unlistedPercentages?[userId] = value
-        guard unlistedPercentages != nil, participants.count == 2,
-              let other = participants.first(where: { $0 != userId }) else { return }
-        unlistedPercentages?[other] = 100 - (value ?? 0)
-    }
-
-    /// Splits the remainder by percentage, starting from equal shares, or back to picking people.
-    mutating func setUnlistedPercentages(_ enabled: Bool, myUserId: UUID, creatorId: UUID? = nil) {
-        unlistedCustomShares = nil
-        guard enabled else { unlistedPercentages = nil; return }
-        let people = participants(myUserId: myUserId, creatorId: creatorId)
-        let base = 100 / max(1, people.count)
-        var percentages = Dictionary(uniqueKeysWithValues: people.map { ($0, base) })
-        let payerId = payer(myUserId: myUserId)
-        percentages[people.contains(payerId) ? payerId : people[0], default: 0] += 100 - base * people.count
-        unlistedPercentages = percentages
-        unlistedAssignees = nil
+        percentages[userId] = value
+        guard participants.count == 2, let other = participants.first(where: { $0 != userId }) else { return }
+        percentages[other] = 100 - (value ?? 0)
     }
 }

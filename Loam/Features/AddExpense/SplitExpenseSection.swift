@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Who is in an expense and who paid: search, add a friend or someone without an account, and pick the payer.
-/// What each person owes comes from the items, which `ExpenseItemsSection` shows.
+/// `ExpenseItemsSection` shows how it is split between them.
 struct SplitExpenseSection: View {
     let myUserId: UUID
     let availablePartners: [SplitPartnerOption]

@@ -2267,16 +2267,6 @@
         }
       }
     },
-    "Add people to split items between them. Items add up to the total; Unlisted is what's left.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaj osoby, aby podzielić pozycje między nie. Pozycje sumują się do kwoty wydatku, a „Bez pozycji” to reszta."
-          }
-        }
-      }
-    },
     "Add right away": {
       "localizations": {
         "pl": {
@@ -2443,6 +2433,130 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kwoty"
+          }
+        }
+      }
+    },
+    "Only: %@": {
+      "comment": "Under an item only one person had. The placeholder is their name or “You”.",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko: %@"
+          }
+        }
+      }
+    },
+    "About %@ per person": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po około %@ na osobę"
+          }
+        }
+      }
+    },
+    "%@ per person": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po %@ na osobę"
+          }
+        }
+      }
+    },
+    "Add what's on the receipt, then pick who had each item.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj to, co jest na paragonie, i wybierz, kto co miał."
+          }
+        }
+      }
+    },
+    "Add people to split the items between them.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj osoby, aby podzielić pozycje między nie."
+          }
+        }
+      }
+    },
+    "The rest is what the items don't cover, like a tip.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reszta to kwota, której nie ma w pozycjach, np. napiwek."
+          }
+        }
+      }
+    },
+    "Tap someone to leave them out. Use Items when everyone had something different.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij osobę, aby ją pominąć. Wybierz „Pozycje”, gdy każdy miał coś innego."
+          }
+        }
+      }
+    },
+    "Your items won't be saved with this split. Switch back to Items to keep them.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycje nie zapiszą się przy tym podziale. Wróć do „Pozycje”, aby je zachować."
+          }
+        }
+      }
+    },
+    "Who had what?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kto co miał?"
+          }
+        }
+      }
+    },
+    "The rest": {
+      "comment": "The part of an expense's amount that none of its items cover.",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reszta"
+          }
+        }
+      }
+    },
+    "Percent": {
+      "comment": "A way to split an expense, in a narrow segmented control.",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procenty"
+          }
+        }
+      }
+    },
+    "Equally": {
+      "comment": "A way to split an expense, in a narrow segmented control.",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po równo"
           }
         }
       }
@@ -4795,16 +4909,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wszyscy z pliku zostaną dodani jako osoby bez konta, więc nikt nie dostanie powiadomień."
-          }
-        }
-      }
-    },
-    "Everyone shares an item equally. Tap people to share it with just them.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Domyślnie wszyscy dzielą pozycję po równo. Stuknij osoby, aby podzielić ją tylko między nie."
           }
         }
       }
@@ -8799,16 +8903,6 @@
         }
       }
     },
-    "Split by percentage": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podziel procentowo"
-          }
-        }
-      }
-    },
     "Split expense": {
       "localizations": {
         "pl": {
@@ -9649,16 +9743,6 @@
         }
       }
     },
-    "This expense keeps the uneven split it was saved with. Pick people to change it.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ten wydatek zachowuje nierówny podział, z którym został zapisany. Wybierz osoby, aby go zmienić."
-          }
-        }
-      }
-    },
     "This expense was deleted or you no longer have access to it.": {
       "localizations": {
         "pl": {
@@ -10165,16 +10249,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nieograniczona liczba znajomych, cykliczne rachunki i własne kategorie."
-          }
-        }
-      }
-    },
-    "Unlisted": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bez pozycji"
           }
         }
       }
