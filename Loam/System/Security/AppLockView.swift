@@ -24,6 +24,7 @@ struct AppLockView: View {
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
             .buttonStyle(.borderedProminent)
+            .tint(HomeTheme.accentFill)
             .buttonBorderShape(.capsule)
             .disabled(appLock.isAuthenticating)
             .padding(.horizontal, 24)

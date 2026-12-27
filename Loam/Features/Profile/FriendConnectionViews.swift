@@ -333,6 +333,7 @@ private struct CompactEntrySheet<Field: View>: View {
                     .buttonStyle(.bordered)
                 Button(actionTitle, action: onAction)
                     .buttonStyle(.borderedProminent)
+                    .tint(HomeTheme.accentFill)
                     .disabled(actionDisabled)
             }
             .controlSize(.large)
