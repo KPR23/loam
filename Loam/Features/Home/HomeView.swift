@@ -570,11 +570,11 @@ struct HomeView: View {
                     ForEach(section.expenses) { expense in
                         expenseRow(expense)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                if canDelete(expense) {
+                                if isCreator(of: expense) {
                                     // Avoid `role: .destructive` — it triggers immediate row removal
                                     // before the confirmation alert; tint keeps the delete styling.
                                     Button {
-                                        presentDeleteConfirmation(for: expense)
+                                        actionRequest = .delete(expense)
                                     } label: {
                                         Label {
                                             Text("Delete")
@@ -589,7 +589,7 @@ struct HomeView: View {
                             .swipeActions(edge: .leading, allowsFullSwipe: false) {
                                 if canEdit(expense) {
                                     Button {
-                                        presentEdit(for: expense)
+                                        actionRequest = .edit(expense)
                                     } label: {
                                         Label {
                                             Text("Edit")
@@ -602,7 +602,7 @@ struct HomeView: View {
                                 }
                                 if canSplit(expense) {
                                     Button {
-                                        presentSplit(for: expense)
+                                        actionRequest = .split(expense)
                                     } label: {
                                         Label {
                                             Text(expense.isShared ? "Edit split" : "Split")
@@ -615,7 +615,7 @@ struct HomeView: View {
                                 }
                                 if canPropose(expense) {
                                     Button {
-                                        presentProposeEdit(for: expense)
+                                        actionRequest = .proposeEdit(expense)
                                     } label: {
                                         Label {
                                             Text("Suggest changes")
@@ -803,7 +803,7 @@ struct HomeView: View {
             }
             if canEdit(expense) {
                 Button("Edit", systemImage: "pencil") {
-                    presentEdit(for: expense)
+                    actionRequest = .edit(expense)
                 }
             }
             if canSplit(expense) {
@@ -811,12 +811,12 @@ struct HomeView: View {
                     expense.isShared ? "Edit split" : "Split",
                     systemImage: expense.sharedSplitSystemImage(for: authSession.userId)
                 ) {
-                    presentSplit(for: expense)
+                    actionRequest = .split(expense)
                 }
             }
-            if canDelete(expense) {
+            if isCreator(of: expense) {
                 Button(role: .destructive) {
-                    presentDeleteConfirmation(for: expense)
+                    actionRequest = .delete(expense)
                 } label: {
                     DestructiveMenuLabel(title: "Delete", systemImage: "trash")
                 }
@@ -849,26 +849,6 @@ struct HomeView: View {
               expense.createdBy != userId,
               expense.shareRecord(for: userId) != nil else { return false }
         return !expense.isPendingAcceptance(for: userId) && !expense.isRefunded
-    }
-
-    private func presentProposeEdit(for expense: ExpenseRecord) {
-        actionRequest = .proposeEdit(expense)
-    }
-
-    private func canDelete(_ expense: ExpenseRecord) -> Bool {
-        isCreator(of: expense)
-    }
-
-    private func presentSplit(for expense: ExpenseRecord) {
-        actionRequest = .split(expense)
-    }
-
-    private func presentEdit(for expense: ExpenseRecord) {
-        actionRequest = .edit(expense)
-    }
-
-    private func presentDeleteConfirmation(for expense: ExpenseRecord) {
-        actionRequest = .delete(expense)
     }
 }
 
