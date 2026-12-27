@@ -32,6 +32,8 @@ struct MainTabView: View {
     @State private var hasShownWhatsNew = false
     @State private var homeHasSheetOpen = false
     @State private var showAsk = false
+    /// Tabs showing something other than their main screen, such as a pushed page or Home's search.
+    @State private var tabsOffMainScreen: Set<TabPlacement> = []
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
 
     var body: some View {
@@ -203,6 +205,35 @@ struct MainTabView: View {
         .accessibilityHidden(true)
     }
 
+    /// A tab in one of the two layouts. Crossing the size class rebuilds the tabs, and the old ones may report
+    /// leaving the screen after the new ones have appeared, so each layout keeps its own record.
+    private struct TabPlacement: Hashable {
+        let tab: AppTab
+        let isRegularWidth: Bool
+    }
+
+    /// Tells a tab's screen where to report whether its main screen is showing.
+    private func showsMainScreen(of tab: AppTab) -> Binding<Bool> {
+        let placement = TabPlacement(tab: tab, isRegularWidth: isRegularWidth)
+        return Binding {
+            !tabsOffMainScreen.contains(placement)
+        } set: { isShowing in
+            if isShowing {
+                tabsOffMainScreen.remove(placement)
+            } else if selection == tab {
+                // Moving to another tab also takes the main screen away, but it is back as soon as the tab is.
+                tabsOffMainScreen.insert(placement)
+            }
+        }
+    }
+
+    #if ASK_LOAM
+    /// The Ask Loam bar belongs to the tabs' main screens, not to the Add expense form or pages opened from them.
+    private var showsAskBar: Bool {
+        selection != .addExpense && showsMainScreen(of: selection).wrappedValue
+    }
+    #endif
+
     private func openAddExpense() {
         if showsAddTab {
             guard selection != .addExpense else { return }
@@ -267,7 +298,7 @@ struct MainTabView: View {
                     .tabBarMinimizeBehavior(.onScrollDown)
                     #if ASK_LOAM
                     // Sits above the tab bar and slides into it while the bar is minimized.
-                    .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
+                    .askLoamBar(isShown: showsAskBar) { showAsk = true }
                     #endif
             } else {
                 TabView(selection: $selection) {
@@ -282,7 +313,7 @@ struct MainTabView: View {
                 .tabBarMinimizeBehavior(.onScrollDown)
                 #if ASK_LOAM
                 // Sits above the tab bar and slides into it while the bar is minimized.
-                .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
+                .askLoamBar(isShown: showsAskBar) { showAsk = true }
                 #endif
             }
         } else if isRegularWidth {
@@ -317,14 +348,15 @@ struct MainTabView: View {
                 showsAddExpenseButton: !showsAddTab,
                 onAddExpense: openAddExpense,
                 recurringReminderRoute: recurringReminderRoute,
-                hasSheetOpen: $homeHasSheetOpen
+                hasSheetOpen: $homeHasSheetOpen,
+                showsMainScreen: showsMainScreen(of: .expenses)
             )
         } label: {
             tabLabel("Expenses", systemImage: "creditcard")
         }
 
         Tab(value: AppTab.balances) {
-            BalancesView()
+            BalancesView(showsMainScreen: showsMainScreen(of: .balances))
         } label: {
             tabLabel("Balances", systemImage: "person.2")
         }
@@ -337,7 +369,7 @@ struct MainTabView: View {
         .badge(activityStore.badgeCount)
 
         Tab(value: AppTab.profile) {
-            ProfileView()
+            ProfileView(showsMainScreen: showsMainScreen(of: .profile))
         } label: {
             tabLabel("Profile", systemImage: "person")
         }
@@ -408,6 +440,21 @@ struct MainTabView: View {
 }
 
 #if ASK_LOAM
+@available(iOS 26.0, *)
+private extension View {
+    /// Adds the Ask Loam bar to a tab view. iOS 26.0 has no switch for the accessory, but drops one with no content.
+    @ViewBuilder
+    func askLoamBar(isShown: Bool, action: @escaping () -> Void) -> some View {
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: isShown) { AskLoamAccessory(action: action) }
+        } else {
+            tabViewBottomAccessory {
+                if isShown { AskLoamAccessory(action: action) }
+            }
+        }
+    }
+}
+
 /// The Ask Loam bar. Expanded it reads like a text field above the tab bar; inline, in the minimized bar, only its icon.
 @available(iOS 26.0, *)
 private struct AskLoamAccessory: View {
