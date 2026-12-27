@@ -154,7 +154,7 @@ struct LoamApp: App {
                 }
                 if phase == .active {
                     appLock.refreshMethod()
-                    SyncNotifier.shared.appDidBecomeActive()
+                    SyncNotifier.shared.clearWaitingReminder()
                     Task {
                         // A Wallet payment may have been added or undone while Loam was in the background.
                         await expenseStore.refreshOnForeground(userId: authSession.userId) { accountId }
