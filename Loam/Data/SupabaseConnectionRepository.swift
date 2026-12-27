@@ -1,7 +1,7 @@
 import Foundation
 import Supabase
 
-actor SupabaseConnectionRepository: ConnectionRepository {
+actor SupabaseConnectionRepository {
     private let client: SupabaseClient
     init(client: SupabaseClient) { self.client = client }
 
