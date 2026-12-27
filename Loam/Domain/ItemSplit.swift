@@ -96,7 +96,8 @@ enum ItemSplit {
         paidBy: UUID
     ) -> UnlistedSeed {
         let unlisted = unlistedMinor(totalMinor: totalMinor, items: items)
-        guard unlisted > 0, !participants.isEmpty else { return UnlistedSeed(assignees: nil, customShares: nil) }
+        // Items that cover the whole amount still have to agree with the stored shares.
+        guard unlisted >= 0, !participants.isEmpty else { return UnlistedSeed(assignees: nil, customShares: nil) }
 
         let itemShares = shares(totalMinor: 0, items: items, unlistedAssignees: nil, participants: participants, paidBy: paidBy)
         let itemAmounts = Dictionary(uniqueKeysWithValues: itemShares.map { ($0.userId, $0.amountMinor) })

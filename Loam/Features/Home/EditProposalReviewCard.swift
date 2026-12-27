@@ -124,7 +124,7 @@ struct EditProposalReviewCard: View {
                 itemLine(name: item.name, amountMinor: item.amountMinor, assignees: item.assigneeIds)
             }
             if !items.isEmpty, unlisted > 0 {
-                itemLine(name: String(localized: "Unlisted"), amountMinor: unlisted, assignees: nil)
+                itemLine(name: String(localized: "The rest"), amountMinor: unlisted, assignees: nil)
             }
         }
     }

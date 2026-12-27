@@ -12,6 +12,7 @@ final class ItemSplitDraftTests: XCTestCase {
         var draft = ItemSplitDraft()
         draft.partnerIds = [bob, carol]
         draft.items = items
+        if !items.isEmpty { draft.mode = .items }
         return draft
     }
 
@@ -34,6 +35,11 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertNil(ItemSplitDraft.toggled([me, bob], userId: carol, participants: people))
     }
 
+    func testTappingSomeoneAfterAPersonLeftPicksJustThem() {
+        // Alice and Bob had it; once Carol leaves, they are everyone and the chips say so.
+        XCTAssertEqual(ItemSplitDraft.toggled([me, bob], userId: bob, participants: [me, bob]), [bob])
+    }
+
     func testToggleAppliesToTheItemOrTheRemainder() {
         let milk = ExpenseItemRecord(name: "Milk", amountMinor: 300)
         var draft = draft(items: [milk])
@@ -42,10 +48,8 @@ final class ItemSplitDraftTests: XCTestCase {
         draft.assignItemToEveryone(milk.id)
         XCTAssertNil(draft.items.first?.assigneeIds)
 
-        draft.unlistedCustomShares = [me: 1, bob: 2, carol: 3]
         draft.toggleUnlisted(userId: bob, participants: people)
         XCTAssertEqual(draft.unlistedAssignees, [bob])
-        XCTAssertNil(draft.unlistedCustomShares, "Picking someone replaces a split from before items")
     }
 
     // MARK: - Shares
@@ -65,23 +69,76 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(draft.unlistedMinor(totalMinor: 1000), 600)
     }
 
-    func testAnUnevenSplitFromBeforeItemsIsKeptUntilSomeoneIsPicked() {
+    func testAnEqualSplitCanLeavePeopleOutButNotEveryone() {
         var draft = draft()
-        draft.unlistedCustomShares = [me: 200, bob: 300, carol: 500]
-        XCTAssertTrue(draft.keepsCustomSplit(myUserId: me))
-        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 200, bob: 300, carol: 500])
-        // An item comes off the top and the rest keeps its proportions.
-        draft.items = [ExpenseItemRecord(name: "Gum", amountMinor: 300, assigneeIds: [me])]
-        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 300 + 140, bob: 210, carol: 350])
-        draft.toggleUnlisted(userId: me, participants: people)
-        XCTAssertFalse(draft.keepsCustomSplit(myUserId: me))
+        XCTAssertEqual(draft.mode, .equal, "A new split is equal")
+        draft.toggleEqual(userId: me, participants: people)
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 0, bob: 500, carol: 500])
+        draft.toggleEqual(userId: carol, participants: people)
+        draft.toggleEqual(userId: bob, participants: people)
+        XCTAssertEqual(draft.equalSharers(among: people), [bob], "The last person stays")
+        draft.toggleEqual(userId: me, participants: people)
+        draft.toggleEqual(userId: carol, participants: people)
+        XCTAssertEqual(draft.equalSharers(among: people), people)
     }
 
-    func testACustomSplitForOtherPeopleIsIgnored() {
+    func testPeopleAddedAfterLeavingSomeoneOutShareAnEqualSplit() {
+        let dave = UUID()
         var draft = draft()
-        draft.unlistedCustomShares = [me: 500, bob: 500]
-        XCTAssertFalse(draft.keepsCustomSplit(myUserId: me), "Carol joined after it was saved")
+        draft.toggleEqual(userId: carol, participants: people)
+        draft.partnerIds = [bob, carol, dave]
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 900, myUserId: me)), [me: 300, bob: 300, carol: 0, dave: 300])
+        draft.partnerIds = [bob]
+        draft.partnerIds = [bob, carol]
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 900, myUserId: me)), [me: 300, bob: 300, carol: 300], "Added back, Carol is in again")
+    }
+
+    func testWhoHasTheRestAndWhoSharesEquallyAreSeparate() {
+        var draft = draft(items: [ExpenseItemRecord(name: "Beer", amountMinor: 600)])
+        draft.toggleUnlisted(userId: bob, participants: people)
+        draft.setMode(.equal, totalMinor: 900, myUserId: me)
         XCTAssertEqual(amounts(draft.shares(totalMinor: 900, myUserId: me)), [me: 300, bob: 300, carol: 300])
+        draft.setMode(.items, totalMinor: 900, myUserId: me)
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 900, myUserId: me)), [me: 200, bob: 500, carol: 200])
+        draft.removeItems(atOffsets: IndexSet(integer: 0))
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 900, myUserId: me)), [me: 300, bob: 300, carol: 300], "No rest left to be Bob's")
+    }
+
+    func testLookingAtOtherModesKeepsWhatWasTyped() {
+        var draft = draft()
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        draft.exactAmounts = [me: 123, bob: 333, carol: 544]
+        for mode in [ItemSplitDraft.Mode.percentages, .equal, .items, .amounts] {
+            draft.setMode(mode, totalMinor: 1000, myUserId: me)
+        }
+        XCTAssertEqual(draft.exactAmounts, [me: 123, bob: 333, carol: 544])
+        draft.setMode(.equal, totalMinor: 1000, myUserId: me)
+        draft.toggleEqual(userId: me, participants: people)
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.exactAmounts, [me: 0, bob: 500, carol: 500], "Changed since, so it starts from the new split")
+        draft.setMode(.equal, totalMinor: 1000, myUserId: me)
+        draft.setMode(.amounts, totalMinor: 2000, myUserId: me)
+        XCTAssertEqual(draft.exactAmounts, [me: 0, bob: 1000, carol: 1000], "A new total starts over too")
+    }
+
+    func testAnEqualSplitIgnoresItems() {
+        var draft = draft(items: [ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])])
+        draft.setMode(.equal, totalMinor: 900, myUserId: me)
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 900, myUserId: me)), [me: 300, bob: 300, carol: 300])
+    }
+
+    func testItemsListedBeforeAddingPeopleStayTheWayToSplit() {
+        var draft = ItemSplitDraft()
+        let id = draft.addItem()
+        XCTAssertEqual(draft.items.map(\.id), [id])
+        draft.items[0] = ExpenseItemRecord(id: id, name: "Beer", amountMinor: 400)
+        draft.partnerIds = [bob]
+        XCTAssertEqual(draft.mode, .items)
+        XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Beer"])
+
+        draft.partnerIds = []
+        draft.removeItems(atOffsets: IndexSet(integer: 0))
+        XCTAssertEqual(draft.mode, .equal, "With no items left there is nothing to split by")
     }
 
     // MARK: - Opening an expense
@@ -98,18 +155,17 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(draft.partnerIds, [bob, carol])
         XCTAssertEqual(draft.items, [beer])
         XCTAssertEqual(draft.unlistedAssignees, [me, carol])
-        XCTAssertNil(draft.unlistedCustomShares)
+        XCTAssertEqual(draft.mode, .items)
         XCTAssertEqual(draft.shares(totalMinor: 1000, myUserId: me), stored, "Saving unchanged gives the same split")
     }
 
-    func testOpeningAnOldPercentageSplitShowsItAsPercentagesOnTheRemainder() {
+    func testOpeningAPercentageSplitShowsItAsPercentages() {
         let saved = expense(items: [], shares: [
             ExpenseShareRecord(userId: me, amountMinor: 700), ExpenseShareRecord(userId: bob, amountMinor: 300),
         ])
         let draft = ItemSplitDraft(expense: saved, myUserId: me)
-        XCTAssertEqual(draft.mode, .items)
-        XCTAssertEqual(draft.unlistedPercentages, [me: 70, bob: 30])
-        XCTAssertNil(draft.unlistedCustomShares)
+        XCTAssertEqual(draft.mode, .percentages)
+        XCTAssertEqual(draft.percentages, [me: 70, bob: 30])
         XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 700, bob: 300])
         XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
     }
@@ -125,13 +181,23 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertTrue(draft.savedItems(myUserId: me).isEmpty)
     }
 
-    func testOpeningAnEqualSplitHasNoCustomShares() {
+    func testOpeningAnEqualSplitShowsItAsEqual() {
         let saved = expense(items: [], shares: [
             ExpenseShareRecord(userId: me, amountMinor: 500), ExpenseShareRecord(userId: bob, amountMinor: 500),
         ])
         let draft = ItemSplitDraft(expense: saved, myUserId: me)
-        XCTAssertNil(draft.unlistedCustomShares)
-        XCTAssertNil(draft.unlistedAssignees)
+        XCTAssertEqual(draft.mode, .equal)
+        XCTAssertTrue(draft.leftOutOfEqual.isEmpty)
+    }
+
+    func testOpeningASplitThatLeftSomeoneOutShowsWhoSharesIt() {
+        let saved = expense(items: [], shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 0), ExpenseShareRecord(userId: bob, amountMinor: 1000),
+        ])
+        let draft = ItemSplitDraft(expense: saved, myUserId: me)
+        XCTAssertEqual(draft.mode, .equal)
+        XCTAssertEqual(draft.leftOutOfEqual, [me])
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 0, bob: 1000])
     }
 
     func testSomeoneElseOpeningTheExpenseSplitsTheSameWay() {
@@ -140,7 +206,7 @@ final class ItemSplitDraftTests: XCTestCase {
             ExpenseShareRecord(userId: me, amountMinor: 334), ExpenseShareRecord(userId: bob, amountMinor: 333), ExpenseShareRecord(userId: carol, amountMinor: 333),
         ], total: 1000)
         let draft = ItemSplitDraft(expense: saved, myUserId: bob)
-        XCTAssertNil(draft.unlistedCustomShares)
+        XCTAssertEqual(draft.mode, .equal)
         XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: bob, creatorId: me)), [me: 334, bob: 333, carol: 333])
     }
 
@@ -186,12 +252,23 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 100, bob: 200, carol: 700])
     }
 
-    func testAmountsModeDoesNotSaveItems() {
-        var draft = draft(items: [ExpenseItemRecord(name: "Milk", amountMinor: 300)])
-        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
-        XCTAssertTrue(draft.savedItems(myUserId: me).isEmpty)
-        draft.setMode(.items, totalMinor: 1000, myUserId: me)
-        XCTAssertEqual(draft.savedItems(myUserId: me).count, 1)
+    func testOnlyItemsModeSavesItemsAndTheOthersWarn() {
+        for mode in [ItemSplitDraft.Mode.equal, .percentages, .amounts] {
+            var draft = draft(items: [ExpenseItemRecord(name: "Milk", amountMinor: 300)])
+            XCTAssertFalse(draft.losesItemsOnSave)
+            draft.setMode(mode, totalMinor: 1000, myUserId: me)
+            XCTAssertTrue(draft.savedItems(myUserId: me).isEmpty)
+            XCTAssertTrue(draft.losesItemsOnSave)
+            draft.setMode(.items, totalMinor: 1000, myUserId: me)
+            XCTAssertEqual(draft.savedItems(myUserId: me).count, 1)
+            XCTAssertFalse(draft.losesItemsOnSave)
+        }
+    }
+
+    func testDroppedItemsDontHaveToBeValid() {
+        var draft = draft(items: [ExpenseItemRecord(name: "", amountMinor: 5000)])
+        draft.setMode(.equal, totalMinor: 1000, myUserId: me)
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
     }
 
     func testReopeningUnevenAmountsKeepsItemsUntilAmountsIsChosen() {
@@ -199,10 +276,17 @@ final class ItemSplitDraftTests: XCTestCase {
         let saved = expense(items: [beer], shares: [
             ExpenseShareRecord(userId: me, amountMinor: 351), ExpenseShareRecord(userId: bob, amountMinor: 649),
         ])
-        let draft = ItemSplitDraft(expense: saved, myUserId: me)
+        var draft = ItemSplitDraft(expense: saved, myUserId: me)
         XCTAssertEqual(draft.mode, .amounts)
-        XCTAssertFalse(draft.clearsItemsOnSave)
+        XCTAssertFalse(draft.losesItemsOnSave)
         XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Beer"])
+        // Looking at the items and coming back leaves the expense as it was saved.
+        draft.setMode(.items, totalMinor: 1000, myUserId: me)
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.exactAmounts, [me: 351, bob: 649])
+        XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Beer"])
+        draft.setMode(.equal, totalMinor: 1000, myUserId: me)
+        XCTAssertTrue(draft.losesItemsOnSave)
     }
 
     func testKeptItemsAboveANewTotalAreRejectedInAmountsMode() {
@@ -214,65 +298,80 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertNil(draft.validationError(totalMinor: 300, myUserId: me), "Dropped items don't have to fit")
     }
 
-    func testStalePercentageEntriesAfterRemovingAPersonAreRejected() {
+    func testPercentagesFollowThePeopleInTheExpense() {
         var draft = draft()
-        draft.partnerIds = [bob, carol]
-        draft.unlistedPercentages = [me: 70, bob: 30, carol: 0]
-        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+        draft.mode = .percentages
+        draft.percentages = [me: 40, bob: 30, carol: 30]
         draft.partnerIds = [bob]
-        XCTAssertEqual(
-            draft.validationError(totalMinor: 1000, myUserId: me),
-            "Enter a percentage for every person.",
-            "A leftover Carol entry must not accept a 70/30 Me/Bob split"
-        )
-        XCTAssertNil(draft.shares(totalMinor: 1000, myUserId: me).first { $0.amountMinor == 700 })
+        XCTAssertEqual(draft.validationError(totalMinor: 1000, myUserId: me), "Percentage shares must total 100%.")
+        draft.setPercentage(40, for: me, among: [me, bob])
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me), "Carol's leftover entry doesn't count")
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 400, bob: 600])
+        draft.partnerIds = [bob, UUID()]
+        XCTAssertEqual(draft.validationError(totalMinor: 1000, myUserId: me), "Enter a percentage for every person.")
     }
 
-    func testPercentagesSplitOnlyTheRemainder() {
-        var draft = draft(items: [ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])])
-        draft.setUnlistedPercentages(true, myUserId: me)
-        XCTAssertEqual(draft.unlistedPercentages?.values.reduce(0, +), 100)
-        draft.unlistedPercentages = [me: 50, bob: 25, carol: 25]
+    func testPercentagesSplitTheWholeAmount() {
+        var draft = draft()
+        draft.setMode(.percentages, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.percentages.values.reduce(0, +), 100)
+        draft.percentages = [me: 50, bob: 25, carol: 25]
         XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
-        // Beer 400 to Bob, then 600 split 300 / 150 / 150.
-        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 300, bob: 550, carol: 150])
-        draft.unlistedPercentages?[carol] = 30
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 500, bob: 250, carol: 250])
+        draft.percentages[carol] = 30
         XCTAssertEqual(draft.validationError(totalMinor: 1000, myUserId: me), "Percentage shares must total 100%.")
-        draft.setUnlistedPercentages(false, myUserId: me)
-        XCTAssertNil(draft.unlistedPercentages)
+    }
+
+    func testPercentagesStartFromTheSplitAsItStands() {
+        var draft = draft()
+        draft.mode = .amounts
+        draft.exactAmounts = [me: 100, bob: 200, carol: 700]
+        draft.setMode(.percentages, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.percentages, [me: 10, bob: 20, carol: 70])
+
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        draft.exactAmounts = [me: 0, bob: 333, carol: 667]
+        draft.setMode(.percentages, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.percentages, [me: 0, bob: 34, carol: 66], "The latest amounts win, as close as whole percentages get")
+    }
+
+    func testPercentagesStartEqualWithoutAnAmount() {
+        var draft = draft()
+        draft.setMode(.percentages, totalMinor: 0, myUserId: me)
+        XCTAssertEqual(draft.percentages, [me: 34, bob: 33, carol: 33])
     }
 
     func testTheLeftoverPercentGoesToWhoeverPaid() {
         var draft = draft()
         draft.paidBy = carol
-        draft.setUnlistedPercentages(true, myUserId: me)
-        XCTAssertEqual(draft.unlistedPercentages, [me: 33, bob: 33, carol: 34])
+        draft.setMode(.percentages, totalMinor: 1000, myUserId: me)
+        XCTAssertEqual(draft.percentages, [me: 33, bob: 33, carol: 34])
     }
 
     func testTwoPeopleSplitByPercentageFillInTheOtherShare() {
         var draft = ItemSplitDraft()
         draft.partnerIds = [bob]
-        draft.setUnlistedPercentages(true, myUserId: me)
+        draft.setMode(.percentages, totalMinor: 1000, myUserId: me)
         let both = [me, bob]
-        draft.setUnlistedPercentage(30, for: me, among: both)
-        XCTAssertEqual(draft.unlistedPercentages, [me: 30, bob: 70])
+        draft.setPercentage(30, for: me, among: both)
+        XCTAssertEqual(draft.percentages, [me: 30, bob: 70])
         // Editing the other side fills the first back in; nothing loops or drifts.
-        draft.setUnlistedPercentage(45, for: bob, among: both)
-        XCTAssertEqual(draft.unlistedPercentages, [me: 55, bob: 45])
+        draft.setPercentage(45, for: bob, among: both)
+        XCTAssertEqual(draft.percentages, [me: 55, bob: 45])
         // An empty field is 0, and the other person gets everything.
-        draft.setUnlistedPercentage(nil, for: me, among: both)
-        XCTAssertEqual(draft.unlistedPercentages, [bob: 100])
+        draft.setPercentage(nil, for: me, among: both)
+        XCTAssertEqual(draft.percentages, [bob: 100])
         // Out of range is held to 0...100.
-        draft.setUnlistedPercentage(250, for: me, among: both)
-        XCTAssertEqual(draft.unlistedPercentages, [me: 100, bob: 0])
+        draft.setPercentage(250, for: me, among: both)
+        XCTAssertEqual(draft.percentages, [me: 100, bob: 0])
         XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
     }
 
     func testThreePeopleKeepEachPercentageTheyType() {
         var draft = draft()
-        draft.setUnlistedPercentages(true, myUserId: me)
-        draft.setUnlistedPercentage(40, for: me, among: people)
-        XCTAssertEqual(draft.unlistedPercentages, [me: 40, bob: 33, carol: 33])
+        draft.setMode(.percentages, totalMinor: 1000, myUserId: me)
+        draft.setPercentage(40, for: me, among: people)
+        XCTAssertEqual(draft.percentages, [me: 40, bob: 33, carol: 33])
     }
 
     func testOpeningAnUnevenSplitWithItemsAndNoWholePercentagesReopensInAmounts() {
@@ -288,6 +387,16 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(draft.savedItems(myUserId: me), [beer], "A title-only save keeps the items")
         XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 333, bob: 667])
         XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+    }
+
+    func testItemsCoveringEverythingThatDisagreeWithTheSharesReopenInAmounts() {
+        let beer = ExpenseItemRecord(name: "Beer", amountMinor: 1000, assigneeIds: [bob])
+        let saved = expense(items: [beer], shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 400), ExpenseShareRecord(userId: bob, amountMinor: 600),
+        ])
+        let draft = ItemSplitDraft(expense: saved, myUserId: me)
+        XCTAssertEqual(draft.mode, .amounts)
+        XCTAssertEqual(amounts(draft.shares(totalMinor: 1000, myUserId: me)), [me: 400, bob: 600], "The saved balances stay")
     }
 
     func testItemChangesInASuggestionAreNoticedOnlyWhenTheyDiffer() {
