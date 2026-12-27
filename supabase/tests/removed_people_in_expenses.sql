@@ -1,12 +1,13 @@
 -- TAP-compatible, rollback-only integration tests. Use supabase test db.
 begin;
 set local plpgsql.check_asserts=on;
-select '1..6' as plan;
+select '1..8' as plan;
 select set_config('test.a',gen_random_uuid()::text,true),set_config('test.b',gen_random_uuid()::text,true),
   set_config('test.c',gen_random_uuid()::text,true),
   set_config('test.e',gen_random_uuid()::text,true),set_config('test.e2',gen_random_uuid()::text,true),
   set_config('test.e3',gen_random_uuid()::text,true),
-  set_config('test.e4',gen_random_uuid()::text,true);
+  set_config('test.e4',gen_random_uuid()::text,true),set_config('test.e5',gen_random_uuid()::text,true),
+  set_config('test.e6',gen_random_uuid()::text,true);
 insert into auth.users(id,email) select current_setting('test.'||k)::uuid,'removed-'||k||'@example.invalid' from unnest(array['a','b','c']) k;
 -- b and c are a's friends.
 insert into public.user_connection(user_a,user_b,created_by,accepted_at)
@@ -96,6 +97,46 @@ select public.save_expense(pg_temp.payload('e4','Concert tickets','c','{"a":300,
 do $$ begin
  assert not exists(select 1 from public.balance_snapshot() where person_id=current_setting('test.c')::uuid),'A title edit moved a settled balance';
 end $$;
-reset role;
 select 'ok 6 - what a removed payer is owed can''t change' as result;
+-- a repaid c's e4 before removing them, so deleting it must not leave c owing the 300.
+delete from public.expense where id=current_setting('test.e4')::uuid;
+do $$ begin
+ assert not exists(select 1 from public.expense where id=current_setting('test.e4')::uuid),'Not deleted';
+ assert not exists(select 1 from public.balance_snapshot()),'Deleting an old expense brought back a removed friend''s balance';
+end $$;
+select set_config('request.jwt.claim.sub',current_setting('test.c'),true);
+do $$ begin
+ assert not exists(select 1 from public.balance_snapshot()),'The removed friend got a balance';
+ assert (select count(*) from public.activity_page() where kind like '%repayment%')=1,'The removed friend was told about a repayment nobody made';
+end $$;
+select 'ok 7 - deleting an expense keeps a removed friend settled, for both and quietly' as result;
+
+-- b, a friend again, repaid e5 and is owed it back once it is deleted. e6 stays open when the
+-- connection goes, as it can when an account is closed, and its debt disappears with it.
+reset role;
+insert into public.user_connection(user_a,user_b,created_by,accepted_at)
+values(least(current_setting('test.a')::uuid,current_setting('test.b')::uuid),greatest(current_setting('test.a')::uuid,current_setting('test.b')::uuid),
+  current_setting('test.a')::uuid,now());
+set local role authenticated;
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+select public.save_expense(pg_temp.payload('e5','Museum','a','{"a":500,"b":500}'));
+select public.save_expense(pg_temp.payload('e6','Boat','a','{"a":700,"b":700}'));
+select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
+select public.respond_to_expense_share(current_setting('test.e5')::uuid,'accept');
+select public.create_repayment(current_setting('test.a')::uuid,500,'PLN',null,current_date,gen_random_uuid());
+select public.respond_to_expense_share(current_setting('test.e6')::uuid,'accept');
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+savepoint connected;
+delete from public.expense where id=current_setting('test.e5')::uuid;
+do $$ begin assert (select amount_minor from public.balance_snapshot())=200,'A friend lost what they repaid for a deleted expense'; end $$;
+rollback to connected;
+reset role;
+delete from public.user_connection where current_setting('test.b')::uuid in (user_a,user_b);
+set local role authenticated;
+delete from public.expense where id=current_setting('test.e6')::uuid;
+do $$ begin assert not exists(select 1 from public.balance_snapshot()),'An open debt outlived its expense'; end $$;
+delete from public.expense where id=current_setting('test.e5')::uuid;
+do $$ begin assert not exists(select 1 from public.balance_snapshot()),'A settled expense left a balance'; end $$;
+reset role;
+select 'ok 8 - friends keep a difference and open debts go with their expense' as result;
 rollback;
