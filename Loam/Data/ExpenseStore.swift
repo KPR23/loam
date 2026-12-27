@@ -1920,7 +1920,7 @@ final class ExpenseStore: ObservableObject {
     func markRefunded(id: UUID, refunded: Bool, userId: UUID) async {
         await settleStagedChange(for: id)
         guard var expense = knownExpense(id: id), expense.canMarkRefund(by: userId) else {
-            lastError = ExpenseRepositoryError.notFound.errorDescription
+            lastError = UserFacingError.message(for: ExpenseRepositoryError.notFound)
             return
         }
         if expense.isRefunded == refunded { return }
