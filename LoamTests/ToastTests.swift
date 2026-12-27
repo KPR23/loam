@@ -84,7 +84,7 @@ final class UndoableChangeTests: LocalStorageTestCase {
         try await store.addPersonal(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me)
         let expense = try XCTUnwrap(store.expenses.first)
 
-        try await store.update(expenseId: expense.id, amountMinor: 1200, category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [], undoable: true)
+        try await store.update(expenseId: expense.id, amountMinor: 1200, category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [], undoable: true)
         XCTAssertEqual(store.expenses.first?.amountMinor, 1200)
         let unsaved = try await savedExpense(id: expense.id)
         XCTAssertEqual(unsaved?.amountMinor, 1000, "Saved before Undo ran out")
@@ -101,7 +101,7 @@ final class UndoableChangeTests: LocalStorageTestCase {
         try await store.addPersonal(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me)
         let expense = try XCTUnwrap(store.expenses.first)
 
-        try await store.applySplit(to: expense.id, userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner], undoable: true)
+        try await store.applySplit(to: expense.id, userId: me, paidBy: me, partnerUserIds: [partner], undoable: true)
         XCTAssertEqual(store.expenses.first?.isShared, true)
 
         try tapUndo()
@@ -115,8 +115,8 @@ final class UndoableChangeTests: LocalStorageTestCase {
         try await store.addPersonal(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me)
         let expense = try XCTUnwrap(store.expenses.first)
 
-        try await store.update(expenseId: expense.id, amountMinor: 1200, category: .dining, title: "Lunch", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [], undoable: true)
-        try await store.update(expenseId: expense.id, amountMinor: 1300, category: .dining, title: "Lunch", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [], undoable: true)
+        try await store.update(expenseId: expense.id, amountMinor: 1200, category: .dining, title: "Lunch", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [], undoable: true)
+        try await store.update(expenseId: expense.id, amountMinor: 1300, category: .dining, title: "Lunch", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [], undoable: true)
         ToastCenter.shared.expireCurrent()
         await store.settleStagedChanges()
 

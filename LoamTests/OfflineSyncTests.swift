@@ -217,7 +217,7 @@ final class OfflineSyncTests: LocalStorageTestCase {
         let id = try XCTUnwrap(store.expenses.first?.id)
         online = false
 
-        try await store.update(expenseId: id, amountMinor: 1500, category: .groceries, title: "Big shop", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [])
+        try await store.update(expenseId: id, amountMinor: 1500, category: .groceries, title: "Big shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
         XCTAssertEqual(store.expenses.first?.amountMinor, 1500)
         XCTAssertEqual(sync.pendingExpenseIds, [id])
 
@@ -236,13 +236,13 @@ final class OfflineSyncTests: LocalStorageTestCase {
         let id = try XCTUnwrap(store.expenses.first?.id)
 
         online = false
-        try await store.update(expenseId: id, amountMinor: 1500, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [])
+        try await store.update(expenseId: id, amountMinor: 1500, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
         online = true
         await store.refresh(userId: me)
 
-        try await store.update(expenseId: id, amountMinor: 1600, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [])
+        try await store.update(expenseId: id, amountMinor: 1600, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
         online = false
-        try await store.update(expenseId: id, amountMinor: 1700, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [])
+        try await store.update(expenseId: id, amountMinor: 1700, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
         online = true
         await store.refresh(userId: me)
 
@@ -257,7 +257,7 @@ final class OfflineSyncTests: LocalStorageTestCase {
         try await store.addPersonal(amountMinor: 1000, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me)
         var original = try XCTUnwrap(store.expenses.first)
         online = false
-        try await store.update(expenseId: original.id, amountMinor: 1500, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [])
+        try await store.update(expenseId: original.id, amountMinor: 1500, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
 
         // Another device saves a different change first.
         original.amountMinor = 3000
@@ -278,7 +278,7 @@ final class OfflineSyncTests: LocalStorageTestCase {
         try await store.addPersonal(amountMinor: 1000, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me)
         let id = try XCTUnwrap(store.expenses.first?.id)
         online = false
-        try await store.update(expenseId: id, amountMinor: 1500, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [])
+        try await store.update(expenseId: id, amountMinor: 1500, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
 
         // The earlier attempt reached storage, but its answer never came back.
         guard case let .saveExpense(edited, _, _) = try XCTUnwrap(sync.changes.first).change else { return XCTFail("Expected a save") }

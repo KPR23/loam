@@ -25,7 +25,7 @@ final class FasterSaveTests: SlowStoreTestCase {
         try await store.addSplit(
             amountMinor: 1000, currency: AppPreferences.defaultCurrencyCode, category: .dining,
             title: "Dinner", note: nil, spentAt: Date(), userId: me,
-            splitMode: .equal, paidBy: me, partnerUserIds: [partner]
+            paidBy: me, partnerUserIds: [partner]
         )
     }
 

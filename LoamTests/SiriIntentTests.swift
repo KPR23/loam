@@ -222,7 +222,7 @@ final class SiriIntentTests: LocalStorageTestCase {
 
     func testPendingExpensesAreTheOnesWaitingForMe() async throws {
         let me = signIn()
-        try await ExpenseStore().addSplit(amountMinor: 2000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: bob, splitMode: .equal, paidBy: bob, partnerUserIds: [me])
+        try await ExpenseStore().addSplit(amountMinor: 2000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: bob, paidBy: bob, partnerUserIds: [me])
         _ = try await GetPendingExpensesIntent().perform()
 
         let pending = try await services.pendingExpenses(userId: me)

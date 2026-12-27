@@ -142,7 +142,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 
     func testSplitCountsOnlyMyShareUntilThePartnerAccepts() async throws {
         let store = ExpenseStore()
-        try await store.addSplit(amountMinor: 1001, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+        try await store.addSplit(amountMinor: 1001, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
 
         let expense = try XCTUnwrap(store.expenses.first)
         XCTAssertEqual(expense.shareRecord(for: me)?.amountMinor, 501)
@@ -159,7 +159,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     func testSplitWithSomeoneWhoTrustsMeIsAcceptedAutomatically() async throws {
         try await LocalExpenseRepository().addTrust(for: partner, trustedUserId: me)
         let store = ExpenseStore()
-        try await store.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+        try await store.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
 
         let share = try XCTUnwrap(store.expenses.first?.shareRecord(for: partner))
         XCTAssertEqual(share.status, .accepted)
@@ -186,7 +186,6 @@ final class ExpenseStoreTests: LocalStorageTestCase {
                 note: nil,
                 spentAt: Date(),
                 userId: me,
-                splitMode: .equal,
                 paidBy: me,
                 partnerUserIds: []
             )
@@ -208,7 +207,6 @@ final class ExpenseStoreTests: LocalStorageTestCase {
             try await store.applySplit(
                 to: expense.id,
                 userId: me,
-                splitMode: .equal,
                 paidBy: me,
                 partnerUserIds: [partner]
             )
@@ -225,7 +223,6 @@ final class ExpenseStoreTests: LocalStorageTestCase {
             note: nil,
             spentAt: Date(),
             userId: me,
-            splitMode: .equal,
             paidBy: partner,
             partnerUserIds: [partner]
         )
@@ -243,7 +240,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     func testAcceptingWithTrustTrustsEachCreatorOnce() async throws {
         let creatorStore = ExpenseStore()
         for amount in [1000, 2000] {
-            try await creatorStore.addSplit(amountMinor: amount, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+            try await creatorStore.addSplit(amountMinor: amount, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
         }
 
         let partnerStore = ExpenseStore()
@@ -260,10 +257,10 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     func testAcceptingOneExpenseWithTrustAcceptsTheCreatorsOtherPendingExpenses() async throws {
         let creatorStore = ExpenseStore()
         for amount in [1000, 2000, 3000] {
-            try await creatorStore.addSplit(amountMinor: amount, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+            try await creatorStore.addSplit(amountMinor: amount, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
         }
         // Another creator's request must stay pending, and that creator must not become trusted.
-        try await ExpenseStore().addSplit(amountMinor: 4000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: TestUser.carol, splitMode: .equal, paidBy: TestUser.carol, partnerUserIds: [partner])
+        try await ExpenseStore().addSplit(amountMinor: 4000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: TestUser.carol, paidBy: TestUser.carol, partnerUserIds: [partner])
 
         let partnerStore = ExpenseStore()
         await partnerStore.refresh(userId: partner)
@@ -281,7 +278,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         let creatorStore = ExpenseStore()
         let lastMonth = calendar.date(byAdding: .month, value: -1, to: today)!
         for date in [Date(), lastMonth] {
-            try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: date, userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+            try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: date, userId: me, paidBy: me, partnerUserIds: [partner])
         }
 
         let partnerStore = ExpenseStore()
@@ -296,7 +293,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 
     func testTrustingKeepsTheWarningWhenOlderRequestsCouldNotBeLookedUp() async throws {
         let creatorStore = ExpenseStore()
-        try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+        try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
 
         let partnerStore = ExpenseStore()
         await partnerStore.refresh(userId: partner)
@@ -310,7 +307,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 
     func testEditingTheSplitOfAnAcceptedExpenseFindsIt() async throws {
         let creatorStore = ExpenseStore()
-        try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+        try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
         let expenseId = try XCTUnwrap(creatorStore.expenses.first?.id)
 
         let partnerStore = ExpenseStore()
@@ -320,7 +317,10 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         await creatorStore.refresh(userId: me)
         let accepted = try XCTUnwrap(creatorStore.expenses.first)
         XCTAssertEqual(accepted.shareStatus(for: partner), .accepted)
-        try await creatorStore.applySplit(to: expenseId, userId: me, splitMode: .percentage, paidBy: me, partnerUserIds: [partner], myPercentage: 0)
+        try await creatorStore.applySplit(to: expenseId, userId: me, paidBy: me, partnerUserIds: [partner], calculatedShares: [
+            SplitCalculator.Share(userId: me, amountMinor: 0),
+            SplitCalculator.Share(userId: partner, amountMinor: 1000),
+        ])
 
         let updated = try XCTUnwrap(creatorStore.expenses.first)
         XCTAssertEqual(updated.shareRecord(for: me)?.amountMinor, 0)
@@ -328,7 +328,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     }
 
     func testRejectedSplitDisappearsForThePartner() async throws {
-        try await ExpenseStore().addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+        try await ExpenseStore().addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
 
         let partnerStore = ExpenseStore()
         await partnerStore.refresh(userId: partner)
@@ -339,10 +339,10 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 
     func testEditingASplitBackToPersonalGivesMeTheWholeAmount() async throws {
         let store = ExpenseStore()
-        try await store.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: partner, partnerUserIds: [partner])
+        try await store.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: partner, partnerUserIds: [partner])
         let expense = try XCTUnwrap(store.expenses.first)
 
-        try await store.update(expenseId: expense.id, amountMinor: 1200, category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: partner, partnerUserIds: [])
+        try await store.update(expenseId: expense.id, amountMinor: 1200, category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: partner, partnerUserIds: [])
 
         let updated = try XCTUnwrap(store.expenses.first)
         XCTAssertFalse(updated.isShared)
@@ -352,11 +352,11 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 
     func testOnlyTheCreatorCanEditDirectly() async throws {
         let store = ExpenseStore()
-        try await store.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+        try await store.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
         let expense = try XCTUnwrap(store.expenses.first)
 
         do {
-            try await store.update(expenseId: expense.id, amountMinor: 1, category: .dining, note: nil, spentAt: Date(), userId: partner, splitMode: .equal, paidBy: partner, partnerUserIds: [me])
+            try await store.update(expenseId: expense.id, amountMinor: 1, category: .dining, note: nil, spentAt: Date(), userId: partner, paidBy: partner, partnerUserIds: [me])
             XCTFail("A participant rewrote someone else's expense")
         } catch ExpenseRepositoryError.notFound {}
     }
@@ -418,7 +418,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 
     func testProposalFlowBetweenParticipantAndCreator() async throws {
         let creatorStore = ExpenseStore()
-        try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, splitMode: .equal, paidBy: me, partnerUserIds: [partner])
+        try await creatorStore.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
 
         let partnerStore = ExpenseStore()
         await partnerStore.refresh(userId: partner)
@@ -515,7 +515,6 @@ final class ExpenseStoreTests: LocalStorageTestCase {
             note: nil,
             spentAt: lastMonth,
             userId: me,
-            splitMode: .equal,
             paidBy: me,
             partnerUserIds: [],
             undoable: true
@@ -555,7 +554,6 @@ final class ExpenseStoreTests: LocalStorageTestCase {
             note: "New note",
             spentAt: lastMonth,
             userId: me,
-            splitMode: .equal,
             paidBy: me,
             partnerUserIds: [],
             undoable: true
@@ -580,7 +578,6 @@ final class ExpenseStoreTests: LocalStorageTestCase {
             note: "After",
             spentAt: today,
             userId: me,
-            splitMode: .equal,
             paidBy: me,
             partnerUserIds: [],
             undoable: true

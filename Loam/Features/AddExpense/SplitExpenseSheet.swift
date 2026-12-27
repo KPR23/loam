@@ -117,7 +117,6 @@ struct SplitExpenseSheet: View {
             try await expenseStore.applySplit(
                 to: expense.id,
                 userId: myUserId,
-                splitMode: .equal,
                 paidBy: draft.payer(myUserId: myUserId),
                 partnerUserIds: draft.partnerIds.sorted { $0.uuidString < $1.uuidString },
                 calculatedShares: draft.shares(totalMinor: expense.amountMinor, myUserId: myUserId),
