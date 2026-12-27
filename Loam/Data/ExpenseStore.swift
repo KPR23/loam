@@ -1961,7 +1961,6 @@ final class ExpenseStore: ObservableObject {
                 }
             }
         } catch {
-            LoamErrorCapture.capture("expense.refund_failed")
             lastError = UserFacingError.message(for: error)
             return
         }
