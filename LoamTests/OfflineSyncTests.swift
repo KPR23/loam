@@ -479,6 +479,41 @@ final class OfflineSyncTests: LocalStorageTestCase {
         XCTAssertTrue(queue.isEmpty, "Create never reached the server, so refund must not sync either")
     }
 
+    func testDeletingANewExpenseTheServerMayHaveSendsTheDelete() {
+        let expense = personalExpense(1000)
+        let queue = PendingChange.enqueue(.saveExpense(expense, isNew: true, rule: nil), into: [], retrying: true)
+
+        let updated = PendingChange.enqueue(.deleteExpense(expense, recurringMode: nil), into: queue)
+
+        XCTAssertEqual(updated.map(\.change), [
+            .saveExpense(expense, isNew: true, rule: nil),
+            .deleteExpense(expense, recurringMode: nil),
+        ])
+    }
+
+    func testAnExpenseWhoseSyncWasCutOffIsStillDeletedOnTheServer() async throws {
+        let repository = SlowExpenseRepository()
+        await repository.configure(latency: .milliseconds(500))
+        sync.makeExpenseRepository = { repository }
+        let expense = personalExpense(1000)
+        sync.enqueue(.saveExpense(expense, isNew: true, rule: nil), userId: me)
+        let flush = Task { await sync.flush(userId: me) }
+        while await repository.calls.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+
+        // A new launch while the create is unanswered, as after iOS ends the app mid-send.
+        let relaunched = OfflineSync()
+        relaunched.isEnabled = { true }
+        relaunched.isOnline = { false }
+        _ = relaunched.pendingChanges(for: me)
+        relaunched.enqueue(.deleteExpense(expense, recurringMode: nil), userId: me)
+
+        XCTAssertEqual(relaunched.pendingChanges(for: me), [
+            .saveExpense(expense, isNew: true, rule: nil),
+            .deleteExpense(expense, recurringMode: nil),
+        ])
+        _ = await flush.value
+    }
+
     func testAnEditAfterTheCreateBeingSentIsQueuedAsAnEdit() {
         var expense = personalExpense(1000)
         let queue = PendingChange.enqueue(.saveExpense(expense, isNew: true, rule: nil), into: [])
