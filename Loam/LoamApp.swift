@@ -89,7 +89,6 @@ struct LoamApp: App {
             .environmentObject(navigator)
             .task {
                 connectivity.start()
-                LegacyDemoFixtureCleanup.removeIfNeeded()
                 await authSession.bootstrapIfNeeded()
                 // Analytics resume at launch as the last account left them; a launch that
                 // ends signed out changes no user ID, so settle it here.
