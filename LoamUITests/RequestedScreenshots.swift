@@ -350,23 +350,40 @@ enum RequestedScreens {
             // Julia's seeded "Sunday barbecue": items for everyone, for Philip alone and for Julia alone.
             let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Sunday barbecue")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 5), "The seeded itemised expense is missing")
+            test.scrollClearOfBars(row)
             row.tap()
             test.settle(1.5)
             test.app.swipeUp()
             test.settle(1)
             try test.capture("expense-items-details")
-            test.closeSheet(titled: ["Expense"])
 
-            row.press(forDuration: 1.2)
-            let edit = test.app.buttons["Edit"].firstMatch
-            XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit menu item is missing")
-            edit.tap()
-            test.settle(1.5)
+            test.chooseExpenseAction(["Edit"])
             test.app.swipeUp()
             test.settle(1)
             try test.capture("expense-items-edit")
-            test.closeForm()
-            test.settle(1)
+            test.closeSheet(titled: ["Edit expense"])
+            test.closeSheet(titled: ["Expense"])
+        },
+        // The four ways to split, from an equal split and from the itemised one, which warns about its items.
+        "split-method": { test in
+            let own = try test.ownSplitExpenseRow()
+            let itemised = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Sunday barbecue")).firstMatch
+            for (row, methods) in [(own, ["Equally", "Percent", "Amounts"]), (itemised, ["Equally"])] {
+                XCTAssertTrue(row.waitForExistence(timeout: 5), "The expense to edit is missing")
+                test.scrollClearOfBars(row)
+                row.tap()
+                test.chooseExpenseAction(["Edit"])
+                test.scrollToUpperPart(test.app.segmentedControls.buttons["Equally"].firstMatch)
+                for method in methods {
+                    let segment = test.app.segmentedControls.buttons[method].firstMatch
+                    XCTAssertTrue(segment.waitForExistence(timeout: 5), "\(method) is missing")
+                    segment.tap()
+                    test.settle(1)
+                    try test.capture(row == own ? "split-\(method.lowercased())" : "split-items-warning")
+                }
+                test.closeSheet(titled: ["Edit expense"])
+                test.closeSheet(titled: ["Expense"])
+            }
         },
         "wallet-title-details": { test in
             let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Żabka")).firstMatch
@@ -525,10 +542,34 @@ private extension ScreenshotTestCase {
         return row
     }
 
+    /// Scrolls a row up from under the tab bar and the Ask Loam bar, which would take a tap or press meant for it.
+    func scrollClearOfBars(_ row: XCUIElement) {
+        for _ in 0..<4 where row.frame.midY > app.frame.height * 0.6 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+            settle(1)
+        }
+    }
+
+    /// Scrolls a form until this control is near the top, with what follows it in view. A swipe can carry a long form
+    /// past it. The control may not exist until it scrolls in.
+    func scrollToUpperPart(_ control: XCUIElement) {
+        for _ in 0..<8 where !control.exists || control.frame.midY > app.frame.height * 0.35 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            settle(0.5)
+        }
+    }
+
     /// Opens the details of ownSplitExpenseRow(), then one of its actions, which stacks over the details.
     func openActionOverDetails(_ labels: [String]) throws {
-        let row = try ownSplitExpenseRow()
-        row.tap()
+        try ownSplitExpenseRow().tap()
+        chooseExpenseAction(labels)
+    }
+
+    /// Picks an action from the open expense details; its sheet stacks over them.
+    func chooseExpenseAction(_ labels: [String]) {
         let menu = app.buttons["Expense actions"].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "Expense actions menu is missing")
         menu.tap()
