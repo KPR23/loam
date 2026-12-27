@@ -153,7 +153,9 @@ extension PendingChange {
             case let .respondToShare(expense, action):
                 guard let index = expenses.firstIndex(where: { $0.id == expense.id }),
                       let shareIndex = expenses[index].shares.firstIndex(where: { $0.userId == userId }),
-                      expenses[index].shares[shareIndex].status == .pending else { continue }
+                      // The screen marks a share declined before the answer is queued.
+                      expenses[index].shares[shareIndex].status == .pending
+                        || (action == .reject && expenses[index].shares[shareIndex].status == .rejected) else { continue }
                 if action == .reject {
                     // Rejected shares leave the list, as they do on the server.
                     expenses.remove(at: index)
