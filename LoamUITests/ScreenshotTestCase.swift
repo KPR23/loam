@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Base class for the PR screenshot flows. They run only in the screenshots workflow, which points the
@@ -6,6 +7,8 @@ import XCTest
 /// workflow runs only the classes screenshots.yml names, so a new subclass has to be listed there too.
 class ScreenshotTestCase: XCTestCase {
     private(set) var app: XCUIApplication!
+    /// What the app shows now. Every flow launches in light, and `capture` leaves it in light.
+    private var shownAppearance = XCUIDevice.Appearance.light
 
     /// The app's language and region for this flow. A subclass overrides it to capture a translation.
     class var languageArguments: [String] { ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] }
@@ -99,8 +102,7 @@ class ScreenshotTestCase: XCTestCase {
                 settle(1)
             }
             for appearance in Self.appearances {
-                setAppearance(appearance == "dark" ? .dark : .light)
-                settle(0.8)
+                try showAppearance(appearance == "dark" ? .dark : .light)
                 let data = XCUIScreen.main.screenshot().pngRepresentation
                 let fileName = [name, Self.scenario, isLandscape ? "landscape" : nil, appearance]
                     .compactMap { $0 }.joined(separator: "-")
@@ -113,9 +115,55 @@ class ScreenshotTestCase: XCTestCase {
             settle(1)
         }
         if Self.appearances.last != "light" {
-            setAppearance(.light)
-            settle(0.5)
+            try showAppearance(.light)
         }
+    }
+
+    /// Switches the appearance and waits until the screen really changed. On a busy runner the app can take
+    /// longer than one settle to restyle, and the Dark file then held a second light screenshot.
+    private func showAppearance(_ appearance: XCUIDevice.Appearance) throws {
+        guard appearance != shownAppearance else {
+            settle(0.8)
+            return
+        }
+        let before = screenBrightness()
+        for _ in 0..<10 {
+            setAppearance(appearance)
+            settle(0.8)
+            guard abs(screenBrightness() - before) > 0.1 else { continue }
+            waitUntilScreenIsStill()
+            shownAppearance = appearance
+            return
+        }
+        throw AppearanceDidNotChange()
+    }
+
+    /// The switch can be caught halfway: a sheet's navigation bar restyles after its content, which left a light
+    /// bar on a dark form. The bar is a small part of the screen, so even a slight change means it isn't done.
+    private func waitUntilScreenIsStill() {
+        settle(1.5)
+        var last = screenBrightness()
+        for _ in 0..<6 {
+            settle(0.8)
+            let current = screenBrightness()
+            if abs(current - last) < 0.002 { return }
+            last = current
+        }
+    }
+
+    /// The screen's average brightness, from 0 (black) to 1 (white).
+    private func screenBrightness() -> Double {
+        let side = 32
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
+        pixels.withUnsafeMutableBytes { buffer in
+            let context = CGContext(
+                data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            )
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        return Double(pixels.reduce(0) { $0 + Int($1) }) / Double(pixels.count * 255)
     }
 
     /// `XCUIDevice.shared.appearance` alone no longer reaches the app when tests run through xcodebuild on
@@ -144,4 +192,8 @@ class ScreenshotTestCase: XCTestCase {
         default: ["light", "dark"]
         }
     }
+}
+
+private struct AppearanceDidNotChange: Error, CustomStringConvertible {
+    let description = "The app never switched between light and dark, so the screenshot would show the wrong one"
 }
