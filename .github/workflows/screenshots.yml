@@ -395,6 +395,12 @@ jobs:
           echo "device_id=$device_id" >> "$GITHUB_OUTPUT"
           xcrun simctl bootstatus "$device_id" -b
 
+      # The tunnel was checked when it opened, but a quick tunnel can stop answering during the minutes the
+      # runner spent building. Without this, that shows up as "No main tabs after signing in".
+      - name: Check the backend still answers
+        if: github.event_name != 'push'
+        run: scripts/screenshots/check-backend.sh "${{ steps.backend.outputs.url }}" "${{ steps.backend.outputs.anon_key }}"
+
       # One test run covers light and dark: each capture switches the simulator's appearance in place.
       # The .xctestrun file skips loading the project and resolving packages again. Only the test classes that
       # cover the selected screens run; an empty list is the full standard set (StandardScreenshots).
@@ -452,6 +458,11 @@ jobs:
           ls -l "$RUNNER_TEMP/screenshots" || true
           compgen -G "$RUNNER_TEMP/screenshots/*-light.png" > /dev/null && echo "taken=true" >> "$GITHUB_OUTPUT"
           exit "$status"
+
+      # Tells a tunnel that stopped answering during the run from a sign-in that fails in the app itself.
+      - name: Check the backend after a failed run
+        if: failure() && steps.screenshots.outcome == 'failure'
+        run: scripts/screenshots/check-backend.sh "${{ steps.backend.outputs.url }}" "${{ steps.backend.outputs.anon_key }}" --report
 
       - name: Upload screenshots
         if: always() && github.event_name != 'push'
