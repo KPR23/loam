@@ -13,8 +13,14 @@ final class SplitwiseImporter: ObservableObject {
     }
 
     @Published private(set) var progress: Progress?
+    struct Outcome: Equatable {
+        var message: String
+        /// False when the import stopped early or some items didn't get through.
+        var isComplete: Bool
+    }
+
     /// The summary of the last import, shown until dismissed.
-    @Published private(set) var finished: String?
+    @Published private(set) var finished: Outcome?
 
     var isRunning: Bool { progress != nil }
 
@@ -34,14 +40,14 @@ final class SplitwiseImporter: ObservableObject {
         finished = nil
         progress = Progress(done: 0, total: 0, step: String(localized: "Preparing"))
         Task {
-            let message = await run(
+            let outcome = await run(
                 export: export, meIndex: meIndex, me: me, targets: targets, accountIds: accountIds,
                 connectionStore: connectionStore
             )
             await expenseStore.refresh(userId: me)
             await balanceStore.refresh(userId: me)
             progress = nil
-            finished = message
+            finished = outcome
         }
     }
 
@@ -52,7 +58,7 @@ final class SplitwiseImporter: ObservableObject {
         targets: [Int: SplitwiseImport.Target],
         accountIds: Set<UUID>,
         connectionStore: ConnectionStore
-    ) async -> String {
+    ) async -> Outcome {
         do {
             var mapping: [Int: UUID] = [:]
             for column in SplitwiseImport.involvedPeople(in: export, meIndex: meIndex) {
@@ -109,9 +115,9 @@ final class SplitwiseImporter: ObservableObject {
             if failedPayments > 0 {
                 message += " " + String(localized: "\(failedPayments) repayments couldn’t be recorded yet. Repayments with friends only work once they accept the expenses; import again afterwards.")
             }
-            return message
+            return Outcome(message: message, isComplete: failedExpenses == 0 && failedPayments == 0)
         } catch {
-            return String(localized: "Import stopped: \(UserFacingError.message(for: error) ?? UserFacingError.fallback) Nothing was lost; import again to continue.")
+            return Outcome(message: String(localized: "Import stopped: \(UserFacingError.message(for: error) ?? UserFacingError.fallback) Nothing was lost; import again to continue."), isComplete: false)
         }
     }
 }
