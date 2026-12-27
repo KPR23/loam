@@ -1,9 +1,97 @@
 import SwiftUI
 import UIKit
 
+/// A bar floating above the tab bar, such as Ask Loam, which toasts stay clear of.
+/// One per app window, since each window has its own bar.
+@MainActor
+final class ToastObstacle: ObservableObject {
+    /// The bar's frame in window coordinates, or nil when no bar is showing.
+    @Published private(set) var frame: CGRect?
+    private var owner: UUID?
+
+    func report(_ frame: CGRect, from owner: UUID) {
+        self.owner = owner
+        if self.frame != frame { self.frame = frame }
+    }
+
+    /// A bar rebuilt for another window width can appear before the old one leaves, so each clears only its own frame.
+    func clear(from owner: UUID) {
+        guard self.owner == owner else { return }
+        self.owner = nil
+        frame = nil
+    }
+}
+
+private struct ToastObstacleKey: EnvironmentKey {
+    static let defaultValue: ToastObstacle? = nil
+}
+
+private extension EnvironmentValues {
+    var toastObstacle: ToastObstacle? {
+        get { self[ToastObstacleKey.self] }
+        set { self[ToastObstacleKey.self] = newValue }
+    }
+}
+
+/// Shows toasts over one app window and lets the bars in it report where they are.
+struct ToastHost: ViewModifier {
+    let center: ToastCenter
+    let colorScheme: ColorScheme?
+    let tint: Color
+    @StateObject private var obstacle = ToastObstacle()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.toastObstacle, obstacle)
+            .background(
+                ToastWindowInstaller(center: center) { onFrameChange in
+                    ToastOverlay(center: center, obstacle: obstacle, onFrameChange: onFrameChange)
+                        .preferredColorScheme(colorScheme)
+                        .tint(tint)
+                }
+            )
+    }
+}
+
+private struct ToastObstacleReporter: ViewModifier {
+    @Environment(\.toastObstacle) private var obstacle
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { obstacle?.report($0, from: id) }
+            .onDisappear { obstacle?.clear(from: id) }
+    }
+}
+
+extension View {
+    /// Toasts show above this bar while it's on screen.
+    func keepsToastsAbove() -> some View {
+        modifier(ToastObstacleReporter())
+    }
+}
+
+/// Where the toast sits above the bottom edge.
+enum ToastPlacement {
+    /// The window has no tab bar of its own, so this clears the app's.
+    static let tabBarClearance: CGFloat = 64
+    private static let gap: CGFloat = 8
+    /// The system draws the bar this tall around content that can be shorter.
+    private static let barHeight: CGFloat = 48
+
+    /// The space under the toast, measured up from the bottom of `area`: the window without its safe areas and keyboard.
+    static func bottomPadding(in area: CGRect, above bar: CGRect?) -> CGFloat {
+        // A frame outside the lower half is from a bar that isn't laid out yet.
+        guard let bar, bar.midY > area.midY else { return tabBarClearance }
+        let barTop = min(bar.minY, bar.midY - barHeight / 2)
+        return max(tabBarClearance, area.maxY - barTop + gap)
+    }
+}
+
 /// The toast card and its rise from the bottom edge.
 struct ToastOverlay: View {
     @ObservedObject var center: ToastCenter
+    @ObservedObject var obstacle: ToastObstacle
     /// Reports each card's frame in window coordinates, or nil once it's gone,
     /// so touches elsewhere pass through.
     let onFrameChange: (Toast.ID, CGRect?) -> Void
@@ -11,6 +99,12 @@ struct ToastOverlay: View {
     @State private var dragOffset: CGFloat = 0
 
     var body: some View {
+        GeometryReader { proxy in
+            toasts(bottomPadding: ToastPlacement.bottomPadding(in: proxy.frame(in: .global), above: obstacle.frame))
+        }
+    }
+
+    private func toasts(bottomPadding: CGFloat) -> some View {
         VStack {
             Spacer(minLength: 0)
             // Stacked, so a replaced card leaves in place while the next one arrives over it.
@@ -40,12 +134,13 @@ struct ToastOverlay: View {
                 }
             }
         }
-        .padding(.horizontal, 12)
-        // The window has no tab bar of its own, so this clears the app's.
-        .padding(.bottom, 64)
+        // As wide as the tab bar and the Ask Loam bar.
+        .padding(.horizontal, 20)
+        .padding(.bottom, bottomPadding)
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.visible?.id)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: bottomPadding)
         .onChange(of: center.visible?.id) { _, _ in dragOffset = 0 }
     }
 
@@ -75,14 +170,13 @@ struct ToastOverlay: View {
     }
 }
 
-/// Shrinks, blurs and fades the card at the edges of its transition.
+/// Shrinks and fades the card at the edges of its transition.
 private struct ToastMotion: ViewModifier {
     let isHidden: Bool
 
     func body(content: Content) -> some View {
         content
             .scaleEffect(isHidden ? 0.92 : 1, anchor: .bottom)
-            .blur(radius: isHidden ? 6 : 0)
             .opacity(isHidden ? 0 : 1)
     }
 }
@@ -94,27 +188,17 @@ struct ToastCard: View {
     let onAction: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var minTileSize: CGFloat = 36
-    /// Height of the message beside the tile, which the tile and the action button grow to match.
-    @State private var contentHeight: CGFloat = 0
+    @ScaledMetric(relativeTo: .subheadline) private var scaledIconSize: CGFloat = 36
 
-    /// The gap around the tile: the same on its left, top and bottom.
-    private let inset: CGFloat = 14
+    /// The gap around the icon: the same on its left, top and bottom.
+    private let inset: CGFloat = 10
 
     private var isDark: Bool { colorScheme == .dark }
 
-    /// The same corners as the inset-grouped cards that hold Home's expense rows.
-    private var cardRadius: CGFloat {
-        if #available(iOS 26, *) { 26 } else { 12 }
-    }
+    private var iconSize: CGFloat { min(scaledIconSize, 56) }
 
-    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: cardRadius, style: .continuous) }
-
-    /// A square as tall as the text beside it, so it sits `inset` from the top, bottom and left.
-    /// At accessibility sizes the action moves below, so the tile keeps its own size.
-    private var tileSize: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? min(minTileSize, 56) : max(minTileSize, contentHeight)
-    }
+    /// Concentric with the round icon: a capsule while the text fits beside it, and the same corners when it's taller.
+    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: iconSize / 2 + inset, style: .continuous) }
 
     var body: some View {
         Group {
@@ -131,19 +215,15 @@ struct ToastCard: View {
                 HStack(spacing: 12) {
                     icon
                     message
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                     actionButton
                 }
             }
         }
         .padding(.leading, inset)
-        // With an action, its button mirrors the tile: the same gap to the right edge as the tile's to the left.
-        .padding(.trailing, toast.action == nil ? 16 : inset)
+        // With an action, its button mirrors the icon: the same gap to the right edge as the icon's to the left.
+        .padding(.trailing, toast.action == nil ? 20 : inset)
         .padding(.vertical, inset)
-        // White in light mode; in dark mode the gray of a Home expense row.
-        .background(card.fill(isDark ? HomeTheme.surface : Color.white))
-        .overlay(card.strokeBorder(Color.primary.opacity(isDark ? 0.14 : 0.05), lineWidth: 1))
-        .shadow(color: .black.opacity(isDark ? 0.45 : 0.10), radius: 24, y: 8)
+        .modifier(ToastSurface(shape: card, isDark: isDark))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(toast.message)
         .accessibilityAddTraits(.isStaticText)
@@ -154,8 +234,6 @@ struct ToastCard: View {
         }
     }
 
-    /// The same rounded tile as `CategoryIconTile`, but its glyph keeps the row tile's size
-    /// when the tile grows with longer text.
     private var icon: some View {
         Group {
             if toast.style == .progress {
@@ -163,15 +241,12 @@ struct ToastCard: View {
                     .tint(toast.style.tint)
             } else {
                 Image(systemName: toast.style.symbolName)
-                    .font(.system(size: minTileSize * 0.44, weight: .semibold))
+                    .font(.system(size: iconSize * 0.44, weight: .semibold))
                     .foregroundStyle(toast.style.tint)
             }
         }
-            .frame(width: tileSize, height: tileSize)
-            .background(
-                toast.style.tint.opacity(isDark ? 0.22 : 0.14),
-                in: RoundedRectangle(cornerRadius: tileSize * 0.3, style: .continuous)
-            )
+            .frame(width: iconSize, height: iconSize)
+            .background(toast.style.tint.opacity(isDark ? 0.22 : 0.14), in: Circle())
             .accessibilityHidden(true)
     }
 
@@ -197,17 +272,34 @@ struct ToastCard: View {
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(HomeTheme.accent)
-                .padding(.horizontal, 12)
-                // As tall as the icon tile, with the same corners, so the two ends of the toast match.
-                .frame(height: tileSize)
-                .background(
-                    HomeTheme.accent.opacity(isDark ? 0.22 : 0.12),
-                    in: RoundedRectangle(cornerRadius: tileSize * 0.3, style: .continuous)
-                )
+                .padding(.horizontal, 14)
+                // As tall as the icon, so the two ends of the toast match.
+                .frame(height: iconSize)
+                .background(HomeTheme.accent.opacity(isDark ? 0.22 : 0.12), in: Capsule())
                 // The tap area reaches past the button to 44 points.
                 .contentShape(Rectangle().inset(by: -6))
             }
             .buttonStyle(LoamPressStyle())
+        }
+    }
+}
+
+/// White in light mode and the gray of a Home expense row in dark mode. From iOS 26 that color tints Liquid Glass,
+/// like the tab bar and the Ask Loam bar, strongly enough that the rows underneath don't show through the message.
+private struct ToastSurface: ViewModifier {
+    let shape: RoundedRectangle
+    let isDark: Bool
+
+    private var fill: Color { isDark ? HomeTheme.surface : .white }
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(fill.opacity(0.8)), in: shape)
+        } else {
+            content
+                .background(shape.fill(fill))
+                .overlay(shape.strokeBorder(Color.primary.opacity(isDark ? 0.14 : 0.05), lineWidth: 1))
+                .shadow(color: .black.opacity(isDark ? 0.45 : 0.10), radius: 24, y: 8)
         }
     }
 }
