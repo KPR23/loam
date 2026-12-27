@@ -94,6 +94,8 @@ struct BalanceHistoryEntry: Identifiable, Codable, Hashable, Sendable {
     /// The server falls back to the raw category when an expense has no title.
     var displayTitle: String {
         if kind == .purchase, let category, title == category.rawValue { return category.displayName }
+        // The server titles a repayment without a note in English.
+        if kind != .purchase, title == "Repayment" { return String(localized: "Repayment") }
         return title
     }
 
