@@ -26,6 +26,27 @@ enum RequestedScreens {
             test.closeForm()
             test.settle(1)
         },
+        "expense-people": { test in
+            test.app.buttons["Add expense"].firstMatch.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("42")
+            test.app.buttons["Add details"].tap()
+            test.settle(1)
+            let people = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "People")).firstMatch
+            for _ in 0..<3 where !people.isHittable { test.app.swipeUp() }
+            XCTAssertTrue(people.isHittable, "The People row is missing")
+            people.tap()
+            test.settle(1.5)
+            try test.capture("expense-people")
+            // Back to the details, then to the amount, which has the button that closes the form.
+            for _ in 0..<2 {
+                test.app.navigationBars.buttons.element(boundBy: 0).tap()
+                test.settle(1)
+            }
+            test.closeForm()
+            test.settle(1)
+        },
         "ask-loam": { test in
             let bar = test.app.buttons["Ask Loam"].firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 5), "Ask Loam bar is missing")
@@ -92,6 +113,12 @@ enum RequestedScreens {
             test.openProfileRow("Notifications")
             try test.capture("notification-settings")
             test.swipeBack()
+            test.swipeBack()
+        },
+        "personal-details": { test in
+            test.openProfile()
+            test.openProfileRow("Personal details")
+            try test.capture("personal-details")
             test.swipeBack()
         },
         "avatar-photo-preview": { test in
