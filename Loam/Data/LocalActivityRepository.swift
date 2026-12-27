@@ -12,15 +12,6 @@ actor LocalActivityRepository: ActivityRepository {
             self.event = event; self.audience = audience; self.readBy = readBy; self.seenBy = readBy
         }
 
-        init(from decoder: Decoder) throws {
-            let values = try decoder.container(keyedBy: CodingKeys.self)
-            event = try values.decode(ActivityEvent.self, forKey: .event)
-            audience = try values.decode([UUID].self, forKey: .audience)
-            // History recorded before the inbox existed starts out read.
-            readBy = try values.decodeIfPresent([UUID].self, forKey: .readBy) ?? audience
-            seenBy = try values.decodeIfPresent([UUID].self, forKey: .seenBy) ?? readBy
-        }
-
         func countsTowardBadge(for userId: UUID) -> Bool {
             audience.contains(userId) && !readBy.contains(userId) && !seenBy.contains(userId)
         }
