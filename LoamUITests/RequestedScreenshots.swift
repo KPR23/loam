@@ -441,7 +441,7 @@ private extension ScreenshotTestCase {
     func openProfileRow(_ title: String) {
         let row = app.buttons[title].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "\(title) row is missing")
-        row.tap()
+        app.tapClearOfAskBar(row)
         settle(1.5)
     }
 

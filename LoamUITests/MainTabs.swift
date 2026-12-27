@@ -29,4 +29,19 @@ extension XCUIApplication {
         } while Date() < deadline
         return false
     }
+
+    /// Taps the part of a row that shows above the Ask Loam bar. The bar floats over the end of a list, and a tap
+    /// on the middle of a row underneath it opens Ask Loam instead.
+    func tapClearOfAskBar(_ row: XCUIElement) {
+        let bar = buttons["Ask Loam"].firstMatch
+        // The bar's glass reaches past its label, which is all its frame covers.
+        guard bar.exists, row.frame.maxY > bar.frame.minY - 16 else { return row.tap() }
+        let visibleHeight = bar.frame.minY - 16 - row.frame.minY
+        guard visibleHeight >= 16 else {
+            // Only for a row that is fully covered: scrolling also minimizes the tab bar, which hides the other tabs.
+            swipeUp()
+            return row.tap()
+        }
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: visibleHeight / 2 / row.frame.height)).tap()
+    }
 }
