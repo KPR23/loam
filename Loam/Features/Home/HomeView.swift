@@ -39,6 +39,7 @@ struct HomeView: View {
     /// Apple Pay expenses on screen that the member hasn't seen yet; cleared a moment after they show.
     @State private var unseenApplePayIds: Set<UUID> = []
     @State private var isHomeVisible = false
+    @State private var dayScrubHaptics = DayScrubHaptics()
 
     private let homePendingPreviewLimit = 2
 
@@ -71,6 +72,7 @@ struct HomeView: View {
                     .id(expenseStore.period)
                     .transition(monthContentTransition)
                     .reportHomeHeroScrollOffset()
+                    .background(DayScrubHapticsInstaller(haptics: dayScrubHaptics))
                     .listRowInsets(EdgeInsets(top: -2, leading: 0, bottom: 0, trailing: 0))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -148,9 +150,13 @@ struct HomeView: View {
             .onChange(of: isSearchPresented, initial: true) { _, isSearching in
                 showsMainScreen.wrappedValue = !isSearching
             }
-            .onAppear { isHomeVisible = true }
+            .onAppear {
+                isHomeVisible = true
+                dayScrubHaptics.days = { scrubbedDays }
+            }
             .onDisappear {
                 isHomeVisible = false
+                dayScrubHaptics.days = nil
                 ToastCenter.shared.setUpdating(false)
             }
             .task(id: expenseStore.isUpdatingShownMonth) { await showUpdatingToast() }
@@ -731,6 +737,16 @@ struct HomeView: View {
                 )
             }
             .sorted { $0.date > $1.date }
+    }
+
+    /// The day sections for the scroll indicator's haptics. The sections counted after them are the ones
+    /// `expenseList` puts below the days.
+    private var scrubbedDays: DayScrubHaptics.Days {
+        let hasDays = !isLoadingMonth && !expenseStore.expenses.isEmpty
+        return DayScrubHaptics.Days(
+            totals: hasDays ? expensesByDay.map { dayTotal(for: $0.expenses).amountMinor } : [],
+            sectionsAfterDays: (conversionNote == nil ? 0 : 1) + (expenseStore.failingRecurringRules.isEmpty ? 0 : 1)
+        )
     }
 
     private func daySectionHeader(date: Date, expenses: [ExpenseRecord]) -> some View {
