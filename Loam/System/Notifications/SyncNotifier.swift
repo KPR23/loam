@@ -109,11 +109,6 @@ final class SyncNotifier {
     }
 
     /// Loam is on screen again, where the toasts and row badges take over from the reminder.
-    func appDidBecomeActive() {
-        guard isEnabled else { return }
-        clearWaitingReminder()
-    }
-
     func clearWaitingReminder() {
         guard isEnabled else { return }
         center.removePendingNotificationRequests(withIdentifiers: [Self.waitingId])
