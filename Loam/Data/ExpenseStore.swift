@@ -864,14 +864,9 @@ final class ExpenseStore: ObservableObject {
         location: ExpenseLocation? = nil,
         spentAt: Date,
         userId: UUID,
-        splitMode: SplitExpenseMode,
         paidBy: UUID,
         partnerUserIds: [UUID],
-        myPercentage: Int = 50,
-        myExactAmountMinor: Int? = nil,
-        participantPercentages: [UUID: Int] = [:],
-        participantExactAmountMinors: [UUID: Int] = [:],
-        /// Shares worked out from `items`; they replace the split `splitMode` would give.
+        /// Shares worked out from `items`; they replace the equal split.
         calculatedShares precomputedShares: [SplitCalculator.Share]? = nil,
         items: [ExpenseItemRecord] = [],
         recurring: RecurringRuleRecord? = nil,
@@ -881,16 +876,10 @@ final class ExpenseStore: ObservableObject {
         let trimmedMerchant = ExpenseName.trimmed(merchant)
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
 
-        let calculatedShares = precomputedShares ?? SplitCalculator.split(
+        let calculatedShares = precomputedShares ?? SplitCalculator.equal(
             totalMinor: amountMinor,
-            mode: splitMode,
-            myUserId: userId,
-            partnerUserIds: partnerUserIds,
-            paidByUserId: paidBy,
-            myPercentage: myPercentage,
-            myExactAmountMinor: myExactAmountMinor,
-            participantPercentages: participantPercentages,
-            participantExactAmountMinors: participantExactAmountMinors
+            participants: [userId] + partnerUserIds,
+            paidByUserId: paidBy
         )
 
         let draft = ExpenseRecord(
@@ -1180,14 +1169,9 @@ final class ExpenseStore: ObservableObject {
         location: ExpenseLocation? = nil,
         spentAt: Date,
         userId: UUID,
-        splitMode: SplitExpenseMode,
         paidBy: UUID,
         partnerUserIds: [UUID],
-        myPercentage: Int = 50,
-        myExactAmountMinor: Int? = nil,
-        participantPercentages: [UUID: Int] = [:],
-        participantExactAmountMinors: [UUID: Int] = [:],
-        /// Shares worked out from `items`; they replace the split `splitMode` would give.
+        /// Shares worked out from `items`; they replace the equal split.
         calculatedShares precomputedShares: [SplitCalculator.Share]? = nil,
         /// Nil leaves the items as they are, unless the amount or the split changes under them.
         items: [ExpenseItemRecord]? = nil,
@@ -1233,16 +1217,10 @@ final class ExpenseStore: ObservableObject {
                 ExpenseShareRecord(userId: $0.userId, amountMinor: $0.amountMinor)
             }
         } else {
-            let calculatedShares = precomputedShares ?? SplitCalculator.split(
+            let calculatedShares = precomputedShares ?? SplitCalculator.equal(
                 totalMinor: amountMinor,
-                mode: splitMode,
-                myUserId: userId,
-                partnerUserIds: partnerUserIds,
-                paidByUserId: paidBy,
-                myPercentage: myPercentage,
-                myExactAmountMinor: myExactAmountMinor,
-                participantPercentages: participantPercentages,
-                participantExactAmountMinors: participantExactAmountMinors
+                participants: [userId] + partnerUserIds,
+                paidByUserId: paidBy
             )
             let usersTrustingCreator = await usersTrustingIfOnline(
                 creatorId: userId,
@@ -1493,14 +1471,9 @@ final class ExpenseStore: ObservableObject {
     func applySplit(
         to expenseId: UUID,
         userId: UUID,
-        splitMode: SplitExpenseMode,
         paidBy: UUID,
         partnerUserIds: [UUID],
-        myPercentage: Int = 50,
-        myExactAmountMinor: Int? = nil,
-        participantPercentages: [UUID: Int] = [:],
-        participantExactAmountMinors: [UUID: Int] = [:],
-        /// Shares worked out from `items`; they replace the split `splitMode` would give.
+        /// Shares worked out from `items`; they replace the equal split.
         calculatedShares precomputedShares: [SplitCalculator.Share]? = nil,
         items: [ExpenseItemRecord]? = nil,
         undoable: Bool = false
@@ -1514,16 +1487,10 @@ final class ExpenseStore: ObservableObject {
         }
         let originalExpense = expense
 
-        let shares = precomputedShares ?? SplitCalculator.split(
+        let shares = precomputedShares ?? SplitCalculator.equal(
             totalMinor: expense.amountMinor,
-            mode: splitMode,
-            myUserId: userId,
-            partnerUserIds: partnerUserIds,
-            paidByUserId: paidBy,
-            myPercentage: myPercentage,
-            myExactAmountMinor: myExactAmountMinor,
-            participantPercentages: participantPercentages,
-            participantExactAmountMinors: participantExactAmountMinors
+            participants: [userId] + partnerUserIds,
+            paidByUserId: paidBy
         )
 
         expense.paidBy = paidBy

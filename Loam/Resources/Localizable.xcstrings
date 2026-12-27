@@ -2939,26 +2939,6 @@
         }
       }
     },
-    "By exact amount": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dokładne kwoty"
-          }
-        }
-      }
-    },
-    "By percentage": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Procentowo"
-          }
-        }
-      }
-    },
     "Camera": {
       "localizations": {
         "pl": {
@@ -8805,16 +8785,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podziel procentowo"
-          }
-        }
-      }
-    },
-    "Split equally": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Po równo"
           }
         }
       }

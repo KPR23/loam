@@ -121,7 +121,7 @@ final class HomeCacheTests: SlowStoreTestCase {
 
         try await store.update(
             expenseId: bread.id, amountMinor: bread.amountMinor, category: .groceries, title: "Bread",
-            note: nil, spentAt: lastMonth, userId: me, splitMode: .equal, paidBy: me, partnerUserIds: []
+            note: nil, spentAt: lastMonth, userId: me, paidBy: me, partnerUserIds: []
         )
 
         let titles = try await titlesAfterRelaunchWithNoAnswer()

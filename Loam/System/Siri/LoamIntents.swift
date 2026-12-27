@@ -52,7 +52,6 @@ struct AddExpenseIntent: AppIntent {
                 note: nil,
                 spentAt: spentAt,
                 userId: userId,
-                splitMode: .equal,
                 paidBy: userId,
                 partnerUserIds: [friend.id],
                 source: .siri
