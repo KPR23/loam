@@ -82,6 +82,38 @@ final class LoamUITests: XCTestCase {
         assertMonthlyTotal(containing: "15")
     }
 
+    func testAskLoamBarShowsOnlyOnMainScreens() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("The Ask Loam bar needs iOS 26") }
+        signInToDemo()
+        let bar = app.buttons["Ask Loam"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Expenses")
+
+        app.buttons["Search expenses"].firstMatch.tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown over search")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing after closing search")
+
+        tab("Add expense").tap()
+        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown on the Add expense form")
+        cancelButton.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing after closing the form")
+
+        tab("Profile").tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Profile")
+        app.tapClearOfAskBar(app.buttons["Settings"].firstMatch)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown on a page opened from Profile")
+
+        // Leaving and returning keeps the page open, so the bar stays away until going back.
+        tab("Balances").tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Balances")
+        tab("Profile").tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown on returning to the page")
+        app.navigationBars["Settings"].buttons.firstMatch.tap()
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing after going back to Profile")
+    }
+
     func testDemoExpensesSurviveARelaunchAndCanBeDeleted() {
         signInToDemo()
         addExpense(amount: "45")
