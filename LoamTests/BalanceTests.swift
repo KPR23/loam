@@ -81,7 +81,7 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         XCTAssertEqual(creditorView, 800)
 
         // The app no longer reverses repayments, but stored ones can already be reversed.
-        let reversed = RepaymentRecord(id: operation, fromUserId: me, toUserId: friend, amountMinor: 1200, note: nil, paidAt: Date(), createdAt: Date(), reversedAt: Date())
+        let reversed = RepaymentRecord(id: operation, fromUserId: me, toUserId: friend, amountMinor: 1200, currencyCode: "PLN", note: nil, paidAt: Date(), createdAt: Date(), reversedAt: Date())
         UserDefaults.standard.set(try JSONEncoder().encode([reversed]), forKey: "loam.local.repayments")
         let afterReversal = try await balance(for: me, with: friend)
         XCTAssertEqual(afterReversal, -2000)
