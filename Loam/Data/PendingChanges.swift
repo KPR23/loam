@@ -190,7 +190,7 @@ extension PendingChange {
         } else if error.localizedDescription.localizedCaseInsensitiveContains("not found") {
             reason = String(localized: "It was deleted.")
         } else {
-            reason = error.localizedDescription
+            reason = UserFacingError.message(for: error) ?? UserFacingError.fallback
         }
         return String(localized: "\u{201C}\(change.title)\u{201D} couldn't sync. \(reason)")
     }
