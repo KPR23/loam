@@ -317,7 +317,7 @@ enum RequestedScreens {
             let confirm = test.app.alerts["Delete this expense?"]
             XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The delete confirmation is missing")
             confirm.buttons["Delete"].tap()
-            try test.capture("toast-undo")
+            try test.capture("toast-undo", isBrief: true)
         },
         // An error toast over a sheet with the keyboard up: a friend code nobody has.
         "toast-error": { test in
@@ -330,7 +330,7 @@ enum RequestedScreens {
             test.app.buttons["Continue"].firstMatch.tap()
             let toast = test.app.staticTexts["That code is unavailable. Check it and try again."].firstMatch
             XCTAssertTrue(toast.waitForExistence(timeout: 5), "The error toast is missing")
-            try test.capture("toast-error")
+            try test.capture("toast-error", isBrief: true)
             test.app.buttons["Cancel"].firstMatch.tap()
             test.settle(1)
             test.swipeBack()

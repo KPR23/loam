@@ -92,7 +92,9 @@ class ScreenshotTestCase: XCTestCase {
     /// in place so one run covers both. SCREENSHOT_APPEARANCE (`light` or `dark`) limits it to one.
     /// SCREENSHOT_ORIENTATION (`landscape` or `both`, for an iPad) also rotates the simulator and adds
     /// `-landscape` to those files; portrait files keep their names.
-    func capture(_ name: String) throws {
+    /// `isBrief` is for something that leaves by itself, such as a toast: it skips the wait for a still screen,
+    /// which would outlast it.
+    func capture(_ name: String, isBrief: Bool = false) throws {
         let directory = try XCTUnwrap(Self.outputDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for orientation in Self.orientations {
@@ -102,7 +104,7 @@ class ScreenshotTestCase: XCTestCase {
                 settle(1)
             }
             for appearance in Self.appearances {
-                try showAppearance(appearance == "dark" ? .dark : .light)
+                try showAppearance(appearance == "dark" ? .dark : .light, isBrief: isBrief)
                 let data = XCUIScreen.main.screenshot().pngRepresentation
                 let fileName = [name, Self.scenario, isLandscape ? "landscape" : nil, appearance]
                     .compactMap { $0 }.joined(separator: "-")
@@ -121,7 +123,7 @@ class ScreenshotTestCase: XCTestCase {
 
     /// Switches the appearance and waits until the screen really changed. On a busy runner the app can take
     /// longer than one settle to restyle, and the Dark file then held a second light screenshot.
-    private func showAppearance(_ appearance: XCUIDevice.Appearance) throws {
+    private func showAppearance(_ appearance: XCUIDevice.Appearance, isBrief: Bool = false) throws {
         guard appearance != shownAppearance else {
             settle(0.8)
             return
@@ -131,7 +133,7 @@ class ScreenshotTestCase: XCTestCase {
             setAppearance(appearance)
             settle(0.8)
             guard abs(screenBrightness() - before) > 0.1 else { continue }
-            waitUntilScreenIsStill()
+            if !isBrief { waitUntilScreenIsStill() }
             shownAppearance = appearance
             return
         }
