@@ -45,10 +45,11 @@ struct SplitwiseImportBanner: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-            } else if let message = importer.finished {
+            } else if let outcome = importer.finished {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    Text(message).font(.subheadline)
+                    Image(systemName: outcome.isComplete ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .foregroundStyle(outcome.isComplete ? .green : .orange)
+                    Text(outcome.message).font(.subheadline)
                     Spacer(minLength: 0)
                     Button("Done") { importer.dismissResult() }
                         .font(.subheadline.weight(.semibold))
