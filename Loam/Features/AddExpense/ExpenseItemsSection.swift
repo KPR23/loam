@@ -212,6 +212,7 @@ struct ExpenseItemsSection: View {
                     set: { draft.setUnlistedPercentages($0, myUserId: myUserId, creatorId: creatorId) }
                 ))
                 .font(.subheadline)
+                .tint(HomeTheme.accentFill)
             }
         }
         .padding(.vertical, 2)

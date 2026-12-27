@@ -70,7 +70,7 @@ struct AskLoamView: View {
             Text(text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 18))
+                .background(HomeTheme.accentFill, in: RoundedRectangle(cornerRadius: 18))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         case let .answer(answer):

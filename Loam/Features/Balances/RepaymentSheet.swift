@@ -172,11 +172,11 @@ struct RepaymentSheet: View {
             }
         }
         .fontWeight(.semibold)
-        .foregroundStyle(HomeTheme.solidAccent)
+        .foregroundStyle(HomeTheme.accent)
         .padding(.leading, 6)
         .padding(.trailing, 12)
         .padding(.vertical, 6)
-        .background(HomeTheme.solidAccent.opacity(0.12), in: Capsule())
+        .background(HomeTheme.accent.opacity(0.12), in: Capsule())
         .contentShape(Capsule())
     }
 
