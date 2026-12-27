@@ -419,7 +419,7 @@ final class ExpenseStore: ObservableObject {
                   let latest = knownExpense(id: expense.id),
                   latest.shareRecord(for: userId)?.ownCategory == nil else { continue }
             do {
-                let filed = try await repository(for: latest).setShareCategory(
+                let filed = try await primaryRepository.setShareCategory(
                     expenseId: latest.id, userId: userId, category: category, onlyIfUnfiled: true
                 )
                 // Skipped when the member (or another device) filed it meanwhile; the next refresh shows theirs.
@@ -441,7 +441,7 @@ final class ExpenseStore: ObservableObject {
             return
         }
         do {
-            let activeRepository = repository(for: expense)
+            let activeRepository = primaryRepository
             try await LoamErrorCapture.withCapture("expense.share_category_failed") {
                 try await activeRepository.setShareCategory(
                     expenseId: expense.id, userId: userId, category: category, onlyIfUnfiled: false
@@ -906,7 +906,7 @@ final class ExpenseStore: ObservableObject {
             shares: []
         )
 
-        let activeRepository = repository(forSplitWith: partnerUserIds)
+        let activeRepository = primaryRepository
         let usersTrustingCreator = await usersTrustingIfOnline(
             creatorId: userId,
             partnerUserIds: partnerUserIds,
@@ -1209,7 +1209,7 @@ final class ExpenseStore: ObservableObject {
 
         // Resolve storage from the original expense before mutating shares/partners,
         // so DEBUG local-vs-Supabase routing cannot flip mid-update.
-        let activeRepository = repository(for: expense)
+        let activeRepository = primaryRepository
 
         let trimmedTitle = title.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         let trimmedMerchant = ExpenseName.trimmed(merchant)
@@ -1416,7 +1416,7 @@ final class ExpenseStore: ObservableObject {
         recurringMode: RecurringDeletionMode?
     ) async throws {
         if let expense {
-            let activeRepository = repository(for: expense)
+            let activeRepository = primaryRepository
             let outcome = try await sendOrQueue(.deleteExpense(expense, recurringMode: recurringMode), userId: userId) {
                 try await activeRepository.delete(id: id)
             }
@@ -1453,7 +1453,7 @@ final class ExpenseStore: ObservableObject {
 
     func fetchRecurringRule(for expense: ExpenseRecord) async -> RecurringRuleRecord? {
         guard let recurringId = expense.recurringId else { return nil }
-        let activeRepository = repository(for: expense)
+        let activeRepository = primaryRepository
         return try? await activeRepository.fetchRecurringRule(id: recurringId)
     }
 
@@ -1525,7 +1525,7 @@ final class ExpenseStore: ObservableObject {
         )
 
         expense.paidBy = paidBy
-        let activeRepository = repository(forSplitWith: partnerUserIds)
+        let activeRepository = primaryRepository
         let usersTrustingCreator = await usersTrustingIfOnline(
             creatorId: userId,
             partnerUserIds: partnerUserIds,
@@ -1765,7 +1765,7 @@ final class ExpenseStore: ObservableObject {
                 } else {
                     itemAction = action
                 }
-                let activeRepository = repository(for: target.expense)
+                let activeRepository = primaryRepository
                 let outcome = try await sendOrQueue(.respondToShare(target.expense, action: itemAction), userId: userId) {
                     try await activeRepository.respondToShare(
                         expenseId: target.id,
@@ -1842,7 +1842,7 @@ final class ExpenseStore: ObservableObject {
             message: message,
             clearsCustomCategory: clearsCustomCategory
         )
-        let activeRepository = repository(for: expense)
+        let activeRepository = primaryRepository
         try await LoamErrorCapture.withCapture("expense.edit_proposal_create_failed") {
             try await activeRepository.createEditProposalDiscardingResult(proposal, expenseId: expense.id)
         }
@@ -1863,7 +1863,7 @@ final class ExpenseStore: ObservableObject {
         do {
             let expenseId = pendingProposals.first(where: { $0.id == proposalId })?.expenseId
             let expense = expenseId.flatMap { knownExpense(id: $0) }
-            let activeRepository = expense.map { repository(for: $0) } ?? primaryRepository
+            let activeRepository = primaryRepository
             try await LoamErrorCapture.withCapture("expense.edit_proposal_response_failed") {
                 try await activeRepository.respondToProposal(proposalId: proposalId, accept: accept)
             }
@@ -1948,7 +1948,7 @@ final class ExpenseStore: ObservableObject {
             return
         }
         if expense.isRefunded == refunded { return }
-        let activeRepository = repository(for: expense)
+        let activeRepository = primaryRepository
         let expectedVersion = expense.version ?? 1
         expense.refundedAt = refunded ? Date() : nil
         let outcome: WriteOutcome
@@ -2108,23 +2108,6 @@ final class ExpenseStore: ObservableObject {
 
     private var primaryRepository: ExpenseRepository {
         makeExpenseRepository()
-    }
-
-    private func repository(forSplitWith partnerUserIds: [UUID]) -> ExpenseRepository {
-        _ = partnerUserIds
-        return primaryRepository
-    }
-
-    private func repository(for expense: ExpenseRecord) -> ExpenseRepository {
-        if usesLocalRepository(for: expense) {
-            return ExpenseRepositoryFactory.localRepository
-        }
-        return primaryRepository
-    }
-
-    private func usesLocalRepository(for expense: ExpenseRecord) -> Bool {
-        _ = expense
-        return ExpenseRepositoryFactory.usesLocalStorage
     }
 
     private func loadRecurringStartDates(for expenses: [ExpenseRecord]) async -> [UUID: Date] {
