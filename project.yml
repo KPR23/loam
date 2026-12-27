@@ -58,6 +58,8 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: Loam/Loam.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: $(LOAM_APP_ICON)
+        # Features only some builds have, such as ASK_LOAM.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(LOAM_FEATURES)
         # iPhone and iPad. XcodeGen's iOS preset sets "1,2" on each target, but spelling it out keeps
         # it from changing if the preset does. Info.plist keeps iPhone portrait-only and lets iPad rotate.
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -148,6 +150,8 @@ targets:
         # Matches the app it ships inside, so Messages on iPad can offer it too.
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: YES
+        # App Store builds don't embed it, and an archive would otherwise hold it beside the app.
+        SKIP_INSTALL: YES
         # The build stamp reads git, outside the script sandbox.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
     postBuildScripts:

@@ -19,7 +19,18 @@ Debug builds register **sandbox** APNs tokens (`PushEnvironment.current` in `Loa
 
 ## iMessage extension
 
-`LoamMessages` is embedded in all three apps as `$(LOAM_BUNDLE_ID).messages`, with an iMessage icon set per variant in `LoamMessages/Assets.xcassets`, named like the app's icon. It reads the app's sign-in from the keychain group `$(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared`, listed in both entitlements after each target's own group (`Loam/Data/SharedAuthStorage.swift`). Automatic signing registers the `.messages` App IDs and keychain sharing needs no capability on them.
+`LoamMessages` is embedded in Loam RC and Loam Dev (not in the App Store app, see below) as `$(LOAM_BUNDLE_ID).messages`, with an iMessage icon set per variant in `LoamMessages/Assets.xcassets`, named like the app's icon. It reads the app's sign-in from the keychain group `$(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared`, listed in both entitlements after each target's own group (`Loam/Data/SharedAuthStorage.swift`). Automatic signing registers the `.messages` App IDs and keychain sharing needs no capability on them.
+
+## Features the App Store build leaves out
+
+Ask Loam and the iMessage app are in Loam Dev and Loam RC only. App Review forbids hidden or dormant features (guideline 2.5.19), so the App Store build doesn't contain them, instead of hiding them behind a runtime or remote switch. `Loam/Config/Production.xcconfig` decides, for the `Production` and `Release` configurations:
+
+- **Ask Loam:** its code sits inside `#if ASK_LOAM`. `LOAM_FEATURES` holds the conditions a build compiles with: `ASK_LOAM` in `Staging.xcconfig`, empty in `Production.xcconfig`. New code, What's New entries and Siri, Shortcuts or Spotlight entry points for Ask Loam go inside the same `#if`.
+- **iMessage app:** `EXCLUDED_SOURCE_FILE_NAMES = LoamMessages.appex` keeps the extension from being embedded. The target still builds, so its App ID is still needed.
+
+`ci_scripts/check-app-store-archive.sh` fails an Xcode Cloud App Store archive that contains either while this file leaves it out.
+
+To release one, add `ASK_LOAM` or delete the exclusion line, announce it in What's New, and describe it in App Store Connect's review notes for that version.
 
 ## Which build is installed
 

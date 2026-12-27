@@ -1,3 +1,4 @@
+#if ASK_LOAM
 import Foundation
 
 /// A stretch of time a spending question is about: a whole month or a whole year.
@@ -182,3 +183,4 @@ enum SpendingCategoryMatcher {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
+#endif

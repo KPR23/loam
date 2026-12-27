@@ -1,3 +1,4 @@
+#if ASK_LOAM
 import Foundation
 
 /// Reads a spending question in Polish or English without a language model, so Ask Loam works on
@@ -319,3 +320,4 @@ enum SpendingQuestionParser {
         }
     }
 }
+#endif

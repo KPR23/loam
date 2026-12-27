@@ -1578,6 +1578,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(LOAM_FEATURES)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -1632,6 +1633,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = TestFlight;
@@ -1669,6 +1671,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -1933,6 +1936,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Production;
@@ -1953,6 +1957,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -1974,6 +1979,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(LOAM_FEATURES)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Production;
@@ -2012,6 +2018,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(LOAM_FEATURES)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -2112,6 +2119,7 @@
 				SDKROOT = iphoneos;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(LOAM_FEATURES)";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = TestFlight;
