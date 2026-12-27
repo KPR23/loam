@@ -89,12 +89,12 @@ struct ProposeEditSheet: View {
 
                 Section("Details") {
                     LabeledContent("Title") {
-                        TextField("Title", text: $formState.title, prompt: Text(ExpenseName.trimmed(formState.merchant) ?? String(localized: "Optional")))
+                        TextField("Title", text: $formState.title.showingTrailingSpace, prompt: Text(ExpenseName.trimmed(formState.merchant) ?? String(localized: "Optional")))
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.sentences)
                     }
                     LabeledContent("Merchant") {
-                        TextField("Merchant", text: $formState.merchant, prompt: Text("Optional"))
+                        TextField("Merchant", text: $formState.merchant.showingTrailingSpace, prompt: Text("Optional"))
                             .multilineTextAlignment(.trailing)
                             .textInputAutocapitalization(.words)
                             .autocorrectionDisabled()
@@ -110,7 +110,7 @@ struct ProposeEditSheet: View {
                     }
                     HStack(alignment: .top, spacing: 16) {
                         Text("Note")
-                        TextField("Note", text: $formState.note, prompt: Text("Optional"), axis: .vertical)
+                        TextField("Note", text: $formState.note.showingTrailingSpace, prompt: Text("Optional"), axis: .vertical)
                             .multilineTextAlignment(.trailing)
                             .lineLimit(1...4)
                     }
