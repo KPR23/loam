@@ -430,6 +430,7 @@ private struct AskLoamAccessory: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Ask Loam")
+        .keepsToastsAbove()
     }
 }
 #endif

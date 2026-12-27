@@ -79,13 +79,7 @@ struct LoamApp: App {
                         .environmentObject(appLock)
                 }
             )
-            .background(
-                ToastWindowInstaller(center: toastCenter) { onFrameChange in
-                    ToastOverlay(center: toastCenter, onFrameChange: onFrameChange)
-                        .preferredColorScheme(appearance.colorScheme)
-                        .tint(accentColor.color)
-                }
-            )
+            .modifier(ToastHost(center: toastCenter, colorScheme: appearance.colorScheme, tint: accentColor.color))
             .environmentObject(navigator)
             .task {
                 connectivity.start()

@@ -271,6 +271,34 @@ enum RequestedScreens {
             try test.capture("expense-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         },
+        // The Undo toast over Home, above the Ask Loam bar. It lasts 5 seconds, so the capture comes right after the delete.
+        "toast-undo": { test in
+            let row = try test.ownSplitExpenseRow()
+            row.swipeLeft()
+            let delete = test.app.buttons["Delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), "Delete swipe action is missing")
+            delete.tap()
+            let confirm = test.app.alerts["Delete this expense?"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The delete confirmation is missing")
+            confirm.buttons["Delete"].tap()
+            try test.capture("toast-undo")
+        },
+        // An error toast over a sheet with the keyboard up: a friend code nobody has.
+        "toast-error": { test in
+            test.openProfile()
+            test.openProfileRow("Friends")
+            test.openProfileRow("Enter a code")
+            let field = test.app.textFields["Code"].firstMatch
+            field.tap()
+            field.typeText("ZZZZZZZZ")
+            test.app.buttons["Continue"].firstMatch.tap()
+            let toast = test.app.staticTexts["That code is unavailable. Check it and try again."].firstMatch
+            XCTAssertTrue(toast.waitForExistence(timeout: 5), "The error toast is missing")
+            try test.capture("toast-error")
+            test.app.buttons["Cancel"].firstMatch.tap()
+            test.settle(1)
+            test.swipeBack()
+        },
         "edit-expense": { test in
             let row = try test.ownSplitExpenseRow()
             row.press(forDuration: 1.2)
