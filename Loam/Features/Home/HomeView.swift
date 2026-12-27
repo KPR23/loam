@@ -355,6 +355,7 @@ struct HomeView: View {
                     .foregroundStyle(HomeTheme.secondary)
                     .textCase(nil)
                 }
+                .listRowBackground(HomeTheme.surface)
             }
         }
         .listStyle(.insetGrouped)

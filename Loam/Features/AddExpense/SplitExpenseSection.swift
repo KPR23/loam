@@ -160,6 +160,7 @@ struct SplitExpenseSection: View {
                 Text("Search for people to include in this expense.")
             }
         }
+        .listRowBackground(HomeTheme.surface)
         .onAppear {
             if retainedPartnerIds.isEmpty {
                 retainedPartnerIds = Set(unlistedPartners.map(\.userId))
@@ -181,6 +182,7 @@ struct SplitExpenseSection: View {
             } footer: {
                 peopleFooter
             }
+            .listRowBackground(HomeTheme.surface)
         } else {
             if !displayedRecent.isEmpty {
                 Section {
@@ -194,6 +196,7 @@ struct SplitExpenseSection: View {
                         peopleFooter
                     }
                 }
+                .listRowBackground(HomeTheme.surface)
             }
 
             if !displayedPeople.isEmpty {
@@ -206,6 +209,7 @@ struct SplitExpenseSection: View {
                 } footer: {
                     peopleFooter
                 }
+                .listRowBackground(HomeTheme.surface)
             } else if displayedRecent.isEmpty {
                 Section {
                     EmptyView()
@@ -214,6 +218,7 @@ struct SplitExpenseSection: View {
                 } footer: {
                     peopleFooter
                 }
+                .listRowBackground(HomeTheme.surface)
             }
         }
 
@@ -233,6 +238,7 @@ struct SplitExpenseSection: View {
                 }
                 .id(paidByOptionsID)
             }
+            .listRowBackground(HomeTheme.surface)
             .sensoryFeedback(.selection, trigger: splitMode)
             .onAppear(perform: clampPaidByToSplitParticipants)
             .onChange(of: paidByOptionsID) { _, _ in
@@ -263,6 +269,7 @@ struct SplitExpenseSection: View {
                 }, footer: {
                     sharesFooter
                 })
+                .listRowBackground(HomeTheme.surface)
             }
         }
     }

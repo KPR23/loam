@@ -1209,6 +1209,7 @@ private struct PersonalDetailsView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            .listRowBackground(HomeTheme.surface)
         }
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
