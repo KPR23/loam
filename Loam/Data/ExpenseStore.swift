@@ -825,9 +825,11 @@ final class ExpenseStore: ObservableObject {
         }
         // A change waiting on Undo stays as shown until it is saved.
         guard stagedChanges[expenseId] == nil,
-              let fetched = try? await primaryRepository.fetchExpenses(ids: [expenseId]).first,
-              fetched.shareRecord(for: userId) != nil,
-              currentUserId == userId else { return }
+              let server = try? await primaryRepository.fetchExpenses(ids: [expenseId]).first,
+              server.shareRecord(for: userId) != nil,
+              currentUserId == userId,
+              // An edit still waiting to sync stays on top; one waiting to be deleted stays gone.
+              let fetched = withPendingChanges([server], userId: userId, addsMissing: false).first else { return }
         if let index = expenses.firstIndex(where: { $0.id == expenseId }) {
             expenses[index] = fetched
             summary = makeSummary(expenses, userId: userId)
