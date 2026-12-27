@@ -113,9 +113,9 @@ actor SlowExpenseRepository: ExpenseRepository {
     }
 
     /// The server generates them, so there is nothing for the device to do.
-    func materializeRecurringRules(through date: Date) async throws -> Bool {
+    func materializeRecurringRules(through date: Date) async throws -> Int? {
         try await wait(.materialize)
-        return true
+        return 0
     }
 
     func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
