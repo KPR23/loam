@@ -23,7 +23,7 @@ protocol ExpenseRepository: Sendable {
     /// Returns how many expenses it created, or nil when the caller must generate them on the device.
     func materializeRecurringRules(through date: Date) async throws -> Int?
     func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord
-    /// Marks or clears a merchant refund. Creator only; bumps version and writes history.
+    /// Marks or clears a merchant refund. Creator or payer; bumps version and writes history.
     func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord
     /// Changes only the merchant of a newly created personal expense and saves its history together with it.
     func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool

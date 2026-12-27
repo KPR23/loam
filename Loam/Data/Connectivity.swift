@@ -38,9 +38,6 @@ final class Connectivity: ObservableObject {
             return offlineCodes.contains(urlError.code)
         }
         let nsError = error as NSError
-        if nsError.domain == NSURLErrorDomain {
-            return offlineCodes.contains(URLError.Code(rawValue: nsError.code))
-        }
         if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
             return isOfflineError(underlying)
         }
