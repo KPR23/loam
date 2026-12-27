@@ -27,6 +27,8 @@ struct RightAlignedTextField: View {
     var body: some View {
         TextField(title, text: $shown, prompt: prompt, axis: axis)
             .multilineTextAlignment(.trailing)
+            // VoiceOver would otherwise read the stand-in character.
+            .accessibilityValue(text)
             .onChange(of: shown) { _, new in
                 let value = Self.value(new)
                 if value != text { text = value }
