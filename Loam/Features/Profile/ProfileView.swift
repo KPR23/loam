@@ -1231,8 +1231,7 @@ private struct PersonalDetailsView: View {
 
             Section {
                 LabeledContent("Name") {
-                    TextField("Your name", text: $name.showingTrailingSpace)
-                        .multilineTextAlignment(.trailing)
+                    RightAlignedTextField(title: "Your name", text: $name)
                         .textContentType(.name)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()

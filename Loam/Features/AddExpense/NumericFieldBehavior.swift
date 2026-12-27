@@ -21,21 +21,3 @@ extension View {
             .onTapGesture { focus.wrappedValue = true }
     }
 }
-
-extension Binding where Value == String {
-    /// A right-aligned text field doesn't draw a space at the end of its text until
-    /// another character follows it. Showing that space as a no-break space makes it
-    /// visible right away; the value written back keeps ordinary spaces.
-    var showingTrailingSpace: Binding<String> {
-        Binding<String>(
-            get: {
-                let text = wrappedValue
-                let trimmed = text.reversed().drop(while: { $0 == " " })
-                let spaces = text.count - trimmed.count
-                guard spaces > 0 else { return text }
-                return String(trimmed.reversed()) + String(repeating: "\u{00A0}", count: spaces)
-            },
-            set: { wrappedValue = $0.replacingOccurrences(of: "\u{00A0}", with: " ") }
-        )
-    }
-}
