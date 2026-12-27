@@ -49,6 +49,8 @@ struct PendingChangeEntry: Codable, Hashable, Identifiable, Sendable {
     var retryingSince: Date?
     /// Its send was cut off by iOS ending Loam, so the server may already have it as it was then.
     var wasInterrupted: Bool?
+    /// The server may already have this change: a send was tried and no answer settled it.
+    var mayHaveBeenSent: Bool?
 }
 
 enum PendingChangeError: LocalizedError {
@@ -64,11 +66,13 @@ extension PendingChange {
     /// server gets one final version. The entry being sent right now is left alone.
     /// `retrying` marks a change that was being sent and must go again: it came before anything
     /// queued for the same expense meanwhile, so it goes ahead of those rather than folding into them.
-    static func enqueue(_ change: PendingChange, into queue: [PendingChangeEntry], sending sendingId: UUID? = nil, retrying: Bool = false) -> [PendingChangeEntry] {
+    /// `stillSending` marks one whose send is slow and left running.
+    static func enqueue(_ change: PendingChange, into queue: [PendingChangeEntry], sending sendingId: UUID? = nil, retrying: Bool = false, stillSending: Bool = false) -> [PendingChangeEntry] {
         var queue = queue
+        let mayHaveBeenSent: Bool? = retrying || stillSending ? true : nil
         if retrying, let expenseId = change.expenseId,
            let index = queue.firstIndex(where: { $0.id != sendingId && $0.change.expenseId == expenseId }) {
-            queue.insert(PendingChangeEntry(change: change), at: index)
+            queue.insert(PendingChangeEntry(change: change, mayHaveBeenSent: mayHaveBeenSent), at: index)
             return queue
         }
         let waitingSave = queue.lastIndex { entry in
@@ -83,12 +87,21 @@ extension PendingChange {
                 queue[index].change = .saveExpense(expense, isNew: wasNew, rule: earlierRule ?? rule)
                 // It now carries an edit the server can't have yet.
                 queue[index].wasInterrupted = nil
+                if let mayHaveBeenSent { queue[index].mayHaveBeenSent = mayHaveBeenSent }
                 return queue
             }
             // The create on its way to the server makes this an edit of it.
-            queue.append(PendingChangeEntry(change: .saveExpense(expense, isNew: isNew && !sendingSameExpense, rule: sendingSameExpense ? nil : rule)))
+            queue.append(PendingChangeEntry(change: .saveExpense(expense, isNew: isNew && !sendingSameExpense, rule: sendingSameExpense ? nil : rule), mayHaveBeenSent: mayHaveBeenSent))
         case let .deleteExpense(expense, _):
             if let index = waitingSave, case let .saveExpense(_, wasNew, _) = queue[index].change {
+                let entry = queue[index]
+                // The create may have landed, with its rule. Send it again (a repeat is harmless),
+                // so the delete behind it has something certain to remove.
+                if wasNew && !sendingSameExpense && (entry.mayHaveBeenSent == true || entry.wasInterrupted == true) {
+                    queue.removeAll { $0.id != sendingId && $0.id != entry.id && $0.change.expenseId == expense.id }
+                    queue.append(PendingChangeEntry(change: change))
+                    return queue
+                }
                 queue.remove(at: index)
                 // Never reached the server, so there is nothing to delete there —
                 // also drop refunds queued after the create, or sync would 404.
@@ -339,15 +352,15 @@ final class OfflineSync: ObservableObject {
     /// `announce` shows the "saved on this device" toast; it stays quiet when the change only
     /// waits its turn behind another one while online.
     /// `retrying` is for a change whose send just failed with an error worth retrying.
-    func enqueue(_ change: PendingChange, userId: UUID, announce: Bool = true, retrying: Bool = false) {
+    func enqueue(_ change: PendingChange, userId: UUID, announce: Bool = true, retrying: Bool = false, stillSending: Bool = false) {
         // A late change for a signed-out account waits in that account's queue, without showing it here.
         if self.userId != userId, self.userId != nil || signedOutIds.contains(userId) {
             let saved = OfflineCache.load([PendingChangeEntry].self, key: OfflineCache.pendingChangesKey, userId: userId) ?? []
-            OfflineCache.save(PendingChange.enqueue(change, into: saved, retrying: retrying), key: OfflineCache.pendingChangesKey, userId: userId)
+            OfflineCache.save(PendingChange.enqueue(change, into: saved, retrying: retrying, stillSending: stillSending), key: OfflineCache.pendingChangesKey, userId: userId)
             return
         }
         load(userId)
-        changes = PendingChange.enqueue(change, into: changes, sending: sendingId, retrying: retrying)
+        changes = PendingChange.enqueue(change, into: changes, sending: sendingId, retrying: retrying, stillSending: stillSending)
         persist(userId)
         // The queued copy now stands in for one still being sent, so a relaunch sends it once.
         let covered = inFlight.filter { $0.value.userId == userId && $0.value.entry.change == change }.keys
@@ -418,6 +431,9 @@ final class OfflineSync: ObservableObject {
         var failures: [String] = []
         while self.userId == userId, let entry = changes.first {
             sendingId = entry.id
+            // Saved before the send: iOS can end the app after the server got it and before it answers.
+            changes[0].mayHaveBeenSent = true
+            persist(userId)
             do {
                 try await send(entry.change, userId: userId, wasInterrupted: entry.wasInterrupted == true)
                 synced += 1
@@ -433,9 +449,10 @@ final class OfflineSync: ObservableObject {
                     // Waiting on a connection or a session is fine for any time; a server that keeps
                     // failing the change isn't. Losing the connection starts the count again.
                     let since: Date? = Self.isServerFailure(error) ? (entry.retryingSince ?? Date()) : nil
-                    if changes.first?.id == entry.id, changes[0].retryingSince != since,
-                       Self.isServerFailure(error) || Connectivity.isOfflineError(error) {
-                        changes[0].retryingSince = since
+                    if changes.first?.id == entry.id {
+                        if Self.isServerFailure(error) || Connectivity.isOfflineError(error) {
+                            changes[0].retryingSince = since
+                        }
                         persist(userId)
                     }
                     break
