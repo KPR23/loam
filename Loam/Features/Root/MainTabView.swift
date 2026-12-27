@@ -101,10 +101,12 @@ struct MainTabView: View {
         .sheet(isPresented: $showAddExpense) {
             AddExpenseView()
         }
+        #if ASK_LOAM
         .sheet(isPresented: $showAsk) {
             AskLoamView()
                 .presentationDetents([.medium, .large])
         }
+        #endif
         .sheet(item: $whatsNewUpdate) { update in
             WhatsNewView(update: update) { whatsNewUpdate = nil }
                 // Recorded once the sheet is on screen, so one that couldn't open over a child tab's sheet comes back next launch.
@@ -263,8 +265,10 @@ struct MainTabView: View {
                     .tabViewStyle(.sidebarAdaptable)
                     .tabViewSidebarBottomBar { sidebarAddButton }
                     .tabBarMinimizeBehavior(.onScrollDown)
+                    #if ASK_LOAM
                     // Sits above the tab bar and slides into it while the bar is minimized.
                     .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
+                    #endif
             } else {
                 TabView(selection: $selection) {
                     mainTabs
@@ -276,8 +280,10 @@ struct MainTabView: View {
                     }
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
+                #if ASK_LOAM
                 // Sits above the tab bar and slides into it while the bar is minimized.
                 .tabViewBottomAccessory { AskLoamAccessory { showAsk = true } }
+                #endif
             }
         } else if isRegularWidth {
             TabView(selection: $selection) { mainTabs }
@@ -401,6 +407,7 @@ struct MainTabView: View {
         .environmentObject(AppNavigator())
 }
 
+#if ASK_LOAM
 /// The Ask Loam bar. Expanded it reads like a text field above the tab bar; inline, in the minimized bar, only its icon.
 @available(iOS 26.0, *)
 private struct AskLoamAccessory: View {
@@ -425,3 +432,4 @@ private struct AskLoamAccessory: View {
         .accessibilityLabel("Ask Loam")
     }
 }
+#endif

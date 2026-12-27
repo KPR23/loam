@@ -1,3 +1,4 @@
+#if ASK_LOAM
 import Foundation
 import Observation
 
@@ -84,3 +85,4 @@ enum SpendingPeriodTitle {
         }
     }
 }
+#endif

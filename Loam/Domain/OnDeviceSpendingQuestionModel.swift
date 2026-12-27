@@ -1,3 +1,4 @@
+#if ASK_LOAM
 import Foundation
 #if canImport(FoundationModels)
 import FoundationModels
@@ -112,3 +113,4 @@ enum OnDeviceSpendingQuestionModel {
     }
     #endif
 }
+#endif

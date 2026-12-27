@@ -1,3 +1,4 @@
+#if ASK_LOAM
 import SwiftUI
 
 /// The Ask Loam chat: a question box, a few starting questions, and answers as small cards.
@@ -168,3 +169,4 @@ private struct AskLoamAnswerCard: View {
         }
     }
 }
+#endif
