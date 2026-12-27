@@ -103,12 +103,6 @@ final class ToastCenter: ObservableObject {
         scheduleExpiry(for: toast.id, after: currentDuration)
     }
 
-    /// Shows what went wrong, or nothing when the error needs no message, such as a cancellation.
-    func show(error: Error, action: Toast.Action? = nil) {
-        guard let message = UserFacingError.message(for: error) else { return }
-        show(.error(message, action: action))
-    }
-
     func showError(_ message: String, action: Toast.Action? = nil) {
         show(.error(message, action: action))
     }
