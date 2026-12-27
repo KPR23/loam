@@ -230,3 +230,43 @@ final class ToastWindowTests: XCTestCase {
         XCTAssertFalse(window.takesTouch(at: CGPoint(x: 200, y: 630)))
     }
 }
+
+@MainActor
+final class ToastPlacementTests: XCTestCase {
+    /// An iPhone screen without its safe areas.
+    private let area = CGRect(x: 0, y: 59, width: 393, height: 759)
+
+    func testItClearsTheTabBarWhenNoBarShows() {
+        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, above: nil), 64)
+    }
+
+    func testItSitsAboveTheAskLoamBar() {
+        // 22 points of content centered in a 48-point bar that starts at 700.
+        let bar = CGRect(x: 21, y: 713, width: 351, height: 22)
+        XCTAssertEqual(area.maxY - ToastPlacement.bottomPadding(in: area, above: bar), 692)
+    }
+
+    func testABarBehindTheKeyboardDoesNotRaiseIt() {
+        let aboveKeyboard = CGRect(x: 0, y: 59, width: 393, height: 423)
+        let bar = CGRect(x: 21, y: 700, width: 351, height: 48)
+        XCTAssertEqual(ToastPlacement.bottomPadding(in: aboveKeyboard, above: bar), 64)
+    }
+
+    func testABarNotLaidOutYetIsIgnored() {
+        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, above: .zero), 64)
+    }
+
+    func testAReplacedBarDoesNotClearTheNewOne() {
+        let obstacle = ToastObstacle()
+        let old = UUID(), new = UUID()
+        let frame = CGRect(x: 21, y: 700, width: 351, height: 48)
+        obstacle.report(.zero, from: old)
+        obstacle.report(frame, from: new)
+
+        obstacle.clear(from: old)
+        XCTAssertEqual(obstacle.frame, frame)
+
+        obstacle.clear(from: new)
+        XCTAssertNil(obstacle.frame)
+    }
+}
