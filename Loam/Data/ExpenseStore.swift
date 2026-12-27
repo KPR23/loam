@@ -341,7 +341,7 @@ final class ExpenseStore: ObservableObject {
         if let rules = try? await rulesLoad {
             guard refreshID == requestID else { return }
             failingRecurringRules = rules.filter { $0.generationFailure != nil }
-            await rescheduleRecurringReminders(userId: userId, rules: rules)
+            await RecurringExpenseNotifier.shared.reschedule(rules: rules, userId: userId)
             reloadReminderReschedules += 1
         }
 
@@ -2012,10 +2012,6 @@ final class ExpenseStore: ObservableObject {
         return try await primaryRepository.fetchActiveRecurringRules(for: userId)
     }
 
-    private func rescheduleRecurringReminders(userId: UUID, rules: [RecurringRuleRecord]) async {
-        await RecurringExpenseNotifier.shared.reschedule(rules: rules, userId: userId)
-    }
-
     /// Returns how many expenses it created.
     @discardableResult
     private func materializeDueRecurring(userId: UUID, repository: ExpenseRepository) async throws -> Int {
@@ -2048,7 +2044,6 @@ final class ExpenseStore: ObservableObject {
                 trusting = []
             }
 
-            var createdAny = false
             for date in dueDates {
                 var occurrence = RecurringMaterializer.occurrenceExpense(
                     rule: rule,
@@ -2065,16 +2060,13 @@ final class ExpenseStore: ObservableObject {
                     )
                 }
                 let materialized = try await repository.createRecurringOccurrence(occurrence)
-                createdAny = materialized.id == occurrence.id
-                if createdAny { created += 1 }
+                if materialized.id == occurrence.id { created += 1 }
             }
 
             if let last = dueDates.last {
-                let advanced = rule.nextOccurrence(after: last, calendar: calendar)
-                if advanced != rule.nextOccurrence || createdAny {
-                    rule.nextOccurrence = advanced
-                    rule = try await repository.updateRecurringRule(rule)
-                }
+                // Due dates start at the next occurrence, so this always moves it on.
+                rule.nextOccurrence = rule.nextOccurrence(after: last, calendar: calendar)
+                _ = try await repository.updateRecurringRule(rule)
             }
         }
         return created

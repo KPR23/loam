@@ -3,7 +3,6 @@ import Foundation
 @MainActor
 final class BalanceStore: ObservableObject {
     @Published private(set) var snapshot = BalanceSnapshot.empty
-    @Published private(set) var isLoading = false
     /// Whether the first load for this account has finished, so views show a placeholder rather
     /// than an empty state in the gap before it starts and while it runs.
     @Published private(set) var hasLoaded = false
@@ -45,10 +44,9 @@ final class BalanceStore: ObservableObject {
         // Never show one account's balances to the next one on this device.
         if userId != accountId { snapshot = .empty; hasLoaded = false; lastError = nil; accountId = userId; historyCache = [:] }
         guard let userId else { return }
-        isLoading = true
         let epoch = staleEpoch
         // A load cancelled by leaving the tab hasn't finished, so the placeholder stays for the next one.
-        defer { isLoading = false; if accountId == userId, !Task.isCancelled { hasLoaded = true } }
+        defer { if accountId == userId, !Task.isCancelled { hasLoaded = true } }
         // Repayments made offline go first, so the balances below include them.
         await sync.flush(userId: userId)
         guard !sync.isEnabled() || sync.isOnline() else { return showSavedCopy(userId: userId) }
