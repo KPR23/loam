@@ -178,7 +178,7 @@ struct AddExpenseView: View {
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                             }
                             .buttonStyle(.plain)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(HomeTheme.text)
                             .background(HomeTheme.surface, in: Capsule())
                             .disabled(!canContinue || isScanning)
                             .accessibilityHint("Saves this expense without opening details")
@@ -453,6 +453,7 @@ struct AddExpenseView: View {
         case .amount:
             ToolbarItem(placement: .cancellationAction) {
                 cancelButton
+                    .tint(HomeTheme.text)
             }
 
             if !isEditing, authSession.userId != nil {
@@ -460,6 +461,7 @@ struct AddExpenseView: View {
                     ReceiptScanMenu(onScanned: applyScan, onFailure: { errorMessage = $0 }, isReading: $isScanning, task: $scanTask) {
                         Label("Scan receipt", systemImage: "doc.text.viewfinder")
                     }
+                    .tint(HomeTheme.text)
                     .accessibilityHint("Fills in the items from a photo of a receipt")
                 }
             }
@@ -468,6 +470,7 @@ struct AddExpenseView: View {
             ToolbarItem(placement: .topBarLeading) {
                 if isEditing {
                     cancelButton
+                        .tint(HomeTheme.text)
                         .disabled(isSaving)
                 } else {
                     Button {
@@ -476,6 +479,7 @@ struct AddExpenseView: View {
                     } label: {
                         Label("Back", systemImage: "chevron.left")
                     }
+                    .tint(HomeTheme.text)
                     .disabled(isSaving)
                 }
             }

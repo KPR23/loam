@@ -120,6 +120,7 @@ struct BalancesView: View {
                         } label: {
                             Label("Add a friend", systemImage: "person.badge.plus")
                         }
+                        .tint(HomeTheme.text)
                     }
                 }
             }
@@ -134,6 +135,7 @@ struct BalancesView: View {
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("Cancel") { showAddFriend = false }
+                                .tint(HomeTheme.text)
                         }
                     }
             }

@@ -224,7 +224,7 @@ struct SplitwiseImportSheet: View {
         NavigationStack {
             SplitwiseImportView(export: export)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.tint(HomeTheme.text) }
                 }
         }
         .presentationDragIndicator(.visible)

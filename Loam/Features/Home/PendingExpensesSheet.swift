@@ -94,6 +94,7 @@ struct PendingExpensesSheet: View {
                         ProgressView()
                     } else {
                         bulkActionsMenu
+                            .tint(HomeTheme.text)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {

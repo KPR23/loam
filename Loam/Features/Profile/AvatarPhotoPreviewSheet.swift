@@ -30,6 +30,7 @@ struct AvatarPhotoPreviewSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .tint(HomeTheme.text)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {

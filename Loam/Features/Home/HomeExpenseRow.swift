@@ -257,7 +257,7 @@ struct ExpenseTitleLabel: View {
     private var aiBadge: some View {
         Image(systemName: "sparkles")
             .font(.system(.footnote, design: .rounded).weight(.semibold))
-            .foregroundStyle(HomeTheme.accent)
+            .foregroundStyle(HomeTheme.secondary)
             .accessibilityLabel(aiAccessibilityLabel)
     }
 }

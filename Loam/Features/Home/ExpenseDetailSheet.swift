@@ -234,7 +234,7 @@ struct ExpenseDetailSheet: View {
                                 if expense.categoryCorrectedByAI == true, isOwner {
                                     Image(systemName: "sparkles")
                                         .font(.system(.footnote, design: .rounded).weight(.semibold))
-                                        .foregroundStyle(HomeTheme.accent)
+                                        .foregroundStyle(HomeTheme.secondary)
                                         .accessibilityLabel("Category chosen by Apple Intelligence")
                                 }
                             }
@@ -396,6 +396,7 @@ struct ExpenseDetailSheet: View {
                         } label: {
                             Image(systemName: "ellipsis")
                         }
+                        .tint(HomeTheme.text)
                         .accessibilityLabel("Expense actions")
                     }
                 }

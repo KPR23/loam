@@ -112,6 +112,7 @@ struct RepaymentSheet: View {
                         LoamFeedback.tap()
                         dismiss()
                     }
+                    .tint(HomeTheme.text)
                     .disabled(isSaving)
                 }
             }

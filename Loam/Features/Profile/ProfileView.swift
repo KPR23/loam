@@ -1345,6 +1345,7 @@ private struct PersonalDetailsView: View {
                     } label: {
                         Image(systemName: "chevron.backward")
                     }
+                    .tint(HomeTheme.text)
                     .accessibilityLabel("Back")
                 }
             }
