@@ -109,7 +109,7 @@ struct SplitExpenseSection: View {
                         selectedPartnerUserIds.insert(friend.userId)
                     }
                 } label: {
-                    ProfileRow("Add friend", symbol: "person.badge.plus", color: .blue)
+                    ProfileRow("Add friend", symbol: "person.badge.plus")
                 }
                 if SupabaseConfig.isConfigured {
                     Button { showsPlaceholderPrompt.wrappedValue = true } label: {
@@ -216,7 +216,7 @@ struct SplitExpenseSection: View {
 
     private var partnerSearchField: some View {
         HStack(spacing: Self.searchIconSpacing) {
-            CategoryIconTile(systemImage: "magnifyingglass", color: .gray, size: Self.searchIconSize)
+            CategoryIconTile(systemImage: "magnifyingglass", size: Self.searchIconSize)
 
             TextField("Search people", text: $partnerSearchText)
                 .textInputAutocapitalization(.words)

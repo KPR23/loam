@@ -364,7 +364,7 @@ private struct AppearancePicker: View {
                 Text(mode.title).tag(mode)
             }
         } label: {
-            PreferenceLabel(title: "Appearance", symbol: appearance.symbol, color: .indigo)
+            PreferenceLabel(title: "Appearance", symbol: appearance.symbol)
         }
         .pickerStyle(.menu)
         .tint(HomeTheme.secondary)
@@ -384,7 +384,7 @@ private struct AccentColorPicker: View {
                 .tag(option)
             }
         } label: {
-            PreferenceLabel(title: "Accent color", symbol: "paintbrush.pointed", color: .blue)
+            PreferenceLabel(title: "Accent color", symbol: "paintbrush.pointed")
         }
         .pickerStyle(.menu)
         .tint(HomeTheme.secondary)
@@ -395,7 +395,6 @@ private struct AccentColorPicker: View {
 private struct PreferenceLabel: View {
     let title: LocalizedStringKey
     let symbol: String
-    let color: Color
 
     var body: some View {
         Label {
@@ -403,7 +402,7 @@ private struct PreferenceLabel: View {
                 .font(.body)
                 .foregroundStyle(HomeTheme.text)
         } icon: {
-            CategoryIconTile(systemImage: symbol, color: color, size: 30)
+            CategoryIconTile(systemImage: symbol, size: 30)
         }
         .labelStyle(CompactProfileLabelStyle())
     }
@@ -420,7 +419,7 @@ private struct LanguageRow: View {
         } label: {
             // Where the other rows show a chevron, this one shows that it leaves for the Settings app.
             HStack(spacing: 8) {
-                ProfileRow("Language", symbol: "character.bubble", color: .orange, detail: Self.currentLanguage)
+                ProfileRow("Language", symbol: "character.bubble", detail: Self.currentLanguage)
                 Image(systemName: "arrow.up.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
@@ -445,7 +444,7 @@ private struct DefaultCurrencyRow: View {
         NavigationLink {
             DefaultCurrencySettingsView()
         } label: {
-            ProfileRow("Default currency", symbol: "dollarsign.arrow.circlepath", color: .green, detail: AppPreferences.defaultCurrencyCode)
+            ProfileRow("Default currency", symbol: "dollarsign.arrow.circlepath", detail: AppPreferences.defaultCurrencyCode)
         }
     }
 }
@@ -457,7 +456,7 @@ private struct TimeZoneRow: View {
         NavigationLink {
             TimeZoneSettingsView()
         } label: {
-            ProfileRow("Time zone", symbol: "globe", color: .teal, detail: AppPreferences.timeZoneName(timeZoneIdentifier))
+            ProfileRow("Time zone", symbol: "globe", detail: AppPreferences.timeZoneName(timeZoneIdentifier))
         }
     }
 }
@@ -469,7 +468,7 @@ private struct NotificationsRow: View {
         NavigationLink {
             NotificationSettingsView()
         } label: {
-            ProfileRow("Notifications", symbol: "bell.badge", color: .red, detail: detail)
+            ProfileRow("Notifications", symbol: "bell.badge", detail: detail)
         }
     }
 
@@ -500,7 +499,7 @@ private struct AppLockToggle: View {
             get: { appLock.isEnabled },
             set: { enabled in Task { await appLock.setEnabled(enabled) } }
         )) {
-            ProfileRow(lockTitle, symbol: appLock.method.symbolName, color: .green)
+            ProfileRow(lockTitle, symbol: appLock.method.symbolName)
         }
         .tint(HomeTheme.accentFill)
         .disabled(appLock.isAuthenticating || (appLock.method == .unavailable && !appLock.isEnabled))
@@ -530,7 +529,7 @@ private struct AnalyticsToggle: View {
 
     var body: some View {
         Toggle(isOn: $analyticsConsent) {
-            ProfileRow("Share usage analytics", symbol: "chart.bar", color: .indigo)
+            ProfileRow("Share usage analytics", symbol: "chart.bar")
         }
         .tint(HomeTheme.accentFill)
         .task(id: userId) {
@@ -550,7 +549,7 @@ private struct ReceiptAIToggle: View {
 
     var body: some View {
         Toggle(isOn: $allowed) {
-            ProfileRow("Read receipts with AI", symbol: "doc.text.viewfinder", color: .teal)
+            ProfileRow("Read receipts with AI", symbol: "doc.text.viewfinder")
         }
         .tint(HomeTheme.accentFill)
         .task(id: userId) {
@@ -572,7 +571,7 @@ private struct SmartApplePayToggle: View {
 
     var body: some View {
         Toggle(isOn: $enabled) {
-            ProfileRow("Smart Apple Pay suggestions", symbol: "wand.and.stars", color: .purple)
+            ProfileRow("Smart Apple Pay suggestions", symbol: "wand.and.stars")
         }
         .tint(HomeTheme.accentFill)
     }
@@ -586,7 +585,7 @@ private struct SpotlightToggle: View {
 
     var body: some View {
         Toggle(isOn: $enabled) {
-            ProfileRow("Show expenses in Search", symbol: "magnifyingglass", color: .gray)
+            ProfileRow("Show expenses in Search", symbol: "magnifyingglass")
         }
         .tint(HomeTheme.accentFill)
         .onChange(of: enabled) { _, newValue in
@@ -606,7 +605,7 @@ private struct CrashReportsToggle: View {
 
     var body: some View {
         Toggle(isOn: $enabled) {
-            ProfileRow("Send crash reports", symbol: "ladybug", color: .orange)
+            ProfileRow("Send crash reports", symbol: "ladybug")
         }
         .tint(HomeTheme.accentFill)
         .onChange(of: enabled) { _, newValue in
@@ -659,7 +658,7 @@ private struct SignOutSection: View {
         Section {
             Button { showsSignOut = true } label: {
                 HStack {
-                    ProfileRow("Sign out", symbol: "rectangle.portrait.and.arrow.right", color: .red, destructive: true)
+                    ProfileRow("Sign out", symbol: "rectangle.portrait.and.arrow.right", destructive: true)
                     if isSigningOut { ProgressView() }
                 }
             }
@@ -711,10 +710,10 @@ struct ProfileView: View {
 
                 Section {
                     NavigationLink { PersonalDetailsView() } label: {
-                        ProfileRow("Personal details", symbol: "person.text.rectangle", color: .blue)
+                        ProfileRow("Personal details", symbol: "person.text.rectangle")
                     }
                     NavigationLink { FriendsView() } label: {
-                        ProfileRow("Friends", symbol: "person.2", color: .teal)
+                        ProfileRow("Friends", symbol: "person.2")
                     }
                     CategoriesRow()
                     SubscriptionRow()
@@ -724,7 +723,7 @@ struct ProfileView: View {
                 // Its own section with a footer, so people learn the automation exists without digging.
                 Section {
                     NavigationLink { ApplePayAutomationView() } label: {
-                        ProfileRow("Auto-add Apple Pay payments", symbol: "wave.3.right", color: .blue)
+                        ProfileRow("Auto-add Apple Pay payments", symbol: "wave.3.right")
                     }
                 } footer: {
                     Text("Pay with Apple Pay and the expense adds itself. Set up in a minute.")
@@ -733,26 +732,26 @@ struct ProfileView: View {
 
                 Section {
                     NavigationLink { AppSettingsView() } label: {
-                        ProfileRow("Settings", symbol: "gearshape", color: .gray)
+                        ProfileRow("Settings", symbol: "gearshape")
                     }
                     Button {
                         webDestination = .feedback
                     } label: {
-                        ProfileRow("Give feedback", symbol: "star", color: .orange)
+                        ProfileRow("Give feedback", symbol: "star")
                     }
                     .accessibilityHint("Opens Loam's feedback board")
                     Link(destination: AppStoreLinks.writeReview) {
-                        ProfileRow("Rate Loam", symbol: "heart", color: .pink)
+                        ProfileRow("Rate Loam", symbol: "heart")
                     }
                     .accessibilityHint("Opens Loam's page in the App Store to write a review")
                     Link(destination: URL(string: "mailto:kprcode@icloud.com")!) {
-                        ProfileRow("Contact support", symbol: "envelope", color: .blue)
+                        ProfileRow("Contact support", symbol: "envelope")
                     }
                     .accessibilityHint("Opens an email addressed to Loam support")
                     NavigationLink {
                         AboutAndLegalView()
                     } label: {
-                        ProfileRow("About & legal", symbol: "info.circle", color: .purple)
+                        ProfileRow("About & legal", symbol: "info.circle")
                     }
                 }
                 .listRowBackground(HomeTheme.surface)
@@ -764,7 +763,7 @@ struct ProfileView: View {
                     NavigationLink {
                         ProfileDeveloperView()
                     } label: {
-                        ProfileRow("Developer", symbol: "hammer", color: .gray)
+                        ProfileRow("Developer", symbol: "hammer")
                     }
                 }
                 .listRowBackground(HomeTheme.surface)
@@ -899,18 +898,18 @@ private struct AboutAndLegalView: View {
                 NavigationLink {
                     AboutAppView()
                 } label: {
-                    ProfileRow("About the app", symbol: "app.badge", color: .purple)
+                    ProfileRow("About the app", symbol: "app.badge")
                 }
                 Button {
                     webDestination = .privacyPolicy
                 } label: {
-                    ProfileRow("Privacy Policy", symbol: "hand.raised", color: .blue)
+                    ProfileRow("Privacy Policy", symbol: "hand.raised")
                 }
                 .accessibilityHint("Opens Loam's privacy policy")
                 Button {
                     webDestination = .termsOfUse
                 } label: {
-                    ProfileRow("Terms of Use", symbol: "doc.text", color: .gray)
+                    ProfileRow("Terms of Use", symbol: "doc.text")
                 }
                 .accessibilityHint("Opens Loam's terms of use")
             }
@@ -1050,12 +1049,12 @@ private struct CategoriesRow: View {
             NavigationLink {
                 CategorySettingsView()
             } label: {
-                ProfileRow("Categories", symbol: "square.grid.2x2", color: .orange)
+                ProfileRow("Categories", symbol: "square.grid.2x2")
             }
         } else {
             Button { showsPaywall = true } label: {
                 HStack {
-                    ProfileRow("Categories", symbol: "square.grid.2x2", color: .orange)
+                    ProfileRow("Categories", symbol: "square.grid.2x2")
                     Spacer(minLength: 8)
                     ProBadge()
                 }
@@ -1077,7 +1076,6 @@ private struct SubscriptionRow: View {
             ProfileRow(
                 "Subscription",
                 symbol: "creditcard",
-                color: .pink,
                 detail: subscriptions.isPro ? "Loam Pro" : String(localized: "subscription-free", defaultValue: "Free", comment: "The Subscription row's value on the free plan")
             )
         }
@@ -1117,14 +1115,14 @@ private struct SubscriptionView: View {
             Section {
                 if subscriptions.isPro {
                     Button { showsCustomerCenter = true } label: {
-                        ProfileRow("Manage subscription", symbol: "gearshape", color: .gray)
+                        ProfileRow("Manage subscription", symbol: "gearshape")
                     }
                 } else {
                     Button { showsPaywall = true } label: {
-                        ProfileRow("Upgrade to Loam Pro", symbol: "arrow.up.circle", color: .blue)
+                        ProfileRow("Upgrade to Loam Pro", symbol: "arrow.up.circle")
                     }
                     Button { subscriptions.presentCodeRedemption() } label: {
-                        ProfileRow("Redeem code", symbol: "giftcard", color: .green)
+                        ProfileRow("Redeem code", symbol: "giftcard")
                     }
                 }
             }
@@ -1160,14 +1158,12 @@ private struct SubscriptionView: View {
 struct ProfileRow: View {
     let title: LocalizedStringKey
     let symbol: String
-    let color: Color
     var detail: String? = nil
     var destructive = false
 
-    init(_ title: LocalizedStringKey, symbol: String, color: Color, detail: String? = nil, destructive: Bool = false) {
+    init(_ title: LocalizedStringKey, symbol: String, detail: String? = nil, destructive: Bool = false) {
         self.title = title
         self.symbol = symbol
-        self.color = color
         self.detail = detail
         self.destructive = destructive
     }
@@ -1179,7 +1175,7 @@ struct ProfileRow: View {
                     .font(.body)
                     .foregroundStyle(destructive ? Color.red : HomeTheme.text)
             } icon: {
-                CategoryIconTile(systemImage: symbol, color: destructive ? .red : color, size: 30)
+                CategoryIconTile(systemImage: symbol, color: destructive ? .red : nil, size: 30)
             }
             .labelStyle(CompactProfileLabelStyle())
             if let detail {

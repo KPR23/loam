@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 /// The switches behind push notifications. Each governs a group of Activity
 /// event kinds; the backend applies the same grouping when it decides what to send.
@@ -35,16 +35,6 @@ enum NotificationCategory: String, CaseIterable, Identifiable, Sendable {
         case .replies: "arrowshape.turn.up.left"
         case .changes: "pencil"
         case .repayments: RepaymentRecord.symbolName
-        }
-    }
-
-    /// Matches the Activity badges of the events in this category.
-    var tint: Color {
-        switch self {
-        case .requests: .blue
-        case .replies: .green
-        case .changes: .orange
-        case .repayments: .teal
         }
     }
 

@@ -58,7 +58,7 @@ struct SplitwiseImportView: View {
         List {
             Section {
                 Button { showsImporter = true } label: {
-                    ProfileRow("Choose another file", symbol: "doc.badge.plus", color: .teal)
+                    ProfileRow("Choose another file", symbol: "doc.badge.plus")
                 }
             } footer: {
                 Text("Everyone in the file is added as a person without an account, so nobody gets notifications.")
