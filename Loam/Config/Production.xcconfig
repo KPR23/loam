@@ -1,3 +1,5 @@
+#include "Features.xcconfig"
+
 // Production Supabase project used only by App Store distribution builds.
 // Each build type has its own bundle ID, name and icon, so the App Store, TestFlight and
 // Xcode builds install side by side, each with its own sign-in. project.yml reads these.
@@ -9,12 +11,6 @@ LOAM_SIRI_PRONUNCIATION = lohm
 // Ready-made Apple Pay shortcut, built against the App Store app. Its action only reaches this build.
 LOAM_APPLE_PAY_SHORTCUT_URL = https:/$()/www.icloud.com/shortcuts/474771cb8bd34370b5c2e513a051dc98
 LOAM_ENVIRONMENT = production
-// Features that aren't released yet stay out of the App Store app entirely, since App Review allows no hidden ones
-// (guideline 2.5.19). Ship one in a new version and describe it in the review notes.
-// Ask Loam: add ASK_LOAM here.
-LOAM_FEATURES =
-// The iMessage app: delete this line to embed it.
-EXCLUDED_SOURCE_FILE_NAMES = LoamMessages.appex
 POSTHOG_PROJECT_TOKEN = phc_thTfBwYVQzHcQTqCohbDus8de8KDneynKh2kR4JeAiEK
 POSTHOG_HOST = https:/$()/eu.i.posthog.com
 SENTRY_DSN = https:/$()/0e0e726194a581b5afab7405a491bb15@o4512135437942784.ingest.de.sentry.io/4512135445413968

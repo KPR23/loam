@@ -9,6 +9,10 @@ LOAM_SIRI_PRONUNCIATION = lohm dev
 // The RC shortcut's action only reaches Loam RC, so Xcode builds show the manual steps.
 LOAM_APPLE_PAY_SHORTCUT_URL =
 
+// Loam Dev also has the features Features.xcconfig leaves out of Loam RC and the App Store app.
+LOAM_FEATURES = ASK_LOAM
+EXCLUDED_SOURCE_FILE_NAMES =
+
 // Account switching is available only when all three guards agree:
 // a DEBUG build, testing environment, and this exact allowlisted project URL.
 LOAM_ENVIRONMENT = testing
