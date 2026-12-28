@@ -582,6 +582,7 @@ private extension ScreenshotTestCase {
         }
         let row = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense '\(title)' is missing")
+        scrollClearOfBars(row)
         return row
     }
 
