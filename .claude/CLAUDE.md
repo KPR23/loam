@@ -38,3 +38,7 @@
 ## Localization
 
 - Every user-facing string must be localizable and translated into Polish in `Loam/Resources/Localizable.xcstrings`; `scripts/check-localizations.py` fails CI otherwise. See `docs/localization.md` for the patterns.
+
+## Design
+
+- Show every design proposal, variant or inspiration as a change in the app's code, with screenshots from the simulator. Don't draw mockups or generate images: they don't match what ships.
