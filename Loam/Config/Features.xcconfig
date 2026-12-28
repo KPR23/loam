@@ -1,0 +1,10 @@
+// Unreleased features, for the App Store app and Loam RC alike: Production.xcconfig and Staging.xcconfig both
+// include this file, so Loam RC tests exactly the features that ship. Only Loam Dev has them all; Debug.xcconfig
+// turns them on.
+//
+// They stay out of the app entirely, since App Review allows no hidden features (guideline 2.5.19). Ship one in a
+// new version and describe it in the review notes.
+// Ask Loam: add ASK_LOAM here.
+LOAM_FEATURES =
+// The iMessage app: delete this line to embed it.
+EXCLUDED_SOURCE_FILE_NAMES = LoamMessages.appex
