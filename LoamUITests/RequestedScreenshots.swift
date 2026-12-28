@@ -62,6 +62,13 @@ enum RequestedScreens {
             test.app.buttons["Done"].firstMatch.tap()
             test.settle(1)
         },
+        // The Ask Loam bar inside the tab bar, which minimizes on scrolling down.
+        "ask-loam-collapsed": { test in
+            test.minimizeTabBar()
+            try test.capture("ask-loam-collapsed")
+            test.app.swipeDown()
+            test.settle(1)
+        },
         "balances": { test in
             test.tab("Balances").tap()
             test.settle(2.5)
@@ -484,6 +491,10 @@ final class PolishScreenshots: ScreenshotTestCase {
         signIn(buttonTitle: "Kontynuuj jako Julia", firstTabTitle: "Wydatki")
         settle(3)
         try capture("pl-01-home")
+        minimizeTabBar()
+        try capture("pl-01-home-collapsed")
+        app.swipeDown()
+        settle(1)
 
         let addExpense = app.buttons["Dodaj wydatek"].firstMatch
         XCTAssertTrue(addExpense.waitForExistence(timeout: 5), "The Dodaj wydatek control is missing")
@@ -514,6 +525,13 @@ private extension ScreenshotTestCase {
         let row = app.buttons[title].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "\(title) row is missing")
         app.tapClearOfAskBar(row)
+        settle(1.5)
+    }
+
+    /// Scrolls the list down far enough for the tab bar to minimize, without a fling.
+    func minimizeTabBar() {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
         settle(1.5)
     }
 
