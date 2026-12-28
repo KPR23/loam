@@ -216,6 +216,19 @@ enum CategoryStyleOptions {
 }
 
 extension Color {
+    /// Palette colors drawn in another shade than the saved one: as vivid, but easier to tell apart, since the
+    /// greens, the blues and the red and pinks sat close together. The saved hex stays the same, so categories
+    /// saved before and ones shared between friends change together.
+    private static let categoryShades: [String: String] = [
+        "2DCB5A": "22C04E", "3D47E0": "5A3FF0", "FF3355": "FF2D3F",
+        "C644FC": "C23BFF", "FF4FC4": "FF62C6", "10C9A6": "14CFE0"
+    ]
+
+    /// A category's saved color as it is drawn. Every other color is drawn as saved.
+    init?(categoryHex hex: String) {
+        self.init(hex: Self.categoryShades[hex.uppercased()] ?? hex)
+    }
+
     /// Six hex digits, e.g. "1FA85A".
     init?(hex: String) {
         guard hex.count == 6, let value = UInt32(hex, radix: 16) else { return nil }

@@ -204,7 +204,7 @@ private struct CustomCategoryEditorView: View {
     var body: some View {
         Form {
             Section {
-                CategoryPreview(name: trimmedName.isEmpty ? String(localized: "New category") : trimmedName, symbol: symbol, color: Color(hex: colorHex) ?? .gray)
+                CategoryPreview(name: trimmedName.isEmpty ? String(localized: "New category") : trimmedName, symbol: symbol, color: Color(categoryHex: colorHex) ?? .gray)
             }
             .listRowBackground(HomeTheme.surface)
             Section("Name") {
@@ -218,7 +218,7 @@ private struct CustomCategoryEditorView: View {
             }
             .listRowBackground(HomeTheme.surface)
             CategoryColorSection(colorHex: $colorHex, defaultColor: nil)
-            CategoryIconSection(symbol: $symbol, options: CategoryStyleOptions.symbols, color: Color(hex: colorHex) ?? .gray)
+            CategoryIconSection(symbol: $symbol, options: CategoryStyleOptions.symbols, color: Color(categoryHex: colorHex) ?? .gray)
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
@@ -279,7 +279,7 @@ private struct CategoryEditorView: View {
     }
 
     private var previewColor: Color {
-        Color(hex: colorHex) ?? category.defaultColor
+        Color(categoryHex: colorHex) ?? category.defaultColor
     }
 
     private var trimmedName: String {
@@ -382,7 +382,7 @@ private struct CategoryColorSection: View {
                     swatch(hex: "", color: defaultColor, label: String(localized: "Default"))
                 }
                 ForEach(CategoryStyleOptions.colors, id: \.hex) { option in
-                    swatch(hex: option.hex, color: Color(hex: option.hex) ?? .gray, label: option.name)
+                    swatch(hex: option.hex, color: Color(categoryHex: option.hex) ?? .gray, label: option.name)
                 }
             }
             .padding(.vertical, 4)

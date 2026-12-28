@@ -25,7 +25,7 @@ enum ExpenseCategory: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     var color: Color {
-        CategoryCustomizer.shared.appliedStyle(for: self)?.colorHex.flatMap(Color.init(hex:)) ?? defaultColor
+        CategoryCustomizer.shared.appliedStyle(for: self)?.colorHex.flatMap(Color.init(categoryHex:)) ?? defaultColor
     }
 
     var defaultDisplayName: String {
@@ -59,7 +59,7 @@ enum ExpenseCategory: String, CaseIterable, Codable, Identifiable, Sendable {
     }
 
     var defaultColor: Color {
-        Color(hex: defaultColorHex) ?? .gray
+        Color(categoryHex: defaultColorHex) ?? .gray
     }
 
     /// Built-in colors as hex; `CategoryStyleOptions.colors` offers the same set in the editor.

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Loam
 
@@ -14,5 +15,15 @@ final class CategoryCustomizerTests: XCTestCase {
         let hex = ExpenseCategory.dining.defaultColorHex
         let style = CategoryStyleOverride(name: "Food", colorHex: hex)
         XCTAssertEqual(style.normalized(for: .groceries), style)
+    }
+
+    func testNoTwoPaletteColorsShareAShade() {
+        let shades = CategoryStyleOptions.colors.compactMap { Color(categoryHex: $0.hex) }
+        XCTAssertEqual(Set(shades).count, CategoryStyleOptions.colors.count)
+    }
+
+    func testAColorOutsideThePaletteKeepsItsShade() {
+        XCTAssertEqual(Color(categoryHex: "8B5A2B"), Color(hex: "8B5A2B"))
+        XCTAssertNil(Color(categoryHex: "not a color"))
     }
 }
