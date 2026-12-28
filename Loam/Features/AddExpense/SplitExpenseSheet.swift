@@ -12,7 +12,7 @@ struct SplitExpenseSheet: View {
     @State private var draft: ItemSplitDraft
     @State private var isSaving = false
     @State private var showsPaywall = false
-    @State private var showsPlaceholderPrompt = false
+    @State private var showsAddFriend = false
     @State private var errorMessage: String?
 
     private var splitPartners: [SplitPartnerOption] {
@@ -55,7 +55,7 @@ struct SplitExpenseSheet: View {
                     recentPartners: recentSplitPartners,
                     requiresPartner: true,
                     onRequiresPro: { showsPaywall = true },
-                    showsPlaceholderPrompt: $showsPlaceholderPrompt,
+                    showsAddFriend: $showsAddFriend,
                     selectedPartnerUserIds: $draft.partnerIds,
                     paidByUserId: Binding(
                         get: { draft.payer(myUserId: myUserId) },
@@ -76,7 +76,7 @@ struct SplitExpenseSheet: View {
             .background(HomeTheme.background.ignoresSafeArea())
             .task { await connectionStore.refresh(userId: myUserId) }
             .proPaywall(isPresented: $showsPaywall, source: "split_expense")
-            .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
+            .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
                 draft.partnerIds.insert(friend.userId)
             }
             .disabled(isSaving)

@@ -124,17 +124,7 @@ struct BalancesView: View {
             // Others accept shares and record repayments while the app is in the background.
             .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await balanceStore.refresh(userId: authSession.userId) } } }
         }
-        .sheet(isPresented: $showAddFriend) {
-            NavigationStack {
-                AddFriendView { _ in }
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Cancel") { showAddFriend = false }
-                                .tint(HomeTheme.text)
-                        }
-                    }
-            }
-        }
+        .addFriendSheet(isPresented: $showAddFriend)
     }
 
     @ViewBuilder
