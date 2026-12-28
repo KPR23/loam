@@ -13,7 +13,7 @@ struct CustomCategory: Codable, Hashable, Identifiable, Sendable {
     var symbol: String
     var colorHex: String
 
-    var color: Color { Color(hex: colorHex) ?? ExpenseCategory.other.defaultColor }
+    var color: Color { Color(categoryHex: colorHex) ?? ExpenseCategory.other.defaultColor }
 
     enum CodingKeys: String, CodingKey {
         case id
