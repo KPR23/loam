@@ -4,8 +4,10 @@ import UIKit
 /// Category control that keeps per-category colors (native Menu alone would tint with the app accent).
 struct ExpenseCategoryPicker: View {
     enum Style {
-        /// Form row with “Category” label — used on details / edit sheets.
+        /// Form row with “Category” label — used on the expense's details.
         case formRow
+        /// Tile that sits among the text fields when adding, editing or suggesting changes.
+        case field
         /// Compact chip for the amount step bottom bar.
         case chip
     }
@@ -28,6 +30,8 @@ struct ExpenseCategoryPicker: View {
         switch style {
         case .formRow:
             formRow
+        case .field:
+            field
         case .chip:
             chip
         }
@@ -48,6 +52,21 @@ struct ExpenseCategoryPicker: View {
                 }
                 .padding(.vertical, 2)
             }
+        }
+        .accessibilityLabel("Category")
+        .accessibilityValue(category.displayName)
+    }
+
+    private var field: some View {
+        menuLabel {
+            HStack(spacing: 12) {
+                CategoryIconTile(systemImage: category.systemImage, color: category.color, size: 36)
+                FieldTileLabel(title: "Category") { Text(category.displayName) }
+                chevron
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, FieldTileMetrics.horizontalPadding)
+            .fieldTileSurface()
         }
         .accessibilityLabel("Category")
         .accessibilityValue(category.displayName)
