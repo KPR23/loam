@@ -340,7 +340,7 @@ enum RequestedScreens {
         },
         "expense-menu": { test in
             let row = try test.ownSplitExpenseRow()
-            row.press(forDuration: 1.2)
+            test.openMenu(of: row)
             test.settle(1)
             try test.capture("expense-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
@@ -372,10 +372,7 @@ enum RequestedScreens {
         },
         "edit-expense": { test in
             let row = try test.ownSplitExpenseRow()
-            row.press(forDuration: 1.2)
-            let edit = test.app.buttons["Edit"].firstMatch
-            XCTAssertTrue(edit.waitForExistence(timeout: 5), "Edit menu item is missing")
-            edit.tap()
+            test.openMenu(of: row).tap()
             test.settle(1.5)
             try test.capture("edit-expense")
             test.closeForm()
@@ -597,6 +594,20 @@ private extension ScreenshotTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense '\(title)' is missing")
         scrollClearOfBars(row)
         return row
+    }
+
+    /// Long-presses one of your own expenses until its menu opens, and returns the menu's Edit button. On CI's iOS 26
+    /// simulator a press has gone unanswered with nothing covering the row, so it tries three times and logs each miss.
+    @discardableResult
+    func openMenu(of row: XCUIElement) -> XCUIElement {
+        let edit = app.buttons["Edit"].firstMatch
+        for attempt in 1...3 {
+            row.press(forDuration: 1.2)
+            if edit.waitForExistence(timeout: 5) { return edit }
+            print("Long press \(attempt) didn't open the expense's menu")
+        }
+        XCTFail("The expense's menu didn't open after three long presses")
+        return edit
     }
 
     /// Scrolls a row up from under the tab bar and the Ask Loam bar, which would take a tap or press meant for it.
