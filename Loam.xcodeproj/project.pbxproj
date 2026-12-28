@@ -597,7 +597,6 @@
 			path = Auth;
 			sourceTree = "<group>";
 		};
-				649B9DFB5B6E1DE4BF0C7E62 /* ExpenseSpotlight.swift */,
 		576D30E4B2344B2E3B62AA5E /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -696,6 +695,7 @@
 			isa = PBXGroup;
 			children = (
 				68A0133F77F604D7C864CA85 /* AppServices.swift */,
+				649B9DFB5B6E1DE4BF0C7E62 /* ExpenseSpotlight.swift */,
 				90D90D50ABA4E8D562F23AD2 /* LoamIntents.swift */,
 				5E04DF842198DF92DAF5A5D4 /* WalletPaymentIntent.swift */,
 				80CB8D4AC87891A6C6C8014E /* WalletPayment.swift */,
