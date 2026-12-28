@@ -11,7 +11,7 @@ name: Screenshots
 # one run instead of a string of cancelled ones.
 #
 # The simulator needs a macOS runner and the backend needs Docker, which macOS runners lack, so the
-# backend runs on Linux and reaches the simulator through a temporary Cloudflare quick tunnel. It is
+# backend runs on Linux and reaches the simulator through a temporary public tunnel. It is
 # a fresh local Supabase stack with the pull request's own migrations and the fake data in
 # scripts/screenshots/seed.sql, so no secrets are involved. Fork pull requests are skipped: they run
 # the contributor's code and get no write token anyway.
@@ -185,53 +185,83 @@ jobs:
         run: supabase start -x studio,logflare,vector,imgproxy,mailpit,edge-runtime,realtime,postgres-meta
       - name: Load the sample data
         run: scripts/screenshots/seed-backend.sh
-      - name: Open a tunnel
+      # Free tunnels break now and then: Cloudflare can hand out addresses that never reach DNS, for hours, and a
+      # new tunnel gets another dead one. So three providers open side by side, and every address the sample
+      # user can sign in through is shared, in order of preference. The capture uses the first that still works.
+      - name: Open tunnels
         run: |
-          # trycloudflare.com rate-limits quick tunnels per IP (429, error 1015), and runners share IPs, so
-          # several runs starting together can be turned away. cloudflared then exits, so retry with a backoff.
-          url=""
-          for attempt in 1 2 3 4 5 6; do
-            docker rm -f tunnel > /dev/null 2>&1 || true
-            docker run -d --name tunnel --network host cloudflare/cloudflared:2025.8.1@sha256:b77d84e8704db38db22c22661cf7e56468c526e3a6a5fe9c8b7c151452fa1472 tunnel --no-autoupdate --url http://127.0.0.1:54321 > /dev/null
-            for _ in $(seq 60); do
-              url="$(docker logs tunnel 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | head -1 || true)"
-              [[ -n $url ]] && break
-              [[ "$(docker inspect -f '{{.State.Running}}' tunnel)" == true ]] || break
-              sleep 2
-            done
-            [[ -n $url ]] && break
-            docker logs tunnel 2>&1 | tail -5
-            [[ $attempt == 6 ]] && break
-            delay=$((attempt * 20 + RANDOM % 20))
-            echo "No tunnel URL on attempt $attempt, retrying in ${delay}s" >&2
-            sleep "$delay"
-          done
-          test -n "$url" || { echo "No tunnel URL" >&2; exit 1; }
           eval "$(supabase status -o env | grep -E '^ANON_KEY=')"
-          # The tunnel answers 502/404 for a while after it prints the URL.
-          for _ in $(seq 60); do
-            curl --silent --fail --max-time 10 --output /dev/null "$url/auth/v1/health" --header "apikey: $ANON_KEY" && break
+          logs="$RUNNER_TEMP/tunnels"
+          mkdir -p "$logs"
+          ssh-keygen -q -t ed25519 -N '' -f "$logs/key"
+          ssh_options=(-T -i "$logs/key" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
+            -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ExitOnForwardFailure=yes)
+          docker run -d --name tunnel --network host cloudflare/cloudflared:2025.8.1@sha256:b77d84e8704db38db22c22661cf7e56468c526e3a6a5fe9c8b7c151452fa1472 tunnel --no-autoupdate --url http://127.0.0.1:54321 > /dev/null \
+            || echo "cloudflared did not start" >&2
+          nohup ssh "${ssh_options[@]}" -p 443 -R0:127.0.0.1:54321 free.pinggy.io > "$logs/pinggy.log" 2>&1 < /dev/null &
+          nohup ssh "${ssh_options[@]}" -R 80:127.0.0.1:54321 nokey@localhost.run > "$logs/localhostrun.log" 2>&1 < /dev/null &
+
+          address() {
+            case "$1" in
+              # api.trycloudflare.com shows up in the log when the tunnel is refused.
+              cloudflare) docker logs tunnel 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | grep -v '//api\.' ;;
+              pinggy) grep -oE 'https://[a-z0-9.-]+\.pinggy(-free)?\.(link|net)' "$logs/pinggy.log" ;;
+              localhostrun) grep -oE 'https://[a-z0-9.-]+\.lhr\.life' "$logs/localhostrun.log" ;;
+            esac | head -1
+          }
+          # Signing in through the tunnel is what the app does.
+          signs_in() {
+            curl --silent --max-time 10 "$1/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" --header 'Content-Type: application/json' \
+              --data "{\"email\":\"$SAMPLE_JULIA_EMAIL\",\"password\":\"$SAMPLE_JULIA_PASSWORD\"}" \
+              | jq -e --arg id "$SAMPLE_JULIA_ID" '.user.id == $id' > /dev/null 2>&1
+          }
+
+          providers=(cloudflare pinggy localhostrun)
+          declare -A working=()
+          # One working address is enough after 30 seconds; until there is one, keep trying for 4 minutes.
+          SECONDS=0
+          while (( SECONDS < 240 )); do
+            for provider in "${providers[@]}"; do
+              [[ -z ${working[$provider]:-} ]] || continue
+              url="$(address "$provider" || true)"
+              if [[ -n $url ]] && signs_in "$url"; then
+                working[$provider]="$url"
+                echo "$provider answers after ${SECONDS}s: $url"
+              fi
+            done
+            (( ${#working[@]} == ${#providers[@]} )) && break
+            (( ${#working[@]} > 0 && SECONDS >= 30 )) && break
             sleep 3
           done
-          curl --silent --fail --max-time 10 --output /dev/null "$url/auth/v1/health" --header "apikey: $ANON_KEY"
-          # Signing in through the tunnel is what the app does, so a failure here explains one there.
-          curl --silent --max-time 20 "$url/auth/v1/token?grant_type=password" --header "apikey: $ANON_KEY" --header 'Content-Type: application/json' \
-            --data "{\"email\":\"$SAMPLE_JULIA_EMAIL\",\"password\":\"$SAMPLE_JULIA_PASSWORD\"}" \
-            | jq -r '"Sign-in check: user \(.user.id // .error_description // .msg // "none"), expected '"$SAMPLE_JULIA_ID"'"'
-          jq -n --arg url "$url" --arg anon "$ANON_KEY" '{url:$url,anon_key:$anon}' > "$RUNNER_TEMP/backend.json"
+
+          urls=()
+          for provider in "${providers[@]}"; do
+            if [[ -n ${working[$provider]:-} ]]; then
+              urls+=("${working[$provider]}")
+            else
+              echo "$provider does not answer (address: $(address "$provider" || true))"
+            fi
+          done
+          if (( ${#urls[@]} == 0 )); then
+            docker logs tunnel 2>&1 | tail -20 || true
+            tail -n 20 "$logs"/*.log
+            echo "No tunnel provider gave a working address" >&2
+            exit 1
+          fi
+          jq -n --arg anon "$ANON_KEY" '{urls:$ARGS.positional,anon_key:$anon}' --args "${urls[@]}" > "$RUNNER_TEMP/backend.json"
       - name: Share the backend address
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend
           path: ${{ runner.temp }}/backend.json
           retention-days: 1
-      # The tunnel has to stay up until the capture job is done with it.
+      # The tunnels have to stay up until the capture job is done with it.
       - name: Keep the backend until the capture finishes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           for _ in $(seq 280); do
-            # A failed API call is just another wait, or the step would end and take the tunnel with it.
+            # A failed API call is just another wait, or the step would end and take the tunnels with it.
             status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Capture")][0].status' || true)"
             [[ $status == completed ]] && exit 0
             sleep 10
@@ -384,7 +414,6 @@ jobs:
             sleep 5
           done
           test -f "$RUNNER_TEMP/backend/backend.json" || { echo "The backend never came up" >&2; exit 1; }
-          echo "url=$(jq -r .url "$RUNNER_TEMP/backend/backend.json")" >> "$GITHUB_OUTPUT"
           echo "anon_key=$(jq -r .anon_key "$RUNNER_TEMP/backend/backend.json")" >> "$GITHUB_OUTPUT"
 
       - name: Wait for the simulator
@@ -395,11 +424,22 @@ jobs:
           echo "device_id=$device_id" >> "$GITHUB_OUTPUT"
           xcrun simctl bootstatus "$device_id" -b
 
-      # The tunnel was checked when it opened, but a quick tunnel can stop answering during the minutes the
-      # runner spent building. Without this, that shows up as "No main tabs after signing in".
-      - name: Check the backend still answers
+      # The tunnels were checked when they opened, but one can stop answering during the minutes the runner
+      # spent building. Without this, that shows up as "No main tabs after signing in".
+      - name: Pick a tunnel that still answers
         if: github.event_name != 'push'
-        run: scripts/screenshots/check-backend.sh "${{ steps.backend.outputs.url }}" "${{ steps.backend.outputs.anon_key }}"
+        id: tunnel
+        env:
+          ANON_KEY: ${{ steps.backend.outputs.anon_key }}
+        run: |
+          while read -r url; do
+            if scripts/screenshots/check-backend.sh "$url" "$ANON_KEY"; then
+              echo "url=$url" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done < <(jq -r '.urls[]' "$RUNNER_TEMP/backend/backend.json")
+          echo "None of the backend's tunnels answers any more" >&2
+          exit 1
 
       # One test run covers light and dark: each capture switches the simulator's appearance in place.
       # The .xctestrun file skips loading the project and resolving packages again. Only the test classes that
@@ -412,7 +452,7 @@ jobs:
           TEST_RUNNER_SCREENSHOT_SCREENS: ${{ needs.gate.outputs.screens }}
           TEST_RUNNER_SCREENSHOT_SCENARIO: ${{ needs.gate.outputs.scenario }}
           TEST_RUNNER_SCREENSHOT_ORIENTATION: ${{ needs.gate.outputs.orientation }}
-          TEST_RUNNER_SCREENSHOT_BACKEND_URL: ${{ steps.backend.outputs.url }}
+          TEST_RUNNER_SCREENSHOT_BACKEND_URL: ${{ steps.tunnel.outputs.url }}
           TEST_RUNNER_SCREENSHOT_BACKEND_ANON_KEY: ${{ steps.backend.outputs.anon_key }}
         run: |
           screens="${TEST_RUNNER_SCREENSHOT_SCREENS:-}"
@@ -462,7 +502,7 @@ jobs:
       # Tells a tunnel that stopped answering during the run from a sign-in that fails in the app itself.
       - name: Check the backend after a failed run
         if: failure() && steps.screenshots.outcome == 'failure'
-        run: scripts/screenshots/check-backend.sh "${{ steps.backend.outputs.url }}" "${{ steps.backend.outputs.anon_key }}" --report
+        run: scripts/screenshots/check-backend.sh "${{ steps.tunnel.outputs.url }}" "${{ steps.backend.outputs.anon_key }}" --report
 
       - name: Upload screenshots
         if: always() && github.event_name != 'push'

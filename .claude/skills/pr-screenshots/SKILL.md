@@ -29,7 +29,7 @@ The workflow is not a required check. Small PRs can merge without it, and a red 
 
 - Fork PRs are skipped. The workflow runs the PR's code, so it only runs for branches in this repo.
 - No secrets: the sample users (Julia, Philip) and their passwords are fake and only exist in the runner's database.
-- The backend runs on Linux and the simulator on macOS (macOS runners have no Docker), joined by a temporary Cloudflare quick tunnel. If the run fails at "Open a tunnel" or "Wait for the backend", re-run it.
+- The backend runs on Linux and the simulator on macOS (macOS runners have no Docker), joined by a temporary public tunnel. Three providers (Cloudflare, Pinggy, localhost.run) open side by side and the capture uses the first that works, so one provider being down doesn't fail the run. If "Open tunnels" still fails, its log says what each provider answered.
 
 ## Which screens get captured
 
