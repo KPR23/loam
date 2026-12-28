@@ -103,6 +103,7 @@ struct SplitExpenseSection: View {
     var body: some View {
         Section {
             partnerSearchField
+                .cardRow(isLast: showsAddFriend == nil)
             if let showsAddFriend {
                 Button {
                     LoamFeedback.tap()
@@ -110,6 +111,7 @@ struct SplitExpenseSection: View {
                 } label: {
                     ProfileRow("Add a friend", symbol: "person.badge.plus")
                 }
+                .cardRow(isFirst: false)
             }
         } header: {
             Text("People")
@@ -120,7 +122,6 @@ struct SplitExpenseSection: View {
                 Text("Search for people to include in this expense.")
             }
         }
-        .listRowBackground(HomeTheme.surface)
         .onAppear {
             if retainedPartnerIds.isEmpty {
                 retainedPartnerIds = Set(unlistedPartners.map(\.userId))
@@ -132,9 +133,11 @@ struct SplitExpenseSection: View {
                 if searchResults.isEmpty {
                     Text("No people match “\(normalizedSearch)”.")
                         .foregroundStyle(.secondary)
+                        .cardRow()
                 } else {
                     ForEach(searchResults) { partner in
                         partnerRow(partner)
+                            .cardRow(isFirst: partner.id == searchResults.first?.id, isLast: partner.id == searchResults.last?.id)
                     }
                 }
             } header: {
@@ -142,12 +145,12 @@ struct SplitExpenseSection: View {
             } footer: {
                 peopleFooter
             }
-            .listRowBackground(HomeTheme.surface)
         } else {
             if !displayedRecent.isEmpty {
                 Section {
                     ForEach(displayedRecent) { partner in
                         partnerRow(partner)
+                            .cardRow(isFirst: partner.id == displayedRecent.first?.id, isLast: partner.id == displayedRecent.last?.id)
                     }
                 } header: {
                     Text("Recent")
@@ -156,20 +159,19 @@ struct SplitExpenseSection: View {
                         peopleFooter
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
             }
 
             if !displayedPeople.isEmpty {
                 Section {
                     ForEach(displayedPeople) { partner in
                         partnerRow(partner)
+                            .cardRow(isFirst: partner.id == displayedPeople.first?.id, isLast: partner.id == displayedPeople.last?.id)
                     }
                 } header: {
                     Text(displayedRecent.isEmpty ? "Split with" : "People")
                 } footer: {
                     peopleFooter
                 }
-                .listRowBackground(HomeTheme.surface)
             } else if displayedRecent.isEmpty {
                 Section {
                     EmptyView()
@@ -178,7 +180,6 @@ struct SplitExpenseSection: View {
                 } footer: {
                     peopleFooter
                 }
-                .listRowBackground(HomeTheme.surface)
             }
         }
 
@@ -192,8 +193,8 @@ struct SplitExpenseSection: View {
                     }
                 }
                 .id(paidByOptionsID)
+                .cardRow()
             }
-            .listRowBackground(HomeTheme.surface)
             .onAppear(perform: clampPaidByToSplitParticipants)
             .onChange(of: paidByOptionsID) { _, _ in
                 clampPaidByToSplitParticipants()

@@ -45,6 +45,7 @@ struct ExpenseItemsSection: View {
     private var canAssign: Bool { participants.count > 1 }
     private var unlistedMinor: Int { draft.unlistedMinor(totalMinor: totalMinor) }
     private var overTotal: Bool { totalMinor > 0 && unlistedMinor < 0 }
+    private var showsScanRow: Bool { onScanned != nil && draft.items.count < ItemSplitDraft.maxItems }
     /// The rest needs items to be the rest of, and something left over.
     private var showsRestRow: Bool { !draft.items.isEmpty && unlistedMinor > 0 }
 
@@ -119,13 +120,13 @@ struct ExpenseItemsSection: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isSharing ? .isSelected : [])
+                .cardRow(isFirst: person.id == participants.first?.id, isLast: person.id == participants.last?.id)
             }
         } header: {
             Text("Per person")
         } footer: {
             Text("Tap someone to leave them out. Use Items when everyone had something different.")
         }
-        .listRowBackground(HomeTheme.surface)
     }
 
     // MARK: - Percent
@@ -141,6 +142,7 @@ struct ExpenseItemsSection: View {
                         set: { draft.setPercentage($0, for: person.userId, among: participantIds) }
                     )
                 )
+                .cardRow(isFirst: person.id == participants.first?.id, isLast: person.id == participants.last?.id)
             }
         } header: {
             Text("Percent")
@@ -150,7 +152,6 @@ struct ExpenseItemsSection: View {
                     .foregroundStyle(.red)
             }
         }
-        .listRowBackground(HomeTheme.surface)
     }
 
     // MARK: - Amounts
@@ -169,6 +170,7 @@ struct ExpenseItemsSection: View {
                         set: { draft.exactAmounts[person.userId] = $0 }
                     )
                 )
+                .cardRow(isFirst: person.id == participants.first?.id, isLast: person.id == participants.last?.id)
             }
         } header: {
             Text("Amounts")
@@ -185,7 +187,6 @@ struct ExpenseItemsSection: View {
                 Text("Write what each person owes. The amounts have to add up to the expense total.")
             }
         }
-        .listRowBackground(HomeTheme.surface)
     }
 
     // MARK: - Items
@@ -201,6 +202,7 @@ struct ExpenseItemsSection: View {
                     onToggle: { draft.toggleItem(item.id, userId: $0, participants: participantIds) },
                     onEveryone: { draft.assignItemToEveryone(item.id) }
                 )
+                .cardRow(isFirst: item.id == draft.items.first?.id, isLast: false)
             }
             .onDelete { offsets in
                 LoamFeedback.tap()
@@ -212,17 +214,20 @@ struct ExpenseItemsSection: View {
                     .foregroundStyle(Color.accentColor)
             }
             .disabled(draft.items.count >= ItemSplitDraft.maxItems)
+            .cardRow(isFirst: draft.items.isEmpty, isLast: !showsScanRow && !showsRestRow)
 
-            if let onScanned, draft.items.count < ItemSplitDraft.maxItems {
+            if let onScanned, showsScanRow {
                 ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
                     Label("Scan receipt", systemImage: "doc.text.viewfinder")
                         .foregroundStyle(Color.accentColor)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .cardRow(isFirst: false, isLast: !showsRestRow)
             }
 
             if showsRestRow {
                 restRow
+                    .cardRow(isFirst: false)
             }
         } header: {
             Text(canAssign ? "Who had what?" : "Items")
@@ -235,7 +240,6 @@ struct ExpenseItemsSection: View {
                 }
             }
         }
-        .listRowBackground(HomeTheme.surface)
         .id(Self.scrollId)
     }
 
@@ -303,9 +307,9 @@ struct ExpenseItemsSection: View {
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
+                .cardRow(isFirst: share.userId == shares.first?.userId, isLast: share.userId == shares.last?.userId)
             }
         }
-        .listRowBackground(HomeTheme.surface)
     }
 
     // MARK: - Helpers
