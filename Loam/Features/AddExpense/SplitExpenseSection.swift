@@ -16,7 +16,7 @@ struct SplitExpenseSection: View {
     /// Owned by the host, which presents the sheet from outside the list: a sheet attached to a
     /// list row is torn down whenever the row reloads, for example when the keyboard appears.
     /// Nil on someone else's expense, whose owner can't accept a friend only the viewer has.
-    var showsPlaceholderPrompt: Binding<Bool>?
+    var showsAddFriend: Binding<Bool>?
     @Binding var selectedPartnerUserIds: Set<UUID>
     @Binding var paidByUserId: UUID
 
@@ -103,24 +103,18 @@ struct SplitExpenseSection: View {
     var body: some View {
         Section {
             partnerSearchField
-            if let showsPlaceholderPrompt {
-                NavigationLink {
-                    AddFriendView { friend in
-                        selectedPartnerUserIds.insert(friend.userId)
-                    }
+            if let showsAddFriend {
+                Button {
+                    LoamFeedback.tap()
+                    showsAddFriend.wrappedValue = true
                 } label: {
-                    ProfileRow("Add friend", symbol: "person.badge.plus")
-                }
-                if SupabaseConfig.isConfigured {
-                    Button { showsPlaceholderPrompt.wrappedValue = true } label: {
-                        AddWithoutAccountRow(showsProBadge: !subscriptions.isPro)
-                    }
+                    ProfileRow("Add a friend", symbol: "person.badge.plus")
                 }
             }
         } header: {
             Text("People")
         } footer: {
-            if showsPlaceholderPrompt == nil {
+            if showsAddFriend == nil {
                 Text("You can suggest friends you share with the expense owner.")
             } else {
                 Text("Search for people to include in this expense.")
@@ -235,7 +229,7 @@ struct SplitExpenseSection: View {
             }
         }
         // A TextField doesn't count as the row's text, so the separator would start under the icon.
-        // Start it after the icon and spacing instead, where it starts under Add friend.
+        // Start it after the icon and spacing instead, where it starts under Add a friend.
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Self.searchIconSize + Self.searchIconSpacing }
     }
 
