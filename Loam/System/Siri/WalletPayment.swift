@@ -60,11 +60,21 @@ struct WalletPayment: Equatable, Codable, Sendable {
         return "usable"
     }
 
+    /// How long the model may think about a name in the background. iOS gives the automation about
+    /// 30 seconds, and the category may still need some of them.
+    static let backgroundNameTimeout: Duration = .seconds(15)
+
     func merchantTitleCorrection(
-        using suggest: (String) async -> String? = WalletMerchantName.suggest
+        within timeout: Duration = WalletPayment.backgroundNameTimeout,
+        using suggest: ((String) async -> String?)? = nil
     ) async -> WalletTitleCorrection? {
         guard let merchant else { return nil }
-        let suggestion = await suggest(merchant)
+        let suggestion: String?
+        if let suggest {
+            suggestion = await suggest(merchant)
+        } else {
+            suggestion = await WalletMerchantName.suggest(merchant, within: timeout)
+        }
         let result = WalletMerchantName.normalize(merchant, suggestion: suggestion)
         guard result.title != merchant else { return nil }
         return WalletTitleCorrection(
@@ -87,13 +97,12 @@ struct WalletPayment: Equatable, Codable, Sendable {
 }
 
 private enum WalletMerchantName {
-    static func suggest(_ merchant: String) async -> String? {
+    static func suggest(_ merchant: String, within timeout: Duration) async -> String? {
         guard #available(iOS 26.0, macOS 26.0, *), !LaunchEnvironment.isAutomatedTest,
               merchant.count <= 200, merchant.contains(where: \.isLetter),
               SystemLanguageModel.default.isAvailable else { return nil }
 
-        // The payment shortcut has limited time to finish, especially on the lock screen.
-        return await OnDeviceCategoryModel.firstAnswer(within: .seconds(6)) {
+        return await OnDeviceCategoryModel.firstAnswer(within: timeout) {
             try? await generateName(for: merchant)
         }
     }

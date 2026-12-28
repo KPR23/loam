@@ -136,6 +136,7 @@ struct LogWalletPaymentIntent: AppIntent {
             if payment.modelPending == true {
                 PendingWalletCategoryCorrection.remember(payment, expenseId: id, userId: userId)
             }
+            PendingWalletMerchantCorrection.remember(payment, expenseId: id, userId: userId)
             // Merchant and category each get their own background task. Sharing one meant the
             // category model often started after iOS had already cancelled the work.
             BackgroundTime.start("Correct Wallet merchant") {
@@ -183,16 +184,46 @@ struct LogWalletPaymentIntent: AppIntent {
         await AppServices.shared.expenseStore.correctWalletCategory(id: expenseId, userId: userId, correction: correction, to: picked)
     }
 
+    /// Tidies the merchant name of a saved payment, once, while nobody has changed it. A try in the
+    /// background that finds nothing to change may only have run out of time, so the payment stays
+    /// pending until `isLastTry`, which runs with Loam open.
     @MainActor
     static func correctMerchant(
         for payment: WalletPayment,
         expenseId: UUID,
         userId: UUID,
-        using normalize: (WalletPayment) async -> WalletTitleCorrection? = { await $0.merchantTitleCorrection() }
+        isLastTry: Bool = false,
+        using normalize: ((WalletPayment) async -> WalletTitleCorrection?)? = nil
     ) async {
         guard AppServices.shared.authSession.userId == userId else { return }
-        guard let correction = await normalize(payment), !Task.isCancelled,
-              AppServices.shared.authSession.userId == userId else { return }
-        await AppServices.shared.expenseStore.correctWalletMerchant(id: expenseId, userId: userId, correction: correction)
+        // Also drops a name left pending from before the member turned smart suggestions off.
+        guard AppPreferences.smartApplePaySuggestions else {
+            PendingWalletMerchantCorrection.forget(expenseId: expenseId, userId: userId)
+            return
+        }
+        let correction: WalletTitleCorrection?
+        if let normalize {
+            correction = await normalize(payment)
+        } else {
+            correction = await payment.merchantTitleCorrection(
+                within: isLastTry ? OnDeviceCategoryModel.timeout : WalletPayment.backgroundNameTimeout
+            )
+        }
+        guard AppServices.shared.authSession.userId == userId else { return }
+        // The model can take a while; the member may have turned suggestions off meanwhile.
+        guard AppPreferences.smartApplePaySuggestions else {
+            PendingWalletMerchantCorrection.forget(expenseId: expenseId, userId: userId)
+            return
+        }
+        guard !Task.isCancelled else { return }
+        guard let correction else {
+            if isLastTry { PendingWalletMerchantCorrection.giveUp(expenseId: expenseId, userId: userId) }
+            return
+        }
+        // Offline, the name stays pending and is sent the next time Loam opens.
+        PendingWalletMerchantCorrection.remember(payment, expenseId: expenseId, userId: userId, found: correction)
+        if await AppServices.shared.expenseStore.correctWalletMerchant(id: expenseId, userId: userId, correction: correction) {
+            PendingWalletMerchantCorrection.forget(expenseId: expenseId, userId: userId)
+        }
     }
 }

@@ -178,6 +178,75 @@ final class WalletPaymentTests: LocalStorageTestCase {
         XCTAssertEqual(historyAfterEditing.first?.usedAppleIntelligence, true)
     }
 
+    func testANameTheModelHadNoTimeForIsCorrectedOnceLoamIsOpen() async throws {
+        let me = signIn()
+        let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Corner Books Warsaw", category: nil, paidAt: Date())
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        let pendingKey = "loam.pendingWalletMerchant.\(me.uuidString.lowercased())"
+        PendingWalletMerchantCorrection.remember(payment, expenseId: id, userId: me)
+
+        await LogWalletPaymentIntent.correctMerchant(for: payment, expenseId: id, userId: me) { _ in nil }
+        XCTAssertNotNil(UserDefaults.standard.data(forKey: pendingKey), "A background try without an answer gave up")
+
+        await PendingWalletMerchantCorrection.resumePending(userId: me) {
+            await $0.merchantTitleCorrection { _ in "Corner Books" }
+        }
+
+        let saved = try await LocalExpenseRepository().fetchExpenses(ids: [id]).first
+        XCTAssertEqual(saved?.merchant, "Corner Books")
+        XCTAssertEqual(saved?.merchantCorrectedByAI, true)
+        XCTAssertNil(UserDefaults.standard.data(forKey: pendingKey), "The applied name is still pending")
+    }
+
+    func testANameThatCouldNotBeSentIsSentWithoutAskingTheModelAgain() async throws {
+        let me = signIn()
+        let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Corner Books Warsaw", category: nil, paidAt: Date())
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        let found = await payment.merchantTitleCorrection { _ in "Corner Books" }
+        PendingWalletMerchantCorrection.remember(payment, expenseId: id, userId: me, found: found)
+
+        await PendingWalletMerchantCorrection.resumePending(userId: me) { _ in
+            XCTFail("The model was asked again")
+            return nil
+        }
+
+        let saved = try await LocalExpenseRepository().fetchExpenses(ids: [id]).first
+        XCTAssertEqual(saved?.merchant, "Corner Books")
+        XCTAssertNil(UserDefaults.standard.data(forKey: "loam.pendingWalletMerchant.\(me.uuidString.lowercased())"))
+    }
+
+    func testTurningSmartSuggestionsOffWhileTheModelThinksKeepsTheName() async throws {
+        let me = signIn()
+        let wasOn = AppPreferences.smartApplePaySuggestions
+        defer { AppPreferences.smartApplePaySuggestions = wasOn }
+        AppPreferences.smartApplePaySuggestions = true
+        let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Corner Books Warsaw", category: nil, paidAt: Date())
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        PendingWalletMerchantCorrection.remember(payment, expenseId: id, userId: me)
+
+        await PendingWalletMerchantCorrection.resumePending(userId: me) {
+            AppPreferences.smartApplePaySuggestions = false
+            return await $0.merchantTitleCorrection { _ in "Corner Books" }
+        }
+
+        let saved = try await LocalExpenseRepository().fetchExpenses(ids: [id]).first
+        XCTAssertEqual(saved?.merchant, "Corner Books Warsaw")
+        XCTAssertNil(UserDefaults.standard.data(forKey: "loam.pendingWalletMerchant.\(me.uuidString.lowercased())"))
+    }
+
+    func testANameWithNothingToCorrectIsNotRetriedForever() async throws {
+        let me = signIn()
+        let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Corner Books", category: nil, paidAt: Date())
+        let id = try await LogWalletPaymentIntent.save(payment, userId: me)
+        PendingWalletMerchantCorrection.remember(payment, expenseId: id, userId: me)
+
+        await PendingWalletMerchantCorrection.resumePending(userId: me) { _ in nil }
+
+        XCTAssertNil(UserDefaults.standard.data(forKey: "loam.pendingWalletMerchant.\(me.uuidString.lowercased())"))
+        let saved = try await LocalExpenseRepository().fetchExpenses(ids: [id]).first
+        XCTAssertEqual(saved?.merchant, "Corner Books")
+    }
+
     func testBackgroundCorrectionKeepsManualEditsToOtherFields() async throws {
         let me = signIn()
         let payment = try WalletPayment.make(amount: 8, currencyCode: "PLN", merchant: "Orlen xyz234", category: nil, paidAt: Date())

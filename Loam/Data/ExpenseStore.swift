@@ -102,7 +102,7 @@ final class ExpenseStore: ObservableObject {
     /// Saves in flight, so the next change to the same expense waits for its version.
     private var commitTasks: [UUID: Task<Void, Never>] = [:]
     /// Wallet title corrections in flight. An edit waits for one so it starts from the corrected version.
-    private var walletCorrectionTasks: [UUID: Task<Bool, Never>] = [:]
+    private var walletCorrectionTasks: [UUID: Task<Bool?, Never>] = [:]
 
     private struct StagedChange {
         enum Kind {
@@ -1136,18 +1136,27 @@ final class ExpenseStore: ObservableObject {
         }
     }
 
-    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async {
-        guard stagedChanges[id] == nil, commitTasks[id] == nil, walletCorrectionTasks[id] == nil,
-              !sync.pendingChanges(for: userId).contains(where: { $0.expenseId == id }) else { return }
+    /// Returns false when the correction couldn't be sent and is worth trying again later; true once
+    /// the server answered, whether it applied the correction or refused it.
+    @discardableResult
+    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async -> Bool {
+        // The name and the category of one payment can be ready at the same time; they go one after another.
+        while let running = walletCorrectionTasks[id] { _ = await running.value }
+        guard stagedChanges[id] == nil, commitTasks[id] == nil,
+              !sync.pendingChanges(for: userId).contains(where: { $0.expenseId == id }) else { return false }
         let repository = primaryRepository
-        let task = Task { (try? await repository.correctWalletMerchant(id: id, userId: userId, correction: correction)) == true }
+        let task = Task {
+            // Cleared before the task ends, so whoever waits for it finds it gone.
+            defer { walletCorrectionTasks[id] = nil }
+            return try? await repository.correctWalletMerchant(id: id, userId: userId, correction: correction)
+        }
         walletCorrectionTasks[id] = task
         let corrected = await task.value
-        walletCorrectionTasks[id] = nil
-        guard corrected else { return }
+        guard let corrected else { return false }
+        guard corrected else { return true }
 
         changedInBackground = true
-        guard currentUserId == userId else { return }
+        guard currentUserId == userId else { return true }
         // Apply exactly what the correction saved, so an edit made next starts from its version
         // even when the app is in the background or offline. A copy that has moved on is left alone.
         func apply(to list: inout [ExpenseRecord]) {
@@ -1164,19 +1173,25 @@ final class ExpenseStore: ObservableObject {
         summary = makeSummary(expenses, userId: userId)
         searchRevision += 1
         saveCopy(userId: userId)
+        return true
     }
 
     /// Files an Apple Pay expense under the category Apple Intelligence chose, once, while nobody has
     /// edited it. Same rules as the merchant correction; the history records what it replaced.
     func correctWalletCategory(id: UUID, userId: UUID, correction: WalletCategoryCorrection, to category: SpendCategory) async {
-        guard stagedChanges[id] == nil, commitTasks[id] == nil, walletCorrectionTasks[id] == nil,
+        // The name and the category of one payment can be ready at the same time; they go one after another.
+        while let running = walletCorrectionTasks[id] { _ = await running.value }
+        guard stagedChanges[id] == nil, commitTasks[id] == nil,
               !sync.pendingChanges(for: userId).contains(where: { $0.expenseId == id }) else { return }
         let repository = primaryRepository
-        let task = Task { (try? await repository.correctWalletCategory(id: id, userId: userId, correction: correction)) == true }
+        let task = Task {
+            // Cleared before the task ends, so whoever waits for it finds it gone.
+            defer { walletCorrectionTasks[id] = nil }
+            return try? await repository.correctWalletCategory(id: id, userId: userId, correction: correction)
+        }
         walletCorrectionTasks[id] = task
         let corrected = await task.value
-        walletCorrectionTasks[id] = nil
-        guard corrected else { return }
+        guard corrected == true else { return }
 
         changedInBackground = true
         guard currentUserId == userId else { return }
