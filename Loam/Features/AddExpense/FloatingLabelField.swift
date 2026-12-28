@@ -135,7 +135,7 @@ struct FieldTileStack<Content: View>: View {
 
     var body: some View {
         VStack(spacing: FieldTileMetrics.spacing) { content }
-            // The form clips a row to its card's corners, which are rounder than a tile's.
+            // The form clips a row to its card's corners, so keep the tiles clear of them.
             .padding(.vertical, 8)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
@@ -145,7 +145,10 @@ struct FieldTileStack<Content: View>: View {
 
 enum FieldTileMetrics {
     static let minHeight: CGFloat = 60
-    static let radius: CGFloat = 20
+    /// From iOS 26 the system's own form cards are this round, and tiles sit right above them.
+    static var radius: CGFloat {
+        if #available(iOS 26.0, *) { 26 } else { 20 }
+    }
     static let horizontalPadding: CGFloat = 18
     static let verticalPadding: CGFloat = 10
     static let spacing: CGFloat = 12
@@ -161,6 +164,26 @@ enum Keyboard {
 }
 
 extension View {
+    /// The background of a form row in a card under the field tiles. Before iOS 26 the system rounds a card's
+    /// corners less than a tile's, so the first and last row round their own. From iOS 26 the tiles use the card's radius instead.
+    @ViewBuilder
+    func cardRow(isFirst: Bool = true, isLast: Bool = true) -> some View {
+        if #available(iOS 26.0, *) {
+            listRowBackground(HomeTheme.surface)
+        } else {
+            listRowBackground(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: isFirst ? FieldTileMetrics.radius : 0,
+                    bottomLeadingRadius: isLast ? FieldTileMetrics.radius : 0,
+                    bottomTrailingRadius: isLast ? FieldTileMetrics.radius : 0,
+                    topTrailingRadius: isFirst ? FieldTileMetrics.radius : 0,
+                    style: .continuous
+                )
+                .fill(HomeTheme.surface)
+            )
+        }
+    }
+
     /// The rounded background of a field tile, with an accent ring while it is being edited.
     func fieldTileSurface(isFocused: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: FieldTileMetrics.radius, style: .continuous)

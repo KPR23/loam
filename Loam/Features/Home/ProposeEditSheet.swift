@@ -69,8 +69,8 @@ struct ProposeEditSheet: View {
                     Text("Your suggested changes will be sent to the expense owner. Nothing changes until they approve.")
                         .font(.footnote)
                         .foregroundStyle(HomeTheme.secondary)
+                        .cardRow()
                 }
-                .listRowBackground(HomeTheme.surface)
 
                 Section {
                     FieldTileStack {
@@ -104,8 +104,8 @@ struct ProposeEditSheet: View {
                 if FeatureFlags.places {
                     Section {
                         ExpenseLocationPicker(location: $formState.location)
+                            .cardRow()
                     }
-                    .listRowBackground(HomeTheme.surface)
                 }
 
                 SplitExpenseSection(

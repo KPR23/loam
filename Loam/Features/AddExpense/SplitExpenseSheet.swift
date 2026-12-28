@@ -45,8 +45,8 @@ struct SplitExpenseSheet: View {
                         LabeledContent("Note") {
                             Text(note)
                         }
+                        .cardRow()
                     }
-                    .listRowBackground(HomeTheme.surface)
                 }
 
                 SplitExpenseSection(
