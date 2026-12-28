@@ -20,6 +20,7 @@ struct PendingExpenseActions: View {
                     .padding(.vertical, actionVerticalPadding)
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .tint(HomeTheme.accentFill)
             .controlSize(.small)
 

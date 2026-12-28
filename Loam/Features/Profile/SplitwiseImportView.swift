@@ -174,6 +174,7 @@ struct SplitwiseImportView: View {
                         .padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .tint(HomeTheme.accentFill)
                 .controlSize(.large)
                 .disabled(blocked)

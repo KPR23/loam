@@ -155,7 +155,7 @@ struct ApplePaySetupView: View {
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(HomeTheme.surface, in: HomeTheme.cardShape)
                 }
             }
             .padding(.horizontal, 20)
@@ -292,7 +292,7 @@ private struct ApplePayPrivacyCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(HomeTheme.surface, in: HomeTheme.cardShape)
         .accessibilityElement(children: .combine)
     }
 
@@ -482,7 +482,7 @@ private struct ApplePayFlowIllustration: View {
                 Spacer()
             }
             .padding(14)
-            .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(HomeTheme.surface, in: HomeTheme.cardShape)
 
             HStack(spacing: 8) {
                 Image(systemName: "arrow.down")
@@ -513,9 +513,9 @@ private struct ApplePayFlowIllustration: View {
                 }
             }
             .padding(16)
-            .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(HomeTheme.surface, in: HomeTheme.cardShape)
             .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                HomeTheme.cardShape
                     .strokeBorder(HomeTheme.accentFill.opacity(0.35), lineWidth: 1.5)
             )
         }
@@ -654,9 +654,9 @@ private extension View {
     func mockPanel() -> some View {
         padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(HomeTheme.surface, in: HomeTheme.cardShape)
             .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                HomeTheme.cardShape
                     .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
             )
     }

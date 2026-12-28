@@ -383,7 +383,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 52)
-                .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: HomeTheme.rowRadius + 2, style: .continuous))
+                .background(HomeTheme.surface, in: HomeTheme.cardShape)
 
                 Button("Cancel", action: closeSearch)
                     .font(.body)

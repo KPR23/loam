@@ -218,6 +218,7 @@ private struct CompactEntrySheet<Field: View>: View {
                     .tint(HomeTheme.accentFill)
                     .disabled(actionDisabled)
             }
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             .frame(maxWidth: .infinity)
         }

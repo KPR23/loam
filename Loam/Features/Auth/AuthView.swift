@@ -174,7 +174,7 @@ struct AuthView: View {
         .task { await authSession.watchDeletionStatus() }
         .padding(16)
         .frame(maxWidth: .infinity)
-        .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 20))
+        .background(HomeTheme.surface, in: HomeTheme.cardShape)
     }
 
     private var deletionTitle: LocalizedStringKey {

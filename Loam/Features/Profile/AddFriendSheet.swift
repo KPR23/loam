@@ -124,7 +124,7 @@ struct AddFriendSheet: View {
             }
             .buttonStyle(.plain)
             .disabled(isWorking)
-            .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .background(HomeTheme.surface, in: HomeTheme.cardShape)
         }
     }
 
