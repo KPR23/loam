@@ -39,7 +39,6 @@ struct ProposeEditSheet: View {
     @State private var isSaving = false
     @State private var candidateIds: Set<UUID> = []
     @State private var errorMessage: String?
-    @FocusState private var amountFocused: Bool
 
     private var splitPartners: [SplitPartnerOption] {
         let partners = SplitPartnerOption.selectable(for: myUserId, connections: connectionStore.connections, authSession: authSession)
@@ -73,46 +72,41 @@ struct ProposeEditSheet: View {
                 }
                 .listRowBackground(HomeTheme.surface)
 
-                Section("Amount") {
-                    HStack {
-                        TextField("0,00", text: $formState.amountText.sanitizingAmountInput)
-                            .keyboardType(.decimalPad)
-                            .monospacedDigit()
-                            .focused($amountFocused)
-                            .selectsAllOnFocus()
-                        Text(expense.currency)
-                            .foregroundStyle(.secondary)
-                    }
-                    .tapsToFocus($amountFocused)
-                }
-                .listRowBackground(HomeTheme.surface)
-
-                Section("Details") {
-                    LabeledContent("Title") {
-                        RightAlignedTextField(title: "Title", text: $formState.title, prompt: Text(ExpenseName.trimmed(formState.merchant) ?? String(localized: "Optional")))
+                Section {
+                    FieldTileStack {
+                        FloatingLabelField(title: "Title", text: $formState.title, prompt: ExpenseName.trimmed(formState.merchant))
                             .textInputAutocapitalization(.sentences)
-                    }
-                    LabeledContent("Merchant") {
-                        RightAlignedTextField(title: "Merchant", text: $formState.merchant, prompt: Text("Optional"))
+
+                        FloatingLabelField(title: "Merchant", text: $formState.merchant)
                             .textInputAutocapitalization(.words)
                             .autocorrectionDisabled()
-                    }
-                    // Only the creator's categories can file their expense, so offer the built-in ones and the current one.
-                    ExpenseCategoryPicker(
-                        category: $formState.category,
-                        options: ExpenseCategory.allCases.map(SpendCategory.builtIn) + [expense.spendCategory].filter { $0.customCategory != nil }
-                    )
-                    DatePicker("Date", selection: $formState.spentAt, displayedComponents: .date)
-                    if FeatureFlags.places {
-                        ExpenseLocationPicker(location: $formState.location)
-                    }
-                    HStack(alignment: .top, spacing: 16) {
-                        Text("Note")
-                        RightAlignedTextField(title: "Note", text: $formState.note, prompt: Text("Optional"), axis: .vertical)
+
+                        FieldTilePair {
+                            FloatingLabelField(title: "Amount", label: "Amount (\(expense.currency))", text: $formState.amountText.sanitizingAmountInput)
+                                .keyboardType(.decimalPad)
+                                .monospacedDigit()
+                                .selectsAllOnFocus()
+                            DateFieldTile(title: "Date", date: $formState.spentAt)
+                        }
+
+                        // Only the creator's categories can file their expense, so offer the built-in ones and the current one.
+                        ExpenseCategoryPicker(
+                            category: $formState.category,
+                            style: .field,
+                            options: ExpenseCategory.allCases.map(SpendCategory.builtIn) + [expense.spendCategory].filter { $0.customCategory != nil }
+                        )
+
+                        FloatingLabelField(title: "Note", label: "Note (optional)", text: $formState.note, axis: .vertical)
                             .lineLimit(1...4)
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
+
+                if FeatureFlags.places {
+                    Section {
+                        ExpenseLocationPicker(location: $formState.location)
+                    }
+                    .listRowBackground(HomeTheme.surface)
+                }
 
                 SplitExpenseSection(
                     myUserId: myUserId,
@@ -139,11 +133,17 @@ struct ProposeEditSheet: View {
                     draft: $formState.split
                 )
 
-                Section("Message to owner") {
-                    TextField("Optional note explaining your changes", text: $formState.message, axis: .vertical)
+                Section {
+                    FieldTileStack {
+                        FloatingLabelField(
+                            title: "Message to owner",
+                            text: $formState.message,
+                            prompt: String(localized: "Optional note explaining your changes"),
+                            axis: .vertical
+                        )
                         .lineLimit(2...4)
+                    }
                 }
-                .listRowBackground(HomeTheme.surface)
             }
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())

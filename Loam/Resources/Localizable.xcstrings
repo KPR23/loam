@@ -7509,16 +7509,6 @@
         }
       }
     },
-    "Optional": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opcjonalnie"
-          }
-        }
-      }
-    },
     "Optional note explaining your changes": {
       "localizations": {
         "pl": {
@@ -14098,6 +14088,37 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metka z ceną"
+          }
+        }
+      }
+    },
+    "Clear text": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyczyść tekst"
+          }
+        }
+      }
+    },
+    "Amount (%@)": {
+      "comment": "Label of the amount field; the argument is the currency code, such as PLN",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kwota (%@)"
+          }
+        }
+      }
+    },
+    "Note (optional)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notatka (opcjonalnie)"
           }
         }
       }
