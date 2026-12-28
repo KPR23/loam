@@ -28,10 +28,10 @@ struct FriendsView: View {
         List {
             Section {
                 NavigationLink { ShareConnectionCodeView() } label: {
-                    ProfileRow("Share my code", symbol: "square.and.arrow.up", color: .blue)
+                    ProfileRow("Share my code", symbol: "square.and.arrow.up")
                 }
                 Button { showsConnectionCodePrompt = true } label: {
-                    ProfileRow("Enter a code", symbol: "key", color: .orange)
+                    ProfileRow("Enter a code", symbol: "key")
                 }
                 Button { showsPlaceholderPrompt = true } label: {
                     AddWithoutAccountRow(showsProBadge: !subscriptions.isPro)
@@ -39,7 +39,7 @@ struct FriendsView: View {
                 Button {
                     if let sample = SplitwiseImportView.sampleExport { splitwiseExport = sample } else { showsSplitwisePicker = true }
                 } label: {
-                    ProfileRow("Import from Splitwise", symbol: "square.and.arrow.down", color: .teal)
+                    ProfileRow("Import from Splitwise", symbol: "square.and.arrow.down")
                 }
             } header: {
                 Text("Add a friend")
@@ -199,7 +199,7 @@ struct AddWithoutAccountRow: View {
     let showsProBadge: Bool
     var body: some View {
         HStack {
-            ProfileRow("Add without an account", symbol: "person.crop.circle.badge.plus", color: .green)
+            ProfileRow("Add without an account", symbol: "person.crop.circle.badge.plus")
             if showsProBadge {
                 Spacer(minLength: 8)
                 ProBadge()
@@ -231,10 +231,10 @@ struct ShareConnectionCodeView: View {
                         UIPasteboard.general.string = invitation.code
                         justCopied = true
                     } label: {
-                        ProfileRow(justCopied ? "Copied" : "Copy code", symbol: justCopied ? "checkmark" : "doc.on.doc", color: justCopied ? .green : .blue)
+                        ProfileRow(justCopied ? "Copied" : "Copy code", symbol: justCopied ? "checkmark" : "doc.on.doc")
                     }
                     Button { Task { await revoke() } } label: {
-                        ProfileRow("Revoke code", symbol: "xmark", color: .red, destructive: true)
+                        ProfileRow("Revoke code", symbol: "xmark", destructive: true)
                     }
                 } header: {
                     Text("Your active code")
@@ -244,7 +244,7 @@ struct ShareConnectionCodeView: View {
             if requiresPro {
                 Section {
                     Button { showsPaywall = true } label: {
-                        ProfileRow("Upgrade to Loam Pro", symbol: "arrow.up.circle", color: .blue)
+                        ProfileRow("Upgrade to Loam Pro", symbol: "arrow.up.circle")
                     }
                 } header: {
                     Text("Invite more people")
@@ -255,7 +255,7 @@ struct ShareConnectionCodeView: View {
             } else {
                 Section {
                     Button { Task { await create() } } label: {
-                        ProfileRow(invitation == nil ? "Create code" : "Replace code", symbol: "arrow.clockwise", color: .orange)
+                        ProfileRow(invitation == nil ? "Create code" : "Replace code", symbol: "arrow.clockwise")
                     }
                     .disabled(isWorking)
                     // ProfileRow sets its own text color, so dim it by hand while a request runs.
@@ -578,10 +578,10 @@ struct AddFriendView: View {
         List {
             Section {
                 NavigationLink { ShareConnectionCodeView() } label: {
-                    ProfileRow("Share my code", symbol: "square.and.arrow.up", color: .blue)
+                    ProfileRow("Share my code", symbol: "square.and.arrow.up")
                 }
                 Button { showsConnectionCodePrompt = true } label: {
-                    ProfileRow("Enter a code", symbol: "key", color: .orange)
+                    ProfileRow("Enter a code", symbol: "key")
                 }
             } footer: {
                 Text("Friends only see expenses you share with them, and every split still needs their approval.")

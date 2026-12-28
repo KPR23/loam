@@ -14,7 +14,7 @@ struct AutoAcceptExpensesToggle: View {
 
     var body: some View {
         Toggle(isOn: binding) {
-            ProfileRow("Auto-accept expenses", symbol: "checkmark.circle", color: .blue)
+            ProfileRow("Auto-accept expenses", symbol: "checkmark.circle")
         }
         .tint(HomeTheme.accentFill)
         .disabled(!hasLoaded || isSaving)

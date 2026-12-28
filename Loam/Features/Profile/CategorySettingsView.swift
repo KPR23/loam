@@ -23,7 +23,7 @@ struct CategorySettingsView: View {
                 NavigationLink {
                     CategoryOrderView()
                 } label: {
-                    ProfileRow("Reorder", symbol: "arrow.up.arrow.down", color: .gray)
+                    ProfileRow("Reorder", symbol: "arrow.up.arrow.down")
                 }
             } footer: {
                 Text("The order you pick categories in, on every screen.")
@@ -47,7 +47,7 @@ struct CategorySettingsView: View {
                     NavigationLink {
                         CustomCategoryEditorView(category: nil)
                     } label: {
-                        ProfileRow("Add category", symbol: "plus", color: .blue)
+                        ProfileRow("Add category", symbol: "plus")
                     }
                 }
             } header: {

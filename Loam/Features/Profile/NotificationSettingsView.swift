@@ -20,7 +20,7 @@ struct NotificationSettingsView: View {
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
-                            CategoryIconTile(systemImage: category.symbolName, color: category.tint, size: 30)
+                            CategoryIconTile(systemImage: category.symbolName, size: 30)
                         }
                     }
                     .tint(HomeTheme.accentFill)
@@ -73,7 +73,7 @@ struct NotificationSettingsView: View {
                 Label {
                     Text("Notifications are off for Loam")
                 } icon: {
-                    CategoryIconTile(systemImage: "bell.slash", color: Color(.systemGray), size: 30)
+                    CategoryIconTile(systemImage: "bell.slash", size: 30)
                 }
                 Button("Open iOS Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }

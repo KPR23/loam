@@ -283,10 +283,11 @@ extension UIColor {
     }
 }
 
-/// A category glyph on a soft tile of the category's color, so rows read as one family.
+/// A glyph on a soft tile. Categories and outcomes bring their color; without one the tile is neutral,
+/// as in Settings.
 struct CategoryIconTile: View {
     let systemImage: String
-    let color: Color
+    var color: Color?
     var size: CGFloat = 36
     /// Overrides the default proportional radius, e.g. to stay concentric with a card.
     var cornerRadius: CGFloat? = nil
@@ -305,10 +306,10 @@ struct CategoryIconTile: View {
         Image(systemName: glyph)
             .font(.system(size: size * 0.44, weight: .semibold))
             .symbolRenderingMode(.monochrome)
-            .foregroundStyle(color)
+            .foregroundStyle(color ?? HomeTheme.text)
             .frame(width: size, height: size)
             .background(
-                color.opacity(colorScheme == .dark ? 0.22 : 0.14),
+                color?.opacity(colorScheme == .dark ? 0.22 : 0.14) ?? Color(.tertiarySystemFill),
                 in: RoundedRectangle(cornerRadius: cornerRadius ?? size * 0.3, style: .continuous)
             )
             .accessibilityHidden(true)
