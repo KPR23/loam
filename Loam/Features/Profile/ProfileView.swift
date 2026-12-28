@@ -684,9 +684,6 @@ private struct SignOutSection: View {
 struct ProfileView: View {
     static let avatarSize: CGFloat = 96
 
-    /// Off while a page opened from Profile covers it.
-    var showsMainScreen: Binding<Bool> = .constant(true)
-
     @EnvironmentObject private var authSession: AuthSession
     @State private var webDestination: WebDestination?
 
@@ -787,8 +784,6 @@ struct ProfileView: View {
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background)
-            .onAppear { showsMainScreen.wrappedValue = true }
-            .onDisappear { showsMainScreen.wrappedValue = false }
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $webDestination) { destination in

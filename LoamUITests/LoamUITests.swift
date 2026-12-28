@@ -82,7 +82,7 @@ final class LoamUITests: XCTestCase {
         assertMonthlyTotal(containing: "15")
     }
 
-    func testAskLoamBarShowsOnlyOnMainScreens() throws {
+    func testAskLoamBarShowsWithTheTabBar() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("The Ask Loam bar needs iOS 26") }
         signInToDemo()
         let bar = app.buttons["Ask Loam"].firstMatch
@@ -103,14 +103,31 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Profile")
         app.tapClearOfAskBar(app.buttons["Settings"].firstMatch)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown on a page opened from Profile")
-
-        // Leaving and returning keeps the page open, so the bar stays away until going back.
-        tab("Balances").tap()
-        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Balances")
-        tab("Profile").tap()
-        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown on returning to the page")
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Settings, which keeps the tab bar")
         app.navigationBars["Settings"].buttons.firstMatch.tap()
+
+        // The Apple Pay pages hide the tab bar, so they hide the Ask Loam bar too.
+        let applePayRow = app.buttons["Auto-add Apple Pay payments"].firstMatch
+        XCTAssertTrue(applePayRow.waitForExistence(timeout: 5))
+        app.tapClearOfAskBar(applePayRow)
+        XCTAssertTrue(app.navigationBars["Apple Pay"].waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown on the Apple Pay page, which hides the tab bar")
+        app.buttons["Next"].firstMatch.tap()
+        app.buttons["Set it up"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["How to set it up"].waitForExistence(timeout: 5))
+        XCTAssertFalse(bar.waitForExistence(timeout: 1), "Shown on the second Apple Pay page")
+
+        // A back swipe that is let go early stays on the page, and so does what it hides.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        let nearEdge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: nearEdge, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(app.navigationBars["How to set it up"].waitForExistence(timeout: 5), "The swipe went back")
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Shown after a cancelled back swipe")
+
+        app.navigationBars["How to set it up"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Apple Pay"].waitForExistence(timeout: 5))
+        XCTAssertFalse(bar.waitForExistence(timeout: 1), "Shown on returning to the first Apple Pay page")
+        app.navigationBars["Apple Pay"].buttons.firstMatch.tap()
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing after going back to Profile")
     }
 

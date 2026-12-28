@@ -1,5 +1,6 @@
 import StoreKit
 import SwiftUI
+import UIKit
 
 struct MainTabView: View {
     enum AppTab: Hashable {
@@ -32,8 +33,9 @@ struct MainTabView: View {
     @State private var hasShownWhatsNew = false
     @State private var homeHasSheetOpen = false
     @State private var showAsk = false
-    /// Tabs showing something other than their main screen, such as a pushed page or Home's search.
-    @State private var tabsOffMainScreen: Set<TabPlacement> = []
+    #if ASK_LOAM
+    @StateObject private var tabBarHiders = TabBarHiders()
+    #endif
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
 
     var body: some View {
@@ -44,6 +46,9 @@ struct MainTabView: View {
                 legacyTabView
             }
         }
+        #if ASK_LOAM
+        .environment(\.tabBarHiders, tabBarHiders)
+        #endif
         .tint(accentColor.color)
         .background { newExpenseShortcut }
         .onChange(of: horizontalSizeClass) {
@@ -205,32 +210,10 @@ struct MainTabView: View {
         .accessibilityHidden(true)
     }
 
-    /// A tab in one of the two layouts. Crossing the size class rebuilds the tabs, and the old ones may report
-    /// leaving the screen after the new ones have appeared, so each layout keeps its own record.
-    private struct TabPlacement: Hashable {
-        let tab: AppTab
-        let isRegularWidth: Bool
-    }
-
-    /// Tells a tab's screen where to report whether its main screen is showing.
-    private func showsMainScreen(of tab: AppTab) -> Binding<Bool> {
-        let placement = TabPlacement(tab: tab, isRegularWidth: isRegularWidth)
-        return Binding {
-            !tabsOffMainScreen.contains(placement)
-        } set: { isShowing in
-            if isShowing {
-                tabsOffMainScreen.remove(placement)
-            } else if selection == tab {
-                // Moving to another tab also takes the main screen away, but it is back as soon as the tab is.
-                tabsOffMainScreen.insert(placement)
-            }
-        }
-    }
-
     #if ASK_LOAM
-    /// The Ask Loam bar belongs to the tabs' main screens, not to the Add expense form or pages opened from them.
+    /// The Ask Loam bar comes and goes with the tab bar, which every page of the Add expense tab hides.
     private var showsAskBar: Bool {
-        selection != .addExpense && showsMainScreen(of: selection).wrappedValue
+        selection != .addExpense && tabBarHiders.isEmpty
     }
     #endif
 
@@ -349,15 +332,14 @@ struct MainTabView: View {
                 showsAddExpenseButton: !showsAddTab,
                 onAddExpense: openAddExpense,
                 recurringReminderRoute: recurringReminderRoute,
-                hasSheetOpen: $homeHasSheetOpen,
-                showsMainScreen: showsMainScreen(of: .expenses)
+                hasSheetOpen: $homeHasSheetOpen
             )
         } label: {
             tabLabel("Expenses", systemImage: "creditcard")
         }
 
         Tab(value: AppTab.balances) {
-            BalancesView(showsMainScreen: showsMainScreen(of: .balances))
+            BalancesView()
         } label: {
             tabLabel("Balances", systemImage: "person.2")
         }
@@ -370,7 +352,7 @@ struct MainTabView: View {
         .badge(activityStore.badgeCount)
 
         Tab(value: AppTab.profile) {
-            ProfileView(showsMainScreen: showsMainScreen(of: .profile))
+            ProfileView()
         } label: {
             tabLabel("Profile", systemImage: "person")
         }
@@ -485,6 +467,92 @@ private struct AskLoamAccessory: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Ask Loam")
         .keepsToastsAbove()
+    }
+}
+#endif
+
+extension View {
+    /// Hides the tab bar while this screen shows, and the Ask Loam bar with it. Use it instead of
+    /// `toolbar(.hidden, for: .tabBar)`, which leaves the Ask Loam bar behind.
+    func hidesTabBar(_ isHidden: Bool = true) -> some View {
+        toolbar(isHidden ? .hidden : .automatic, for: .tabBar)
+        #if ASK_LOAM
+            .modifier(TabBarHidingReporter(isHidden: isHidden))
+        #endif
+    }
+}
+
+#if ASK_LOAM
+/// The screens hiding the tab bar right now.
+@MainActor
+private final class TabBarHiders: ObservableObject {
+    @Published private var ids: Set<UUID> = []
+
+    var isEmpty: Bool { ids.isEmpty }
+
+    func set(_ id: UUID, isHiding: Bool) {
+        guard ids.contains(id) != isHiding else { return }
+        if isHiding { ids.insert(id) } else { ids.remove(id) }
+    }
+}
+
+private struct TabBarHidersKey: EnvironmentKey {
+    static let defaultValue: TabBarHiders? = nil
+}
+
+private extension EnvironmentValues {
+    var tabBarHiders: TabBarHiders? {
+        get { self[TabBarHidersKey.self] }
+        set { self[TabBarHidersKey.self] = newValue }
+    }
+}
+
+private struct TabBarHidingReporter: ViewModifier {
+    @Environment(\.tabBarHiders) private var hiders
+    @State private var id = UUID()
+    @State private var isOnScreen = false
+    let isHidden: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .background(TransitionStartObserver { isOnScreen = $0 })
+            .onChange(of: isHidden && isOnScreen) { _, isHiding in hiders?.set(id, isHiding: isHiding) }
+            // Also covers a screen removed without a transition, such as when the window's width changes.
+            .onDisappear {
+                isOnScreen = false
+                hiders?.set(id, isHiding: false)
+            }
+    }
+}
+
+/// Reports a screen coming and going as its transition starts, when the tab bar moves too. SwiftUI's
+/// `onDisappear` waits for the end of the transition, which would bring the Ask Loam bar back late.
+private struct TransitionStartObserver: UIViewControllerRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.onChange = onChange
+    }
+
+    final class Controller: UIViewController {
+        var onChange: ((Bool) -> Void)?
+
+        override func viewWillAppear(_ animated: Bool) {
+            super.viewWillAppear(animated)
+            report(true)
+        }
+
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            report(false)
+        }
+
+        /// UIKit can call these while SwiftUI is updating its views, when state must not change.
+        private func report(_ isOnScreen: Bool) {
+            DispatchQueue.main.async { [weak self] in self?.onChange?(isOnScreen) }
+        }
     }
 }
 #endif

@@ -16,8 +16,6 @@ struct HomeView: View {
     var recurringReminderRoute: NotificationRoute?
     /// Set while Home has a sheet, search or detail open, so nothing interrupts it.
     var hasSheetOpen: Binding<Bool> = .constant(false)
-    /// Off while search covers Home.
-    var showsMainScreen: Binding<Bool> = .constant(true)
 
     @State private var showMonthPicker = false
     @State private var collapseProgress: CGFloat = 0
@@ -118,7 +116,7 @@ struct HomeView: View {
                 withTransaction(reset) { arcReveal = 0 }
             }
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar(isSearchPresented ? .hidden : .automatic, for: .tabBar)
+            .hidesTabBar(isSearchPresented)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     HomeCollapsingTopBar(
@@ -148,9 +146,6 @@ struct HomeView: View {
             .task { await recomputeAtEachMidnight() }
             .onChange(of: showMonthPicker || showAllPendingExpenses || selectedExpense != nil || actionRequest != nil || isPresentingExpenseAction || isSearchPresented, initial: true) { _, isOpen in
                 hasSheetOpen.wrappedValue = isOpen
-            }
-            .onChange(of: isSearchPresented, initial: true) { _, isSearching in
-                showsMainScreen.wrappedValue = !isSearching
             }
             .onAppear {
                 isHomeVisible = true

@@ -48,7 +48,7 @@ struct ApplePayAutomationView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Apple Pay")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .hidesTabBar()
         .navigationDestination(isPresented: $showsSetup) {
             ApplePaySetupView()
         }
@@ -185,7 +185,7 @@ struct ApplePaySetupView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("How to set it up")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .hidesTabBar()
         .alert("Shortcuts isn't installed", isPresented: $shortcutsMissing) {
             Button("Get Shortcuts") { openURL(Self.shortcutsAppStoreURL) }
             Button("Cancel", role: .cancel) {}

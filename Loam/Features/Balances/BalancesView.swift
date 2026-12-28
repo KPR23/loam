@@ -1,9 +1,6 @@
 import SwiftUI
 
 struct BalancesView: View {
-    /// Off while a person's balance covers the list.
-    var showsMainScreen: Binding<Bool> = .constant(true)
-
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
     @EnvironmentObject private var connectionStore: ConnectionStore
@@ -104,8 +101,6 @@ struct BalancesView: View {
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
-            .onAppear { showsMainScreen.wrappedValue = true }
-            .onDisappear { showsMainScreen.wrappedValue = false }
             .navigationTitle("Balances")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: BalancePerson.self) { person in
