@@ -54,9 +54,6 @@ struct AddExpenseView: View {
     /// A tab has no dismiss animation of its own, so a saved expense gets a short checkmark before the tab closes.
     @State private var showsSavedConfirmation = false
     @FocusState private var amountFocused: Bool
-    @FocusState private var titleFocused: Bool
-    @FocusState private var merchantFocused: Bool
-    @FocusState private var noteFocused: Bool
 
     private var isEditing: Bool { existingExpense != nil }
     private var isSplit: Bool { split.isSplit }
@@ -189,7 +186,6 @@ struct AddExpenseView: View {
                             LoamFeedback.tap()
                             step = .details
                             amountFocused = false
-                            titleFocused = false
                         } label: {
                             Label("Next", systemImage: "arrow.right")
                                 .font(.subheadline.weight(.semibold))
@@ -262,62 +258,31 @@ struct AddExpenseView: View {
     private var detailsForm: some View {
         Form {
             Section {
-                if isEditing {
-                    LabeledContent("Amount") {
-                        HStack(spacing: 6) {
-                            TextField("0", text: $amountText.sanitizingAmountInput)
-                                .keyboardType(.decimalPad)
-                                .multilineTextAlignment(.trailing)
-                                .monospacedDigit()
-                                .focused($amountFocused)
-                                .selectsAllOnFocus()
-                            Text(currencyCode)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .tapsToFocus($amountFocused)
-
-                    ExpenseCategoryPicker(category: $category)
-                }
-
-                LabeledContent("Title") {
+                FieldTileStack {
                     // Without a title the expense is named after its merchant, so the prompt shows that name.
-                    RightAlignedTextField(title: "Title", text: $title, prompt: Text(ExpenseName.trimmed(merchant) ?? String(localized: "Optional")))
+                    FloatingLabelField(title: "Title", text: $title, prompt: ExpenseName.trimmed(merchant))
                         .textInputAutocapitalization(.sentences)
-                        .focused($titleFocused)
-                }
 
-                LabeledContent("Merchant") {
-                    RightAlignedTextField(title: "Merchant", text: $merchant, prompt: Text("Optional"))
+                    FloatingLabelField(title: "Merchant", text: $merchant)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
-                        .focused($merchantFocused)
-                }
 
-                DatePicker("Date", selection: $spentAt, displayedComponents: .date)
-
-                // An existing note stays editable after Pro lapses.
-                if subscriptions.isPro || !note.isEmpty {
-                    // The label sits on the first line, so it stays put while the note wraps.
-                    HStack(alignment: .top, spacing: 16) {
-                        Text("Note")
-                        RightAlignedTextField(title: "Note", text: $note, prompt: Text("Optional"), axis: .vertical)
-                            .lineLimit(1...3)
-                            .focused($noteFocused)
-                    }
-                } else {
-                    Button { showsPaywall = true } label: {
-                        LabeledContent {
-                            ProBadge()
-                        } label: {
-                            Text("Note").foregroundStyle(.primary)
+                    if isEditing {
+                        FieldTilePair {
+                            FloatingLabelField(title: "Amount", label: "Amount (\(currencyCode))", text: $amountText.sanitizingAmountInput)
+                                .keyboardType(.decimalPad)
+                                .monospacedDigit()
+                                .selectsAllOnFocus()
+                            DateFieldTile(title: "Date", date: $spentAt)
                         }
+                        ExpenseCategoryPicker(category: $category, style: .field)
+                    } else {
+                        DateFieldTile(title: "Date", date: $spentAt)
                     }
+
+                    noteField
                 }
-            } header: {
-                Text("Details")
             }
-            .listRowBackground(HomeTheme.surface)
 
             if let userId = authSession.userId {
                 if canShowSplitRow {
@@ -432,6 +397,8 @@ struct AddExpenseView: View {
                 }
             }
         }
+        // The first tiles have no section header, so the form's own top margin would leave a gap.
+        .contentMargins(.top, 8, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
@@ -444,6 +411,27 @@ struct AddExpenseView: View {
                !SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured) {
                 split.partnerIds = []
             }
+        }
+    }
+
+    /// An existing note stays editable after Pro lapses.
+    @ViewBuilder
+    private var noteField: some View {
+        if subscriptions.isPro || !note.isEmpty {
+            FloatingLabelField(title: "Note", label: "Note (optional)", text: $note, axis: .vertical)
+                .lineLimit(1...3)
+        } else {
+            Button { showsPaywall = true } label: {
+                HStack {
+                    Text("Note")
+                        .foregroundStyle(HomeTheme.secondary)
+                    Spacer(minLength: 8)
+                    ProBadge()
+                }
+                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+                .fieldTileSurface()
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -694,10 +682,7 @@ struct AddExpenseView: View {
             LoamFeedback.success()
             let createdSplit = existingExpense == nil && isSplit
             if isTab {
-                amountFocused = false
-                titleFocused = false
-                merchantFocused = false
-                noteFocused = false
+                Keyboard.dismiss()
                 withAnimation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.35)) {
                     showsSavedConfirmation = true
                 }

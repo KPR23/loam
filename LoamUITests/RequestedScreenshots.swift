@@ -26,6 +26,23 @@ enum RequestedScreens {
             test.closeForm()
             test.settle(1)
         },
+        "add-expense-details": { test in
+            test.app.buttons["Add expense"].firstMatch.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("42")
+            test.app.buttons["Add details"].firstMatch.tap()
+            let merchant = test.app.textFields["Merchant"].firstMatch
+            XCTAssertTrue(merchant.waitForExistence(timeout: 5), "The merchant field is missing")
+            merchant.tap()
+            merchant.typeText("Cafe Mlynek")
+            test.settle(1)
+            try test.capture("add-expense-details")
+            test.app.buttons["Back"].firstMatch.tap()
+            test.settle(1)
+            test.closeForm()
+            test.settle(1)
+        },
         "expense-people": { test in
             test.app.buttons["Add expense"].firstMatch.tap()
             XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
