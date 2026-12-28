@@ -313,10 +313,10 @@ struct AddExpenseView: View {
                                     .multilineTextAlignment(.trailing)
                             }
                         }
+                        .cardRow()
                     } header: {
                         Text("Split")
                     }
-                    .listRowBackground(HomeTheme.surface)
                 }
 
                 ExpenseItemsSection(
@@ -336,10 +336,10 @@ struct AddExpenseView: View {
             if FeatureFlags.places {
                 Section {
                     ExpenseLocationPicker(location: $location)
+                        .cardRow()
                 } header: {
                     Text("Place")
                 }
-                .listRowBackground(HomeTheme.surface)
             }
 
             if !isEditing {
@@ -351,6 +351,7 @@ struct AddExpenseView: View {
                         }
                     }
                     .tint(HomeTheme.accentFill)
+                    .cardRow(isLast: !isRepeating)
 
                     if isRepeating {
                         Picker("Frequency", selection: $repeatPreset) {
@@ -358,21 +359,25 @@ struct AddExpenseView: View {
                                 Text(preset.displayName).tag(preset)
                             }
                         }
+                        .cardRow(isFirst: false, isLast: false)
 
                         if repeatPreset == .custom {
                             Stepper(value: $repeatIntervalCount, in: 1...365, step: 1) {
                                 Text(repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount))
                             }
+                            .cardRow(isFirst: false, isLast: false)
                             Picker("Unit", selection: $repeatInterval) {
                                 ForEach(RecurringIntervalUnit.allCases) { unit in
                                     Text(unit.pickerName)
                                         .tag(unit)
                                 }
                             }
+                            .cardRow(isFirst: false, isLast: false)
                         }
 
                         Toggle("Ends", isOn: $repeatHasEndDate)
                             .tint(HomeTheme.accentFill)
+                            .cardRow(isFirst: false, isLast: !repeatHasEndDate)
 
                         if repeatHasEndDate {
                             DatePicker(
@@ -381,6 +386,7 @@ struct AddExpenseView: View {
                                 in: spentAt...,
                                 displayedComponents: .date
                             )
+                            .cardRow(isFirst: false)
                         }
                     }
                 } header: {
@@ -390,7 +396,6 @@ struct AddExpenseView: View {
                         Text(repeatFooterText)
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
                 .onChange(of: repeatPreset) { _, newValue in
                     if let interval = newValue.interval {
                         repeatInterval = interval.unit
