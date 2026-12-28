@@ -181,13 +181,15 @@ enum RequestedScreens {
             try test.capture("friends")
             test.swipeBack()
         },
-        "share-code": { test in
-            test.openProfile()
-            test.openProfileRow("Friends")
-            test.openProfileRow("Share my code")
-            test.settle(1.5)
-            try test.capture("share-code")
-            test.swipeBack()
+        "add-friend": { test in
+            test.openAddFriend()
+            // Julia already has the free plan's one friend, so she sees the upgrade; `Scenario: empty` shows the code,
+            // which is created on the server the first time.
+            let ownCode = test.app.buttons.matching(NSPredicate(format: "label IN %@", ["Copy code", "Upgrade to Loam Pro"])).firstMatch
+            XCTAssertTrue(ownCode.waitForExistence(timeout: 10), "Your code is missing")
+            try test.capture("add-friend")
+            test.closeForm()
+            test.settle(1)
             test.swipeBack()
         },
         "profile-about": { test in
@@ -255,8 +257,7 @@ enum RequestedScreens {
         },
         "splitwise-import": { test in
             // The system file picker can't be driven, so the app opens the sheet with a built-in export.
-            test.openProfile()
-            test.openProfileRow("Friends")
+            test.openAddFriend()
             let importButton = test.app.buttons["Import from Splitwise"].firstMatch
             XCTAssertTrue(importButton.waitForExistence(timeout: 5), "Import from Splitwise row is missing")
             importButton.tap()
@@ -343,19 +344,16 @@ enum RequestedScreens {
             confirm.buttons["Delete"].tap()
             try test.capture("toast-undo", isBrief: true)
         },
-        // An error toast over a sheet with the keyboard up: a friend code nobody has.
+        // An error toast over a sheet: a friend code nobody has.
         "toast-error": { test in
-            test.openProfile()
-            test.openProfileRow("Friends")
-            test.openProfileRow("Enter a code")
+            test.openAddFriend()
             let field = test.app.textFields["Code"].firstMatch
             field.tap()
             field.typeText("ZZZZZZZZ")
-            test.app.buttons["Continue"].firstMatch.tap()
             let toast = test.app.staticTexts["That code is unavailable. Check it and try again."].firstMatch
             XCTAssertTrue(toast.waitForExistence(timeout: 5), "The error toast is missing")
             try test.capture("toast-error", isBrief: true)
-            test.app.buttons["Cancel"].firstMatch.tap()
+            test.closeForm()
             test.settle(1)
             test.swipeBack()
         },
@@ -549,6 +547,16 @@ private extension ScreenshotTestCase {
     func minimizeTabBar() {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
         start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        settle(1.5)
+    }
+
+    /// Opens the add-friend sheet from Profile > Friends.
+    func openAddFriend() {
+        openProfile()
+        openProfileRow("Friends")
+        let add = app.buttons["Add a friend"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Add a friend button is missing")
+        add.tap()
         settle(1.5)
     }
 

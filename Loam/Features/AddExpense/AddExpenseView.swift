@@ -36,7 +36,7 @@ struct AddExpenseView: View {
     @State private var repeatEndDate = Date()
     /// Who is in the expense, who paid, its items and who has what.
     @State private var split = ItemSplitDraft()
-    @State private var showsPlaceholderPrompt = false
+    @State private var showsAddFriend = false
     /// Set after a receipt scan, to bring the items into view once the details are showing.
     @State private var scrollsToItems = false
     @State private var isScanning = false
@@ -59,8 +59,10 @@ struct AddExpenseView: View {
     private var isSplit: Bool { split.isSplit }
     private var currencyCode: String { existingExpense?.currency ?? AppPreferences.defaultCurrencyCode }
 
+    /// `partner` starts a new expense already split with them.
     init(
         existingExpense: ExpenseRecord? = nil,
+        partner: SplitPartnerOption? = nil,
         onClose: ((_ saved: Bool) -> Void)? = nil
     ) {
         self.existingExpense = existingExpense
@@ -74,6 +76,11 @@ struct AddExpenseView: View {
             let options = CustomCategoryStore.shared.pickerOptions(isPro: CategoryCustomizer.shared.isActive)
             if !options.contains(.builtIn(.groceries)), let first = options.first {
                 _category = State(initialValue: first)
+            }
+            if let partner {
+                var draft = ItemSplitDraft()
+                draft.partnerIds = [partner.userId]
+                _split = State(initialValue: draft)
             }
             return
         }
@@ -619,7 +626,7 @@ struct AddExpenseView: View {
                 recentPartners: recentSplitPartners,
                 requiresPartner: false,
                 onRequiresPro: { showsSplitPaywall = true },
-                showsPlaceholderPrompt: $showsPlaceholderPrompt,
+                showsAddFriend: $showsAddFriend,
                 selectedPartnerUserIds: $split.partnerIds,
                 paidByUserId: Binding(
                     get: { split.payer(myUserId: userId) },
@@ -634,7 +641,7 @@ struct AddExpenseView: View {
         .navigationTitle("People")
         .navigationBarTitleDisplayMode(.inline)
         .proPaywall(isPresented: $showsSplitPaywall, source: "split_expense")
-        .placeholderFriendPrompt(isPresented: $showsPlaceholderPrompt) { friend in
+        .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
             split.partnerIds.insert(friend.userId)
         }
         .task { await connectionStore.refresh(userId: userId) }

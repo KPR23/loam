@@ -2317,16 +2317,6 @@
         }
       }
     },
-    "Add friend": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaj znajomego"
-          }
-        }
-      }
-    },
     "Add it to Loam as %@?": {
       "localizations": {
         "pl": {
@@ -2373,16 +2363,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj od razu"
-          }
-        }
-      }
-    },
-    "Add someone without an account": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaj osobę bez konta"
           }
         }
       }
@@ -3555,16 +3535,6 @@
         }
       }
     },
-    "Codes are eight characters long. Check it and try again.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kody mają osiem znaków. Sprawdź kod i spróbuj ponownie."
-          }
-        }
-      }
-    },
     "Color": {
       "localizations": {
         "pl": {
@@ -4675,16 +4645,6 @@
         }
       }
     },
-    "Enter a code": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz kod"
-          }
-        }
-      }
-    },
     "Enter a percentage for every person.": {
       "localizations": {
         "pl": {
@@ -5315,16 +5275,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Znajomi (%lld)"
-          }
-        }
-      }
-    },
-    "Friends only see expenses you share with them, and every split still needs their approval.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znajomi widzą tylko wydatki, które z nimi dzielisz, a każdy podział i tak wymaga ich akceptacji."
           }
         }
       }
@@ -8601,16 +8551,6 @@
         }
       }
     },
-    "Share my code": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Udostępnij mój kod"
-          }
-        }
-      }
-    },
     "Share usage analytics": {
       "localizations": {
         "pl": {
@@ -11493,16 +11433,6 @@
         }
       }
     },
-    "Your active code": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Twój aktywny kod"
-          }
-        }
-      }
-    },
     "Your categories": {
       "localizations": {
         "pl": {
@@ -13865,6 +13795,107 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notatka (opcjonalnie)"
+          }
+        }
+      }
+    },
+    "Your code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój kod"
+          }
+        }
+      }
+    },
+    "Friend’s code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod od znajomego"
+          }
+        }
+      }
+    },
+    "Friend’s name": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imię"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Udostępnij"
+          }
+        }
+      }
+    },
+    "Codes never use the characters 0, 1, I and O.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod nie zawiera znaków 0, 1, I oraz O."
+          }
+        }
+      }
+    },
+    "Person without an account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osoba bez konta"
+          }
+        }
+      }
+    },
+    "Added: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodano: %@"
+          }
+        }
+      }
+    },
+    "Connected with %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połączono z: %@"
+          }
+        }
+      }
+    },
+    "You can split expenses now.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możecie już dzielić wydatki."
+          }
+        }
+      }
+    },
+    "Let’s split expenses in Loam. My code: %@\n%@": {
+      "comment": "Invitation sent to a friend: the connection code, then the App Store link",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzielmy się wydatkami w Loam. Mój kod: %1$@\n%2$@"
           }
         }
       }

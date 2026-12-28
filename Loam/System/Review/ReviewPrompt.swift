@@ -74,6 +74,7 @@ struct ReviewPrompt {
 }
 
 enum AppStoreLinks {
+    static let app = URL(string: "https://apps.apple.com/app/id\(appStoreID)")!
     /// Loam's page in the App Store, opened straight to the review form.
     static let writeReview = URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")!
     static let appStoreID = "6809904711"
