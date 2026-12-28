@@ -99,6 +99,10 @@ struct LoamApp: App {
                 await connectionStore.refresh(userId: authSession.userId)
             }
             .task(id: authSession.userId) {
+                // On a cold launch Loam can be active before the session is restored.
+                if scenePhase == .active { await resumeWalletCorrections() }
+            }
+            .task(id: authSession.userId) {
                 await CustomCategoryStore.shared.load(userId: authSession.userId)
             }
             .onChange(of: connectionStore.connections, initial: true) { _, _ in
@@ -158,10 +162,8 @@ struct LoamApp: App {
                     Task {
                         // A Wallet payment may have been added or undone while Loam was in the background.
                         await expenseStore.refreshOnForeground(userId: authSession.userId) { accountId }
-                        // Category model picks that ran out of lock-screen background time finish here.
-                        if let userId = authSession.userId {
-                            await PendingWalletCategoryCorrection.resumePending(userId: userId)
-                        }
+                        // On its own, so a slow model doesn't hold up the refreshes below.
+                        Task { await resumeWalletCorrections() }
                         await authSession.refreshDeletionStatus()
                         await connectionStore.refresh(userId: authSession.userId)
                         await subscriptionStore.identify(userId: accountId)
@@ -169,6 +171,15 @@ struct LoamApp: App {
                     }
                 }
             }
+    }
+
+    /// Merchant names and category picks that ran out of lock-screen background time finish here.
+    private func resumeWalletCorrections() async {
+        guard let userId = authSession.userId else { return }
+        await PendingWalletMerchantCorrection.resumePending(userId: userId)
+        // The names can take a while; another account's picks aren't this session's to settle.
+        guard authSession.userId == userId else { return }
+        await PendingWalletCategoryCorrection.resumePending(userId: userId)
     }
 
     /// Sends what was changed offline, then reloads every screen from the server.
