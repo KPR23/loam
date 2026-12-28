@@ -99,6 +99,33 @@ enum WhatsNew {
                 title: "Tidier expense details",
                 detail: "Titles, merchants and notes now line up on the right edge."
             )
+        ]),
+        WhatsNewRelease(version: "1.2.4", items: [
+            WhatsNewItem(
+                symbol: "magnifyingglass",
+                title: "Expenses in iPhone Search",
+                detail: "Search for an expense from your Home Screen and tap it to open it in Loam."
+            ),
+            WhatsNewItem(
+                symbol: "bolt",
+                title: "A faster Home",
+                detail: "Home shows a month you’ve already opened right away, then updates it."
+            ),
+            WhatsNewItem(
+                symbol: "person.2",
+                title: "Better shared expenses",
+                detail: "Everyone on an expense has a name, and you can edit one even after removing a friend."
+            ),
+            WhatsNewItem(
+                symbol: "bell",
+                title: "Notifications in your language",
+                detail: "Push notifications now use the same language as the app."
+            ),
+            WhatsNewItem(
+                symbol: "hand.tap",
+                title: "Handier messages",
+                detail: "Short messages show at the bottom of the screen, and scrolling through days gives a light tap."
+            )
         ])
     ]
 
