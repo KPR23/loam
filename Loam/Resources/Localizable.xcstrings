@@ -1,6 +1,106 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Short messages show at the bottom of the screen, and scrolling through days gives a light tap.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krótkie komunikaty pojawiają się na dole ekranu, a przewijanie dni daje lekkie stuknięcie."
+          }
+        }
+      }
+    },
+    "Search for an expense from your Home Screen and tap it to open it in Loam.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyszukaj wydatek z ekranu początkowego i stuknij go, aby otworzyć go w Loam."
+          }
+        }
+      }
+    },
+    "Push notifications now use the same language as the app.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Powiadomienia push są teraz w tym samym języku co aplikacja."
+          }
+        }
+      }
+    },
+    "Notifications in your language": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Powiadomienia w Twoim języku"
+          }
+        }
+      }
+    },
+    "Home shows a month you’ve already opened right away, then updates it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miesiąc, który był już otwarty, pojawia się od razu, a potem się odświeża."
+          }
+        }
+      }
+    },
+    "Handier messages": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wygodniejsze komunikaty"
+          }
+        }
+      }
+    },
+    "Expenses in iPhone Search": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatki w wyszukiwarce iPhone’a"
+          }
+        }
+      }
+    },
+    "Everyone on an expense has a name, and you can edit one even after removing a friend.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Każda osoba w wydatku ma nazwę, a wydatek można edytować nawet po usunięciu znajomego."
+          }
+        }
+      }
+    },
+    "Better shared expenses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lepsze wspólne wydatki"
+          }
+        }
+      }
+    },
+    "A faster Home": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybszy ekran główny"
+          }
+        }
+      }
+    },
     "Updating your data…": {
       "localizations": {
         "pl": {
