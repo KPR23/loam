@@ -184,7 +184,7 @@ final class HomeCacheTests: SlowStoreTestCase {
         let proposal = ExpenseEditProposal(
             expenseId: shared.id, proposedBy: partner, baseVersion: 1, amountMinor: 800,
             category: .dining, title: nil, merchant: nil, note: nil, location: nil,
-            spentAt: shared.spentAt, paidBy: me, shares: shared.shares, items: nil,
+            spentAt: shared.spentAt, paidBy: me, shares: shared.shares,
             message: nil, clearsCustomCategory: false
         )
         _ = try await repository.createEditProposal(proposal, expenseId: shared.id)
@@ -231,7 +231,7 @@ final class HomeCacheTests: SlowStoreTestCase {
         let proposal = ExpenseEditProposal(
             expenseId: shared.id, proposedBy: partner, baseVersion: 1, amountMinor: 800,
             category: .dining, title: nil, merchant: nil, note: nil, location: nil,
-            spentAt: shared.spentAt, paidBy: me, shares: shared.shares, items: nil,
+            spentAt: shared.spentAt, paidBy: me, shares: shared.shares,
             message: nil, clearsCustomCategory: false
         )
         _ = try await repository.createEditProposal(proposal, expenseId: shared.id)
