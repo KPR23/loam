@@ -16,6 +16,7 @@ struct FloatingLabelField: View {
     var focusesOnAppear = false
 
     @FocusState private var isFocused: Bool
+    @State private var hasBeenFocused = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var labelHeight: CGFloat = 17
 
@@ -42,7 +43,6 @@ struct FloatingLabelField: View {
                     .padding(.bottom, FieldTileMetrics.verticalPadding)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: isLabelRaised)
 
             if isFocused, !text.isEmpty {
                 Button { text = "" } label: {
@@ -53,12 +53,21 @@ struct FloatingLabelField: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear text")
+                .transition(.opacity)
             }
         }
         .padding(.leading, FieldTileMetrics.horizontalPadding)
         .padding(.trailing, isFocused && !text.isEmpty ? 0 : FieldTileMetrics.horizontalPadding)
         .fieldTileSurface(isFocused: isFocused)
+        .animation(reduceMotion ? nil : LoamMotion.smooth, value: isLabelRaised)
+        .animation(reduceMotion ? nil : LoamMotion.smooth, value: isFocused)
+        .animation(reduceMotion ? nil : LoamMotion.smooth, value: text.isEmpty)
         .onTapGesture { isFocused = true }
+        .onChange(of: isFocused) { _, focused in
+            guard focused else { return }
+            // Opening a form that starts in this field isn't a tap.
+            if focusesOnAppear, !hasBeenFocused { hasBeenFocused = true } else { LoamFeedback.selection() }
+        }
         .onAppear { if focusesOnAppear { isFocused = true } }
     }
 }
@@ -93,7 +102,7 @@ struct DateFieldTile: View {
 
     var body: some View {
         Button {
-            LoamFeedback.tap()
+            LoamFeedback.selection()
             Keyboard.dismiss()
             showsPicker = true
         } label: {
@@ -101,7 +110,7 @@ struct DateFieldTile: View {
                 .padding(.horizontal, FieldTileMetrics.horizontalPadding)
                 .fieldTileSurface(isFocused: showsPicker)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LoamPressStyle())
         .accessibilityLabel(title)
         .accessibilityValue(dateText)
         .popover(isPresented: $showsPicker) {
@@ -122,7 +131,7 @@ struct FieldTilePair<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
+        let layout = dynamicTypeSize >= .xxxLarge
             ? AnyLayout(VStackLayout(spacing: FieldTileMetrics.spacing))
             : AnyLayout(HStackLayout(alignment: .top, spacing: FieldTileMetrics.spacing))
         layout { content }
@@ -144,14 +153,10 @@ struct FieldTileStack<Content: View>: View {
 }
 
 enum FieldTileMetrics {
-    static let minHeight: CGFloat = 60
-    /// From iOS 26 the system's own form cards are this round, and tiles sit right above them.
-    static var radius: CGFloat {
-        if #available(iOS 26.0, *) { 26 } else { 20 }
-    }
-    static let horizontalPadding: CGFloat = 18
-    static let verticalPadding: CGFloat = 10
-    static let spacing: CGFloat = 12
+    static let minHeight: CGFloat = 58
+    static let horizontalPadding: CGFloat = 16
+    static let verticalPadding: CGFloat = 8
+    static let spacing: CGFloat = 8
     /// Footnote size next to body size.
     static let labelScale: CGFloat = 13 / 17
 }
@@ -163,33 +168,79 @@ enum Keyboard {
     }
 }
 
+/// Someone's avatar, with a small checkmark while they are picked.
+struct SelectableAvatar: View {
+    let userId: UUID
+    let name: String
+    let isSelected: Bool
+    /// Fades someone who was left out, where the others are in.
+    var isDimmed = false
+    static let size: CGFloat = 32
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        AvatarView(userId: userId, size: Self.size, name: name)
+            .opacity(isDimmed ? 0.4 : 1)
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 16, height: 16)
+                    .background(HomeTheme.accentFill, in: Circle())
+                    .overlay { Circle().stroke(HomeTheme.surface, lineWidth: 2) }
+                    .offset(x: 4, y: 4)
+                    .scaleEffect(isSelected ? 1 : 0.4)
+                    .opacity(isSelected ? 1 : 0)
+            }
+            .animation(reduceMotion ? nil : LoamMotion.smooth, value: isSelected)
+            .animation(reduceMotion ? nil : LoamMotion.smooth, value: isDimmed)
+            .accessibilityHidden(true)
+    }
+}
+
+/// One height for tiles and form rows at every text size, whether they show one line or a title over a value.
+private struct FieldTileHeight: ViewModifier {
+    @ScaledMetric(relativeTo: .body) private var textHeight: CGFloat = FieldTileMetrics.minHeight - 2 * FieldTileMetrics.verticalPadding
+
+    func body(content: Content) -> some View {
+        content.frame(maxWidth: .infinity, minHeight: textHeight + 2 * FieldTileMetrics.verticalPadding, alignment: .leading)
+    }
+}
+
 extension View {
-    /// The background of a form row in a card under the field tiles. Before iOS 26 the system rounds a card's
-    /// corners less than a tile's, so the first and last row round their own. From iOS 26 the tiles use the card's radius instead.
-    @ViewBuilder
-    func cardRow(isFirst: Bool = true, isLast: Bool = true) -> some View {
-        if #available(iOS 26.0, *) {
-            listRowBackground(HomeTheme.surface)
-        } else {
-            listRowBackground(
-                UnevenRoundedRectangle(
-                    topLeadingRadius: isFirst ? FieldTileMetrics.radius : 0,
-                    bottomLeadingRadius: isLast ? FieldTileMetrics.radius : 0,
-                    bottomTrailingRadius: isLast ? FieldTileMetrics.radius : 0,
-                    topTrailingRadius: isFirst ? FieldTileMetrics.radius : 0,
-                    style: .continuous
-                )
-                .fill(HomeTheme.surface)
-            )
-        }
+    func fieldTileHeight() -> some View { modifier(FieldTileHeight()) }
+
+    /// A row of a form's card: as tall as a field tile, with its divider ending where the row's content does.
+    /// Pass `fillsHeight` when the content already takes the whole height, as a button should.
+    func formCardRow(fillsHeight: Bool = false) -> some View {
+        padding(.vertical, fillsHeight ? 0 : FieldTileMetrics.verticalPadding)
+            .fieldTileHeight()
+            .listRowInsets(EdgeInsets(top: 0, leading: FieldTileMetrics.horizontalPadding, bottom: 0, trailing: FieldTileMetrics.horizontalPadding))
+            .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
+            .listRowBackground(HomeTheme.surface)
+    }
+
+    /// Starts a row's divider at its text, after a leading avatar or icon of `width`.
+    /// Without it the list may start at an avatar's initials, or at the edge when the text is a `TextField`.
+    func dividerStartsAfterLeading(width: CGFloat, spacing: CGFloat = 12) -> some View {
+        alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + width + spacing }
     }
 
     /// The rounded background of a field tile, with an accent ring while it is being edited.
     func fieldTileSurface(isFocused: Bool = false) -> some View {
-        let shape = RoundedRectangle(cornerRadius: FieldTileMetrics.radius, style: .continuous)
-        return frame(maxWidth: .infinity, minHeight: FieldTileMetrics.minHeight, alignment: .leading)
-            .background(HomeTheme.surface, in: shape)
-            .overlay { shape.strokeBorder(HomeTheme.accent, lineWidth: isFocused ? 2 : 0) }
-            .contentShape(shape)
+        modifier(FieldTileSurface(isFocused: isFocused))
+    }
+}
+
+private struct FieldTileSurface: ViewModifier {
+    let isFocused: Bool
+    func body(content: Content) -> some View {
+        let surface = HomeTheme.cardShape
+        content
+            .fieldTileHeight()
+            .background(HomeTheme.surface, in: surface)
+            .overlay { surface.strokeBorder(HomeTheme.accent, lineWidth: isFocused ? 2 : 0) }
+            .contentShape(surface)
     }
 }

@@ -313,7 +313,7 @@ struct AddExpenseView: View {
                                     .multilineTextAlignment(.trailing)
                             }
                         }
-                        .cardRow()
+                        .formCardRow()
                     } header: {
                         Text("Split")
                     }
@@ -336,7 +336,7 @@ struct AddExpenseView: View {
             if FeatureFlags.places {
                 Section {
                     ExpenseLocationPicker(location: $location)
-                        .cardRow()
+                        .formCardRow()
                 } header: {
                     Text("Place")
                 }
@@ -351,7 +351,7 @@ struct AddExpenseView: View {
                         }
                     }
                     .tint(HomeTheme.accentFill)
-                    .cardRow(isLast: !isRepeating)
+                    .formCardRow()
 
                     if isRepeating {
                         Picker("Frequency", selection: $repeatPreset) {
@@ -359,25 +359,25 @@ struct AddExpenseView: View {
                                 Text(preset.displayName).tag(preset)
                             }
                         }
-                        .cardRow(isFirst: false, isLast: false)
+                        .formCardRow()
 
                         if repeatPreset == .custom {
                             Stepper(value: $repeatIntervalCount, in: 1...365, step: 1) {
                                 Text(repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount))
                             }
-                            .cardRow(isFirst: false, isLast: false)
+                            .formCardRow()
                             Picker("Unit", selection: $repeatInterval) {
                                 ForEach(RecurringIntervalUnit.allCases) { unit in
                                     Text(unit.pickerName)
                                         .tag(unit)
                                 }
                             }
-                            .cardRow(isFirst: false, isLast: false)
+                            .formCardRow()
                         }
 
                         Toggle("Ends", isOn: $repeatHasEndDate)
                             .tint(HomeTheme.accentFill)
-                            .cardRow(isFirst: false, isLast: !repeatHasEndDate)
+                            .formCardRow()
 
                         if repeatHasEndDate {
                             DatePicker(
@@ -386,7 +386,7 @@ struct AddExpenseView: View {
                                 in: spentAt...,
                                 displayedComponents: .date
                             )
-                            .cardRow(isFirst: false)
+                            .formCardRow()
                         }
                     }
                 } header: {
@@ -411,6 +411,7 @@ struct AddExpenseView: View {
         }
         // The first tiles have no section header, so the form's own top margin would leave a gap.
         .contentMargins(.top, 8, for: .scrollContent)
+        .listSectionSpacing(FieldTileMetrics.spacing)
         .scrollContentBackground(.hidden)
         .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
@@ -433,7 +434,10 @@ struct AddExpenseView: View {
             FloatingLabelField(title: "Note", label: "Note (optional)", text: $note, axis: .vertical)
                 .lineLimit(1...3)
         } else {
-            Button { showsPaywall = true } label: {
+            Button {
+                LoamFeedback.selection()
+                showsPaywall = true
+            } label: {
                 HStack {
                     Text("Note")
                         .foregroundStyle(HomeTheme.secondary)
@@ -443,7 +447,7 @@ struct AddExpenseView: View {
                 .padding(.horizontal, FieldTileMetrics.horizontalPadding)
                 .fieldTileSurface()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LoamPressStyle())
         }
     }
 
@@ -639,6 +643,7 @@ struct AddExpenseView: View {
                 )
             )
         }
+        .listSectionSpacing(FieldTileMetrics.spacing)
         .scrollContentBackground(.hidden)
         .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())

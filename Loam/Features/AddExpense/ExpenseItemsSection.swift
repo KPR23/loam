@@ -40,6 +40,7 @@ struct ExpenseItemsSection: View {
     static let scrollId = "expense-items"
 
     @FocusState private var focusedItem: UUID?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var participantIds: [UUID] { participants.map(\.userId) }
     private var canAssign: Bool { participants.count > 1 }
@@ -52,20 +53,26 @@ struct ExpenseItemsSection: View {
     var body: some View {
         if canAssign {
             Section {
-                Picker("Split by", selection: modeBinding) {
-                    ForEach(ItemSplitDraft.Mode.allCases, id: \.self) { mode in
-                        Text(mode.title).tag(mode)
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Four segments can't hold text this large, so it becomes a menu.
+                    Picker("Split by", selection: modeBinding) {
+                        ForEach(ItemSplitDraft.Mode.allCases, id: \.self) { mode in
+                            Text(mode.title).tag(mode)
+                        }
                     }
+                    .formCardRow()
+                } else {
+                    SplitModeControl(mode: modeBinding)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-                .pickerStyle(.segmented)
             } footer: {
                 if draft.losesItemsOnSave {
                     Label("Your items won't be saved with this split. Switch back to Items to keep them.", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                 }
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
 
             switch draft.mode {
             case .equal: equalSection
@@ -84,7 +91,9 @@ struct ExpenseItemsSection: View {
             get: { draft.mode },
             set: { mode in
                 LoamFeedback.selection()
-                draft.setMode(mode, totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId)
+                LoamMotion.animate {
+                    draft.setMode(mode, totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId)
+                }
             }
         )
     }
@@ -100,30 +109,27 @@ struct ExpenseItemsSection: View {
                 let isSharing = sharing.contains(person.userId)
                 Button {
                     LoamFeedback.selection()
-                    draft.toggleEqual(userId: person.userId, participants: participantIds)
+                    LoamMotion.animate { draft.toggleEqual(userId: person.userId, participants: participantIds) }
                 } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: isSharing ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundStyle(isSharing ? Color.accentColor : Color.secondary.opacity(0.55))
-                            .accessibilityHidden(true)
-                        AvatarView(userId: person.userId, size: 26, name: person.name)
+                    HStack(spacing: 12) {
+                        SelectableAvatar(userId: person.userId, name: person.name, isSelected: isSharing, isDimmed: !isSharing)
                         Text(person.name)
                             .foregroundStyle(isSharing ? .primary : .secondary)
                         Spacer()
                         Text(format(amounts[person.userId] ?? 0))
                             .monospacedDigit()
+                            .contentTransition(.numericText())
                             .foregroundStyle(.secondary)
                     }
+                    .fieldTileHeight()
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isSharing ? .isSelected : [])
-                .cardRow(isFirst: person.id == participants.first?.id, isLast: person.id == participants.last?.id)
+                .dividerStartsAfterLeading(width: SelectableAvatar.size)
+                .formCardRow(fillsHeight: true)
             }
-        } header: {
-            Text("Per person")
         } footer: {
             Text("Tap someone to leave them out. Use Items when everyone had something different.")
         }
@@ -142,10 +148,9 @@ struct ExpenseItemsSection: View {
                         set: { draft.setPercentage($0, for: person.userId, among: participantIds) }
                     )
                 )
-                .cardRow(isFirst: person.id == participants.first?.id, isLast: person.id == participants.last?.id)
+                .dividerStartsAfterLeading(width: SelectableAvatar.size)
+                .formCardRow()
             }
-        } header: {
-            Text("Percent")
         } footer: {
             if draft.completePercentages(participants: participantIds) == nil {
                 Text("Percentage shares must total 100%.")
@@ -170,10 +175,9 @@ struct ExpenseItemsSection: View {
                         set: { draft.exactAmounts[person.userId] = $0 }
                     )
                 )
-                .cardRow(isFirst: person.id == participants.first?.id, isLast: person.id == participants.last?.id)
+                .dividerStartsAfterLeading(width: SelectableAvatar.size)
+                .formCardRow()
             }
-        } header: {
-            Text("Amounts")
         } footer: {
             if totalMinor > 0, entered != totalMinor {
                 if entered > totalMinor {
@@ -199,38 +203,54 @@ struct ExpenseItemsSection: View {
                     currencyCode: currencyCode,
                     participants: participants,
                     focus: $focusedItem,
-                    onToggle: { draft.toggleItem(item.id, userId: $0, participants: participantIds) },
-                    onEveryone: { draft.assignItemToEveryone(item.id) }
+                    onToggle: { userId in LoamMotion.animate { draft.toggleItem(item.id, userId: userId, participants: participantIds) } },
+                    onEveryone: { LoamMotion.animate { draft.assignItemToEveryone(item.id) } }
                 )
-                .cardRow(isFirst: item.id == draft.items.first?.id, isLast: false)
+                .itemCardRow()
             }
             .onDelete { offsets in
                 LoamFeedback.tap()
                 draft.removeItems(atOffsets: offsets)
             }
 
-            Button(action: addItem) {
-                Label("Add item", systemImage: "plus.circle.fill")
-                    .foregroundStyle(Color.accentColor)
-            }
-            .disabled(draft.items.count >= ItemSplitDraft.maxItems)
-            .cardRow(isFirst: draft.items.isEmpty, isLast: !showsScanRow && !showsRestRow)
-
-            if let onScanned, showsScanRow {
-                ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
-                    Label("Scan receipt", systemImage: "doc.text.viewfinder")
-                        .foregroundStyle(Color.accentColor)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            // Side by side the two don't fit once the text is large.
+            let actions = dynamicTypeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                : AnyLayout(HStackLayout(spacing: 16))
+            actions {
+                Button(action: addItem) {
+                    Label("Add item", systemImage: "plus.circle.fill")
+                        .labelStyle(.prominentButton)
+                        .fontWeight(.medium)
+                        .fieldTileHeight()
+                        .contentShape(Rectangle())
                 }
-                .cardRow(isFirst: false, isLast: !showsRestRow)
+                .disabled(draft.items.count >= ItemSplitDraft.maxItems)
+
+                if let onScanned, showsScanRow {
+                    ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
+                        Label("Scan receipt", systemImage: "doc.text.viewfinder")
+                            .labelStyle(.prominentButton)
+                            .font(.subheadline)
+                            .foregroundStyle(HomeTheme.secondary)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                }
             }
+            .foregroundStyle(HomeTheme.accent)
+            // Without a style of its own a tap anywhere in the row would press both.
+            .buttonStyle(.borderless)
+            .dividerStartsAfterLeading(width: 0, spacing: 0)
+            .formCardRow(fillsHeight: true)
 
             if showsRestRow {
                 restRow
-                    .cardRow(isFirst: false)
+                    .itemCardRow()
             }
         } header: {
-            Text(canAssign ? "Who had what?" : "Items")
+            // In a split the selector right above already says these are the items.
+            if !canAssign { Text("Items") }
         } footer: {
             // One view, so the note sits under the hint instead of being dropped.
             VStack(alignment: .leading, spacing: 6) {
@@ -245,7 +265,7 @@ struct ExpenseItemsSection: View {
 
     /// What no item covers, split like any item.
     private var restRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text("The rest")
                 Spacer()
@@ -253,19 +273,18 @@ struct ExpenseItemsSection: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
+            .padding(.vertical, 6)
             if canAssign {
-                AssigneeChips(
+                AssigneePicker(
                     participants: participants,
                     assignees: draft.unlistedAssignees,
                     amountMinor: unlistedMinor,
                     currencyCode: currencyCode,
-                    onEveryone: { draft.assignUnlistedToEveryone() },
-                    onToggle: { draft.toggleUnlisted(userId: $0, participants: participantIds) }
+                    onEveryone: { LoamMotion.animate { draft.assignUnlistedToEveryone() } },
+                    onToggle: { userId in LoamMotion.animate { draft.toggleUnlisted(userId: userId, participants: participantIds) } }
                 )
             }
         }
-        .padding(.vertical, 2)
-        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         .accessibilityElement(children: .contain)
     }
 
@@ -298,16 +317,18 @@ struct ExpenseItemsSection: View {
     private var perPersonSection: some View {
         Section("Per person") {
             ForEach(shares, id: \.userId) { share in
-                HStack(spacing: 10) {
-                    AvatarView(userId: share.userId, size: 26, name: name(of: share.userId))
+                HStack(spacing: 12) {
+                    AvatarView(userId: share.userId, size: SelectableAvatar.size, name: name(of: share.userId))
                     Text(name(of: share.userId))
                     Spacer()
                     Text(format(share.amountMinor))
                         .monospacedDigit()
+                        .contentTransition(.numericText())
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
-                .cardRow(isFirst: share.userId == shares.first?.userId, isLast: share.userId == shares.last?.userId)
+                .dividerStartsAfterLeading(width: SelectableAvatar.size)
+                .formCardRow()
             }
         }
     }
@@ -328,12 +349,66 @@ struct ExpenseItemsSection: View {
 
     private func addItem() {
         LoamFeedback.tap()
-        focusedItem = draft.addItem()
+        LoamMotion.animate { focusedItem = draft.addItem() }
+    }
+}
+
+private extension View {
+    /// A receipt line in the items' card, taller than a one-line row, with a divider across the whole text.
+    func itemCardRow() -> some View {
+        padding(.vertical, 4)
+            .dividerStartsAfterLeading(width: 0, spacing: 0)
+            .formCardRow()
+    }
+}
+
+/// The system's segmented control at the height of a button. SwiftUI's own always stays at its small default.
+private struct SplitModeControl: UIViewRepresentable {
+    @Binding var mode: ItemSplitDraft.Mode
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private let modes = Array(ItemSplitDraft.Mode.allCases)
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl(items: modes.map { String(localized: $0.title) })
+        control.accessibilityLabel = String(localized: "Split by")
+        control.apportionsSegmentWidthsByContent = true
+        control.addAction(UIAction { [weak control, coordinator = context.coordinator] _ in
+            guard let control else { return }
+            coordinator.onSelect(control.selectedSegmentIndex)
+        }, for: .valueChanged)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.onSelect = { index in
+            if modes.indices.contains(index) { mode = modes[index] }
+        }
+        // Past 18 points the four Polish titles no longer fit side by side on the narrowest iPhone.
+        let size = min(UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: 15, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))), 18)
+        if context.coordinator.fontSize != size {
+            context.coordinator.fontSize = size
+            control.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: size, weight: .medium)], for: .normal)
+            control.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: size, weight: .semibold)], for: .selected)
+        }
+        let index = modes.firstIndex(of: mode) ?? 0
+        if control.selectedSegmentIndex != index { control.selectedSegmentIndex = index }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: 48)
+    }
+
+    @MainActor
+    final class Coordinator {
+        var onSelect: (Int) -> Void = { _ in }
+        var fontSize: CGFloat = 0
     }
 }
 
 private extension ItemSplitDraft.Mode {
-    var title: LocalizedStringKey {
+    var title: LocalizedStringResource {
         switch self {
         case .equal: "Equally"
         case .percentages: "Percent"
@@ -362,8 +437,8 @@ private struct AmountRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            AvatarView(userId: person.userId, size: 26, name: person.name)
+        HStack(spacing: 12) {
+            AvatarView(userId: person.userId, size: SelectableAvatar.size, name: person.name)
             Text(person.name)
             Spacer()
             TextField("0,00", text: Binding(
@@ -393,8 +468,8 @@ private struct PercentageRow: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
-            AvatarView(userId: person.userId, size: 26, name: person.name)
+        HStack(spacing: 12) {
+            AvatarView(userId: person.userId, size: SelectableAvatar.size, name: person.name)
             Text(person.name)
             Spacer()
             TextField("0", text: Binding(
@@ -448,7 +523,7 @@ private struct ExpenseItemRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
             // At accessibility text sizes a line of its own keeps both readable.
             let fields = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
@@ -474,7 +549,7 @@ private struct ExpenseItemRow: View {
                 .tapsToFocus($amountFocused)
             }
             if participants.count > 1 {
-                AssigneeChips(
+                AssigneePicker(
                     participants: participants,
                     assignees: item.assigneeIds,
                     amountMinor: item.amountMinor,
@@ -484,9 +559,6 @@ private struct ExpenseItemRow: View {
                 )
             }
         }
-        .padding(.vertical, 2)
-        // Without this the line under the row starts at its first Text.
-        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 
     private var amountBinding: Binding<String> {
@@ -500,10 +572,10 @@ private struct ExpenseItemRow: View {
     }
 }
 
-/// An "everyone" chip and one per person, only the picked ones filled, and what it comes to under them.
+/// An "Everyone" chip and an avatar per person, the picked ones checked, with what it comes to beside them.
 /// Everyone is the default; tapping a person makes the item theirs alone, and tapping more people
 /// shares it between them.
-struct AssigneeChips: View {
+struct AssigneePicker: View {
     let participants: [ItemParticipant]
     /// Nil for everyone.
     let assignees: [UUID]?
@@ -511,6 +583,8 @@ struct AssigneeChips: View {
     let currencyCode: String
     let onEveryone: () -> Void
     let onToggle: (UUID) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Who it is split among, by the same rule the shares use.
     private var sharing: [ItemParticipant] {
@@ -521,51 +595,63 @@ struct AssigneeChips: View {
     private var isEveryone: Bool { sharing.count == participants.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let layout = dynamicTypeSize >= .xxLarge
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    chip(isSelected: isEveryone, action: onEveryone) {
-                        Text("Everyone")
-                            .padding(.leading, 6)
-                    }
-                    ForEach(participants) { person in
-                        chip(isSelected: !isEveryone && sharing.contains(person)) {
-                            onToggle(person.userId)
-                        } label: {
-                            AvatarView(userId: person.userId, size: 24, name: person.name)
-                                .accessibilityHidden(true)
-                            Text(person.name)
-                        }
-                    }
+                HStack(spacing: 4) {
+                    everyoneChip
+                    ForEach(participants, content: personButton)
                 }
-                .padding(.vertical, 1)
+                // Room for the checkmark of the last person.
+                .padding(.trailing, 4)
             }
-            .scrollClipDisabled()
-
             if amountMinor >= sharing.count {
                 caption
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+                    .frame(maxWidth: dynamicTypeSize >= .xxLarge ? nil : 150, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }
 
-    private func chip(isSelected: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> some View) -> some View {
+    private var everyoneChip: some View {
         Button {
             LoamFeedback.selection()
-            action()
+            onEveryone()
         } label: {
-            HStack(spacing: 6, content: label)
+            Text("Everyone")
                 .font(.footnote.weight(.semibold))
                 .lineLimit(1)
-                .padding(.leading, 5)
-                .padding(.trailing, 11)
-                .frame(minHeight: 34)
-                .foregroundStyle(isSelected ? Color.white : Color.secondary)
-                .background(isSelected ? HomeTheme.accentFill : HomeTheme.tileEmpty, in: Capsule())
+                .padding(.horizontal, 12)
+                .frame(minHeight: SelectableAvatar.size)
+                .foregroundStyle(isEveryone ? Color.white : Color.secondary)
+                .background(isEveryone ? HomeTheme.accentFill : HomeTheme.tileEmpty, in: Capsule())
+                .frame(minHeight: 44)
+                .padding(.trailing, 4)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(isEveryone ? .isSelected : [])
+    }
+
+    private func personButton(_ person: ItemParticipant) -> some View {
+        let isPicked = !isEveryone && sharing.contains(person)
+        return Button {
+            LoamFeedback.selection()
+            onToggle(person.userId)
+        } label: {
+            SelectableAvatar(userId: person.userId, name: person.name, isSelected: isPicked, isDimmed: !isEveryone && !isPicked)
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(person.name)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 
     @ViewBuilder
