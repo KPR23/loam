@@ -456,7 +456,8 @@ private extension View {
     }
 }
 
-/// The Ask Loam bar. Expanded it reads like a text field above the tab bar; inline, in the minimized bar, only its icon.
+/// The Ask Loam bar. Expanded it reads like a text field above the tab bar; inline, in the
+/// minimized bar, there is only room for the name.
 @available(iOS 26.0, *)
 private struct AskLoamAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
@@ -466,12 +467,17 @@ private struct AskLoamAccessory: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
-                if placement != .inline {
+                if placement == .inline {
+                    Text("Ask Loam")
+                        .fontWeight(.medium)
+                } else {
                     Text("Ask about your spending")
                         .foregroundStyle(.secondary)
                     Spacer()
                 }
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
