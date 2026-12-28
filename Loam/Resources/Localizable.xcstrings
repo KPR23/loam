@@ -2588,6 +2588,16 @@
         }
       }
     },
+    "Your items are kept. Add people to split them.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozycje zostają. Dodaj osoby, żeby je podzielić."
+          }
+        }
+      }
+    },
     "Your items won't be saved with this split. Switch back to Items to keep them.": {
       "localizations": {
         "pl": {
