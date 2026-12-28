@@ -59,7 +59,9 @@ enum HomeTheme {
     static let secondary = Color.secondary
     static let tertiary = Color(.tertiaryLabel)
 
-    /// The user-selected accent, shared by tabs, actions, and controls.
+    /// The user-selected accent. It marks four things and nothing else: a screen's main action (Next, Save),
+    /// what is selected (tab, switch, checkmark), what is new or waits for a reply, and links. Navigation, Cancel,
+    /// secondary buttons and decorative icons use `text` or `secondary`.
     static var accent: Color { accentChoice.color }
 
     /// The accent for fills that carry white text or icons: prominent buttons, swipe actions,
@@ -108,6 +110,7 @@ struct SheetCloseButton: View {
             Label("Close", systemImage: "xmark")
         }
         .labelStyle(.iconOnly)
+        .tint(HomeTheme.text)
     }
 }
 
@@ -225,7 +228,7 @@ struct LoamEmptyState<Action: View>: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            CategoryIconTile(systemImage: systemImage, color: HomeTheme.accent, size: 64)
+            CategoryIconTile(systemImage: systemImage, size: 64)
             VStack(spacing: 6) {
                 Text(title)
                     .font(.system(.title3, design: .rounded).weight(.semibold))

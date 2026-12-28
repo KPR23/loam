@@ -136,9 +136,11 @@ struct HomeView: View {
                         period: expenseStore.period,
                         onPickMonth: { showMonthPicker = true }
                     )
+                    .tint(HomeTheme.text)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     HomeTopBarSearchButton(onSearch: openSearch)
+                        .tint(HomeTheme.text)
                 }
             }
             // The month-over-month comparison moves on a day at midnight in Loam's time zone, which can
@@ -390,7 +392,7 @@ struct HomeView: View {
 
                 Button("Cancel", action: closeSearch)
                     .font(.body)
-                    .foregroundStyle(HomeTheme.accent)
+                    .foregroundStyle(HomeTheme.text)
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)

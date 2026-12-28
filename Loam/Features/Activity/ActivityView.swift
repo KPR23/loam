@@ -65,6 +65,7 @@ struct ActivityView: View {
                         } label: {
                             Text("Mark all read")
                         }
+                        .tint(HomeTheme.text)
                     }
                 }
             }
@@ -135,7 +136,7 @@ struct ActivityView: View {
         Section {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 12) {
-                    CategoryIconTile(systemImage: "bell.badge.fill", color: HomeTheme.accent)
+                    CategoryIconTile(systemImage: "bell.badge.fill")
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Get notified")

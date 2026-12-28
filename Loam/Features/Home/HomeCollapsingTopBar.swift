@@ -270,6 +270,7 @@ struct MonthPickerSheet: View {
                     Button("This month") {
                         selectCurrentMonth()
                     }
+                    .tint(HomeTheme.text)
                     .disabled(isCurrentMonthSelected)
                 }
                 ToolbarItem(placement: .confirmationAction) {

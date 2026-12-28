@@ -156,6 +156,7 @@ struct ProposeEditSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { LoamFeedback.tap(); dismiss() }
+                        .tint(HomeTheme.text)
                         .disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
