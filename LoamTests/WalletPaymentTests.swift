@@ -35,7 +35,8 @@ final class WalletPaymentTests: LocalStorageTestCase {
     }
 
     func testFallbackNormalizesTerminalCodesAcrossMerchants() async throws {
-        for (raw, expected) in [("zabka Nkd0342", "Żabka"), ("Orlen xyz234", "Orlen"), ("Corner Books POS8132", "Corner Books")] {
+        for (raw, expected) in [("zabka Nkd0342", "Żabka"), ("Orlen xyz234", "Orlen"), ("Corner Books POS8132", "Corner Books"),
+                                ("Lidl 1099 Kasa 7 Sco", "Lidl"), ("BIEDRONKA KASA 12", "BIEDRONKA"), ("Lidl 1099 SCO", "Lidl")] {
             let rawPayment = try WalletPayment.make(amount: 5, currencyCode: "PLN", merchant: raw, category: nil, paidAt: Date())
             let correction = await rawPayment.merchantTitleCorrection { _ in nil }
             XCTAssertEqual(correction?.correctedTitle, expected, raw)
@@ -44,7 +45,7 @@ final class WalletPaymentTests: LocalStorageTestCase {
     }
 
     func testFallbackPreservesAmbiguousNames() async throws {
-        for raw in ["Galeria Żabka", "Apteka Gemini", "Studio 54", "Café A24", "123 ABC123"] {
+        for raw in ["Galeria Żabka", "Apteka Gemini", "Studio 54", "Café A24", "123 ABC123", "Kasa Teatru", "Kasa 7", "Lidl 1099"] {
             let rawPayment = try WalletPayment.make(amount: 5, currencyCode: "PLN", merchant: raw, category: nil, paidAt: Date())
             let correction = await rawPayment.merchantTitleCorrection { _ in nil }
             XCTAssertNil(correction, raw)
@@ -59,6 +60,13 @@ final class WalletPaymentTests: LocalStorageTestCase {
         }
         XCTAssertEqual(correction?.correctedTitle, "Kawiarnia Lis")
         XCTAssertEqual(correction?.usedAppleIntelligence, true)
+    }
+
+    func testATillNumberIsRemovedWhenTheModelCopiesTheInput() async throws {
+        let payment = try WalletPayment.make(amount: 5, currencyCode: "PLN", merchant: "Lidl 1099 Kasa 7 Sco", category: nil, paidAt: Date())
+        let correction = await payment.merchantTitleCorrection { $0 }
+        XCTAssertEqual(correction?.correctedTitle, "Lidl")
+        XCTAssertEqual(correction?.usedAppleIntelligence, false)
     }
 
     func testNormalizationRejectsAnInventedMerchant() async throws {

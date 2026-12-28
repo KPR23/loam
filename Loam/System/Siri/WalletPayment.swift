@@ -117,6 +117,7 @@ private enum WalletMerchantName {
             "zabka Nkd0342" -> "Żabka"
             "ORLEN XYZ234" -> "Orlen"
             "Corner Books STORE #12" -> "Corner Books"
+            "Biedronka 4021 Kasa 3" -> "Biedronka"
             "GREEN STREET MARKET TERMINAL 09" -> "Green Street Market"
             "Studio 54" -> "Studio 54"
             "Uber Eats" -> "Uber Eats"
@@ -136,17 +137,27 @@ private enum WalletMerchantName {
            name.rangeOfCharacter(from: .newlines.union(.controlCharacters)) == nil,
            name.contains(where: \.isLetter),
            containsMerchantName(name, in: merchant) {
-            return (canonicalBrand(name), name != merchant)
+            // Unsure, the model copies the input, so its answer can still end in a till number.
+            return (canonicalBrand(withoutTerminalSuffix(name)), name != merchant)
         }
+        return (canonicalBrand(withoutTerminalSuffix(merchant)), false)
+    }
 
-        // Recognize an isolated terminal code, like NKD0342 or XYZ234, without guessing at words.
-        if let suffix = merchant.range(of: #"\s+[A-Za-z]{3,}[0-9]{3,}$"#, options: .regularExpression) {
+    /// Endings that can only be a terminal, never part of a name: an isolated code (NKD0342, XYZ234),
+    /// or a till with the store number before it ("Lidl 1099 Kasa 7 Sco", SCO being self-checkout).
+    private static let terminalSuffixes = [
+        #"\s+[A-Za-z]{3,}[0-9]{3,}$"#,
+        #"(?i)(\s+[0-9]{3,})?\s+kasa\s+[0-9]+(\s+sco)?$"#,
+        #"(?i)\s+[0-9]{3,}\s+sco$"#,
+    ]
+
+    private static func withoutTerminalSuffix(_ merchant: String) -> String {
+        for pattern in terminalSuffixes {
+            guard let suffix = merchant.range(of: pattern, options: .regularExpression) else { continue }
             let name = merchant[..<suffix.lowerBound]
-            if name.contains(where: \.isLetter) {
-                return (canonicalBrand(String(name)), false)
-            }
+            if name.contains(where: \.isLetter) { return String(name) }
         }
-        return (canonicalBrand(merchant), false)
+        return merchant
     }
 
     private static func containsMerchantName(_ name: String, in merchant: String) -> Bool {
