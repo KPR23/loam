@@ -62,6 +62,32 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertNil(draft.savedItems(myUserId: me).first?.assigneeIds, "Nobody to assign to in a personal expense")
     }
 
+    func testItemsOfAnExpenseThatIsOnlyMineAreSavedAndWaitForPeople() {
+        var draft = ItemSplitDraft()
+        let receipt = ExpenseItemRecord(name: "Soup", amountMinor: 1500)
+        draft.items = [receipt]
+        draft.mode = .items
+
+        XCTAssertFalse(draft.soloItemsNeedFixing(totalMinor: 2000))
+        XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Soup"])
+
+        draft.partnerIds = [bob]
+        XCTAssertEqual(draft.mode, .items)
+        XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Soup"])
+    }
+
+    func testItemsThatStopASoloExpenseFromSavingNeedFixing() {
+        var draft = ItemSplitDraft()
+        draft.items = [ExpenseItemRecord(name: "Soup", amountMinor: 1500)]
+
+        XCTAssertTrue(draft.soloItemsNeedFixing(totalMinor: 1000))
+        // No amount typed yet isn't the items' fault.
+        XCTAssertFalse(draft.soloItemsNeedFixing(totalMinor: 0))
+
+        draft.partnerIds = [bob]
+        XCTAssertFalse(draft.soloItemsNeedFixing(totalMinor: 1000))
+    }
+
     func testSharesFollowTheItems() {
         let beer = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
         let draft = draft(items: [beer])
