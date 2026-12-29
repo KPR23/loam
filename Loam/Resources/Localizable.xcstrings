@@ -2822,16 +2822,6 @@
         }
       }
     },
-    "Who had what?": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kto co miał?"
-          }
-        }
-      }
-    },
     "The rest": {
       "comment": "The part of an expense's amount that none of its items cover.",
       "localizations": {
