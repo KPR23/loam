@@ -559,7 +559,7 @@ struct HomeView: View {
     private var expenseList: some View {
         if isLoadingMonth {
             Section {
-                SkeletonRows()
+                SkeletonRows(showsCaption: false)
             } header: {
                 daySectionHeader(title: Text(verbatim: "0000000000"), total: Text(verbatim: "000000"))
                     .redacted(reason: .placeholder)
