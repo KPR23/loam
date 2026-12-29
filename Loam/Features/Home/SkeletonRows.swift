@@ -3,20 +3,7 @@ import SwiftUI
 /// Placeholder rows for a list's first load, shaped like the rows they stand in for so the
 /// content lands without the layout jumping.
 struct SkeletonRows: View {
-    enum Leading {
-        /// A category glyph, as on expense and history rows.
-        case icon
-        /// A person's avatar of the given diameter.
-        case avatar(CGFloat)
-
-        var isIcon: Bool {
-            if case .icon = self { return true }
-            return false
-        }
-    }
-
     var count = 5
-    var leading: Leading = .icon
     /// Whether rows carry a trailing amount.
     var showsAmount = true
 
@@ -27,7 +14,7 @@ struct SkeletonRows: View {
     var body: some View {
         ForEach(0..<count, id: \.self) { index in
             row(index)
-                .listRowInsets(leading.isIcon ? HomeTheme.rowInsets : nil)
+                .listRowInsets(HomeTheme.rowInsets)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Loading")
                 .accessibilityHidden(index > 0)
@@ -35,16 +22,9 @@ struct SkeletonRows: View {
     }
 
     private func row(_ index: Int) -> some View {
-        HStack(spacing: 12) {
-            switch leading {
-            case .icon:
-                // Matches CategoryIconTile, so rows don't shift when they load.
-                RoundedRectangle(cornerRadius: HomeTheme.rowTileRadius, style: .continuous)
-                    .frame(width: 36, height: 36)
-            case .avatar(let size):
-                Circle()
-                    .frame(width: size, height: size)
-            }
+        HStack(spacing: ListMark.spacing) {
+            Circle()
+                .frame(width: ListMark.size, height: ListMark.size)
 
             VStack(alignment: .leading, spacing: 7) {
                 bar(width: Self.titleWidths[index % Self.titleWidths.count], height: 13)
@@ -58,7 +38,6 @@ struct SkeletonRows: View {
             }
         }
         .foregroundStyle(HomeTheme.tileEmpty)
-        .padding(.vertical, leading.isIcon ? 0 : 4)
         .skeletonPulse()
     }
 
@@ -93,6 +72,6 @@ extension View {
 #Preview {
     List {
         Section { SkeletonRows() }
-        Section { SkeletonRows(count: 3, leading: .avatar(40)) }
+        Section { SkeletonRows(count: 3) }
     }
 }

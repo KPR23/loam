@@ -12,16 +12,7 @@ struct NotificationSettingsView: View {
             Section {
                 ForEach(NotificationCategory.allCases) { category in
                     Toggle(isOn: binding(for: category)) {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(category.title)
-                                Text(category.detail)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            CategoryIconTile(systemImage: category.symbolName, size: 30)
-                        }
+                        ListRow(Text(category.title), mark: ListMark(.icon(category.symbolName)), detail: Text(category.detail))
                     }
                     .tint(HomeTheme.accentFill)
                 }
@@ -30,7 +21,7 @@ struct NotificationSettingsView: View {
             } footer: {
                 Text("These match what appears in your Activity tab. Your own actions never notify you.")
             }
-            .listCardRow()
+            .listRowCard()
             .disabled(pushStore.permission != .allowed || pushStore.preferencesState != .loaded)
 
             if pushStore.preferencesState == .failed {
@@ -70,11 +61,8 @@ struct NotificationSettingsView: View {
             .listCardRow()
         case .denied:
             Section {
-                Label {
-                    Text("Notifications are off for Loam")
-                } icon: {
-                    CategoryIconTile(systemImage: "bell.slash", size: 30)
-                }
+                ListRow("Notifications are off for Loam", symbol: "bell.slash")
+                    .listRowInsets(HomeTheme.rowInsets)
                 Button("Open iOS Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                 }

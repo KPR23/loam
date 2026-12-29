@@ -94,6 +94,39 @@ struct FieldTileLabel<Value: View>: View {
     }
 }
 
+/// A field that shows its value but can't be edited. It is flatter and paler than the others and has a lock, so nobody
+/// tries to type in it. A long press still copies the value.
+struct ReadOnlyFieldTile: View {
+    let title: LocalizedStringKey
+    let value: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.footnote)
+                Text(value)
+                    .font(.system(.body, design: .rounded))
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+            .lineLimit(1)
+            .padding(.vertical, FieldTileMetrics.verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "lock.fill")
+                .font(.footnote)
+                .accessibilityHidden(true)
+        }
+        // Paler than an editable value, yet darker than the secondary gray, which is hard to read on this fill.
+        .foregroundStyle(HomeTheme.text.opacity(0.62))
+        .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+        .fieldTileHeight()
+        .background(HomeTheme.surface.opacity(0.5), in: HomeTheme.cardShape)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// A day on a field tile; tapping it opens a calendar.
 struct DateFieldTile: View {
     let title: LocalizedStringKey
@@ -137,7 +170,10 @@ struct MenuFieldTile<Items: View>: View {
             items
         } label: {
             HStack(spacing: 8) {
-                FieldTileLabel(title: title) { Text(value) }
+                FieldTileLabel(title: title) {
+                    // Half a row on a narrow iPhone is tight for "Every 3 months" at larger text.
+                    Text(value).minimumScaleFactor(0.75)
+                }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
@@ -231,24 +267,14 @@ struct SelectableAvatar: View {
     let isSelected: Bool
     /// Fades someone who was left out, where the others are in.
     var isDimmed = false
-    static let size: CGFloat = 32
+    var size = ListMark.size
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        AvatarView(userId: userId, size: Self.size, name: name)
+        AvatarView(userId: userId, size: size, name: name)
             .opacity(isDimmed ? 0.4 : 1)
-            .overlay(alignment: .bottomTrailing) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 8, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .frame(width: 16, height: 16)
-                    .background(HomeTheme.accentFill, in: Circle())
-                    .overlay { Circle().stroke(HomeTheme.surface, lineWidth: 2) }
-                    .offset(x: 4, y: 4)
-                    .scaleEffect(isSelected ? 1 : 0.4)
-                    .opacity(isSelected ? 1 : 0)
-            }
+            .markBadge("checkmark", color: HomeTheme.accentFill, isShown: isSelected)
             .animation(reduceMotion ? nil : LoamMotion.smooth, value: isSelected)
             .animation(reduceMotion ? nil : LoamMotion.smooth, value: isDimmed)
             .accessibilityHidden(true)
@@ -281,18 +307,19 @@ extension View {
     }
 
     /// A row of a form's card: as tall as a field tile, with its divider ending where the row's content does.
-    /// Pass `fillsHeight` when the content already takes the whole height, as a button should.
-    func formCardRow(fillsHeight: Bool = false) -> some View {
+    /// Pass `fillsHeight` when the content already takes the whole height, as a button should, and `hasMark` when
+    /// it starts with a `ListMark` or an avatar of that size, to line it up with the app's other lists.
+    func formCardRow(fillsHeight: Bool = false, hasMark: Bool = false) -> some View {
         padding(.vertical, fillsHeight ? 0 : FieldTileMetrics.verticalPadding)
             .fieldTileHeight()
-            .listRowInsets(EdgeInsets(top: 0, leading: FieldTileMetrics.horizontalPadding, bottom: 0, trailing: FieldTileMetrics.horizontalPadding))
+            .listRowInsets(EdgeInsets(top: 0, leading: hasMark ? HomeTheme.rowPadding : FieldTileMetrics.horizontalPadding, bottom: 0, trailing: FieldTileMetrics.horizontalPadding))
             .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
             .listCardRow()
     }
 
     /// Starts a row's divider at its text, after a leading avatar or icon of `width`.
     /// Without it the list may start at an avatar's initials, or at the edge when the text is a `TextField`.
-    func dividerStartsAfterLeading(width: CGFloat, spacing: CGFloat = 12) -> some View {
+    func dividerStartsAfterLeading(width: CGFloat = ListMark.size, spacing: CGFloat = ListMark.spacing) -> some View {
         alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + width + spacing }
     }
 

@@ -228,7 +228,7 @@ struct PersonBalanceView: View {
                         .font(.subheadline.weight(.semibold))
                         .textCase(nil)
                 }
-                .listCardRow()
+                .listRowCard()
             }
         }
     }
@@ -280,21 +280,17 @@ private struct BalanceHistoryRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            icon
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.displayTitle)
-                    .font(.system(.body, design: .rounded).weight(.medium))
-                    .foregroundStyle(HomeTheme.text)
-                    .lineLimit(2)
-                Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
-                    .font(.caption)
-                    .foregroundStyle(HomeTheme.secondary)
-            }
-
-            Spacer(minLength: 8)
-
+        ListRowLayout {
+            mark
+        } content: {
+            Text(entry.displayTitle)
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(HomeTheme.text)
+                .lineLimit(2)
+            Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
+                .font(.system(.caption, design: .rounded))
+                .foregroundStyle(HomeTheme.secondary)
+        } trailing: {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(amountText)
                     .font(.system(.body, design: .rounded).weight(.semibold))
@@ -306,21 +302,18 @@ private struct BalanceHistoryRow: View {
                     .foregroundStyle(statusColor)
             }
         }
-        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private var icon: some View {
+    private var mark: ListMark {
         if entry.kind == .purchase {
             let category = entry.category ?? .other
-            CategoryIconTile(systemImage: category.systemImage, color: category.color)
-        } else {
-            CategoryIconTile(
-                systemImage: entry.kind == .reversal ? "arrow.uturn.backward.circle.fill" : "\(RepaymentRecord.symbolName).circle.fill",
-                color: entry.kind == .reversal ? HomeTheme.tertiary : BalanceTone.color(for: -entry.amountMinor)
-            )
+            return ListMark(.icon(category.systemImage, color: category.color))
         }
+        return ListMark(.icon(
+            entry.kind == .reversal ? "arrow.uturn.backward" : RepaymentRecord.symbolName,
+            color: entry.kind == .reversal ? HomeTheme.tertiary : BalanceTone.color(for: -entry.amountMinor)
+        ))
     }
 
     /// Short enough to sit under the amount; the page title already names the person.

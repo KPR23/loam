@@ -90,13 +90,9 @@ struct FriendsView: View {
             } footer: {
                 if connectionStore.connections.isEmpty {
                     Text("Friends only see expenses you share with them. People without an account are tracked by you alone.")
-                } else {
-                    Text(connectionStore.connections.contains(where: \.isPlaceholder)
-                         ? "Tap someone without an account to rename them. Swipe a friend to remove them. Past shared expenses stay in your history."
-                         : "Swipe a friend to remove them. Past shared expenses stay in your history.")
                 }
             }
-            .listCardRow()
+            .listRowCard()
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
@@ -155,32 +151,11 @@ struct FriendsView: View {
 private struct FriendRow: View {
     let friend: SplitPartnerOption
     var body: some View {
-        HStack(spacing: 12) {
-            AvatarView(userId: friend.userId, size: 36, name: friend.displayName)
-            Text(friend.displayName)
-                .foregroundStyle(HomeTheme.text)
-            Spacer(minLength: 0)
-            if friend.isPlaceholder {
-                Text("No account")
-                    .font(.caption)
-                    .foregroundStyle(HomeTheme.secondary)
-            }
-        }
-        .contentShape(Rectangle())
-    }
-}
-
-/// "Add without an account", marked PRO for accounts on the free plan.
-struct AddWithoutAccountRow: View {
-    let showsProBadge: Bool
-    var body: some View {
-        HStack {
-            ProfileRow("Add without an account", symbol: "person.crop.circle.badge.plus")
-            if showsProBadge {
-                Spacer(minLength: 8)
-                ProBadge()
-            }
-        }
+        ListRow(
+            Text(friend.displayName),
+            mark: ListMark(.person(friend.userId, name: friend.displayName)),
+            detail: friend.isPlaceholder ? Text("No account") : nil
+        )
     }
 }
 
@@ -205,26 +180,19 @@ private struct CompactEntrySheet<Field: View>: View {
                     .multilineTextAlignment(.center)
             }
             field
-                .font(.system(.title3, design: .rounded, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .padding(.vertical, 14)
-                .padding(.horizontal, 16)
-                .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             HStack(spacing: 12) {
                 Button("Cancel", role: .cancel, action: onCancel)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.loamSecondary)
                 Button(actionTitle, action: onAction)
-                    .buttonStyle(.borderedProminent)
-                    .tint(HomeTheme.accentFill)
+                    .buttonStyle(.loamPrimary)
                     .disabled(actionDisabled)
             }
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
         .padding(.bottom, 12)
+        .frame(maxHeight: .infinity)
+        .background(HomeTheme.background.ignoresSafeArea())
         .presentationDetents([.height(300)])
         .presentationDragIndicator(.visible)
     }
@@ -242,7 +210,6 @@ private struct RenamePlaceholderPrompt: ViewModifier {
     @State private var showsPaywall = false
     /// Who to rename once the paywall closes with Pro.
     @State private var pendingFriend: SplitPartnerOption?
-    @FocusState private var isFocused: Bool
 
     func body(content: Content) -> some View {
         content
@@ -256,12 +223,10 @@ private struct RenamePlaceholderPrompt: ViewModifier {
                     onCancel: { self.friend = nil },
                     onAction: { Task { await save(friend) } }
                 ) {
-                    TextField("Name", text: $name)
+                    FloatingLabelField(title: "Name", text: $name, focusesOnAppear: true)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .onSubmit { Task { await save(friend) } }
-                        .focused($isFocused)
-                        .onAppear { isFocused = true }
                 }
             }
             .proPaywall(isPresented: $showsPaywall, source: "friend_rename") {
