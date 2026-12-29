@@ -84,13 +84,13 @@ struct RepaymentSheet: View {
                         message: balances.isEmpty
                             ? String(localized: "Nobody owes anything right now.")
                             : String(localized: "It was settled or updated while you were away. Choose who it was with."),
-                        systemImage: "checkmark.circle"
+                        illustration: balances.isEmpty ? .emptySettled : .emptyBalances
                     ) {
                         if !balances.isEmpty {
                             Menu {
                                 recipientOptions
                             } label: {
-                                Label("Choose a person", systemImage: "person.crop.circle")
+                                Label("Choose a person", systemImage: "person.crop.circle.fill")
                                     .labelStyle(.iconAndText)
                                     .fontWeight(.semibold)
                             }

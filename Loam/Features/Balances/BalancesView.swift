@@ -39,6 +39,8 @@ struct BalancesView: View {
             && SupabaseClientProvider.shared != nil
     }
 
+    @State private var listHeight: CGFloat = 0
+
     var body: some View {
         NavigationStack {
             List {
@@ -54,8 +56,8 @@ struct BalancesView: View {
                     }
                     .listRowCard()
                 } else if isEmpty {
-                    Section { emptyState }
-                    .listCardRow()
+                    Section { emptyState.centeredEmptyState(listHeight: listHeight) }
+                    .emptyStateRow()
                 } else {
                     Section {
                         BalancesHero(balances: netBalances, hasManaged: snapshot.managed?.isEmpty == false)
@@ -100,6 +102,7 @@ struct BalancesView: View {
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
+            .readsVisibleHeight($listHeight)
             .navigationTitle("Balances")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: BalancePerson.self) { person in
@@ -225,12 +228,12 @@ struct BalancesView: View {
         LoamEmptyState(
             title: String(localized: "No balances yet"),
             message: String(localized: "Connect with a friend using a code, then split an expense with them. Once they accept it, who owes whom shows up here."),
-            systemImage: "person.2"
+            illustration: .emptyBalances
         ) {
             Button {
                 showAddFriend = true
             } label: {
-                Label("Add a friend", systemImage: "person.badge.plus")
+                Label("Add a friend", systemImage: "person.fill.badge.plus")
                     .labelStyle(.iconAndText)
                     .fontWeight(.semibold)
             }

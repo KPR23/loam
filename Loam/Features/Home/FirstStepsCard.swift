@@ -11,6 +11,8 @@ struct FirstStepsCard: View {
     var onAddExpense: () -> Void
     var onInviteFriend: () -> Void
     var onSeeBalances: () -> Void
+    /// The card's content height, 0 while it is hidden.
+    @Binding var height: CGFloat
 
     @State private var progress = FirstStepsProgress()
     /// False until this account's saved progress is read, so a finished card never flashes.
@@ -37,6 +39,8 @@ struct FirstStepsCard: View {
                         }
                     }
                     .padding(.vertical, 6)
+                    .readsHeight($height)
+                    .onDisappear { height = 0 }
                 }
                 .listCardRow()
             }

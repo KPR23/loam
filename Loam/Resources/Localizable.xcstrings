@@ -7061,12 +7061,12 @@
         }
       }
     },
-    "No friends yet.": {
+    "No friends yet": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brak znajomych."
+            "value": "Nie masz jeszcze znajomych"
           }
         }
       }

@@ -53,27 +53,42 @@ struct HomeView: View {
         ToastCenter.shared.setUpdating(true)
     }
 
+    @State private var listHeight: CGFloat = 0
+    @State private var firstStepsHeight: CGFloat = 0
+
+    /// What an empty month still shows over its empty state.
+    private var heightAboveEmptyState: CGFloat {
+        // Splits waiting for an answer come first, so the empty state just follows them.
+        let proposals = authSession.userId.map { expenseStore.incomingProposals(for: $0) } ?? []
+        if !expenseStore.pendingAcceptanceExpenses.isEmpty || !proposals.isEmpty { return listHeight }
+        // A card's own padding and the gap under it, then the Add button past months keep on top.
+        let firstSteps = firstStepsHeight > 0 ? firstStepsHeight + 47 : 0
+        return firstSteps + (showsStandaloneAddExpenseButton ? 70 : 0)
+    }
+
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    MonthlySpendHero(
-                        amount: expenseStore.summary.totalMine,
-                        categoryBreakdown: expenseStore.summary.categoryBreakdown,
-                        comparison: expenseStore.spendComparison,
-                        isLoading: isLoadingMonth,
-                        reloadToken: arcReloadToken,
-                        collapseProgress: collapseProgress,
-                        isAmountHidden: isTopBarCollapsed,
-                        displayedReveal: $arcReveal
-                    )
-                    .id(expenseStore.period)
-                    .transition(monthContentTransition)
-                    .reportHomeHeroScrollOffset()
-                    .background(DayScrubHapticsInstaller(haptics: dayScrubHaptics))
-                    .listRowInsets(EdgeInsets(top: -2, leading: 0, bottom: 0, trailing: 0))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                    if showsHero {
+                        MonthlySpendHero(
+                            amount: expenseStore.summary.totalMine,
+                            categoryBreakdown: expenseStore.summary.categoryBreakdown,
+                            comparison: expenseStore.spendComparison,
+                            isLoading: isLoadingMonth,
+                            reloadToken: arcReloadToken,
+                            collapseProgress: collapseProgress,
+                            isAmountHidden: isTopBarCollapsed,
+                            displayedReveal: $arcReveal
+                        )
+                        .id(expenseStore.period)
+                        .transition(monthContentTransition)
+                        .reportHomeHeroScrollOffset()
+                        .background(DayScrubHapticsInstaller(haptics: dayScrubHaptics))
+                        .listRowInsets(EdgeInsets(top: -2, leading: 0, bottom: 0, trailing: 0))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                    }
 
                     // The hero's top inset (-2) cancels the 2pt content margin, leaving no gap above the graph;
                     // the button adds 14pt below so it doesn't crowd the graph.
@@ -89,7 +104,8 @@ struct HomeView: View {
                     FirstStepsCard(
                         onAddExpense: onAddExpense,
                         onInviteFriend: { navigator.pendingScreen = .profile },
-                        onSeeBalances: { navigator.pendingScreen = .balances }
+                        onSeeBalances: { navigator.pendingScreen = .balances },
+                        height: $firstStepsHeight
                     )
                 }
                 pendingAcceptanceSection
@@ -108,6 +124,7 @@ struct HomeView: View {
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
+            .readsVisibleHeight($listHeight)
             .animation(monthChangeAnimation, value: expenseStore.period)
             .onChange(of: expenseStore.period) { _, _ in
                 // Month jumps from + / edit also keep this binding; reset so the dots can fill again.
@@ -166,6 +183,12 @@ struct HomeView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { expenseStore.recomputeSummary() }
+            }
+            // Without the hero nothing reports the scroll position, so the bar can't expand again by itself.
+            .onChange(of: showsHero) { _, shows in
+                guard !shows else { return }
+                collapseProgress = 0
+                isTopBarCollapsed = false
             }
             .onChange(of: collapseProgress) { _, progress in
                 let collapsed = HomeTopBarCollapse.isCollapsed(after: progress, was: isTopBarCollapsed)
@@ -569,9 +592,9 @@ struct HomeView: View {
             .listCardRow()
         } else if expenseStore.expenses.isEmpty {
             Section {
-                emptyState
+                emptyState.centeredEmptyState(listHeight: listHeight, above: heightAboveEmptyState)
             }
-            .listCardRow()
+            .emptyStateRow()
         } else {
             ForEach(expensesByDay, id: \.date) { section in
                 Section {
@@ -674,6 +697,11 @@ struct HomeView: View {
         expenseStore.isLoadingMonth
     }
 
+    /// An empty month has nothing to chart, so its empty state takes the screen instead of a zero.
+    private var showsHero: Bool {
+        isLoadingMonth || !expenseStore.expenses.isEmpty
+    }
+
     private var showsStandaloneAddExpenseButton: Bool {
         guard showsAddExpenseButton else { return false }
         if isLoadingMonth { return showsAddExpenseButtonDuringMonthLoad }
@@ -701,7 +729,7 @@ struct HomeView: View {
             LoamEmptyState(
                 title: String(localized: "No expenses this month yet"),
                 message: String(localized: "Log what you spend and Loam totals your month by category. Split any expense with a friend to keep track of who owes whom."),
-                systemImage: "creditcard"
+                illustration: .emptyHome
             ) {
                 Button {
                     onAddExpense()
@@ -715,7 +743,7 @@ struct HomeView: View {
             LoamEmptyState(
                 title: String(localized: "No expenses in \(expenseStore.period.displayTitle)"),
                 message: String(localized: "Nothing was logged this month. Tap the month at the top to see another one."),
-                systemImage: "calendar"
+                illustration: .emptyPastMonth
             )
         }
     }
