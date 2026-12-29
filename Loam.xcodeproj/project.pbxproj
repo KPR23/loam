@@ -210,7 +210,7 @@
 		D94596BE9D389C7398F76C45 /* SpendingQuery.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62175ED0B0CB375489EE0F0 /* SpendingQuery.swift */; };
 		CEE0130D77BF361A0091E8F3 /* AvatarComposerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6324EA033215EDCDBD68244 /* AvatarComposerSheet.swift */; };
 		A1B2C3D4E5F60718293A4B5C /* AvatarPhotoPreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5D /* AvatarPhotoPreviewSheet.swift */; };
-		CF1A3CBDC16DCE533EE59653 /* SplitExpenseSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87AE244F130211B61887F30 /* SplitExpenseSection.swift */; };
+		CF1A3CBDC16DCE533EE59653 /* SplitPeoplePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87AE244F130211B61887F30 /* SplitPeoplePage.swift */; };
 		CF22202F705F49295851F0ED /* ExpenseShareStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EFB1F919E67DF4B88ECEC1 /* ExpenseShareStatus.swift */; };
 		D009C8EECFB51C5E7AA6E992 /* OnboardingPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FC6686FB2CA445D68060B5D /* OnboardingPage.swift */; };
 		D02FC6D36FA2D65A11C60DBA /* AuthSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A6B1F3FF6967DADF72F0E5 /* AuthSession.swift */; };
@@ -487,7 +487,7 @@
 		A613FEA6824BA58A8906A418 /* ScreenshotTestCase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTestCase.swift; sourceTree = "<group>"; };
 		A74E2AB24186B00FD500CE4D /* Formatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatters.swift; sourceTree = "<group>"; };
 		A8357A383CA3D2B35ED4E03F /* MessagesRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesRootView.swift; sourceTree = "<group>"; };
-		A87AE244F130211B61887F30 /* SplitExpenseSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitExpenseSection.swift; sourceTree = "<group>"; };
+		A87AE244F130211B61887F30 /* SplitPeoplePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitPeoplePage.swift; sourceTree = "<group>"; };
 		AE4652F8B86C0207F5C6079E /* PendingExpenseActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingExpenseActions.swift; sourceTree = "<group>"; };
 		B07214E88835854CA791C14E /* BalanceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceStore.swift; sourceTree = "<group>"; };
 		B16E6F42206C20A873F062E4 /* AvatarRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarRenderer.swift; sourceTree = "<group>"; };
@@ -705,7 +705,7 @@
 				37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */,
 				A2EC83073ECF776A6E42DA70 /* FloatingLabelField.swift */,
 				9B3E60F2C7D14A85B6F1720E /* RepeatFields.swift */,
-				A87AE244F130211B61887F30 /* SplitExpenseSection.swift */,
+				A87AE244F130211B61887F30 /* SplitPeoplePage.swift */,
 				3DE84AFEC1B640F27F3AF72B /* SplitExpenseSheet.swift */,
 			);
 			path = AddExpense;
@@ -1597,7 +1597,7 @@
 				BDF661A4D263047804C66719 /* SkeletonRows.swift in Sources */,
 				CA4F109EBA988275BED1409F /* ListCardRow.swift in Sources */,
 				F4BF728964DC326187620B67 /* SplitCalculator.swift in Sources */,
-				CF1A3CBDC16DCE533EE59653 /* SplitExpenseSection.swift in Sources */,
+				CF1A3CBDC16DCE533EE59653 /* SplitPeoplePage.swift in Sources */,
 				9C17EC91858B01F4269B3A96 /* SplitExpenseSheet.swift in Sources */,
 				E945AE88CDBEC7522D37D688 /* SplitPartnerOption.swift in Sources */,
 				525BD46E0AC32657BD8BE55D /* SplitwiseImport.swift in Sources */,
