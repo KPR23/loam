@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add a friend to split this expense with.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj znajomego, aby podzielić się tym wydatkiem."
+          }
+        }
+      }
+    },
+    "Others": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostali"
+          }
+        }
+      }
+    },
     "Short messages show at the bottom of the screen, and scrolling through days gives a light tap.": {
       "localizations": {
         "pl": {
@@ -8141,16 +8161,6 @@
         }
       }
     },
-    "Results": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wyniki"
-          }
-        }
-      }
-    },
     "Retry": {
       "localizations": {
         "pl": {
@@ -8307,16 +8317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Szukaj wydatków"
-          }
-        }
-      }
-    },
-    "Search for people to include in this expense.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wyszukaj osoby, które chcesz uwzględnić w tym wydatku."
           }
         }
       }
@@ -8969,16 +8969,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaktualizowano podział"
-          }
-        }
-      }
-    },
-    "Split with": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podziel z"
           }
         }
       }
