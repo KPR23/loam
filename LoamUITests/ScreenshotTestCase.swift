@@ -72,10 +72,25 @@ class ScreenshotTestCase: XCTestCase {
         app.mainTab(name)
     }
 
-    /// Opens the Profile tab and lets it settle.
+    /// Opens the Profile tab at its top and lets it settle.
     func openProfile() {
         tab("Profile").tap()
         settle(1.5)
+        scrollToTop(showing: app.buttons["Personal details"].firstMatch)
+    }
+
+    /// Scrolls back up until `first`, from the top of the screen, is in view. A tab stays where the last step left it.
+    func scrollToTop(showing first: XCUIElement) {
+        for _ in 0..<4 where !first.exists || first.frame.minY < app.frame.height * 0.08 {
+            app.swipeDown()
+            settle(1)
+        }
+    }
+
+    /// Everything with a label, on one line: the workflow's log shows only the first line of a failure.
+    var labelsOnScreen: String {
+        app.debugDescription.split(separator: "\n").filter { $0.contains("label: '") }
+            .map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " | ")
     }
 
     /// Dismisses the open form: "Cancel" before iOS 26, the system close button (×, labelled "Close") from iOS 26.
