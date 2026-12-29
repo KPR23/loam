@@ -83,12 +83,15 @@ enum HomeTheme {
     /// Unfilled arc tiles.
     static let tileEmpty = Color(.quaternaryLabel).opacity(0.45)
 
-    static let rowRadius: CGFloat = 14
-
     /// Corner radius of the grouped-list card an expense row sits in.
-    static let listCardRadius: CGFloat = 26
+    static let listCardRadius: CGFloat = 24
+    /// Cards and fields drawn outside the system's lists, with the corners those lists have.
+    static var cardShape: RoundedRectangle {
+        if #available(iOS 26, *) { return RoundedRectangle(cornerRadius: listCardRadius, style: .continuous) }
+        return RoundedRectangle(cornerRadius: 10, style: .continuous)
+    }
     /// Equal inset from the card's top, bottom and leading edges to the category tile.
-    static let rowPadding: CGFloat = 14
+    static let rowPadding: CGFloat = 13
     /// Concentric with the card: outer radius minus the padding.
     static let rowTileRadius: CGFloat = listCardRadius - rowPadding
     /// Matches the list's own trailing margin, where row separators and the day header's total end,
@@ -243,6 +246,7 @@ struct LoamEmptyState<Action: View>: View {
             action
                 .labelStyle(.prominentButton)
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .tint(HomeTheme.accentFill)
                 .controlSize(.large)
                 .padding(.top, 4)

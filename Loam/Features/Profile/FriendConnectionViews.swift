@@ -96,7 +96,7 @@ struct FriendsView: View {
                          : "Swipe a friend to remove them. Past shared expenses stay in your history.")
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
@@ -218,6 +218,7 @@ private struct CompactEntrySheet<Field: View>: View {
                     .tint(HomeTheme.accentFill)
                     .disabled(actionDisabled)
             }
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
             .frame(maxWidth: .infinity)
         }

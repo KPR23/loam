@@ -298,5 +298,6 @@ private struct ProposalDecisionButtons: View {
         }
         // List swallows taps on nested bordered buttons unless the row opts out.
         .buttonStyle(.borderless)
+        .buttonBorderShape(.capsule)
     }
 }

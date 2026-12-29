@@ -38,7 +38,7 @@ struct FirstStepsCard: View {
                     }
                     .padding(.vertical, 6)
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
         .task(id: accountId) { load() }

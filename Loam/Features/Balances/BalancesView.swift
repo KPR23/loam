@@ -50,10 +50,10 @@ struct BalancesView: View {
                     Section {
                         SkeletonRows(count: 3, leading: .avatar(40))
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 } else if isEmpty {
                     Section { emptyState }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 } else {
                     Section {
                         BalancesHero(snapshot: snapshot)
@@ -91,7 +91,7 @@ struct BalancesView: View {
                         } header: {
                             sectionHeader(String(localized: "Settled up"))
                         }
-                        .listRowBackground(HomeTheme.surface)
+                        .listCardRow()
                     }
                 }
             }
@@ -147,7 +147,7 @@ struct BalancesView: View {
             } header: {
                 sectionHeader(title)
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
     }
 
@@ -172,7 +172,7 @@ struct BalancesView: View {
             } footer: {
                 Text("What people you added and others owe each other. The other person records repayments.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
     }
 
