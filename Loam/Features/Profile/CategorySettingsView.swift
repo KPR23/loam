@@ -208,6 +208,7 @@ private struct CustomCategoryEditorView: View {
         .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
+        .keepsFieldsClearOfKeyboardButton()
         .navigationTitle(category == nil ? "New category" : "Edit category")
         .navigationBarTitleDisplayMode(.inline)
         .disabled(isSaving)
@@ -307,6 +308,7 @@ private struct CategoryEditorView: View {
         .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
+        .keepsFieldsClearOfKeyboardButton()
         .navigationTitle(category.defaultDisplayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

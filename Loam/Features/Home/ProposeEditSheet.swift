@@ -151,6 +151,7 @@ struct ProposeEditSheet: View {
                 }
             }
             .listSectionSpacing(FieldTileMetrics.spacing)
+            .keepsFieldsClearOfKeyboardButton()
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .task { await connectionStore.refresh(userId: myUserId) }
