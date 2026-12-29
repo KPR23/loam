@@ -141,6 +141,8 @@ struct DestructiveMenuLabel: View {
 @MainActor
 enum LoamMotion {
     static let smooth = Animation.smooth(duration: 0.3)
+    /// A field opening for typing, a little quicker so it keeps up with the keyboard.
+    static let field = Animation.smooth(duration: 0.15)
 
     /// Runs a change with the app's spring, or at once under Reduce Motion.
     @MainActor

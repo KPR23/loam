@@ -61,9 +61,9 @@ struct FloatingLabelField: View {
         .padding(.leading, FieldTileMetrics.horizontalPadding)
         .padding(.trailing, isFocused && !text.isEmpty ? 0 : FieldTileMetrics.horizontalPadding)
         .fieldTileSurface(isFocused: isFocused)
-        .animation(reduceMotion ? nil : LoamMotion.smooth, value: isLabelRaised)
-        .animation(reduceMotion ? nil : LoamMotion.smooth, value: isFocused)
-        .animation(reduceMotion ? nil : LoamMotion.smooth, value: text.isEmpty)
+        .animation(reduceMotion ? nil : LoamMotion.field, value: isLabelRaised)
+        .animation(reduceMotion ? nil : LoamMotion.field, value: isFocused)
+        .animation(reduceMotion ? nil : LoamMotion.field, value: text.isEmpty)
         .onTapGesture { isFocused = true }
         .onChange(of: isFocused) { _, focused in
             guard focused else { return }
