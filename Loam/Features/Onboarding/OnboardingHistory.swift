@@ -11,6 +11,10 @@ enum OnboardingHistory {
         "loam.demo.fixtures.removed",
         // Set at the first launch, for analytics' hours since install.
         "loam.installedAt",
+        // Search's clean-up notes, written at the first launch whether or not anything was ever listed.
+        "loam.spotlightCleanupPending",
+        "loam.spotlightNotesCleared",
+        "loam.spotlightDefaultIndexCleared",
     ]
 
     static func hasUsedLoam(
