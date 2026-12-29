@@ -448,7 +448,12 @@ private struct AskLoamAccessory: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: "sparkles")
+                // The brand coral reads on both light and dark glass, so one original-color asset covers both.
+                Image(decorative: "LoamMark")
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 22, height: 22)
                 if placement == .inline {
                     Text("Ask Loam")
                         .fontWeight(.medium)
