@@ -73,41 +73,14 @@ struct HomeExpenseRow: View {
                 showsAI: expense.displayTitleCorrectedByAI,
                 aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
             )
-                .font(.system(.body, design: .rounded).weight(.medium))
-                .foregroundStyle(HomeTheme.text)
-                .multilineTextAlignment(.leading)
-                // The details show the whole title. Someone deciding on a pending expense sees it right away.
-                .lineLimit(acceptance == nil && !typeSize.isAccessibilitySize ? 1 : nil)
+            // Lighter than the amount, which comes first.
+            .font(.system(.body, design: .rounded))
+            .foregroundStyle(HomeTheme.text)
+            .multilineTextAlignment(.leading)
+            // The details show the whole title. Someone deciding on a pending expense sees it right away.
+            .lineLimit(acceptance == nil && !typeSize.isAccessibilitySize ? 1 : nil)
 
-            if let merchant = expense.merchantSubtitle {
-                Text(merchant)
-                    .font(.caption)
-                    .foregroundStyle(HomeTheme.secondary)
-                    .lineLimit(1)
-            }
-
-            if FeatureFlags.places,
-               let placeName = expense.location?.name,
-               placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame,
-               placeName.caseInsensitiveCompare(expense.merchantSubtitle ?? "") != .orderedSame {
-                Text(placeName)
-                    .font(.caption)
-                    .foregroundStyle(HomeTheme.secondary)
-                    .lineLimit(1)
-            }
-
-            if let note = expense.note, !note.isEmpty {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(HomeTheme.secondary)
-                    .lineLimit(2)
-            }
-
-            if showsCreatorLabel, let creatorName, !creatorName.isEmpty {
-                Text("Added by \(creatorName)")
-                    .font(.caption)
-                    .foregroundStyle(HomeTheme.tertiary)
-            }
+            if acceptance != nil { pendingDetails }
         } trailing: {
             VStack(alignment: .trailing, spacing: 2) {
                 HStack(spacing: 8) {
@@ -154,19 +127,53 @@ struct HomeExpenseRow: View {
         }
     }
 
+    /// What helps decide on a pending expense. Once it's in the list, the details have it.
+    @ViewBuilder
+    private var pendingDetails: some View {
+        if let merchant = expense.merchantSubtitle {
+            Text(merchant)
+                .font(.caption)
+                .foregroundStyle(HomeTheme.secondary)
+                .lineLimit(1)
+        }
+
+        if FeatureFlags.places,
+           let placeName = expense.location?.name,
+           placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame,
+           placeName.caseInsensitiveCompare(expense.merchantSubtitle ?? "") != .orderedSame {
+            Text(placeName)
+                .font(.caption)
+                .foregroundStyle(HomeTheme.secondary)
+                .lineLimit(1)
+        }
+
+        if let note = expense.note, !note.isEmpty {
+            Text(note)
+                .font(.caption)
+                .foregroundStyle(HomeTheme.secondary)
+                .lineLimit(2)
+        }
+
+        if showsCreatorLabel, let creatorName, !creatorName.isEmpty {
+            Text("Added by \(creatorName)")
+                .font(.caption)
+                .foregroundStyle(HomeTheme.tertiary)
+        }
+    }
+
     private var categoryIcon: some View {
         ListMark(.icon(expense.spendCategory(for: myUserId).systemImage, color: expense.spendCategory(for: myUserId).color))
-        .overlay(alignment: .topTrailing) {
-            if isNewFromApplePay {
-                Circle()
-                    .fill(HomeTheme.accent)
-                    .frame(width: 10, height: 10)
-                    .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 2))
-                    .offset(x: 1, y: -1)
-                    .transition(.scale.combined(with: .opacity))
-                    .accessibilityHidden(true)
+            .overlay(alignment: .topTrailing) {
+                if isNewFromApplePay {
+                    Circle()
+                        .fill(HomeTheme.accent)
+                        .frame(width: 10, height: 10)
+                        .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 2))
+                        .offset(x: 1, y: -1)
+                        .transition(.scale.combined(with: .opacity))
+                        .accessibilityHidden(true)
+                }
             }
-        }
     }
 
     /// Shared size/weight/spacing chrome for every glyph beside the amount.
