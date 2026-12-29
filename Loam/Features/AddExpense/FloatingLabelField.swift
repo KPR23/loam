@@ -108,22 +108,70 @@ struct DateFieldTile: View {
             Keyboard.dismiss()
             showsPicker = true
         } label: {
-            FieldTileLabel(title: title) { Text(dateText) }
+            FieldTileLabel(title: title) {
+                // Half a row on a narrow iPhone has no room for a long weekday.
+                ViewThatFits(in: .horizontal) {
+                    Text(dateText)
+                    Text(DaySectionTitle.string(for: date, showsYearOutsideCurrent: true, weekday: .abbreviated))
+                    Text(date.formatted(date: .numeric, time: .omitted))
+                }
+            }
                 .padding(.horizontal, FieldTileMetrics.horizontalPadding)
                 .fieldTileSurface(isFocused: showsPicker)
         }
         .buttonStyle(LoamPressStyle())
         .accessibilityLabel(title)
         .accessibilityValue(dateText)
-        .popover(isPresented: $showsPicker) {
-            DatePicker(title, selection: $date, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .padding(.horizontal, 12)
-                .frame(width: 320)
-                .presentationCompactAdaptation(.popover)
-                .onChange(of: date) { _, _ in showsPicker = false }
+        .datePickerPopover(title, isPresented: $showsPicker, date: $date)
+    }
+}
+
+/// A choice from a menu on a field tile.
+struct MenuFieldTile<Items: View>: View {
+    let title: LocalizedStringKey
+    let value: String
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        Menu {
+            items
+        } label: {
+            HStack(spacing: 8) {
+                FieldTileLabel(title: title) { Text(value) }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            .fieldTileSurface()
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+        .sensoryFeedback(.selection, trigger: value)
+    }
+}
+
+/// Stands in for a field that needs Pro; tapping anywhere on it should open the paywall.
+struct ProFieldTile: View {
+    let title: LocalizedStringKey
+    let onTap: () -> Void
+
+    var body: some View {
+        Button {
+            LoamFeedback.selection()
+            onTap()
+        } label: {
+            HStack {
+                Text(title)
+                    .foregroundStyle(HomeTheme.secondary)
+                Spacer(minLength: 8)
+                ProBadge()
+            }
+            .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            .fieldTileSurface()
+        }
+        .buttonStyle(LoamPressStyle())
     }
 }
 
@@ -218,6 +266,19 @@ private struct FieldTileHeight: ViewModifier {
 
 extension View {
     func fieldTileHeight() -> some View { modifier(FieldTileHeight()) }
+
+    /// A calendar that closes once a day is picked.
+    func datePickerPopover(_ title: LocalizedStringKey, isPresented: Binding<Bool>, date: Binding<Date>, in range: ClosedRange<Date> = .distantPast ... .distantFuture) -> some View {
+        popover(isPresented: isPresented) {
+            DatePicker(title, selection: date, in: range, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .padding(.horizontal, 12)
+                .frame(width: 320)
+                .presentationCompactAdaptation(.popover)
+                .onChange(of: date.wrappedValue) { _, _ in isPresented.wrappedValue = false }
+        }
+    }
 
     /// A row of a form's card: as tall as a field tile, with its divider ending where the row's content does.
     /// Pass `fillsHeight` when the content already takes the whole height, as a button should.
