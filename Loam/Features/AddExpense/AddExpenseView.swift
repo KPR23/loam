@@ -269,7 +269,7 @@ struct AddExpenseView: View {
     private var detailsForm: some View {
         Form {
             Section {
-                FieldTileStack {
+                FieldTileStack(endsGroup: !canShowSplitRow) {
                     // Without a title the expense is named after its merchant, so the prompt shows that name.
                     FloatingLabelField(title: "Title", text: $title, prompt: ExpenseName.trimmed(merchant))
                         .textInputAutocapitalization(.sentences)
@@ -319,7 +319,7 @@ struct AddExpenseView: View {
                         }
                         .formCardRow()
                     } header: {
-                        Text("Split")
+                        Text("split-noun", comment: "Section title for how an expense is divided; a noun, unlike the Split button")
                     } footer: {
                         if !isSplit, !showsSoloItems, !split.items.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
@@ -350,7 +350,10 @@ struct AddExpenseView: View {
                     ExpenseLocationPicker(location: $location)
                         .formCardRow()
                 } header: {
-                    Text("Place")
+                    // Only the gap: the row says what it is.
+                    Color.clear.frame(height: FieldTileMetrics.groupSpacing - FieldTileMetrics.spacing)
+                        .listRowInsets(EdgeInsets())
+                        .accessibilityHidden(true)
                 }
             }
 
@@ -402,7 +405,10 @@ struct AddExpenseView: View {
                         }
                     }
                 } header: {
-                    Text("Repeat")
+                    // Only the gap: the row says what it is.
+                    Color.clear.frame(height: FieldTileMetrics.groupSpacing - FieldTileMetrics.spacing)
+                        .listRowInsets(EdgeInsets())
+                        .accessibilityHidden(true)
                 } footer: {
                     if isRepeating {
                         Text(repeatFooterText)

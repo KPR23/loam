@@ -308,7 +308,7 @@ struct ExpenseDetailSheet: View {
                     }
                     .listCardRow()
                 } else if expense.isRecurring {
-                    Section("Recurring") {
+                    Section {
                         LabeledContent("Type") {
                             Label("Recurring", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
                         }

@@ -9127,6 +9127,23 @@
         }
       }
     },
+    "split-noun": {
+      "comment": "Section title for how an expense is divided; a noun, unlike the Split button",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podział"
+          }
+        }
+      }
+    },
     "Split With": {
       "localizations": {
         "pl": {

@@ -47,4 +47,4 @@
 ## Design
 
 - Show every design proposal, variant or inspiration as a change in the app's code, with screenshots from the simulator. Don't draw mockups or generate images: they don't match what ships.
-- No header over a section whose only control has its own label, and none that repeats its first row's label. Tell separate functions apart with a larger gap instead (`FieldTileMetrics.groupSpacing`).
+- No header over a section whose only control has its own label, and none that repeats its first row's label. Tell separate functions apart with a larger gap instead (`FieldTileMetrics.groupSpacing`). The expense form keeps "Split" over People: it names the group of People, Paid by and the split method.
