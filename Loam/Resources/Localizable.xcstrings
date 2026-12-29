@@ -9354,16 +9354,6 @@
         }
       }
     },
-    "Swipe a friend to remove them. Past shared expenses stay in your history.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przesuń znajomego, aby go usunąć. Wcześniejsze wspólne wydatki zostaną w historii."
-          }
-        }
-      }
-    },
     "Swipe to remove a category from the list you pick from. Expenses already in it keep it. Names, icons and colors you change here show up on this device.": {
       "localizations": {
         "pl": {
@@ -9430,16 +9420,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stuknij **Dodaj skrót** poniżej."
-          }
-        }
-      }
-    },
-    "Tap someone without an account to rename them. Swipe a friend to remove them. Past shared expenses stay in your history.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stuknij osobę bez konta, aby zmienić jej nazwę. Przesuń znajomego, aby go usunąć. Wcześniejsze wspólne wydatki zostaną w historii."
           }
         }
       }

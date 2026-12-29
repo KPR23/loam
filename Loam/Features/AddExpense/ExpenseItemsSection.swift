@@ -130,8 +130,8 @@ struct ExpenseItemsSection: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isSharing ? .isSelected : [])
-                .dividerStartsAfterLeading(width: SelectableAvatar.size)
-                .formCardRow(fillsHeight: true)
+                .dividerStartsAfterLeading()
+                .formCardRow(fillsHeight: true, hasMark: true)
             }
         } footer: {
             Text("Tap someone to leave them out. Use Items when everyone had something different.")
@@ -151,8 +151,8 @@ struct ExpenseItemsSection: View {
                         set: { draft.setPercentage($0, for: person.userId, among: participantIds) }
                     )
                 )
-                .dividerStartsAfterLeading(width: SelectableAvatar.size)
-                .formCardRow()
+                .dividerStartsAfterLeading()
+                .formCardRow(hasMark: true)
             }
         } footer: {
             if draft.completePercentages(participants: participantIds) == nil {
@@ -178,8 +178,8 @@ struct ExpenseItemsSection: View {
                         set: { draft.exactAmounts[person.userId] = $0 }
                     )
                 )
-                .dividerStartsAfterLeading(width: SelectableAvatar.size)
-                .formCardRow()
+                .dividerStartsAfterLeading()
+                .formCardRow(hasMark: true)
             }
         } footer: {
             if totalMinor > 0, entered != totalMinor {
@@ -321,7 +321,7 @@ struct ExpenseItemsSection: View {
         Section("Per person") {
             ForEach(shares, id: \.userId) { share in
                 HStack(spacing: 12) {
-                    AvatarView(userId: share.userId, size: SelectableAvatar.size, name: name(of: share.userId))
+                    ListMark(.person(share.userId, name: name(of: share.userId)))
                     Text(name(of: share.userId))
                     Spacer()
                     Text(format(share.amountMinor))
@@ -330,8 +330,8 @@ struct ExpenseItemsSection: View {
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
-                .dividerStartsAfterLeading(width: SelectableAvatar.size)
-                .formCardRow()
+                .dividerStartsAfterLeading()
+                .formCardRow(hasMark: true)
             }
         }
     }
@@ -441,7 +441,7 @@ private struct AmountRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AvatarView(userId: person.userId, size: SelectableAvatar.size, name: person.name)
+            ListMark(.person(person.userId, name: person.name))
             Text(person.name)
             Spacer()
             TextField("0,00", text: Binding(
@@ -472,7 +472,7 @@ private struct PercentageRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AvatarView(userId: person.userId, size: SelectableAvatar.size, name: person.name)
+            ListMark(.person(person.userId, name: person.name))
             Text(person.name)
             Spacer()
             TextField("0", text: Binding(
@@ -622,6 +622,8 @@ struct AssigneePicker: View {
         }
     }
 
+    private static var chipSize: CGFloat { 32 }
+
     private var everyoneChip: some View {
         Button {
             LoamFeedback.selection()
@@ -631,7 +633,7 @@ struct AssigneePicker: View {
                 .font(.footnote.weight(.semibold))
                 .lineLimit(1)
                 .padding(.horizontal, 12)
-                .frame(minHeight: SelectableAvatar.size)
+                .frame(minHeight: Self.chipSize)
                 .foregroundStyle(isEveryone ? Color.white : Color.secondary)
                 .background(isEveryone ? HomeTheme.accentFill : HomeTheme.tileEmpty, in: Capsule())
                 .frame(minHeight: 44)
@@ -648,7 +650,7 @@ struct AssigneePicker: View {
             LoamFeedback.selection()
             onToggle(person.userId)
         } label: {
-            SelectableAvatar(userId: person.userId, name: person.name, isSelected: isPicked, isDimmed: !isEveryone && !isPicked)
+            SelectableAvatar(userId: person.userId, name: person.name, isSelected: isPicked, isDimmed: !isEveryone && !isPicked, size: Self.chipSize)
                 .frame(width: 40, height: 44)
                 .contentShape(Rectangle())
         }

@@ -17,7 +17,7 @@ struct ActivityView: View {
                 if showsNotificationPrompt { notificationPrompt }
                 if !activityStore.hasLoaded && activityStore.isLoading && activityStore.events.isEmpty {
                     Section {
-                        SkeletonRows(count: 4, leading: .avatar(40), showsAmount: false)
+                        SkeletonRows(count: 4, showsAmount: false)
                     }
                     .listCardRow()
                 } else if activityStore.events.isEmpty {
@@ -30,7 +30,7 @@ struct ActivityView: View {
                         } header: {
                             sectionHeader(String(localized: "Waiting on you"))
                         }
-                        .listCardRow()
+                        .listRowCard()
                     }
 
                     ForEach(groupedEvents(notifications)) { group in
@@ -39,7 +39,7 @@ struct ActivityView: View {
                         } header: {
                             sectionHeader(group.title)
                         }
-                        .listCardRow()
+                        .listRowCard()
                     }
 
                     if activityStore.canLoadMore {
@@ -371,21 +371,19 @@ private struct ActivityRow: View {
     let isRequest: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            ActivityAvatar(event: event)
-
-            VStack(alignment: .leading, spacing: 2) {
-                // Regular weight, so the bold expense title inside stands out.
-                Text(headline)
-                    .font(.system(.body, design: .rounded))
-                    .foregroundStyle(HomeTheme.text)
-                    .multilineTextAlignment(.leading)
-                Text(caption)
-                    .font(.system(.caption, design: .rounded).weight(.medium))
-                    .foregroundStyle(isRequest ? HomeTheme.accent : HomeTheme.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
+        ListRowLayout {
+            ListMark(.person(event.actorId, name: event.actorDisplayName))
+                .markBadge(event.kind.badgeSymbol, color: event.kind.tint)
+        } content: {
+            // Regular weight, so the bold expense title inside stands out.
+            Text(headline)
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(HomeTheme.text)
+                .multilineTextAlignment(.leading)
+            Text(caption)
+                .font(.system(.caption, design: .rounded).weight(.medium))
+                .foregroundStyle(isRequest ? HomeTheme.accent : HomeTheme.secondary)
+        } trailing: {
             if isRequest {
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
@@ -393,29 +391,7 @@ private struct ActivityRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .padding(.vertical, 2)
-        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The actor's avatar with a badge saying what they did.
-private struct ActivityAvatar: View {
-    let event: ActivityEvent
-
-    var body: some View {
-        AvatarView(userId: event.actorId, size: 36, name: event.actorDisplayName)
-            .overlay(alignment: .bottomTrailing) {
-                Image(systemName: event.kind.badgeSymbol)
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 16, height: 16)
-                    .background(event.kind.tint, in: Circle())
-                    .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 1.5))
-                    .offset(x: 3, y: 3)
-            }
-            .padding(.trailing, 2)
-            .accessibilityHidden(true)
     }
 }
 

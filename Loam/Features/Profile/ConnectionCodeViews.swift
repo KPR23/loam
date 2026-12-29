@@ -109,11 +109,8 @@ struct OwnConnectionCodeCard: View {
                 HStack(spacing: 10) {
                     ShareLink(item: shareMessage(code: invitation.code)) {
                         Label("Share", systemImage: "square.and.arrow.up")
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(HomeTheme.accentFill)
+                    .buttonStyle(.loamPrimary)
 
                     Button {
                         UIPasteboard.general.string = invitation.code
@@ -121,28 +118,19 @@ struct OwnConnectionCodeCard: View {
                         justCopied = true
                     } label: {
                         Image(systemName: justCopied ? "checkmark" : "doc.on.doc")
-                            .fontWeight(.semibold)
                             .contentTransition(.symbolEffect(.replace))
                             .frame(width: 24)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(HomeTheme.text)
+                    .buttonStyle(LoamCapsuleButtonStyle(isPrimary: false, fillsWidth: false))
                     .accessibilityLabel(justCopied ? "Copied" : "Copy code")
                 }
-                .controlSize(.large)
-                .buttonBorderShape(.capsule)
                 .disabled(isWorking)
             } else if !isWorking {
                 // After revoking the code, or when it couldn't be loaded.
                 Button { Task { await loadOrCreate() } } label: {
                     Text("Create code")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
-                .tint(HomeTheme.text)
-                .controlSize(.large)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.loamSecondary)
             }
         }
     }
@@ -157,13 +145,8 @@ struct OwnConnectionCodeCard: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button { showsPaywall = true } label: {
                 Text("Upgrade to Loam Pro")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
-            .tint(HomeTheme.text)
-            .controlSize(.large)
-            .buttonBorderShape(.capsule)
+            .buttonStyle(.loamSecondary)
         }
     }
 

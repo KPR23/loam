@@ -178,8 +178,8 @@ struct SplitPeopleSections: View {
     private func partnerRows(_ partners: [SplitPartnerOption]) -> some View {
         ForEach(partners) { partner in
             partnerRow(partner)
-                .dividerStartsAfterLeading(width: Self.avatarSize)
-                .formCardRow(fillsHeight: true)
+                .dividerStartsAfterLeading()
+                .formCardRow(fillsHeight: true, hasMark: true)
         }
     }
 
@@ -258,7 +258,7 @@ struct SplitPeopleSections: View {
             togglePartner(partner.userId)
         } label: {
             HStack(spacing: 12) {
-                AvatarView(userId: partner.userId, size: Self.avatarSize, name: partner.displayName)
+                ListMark(.person(partner.userId, name: partner.displayName))
 
                 Text(partner.displayName)
                     .foregroundStyle(.primary)
@@ -286,8 +286,6 @@ struct SplitPeopleSections: View {
         .accessibilityLabel(partner.displayName)
         .accessibilityHint(isSelected ? "Selected for split" : "Select to split")
     }
-
-    private static let avatarSize: CGFloat = 32
 
     /// People without an account are a Loam Pro feature. On Free they stay listed (and stay in
     /// splits they're already part of) but can't be added to one.

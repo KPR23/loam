@@ -109,16 +109,18 @@ struct AddFriendSheet: View {
                     LoamFeedback.tap()
                     if subscriptions.isPro { show(.withoutAccount) } else { showsPaywall = true }
                 } label: {
-                    row { AddWithoutAccountRow(showsProBadge: !subscriptions.isPro) }
+                    row { ListRow("Add without an account", symbol: "person.badge.plus") { if !subscriptions.isPro { ProBadge() } } }
                 }
                 if offersFollowUps {
-                    Divider().padding(.leading, 58)
+                    Divider()
+                        .padding(.leading, HomeTheme.rowPadding + ListMark.size + ListMark.spacing)
+                        .padding(.trailing, HomeTheme.rowInsets.trailing)
                     Button {
                         LoamFeedback.tap()
                         onFollowUp(.importFromSplitwise)
                         dismiss()
                     } label: {
-                        row { ProfileRow("Import from Splitwise", symbol: "square.and.arrow.down") }
+                        row { ListRow("Import from Splitwise", symbol: "square.and.arrow.down") }
                     }
                 }
             }
@@ -130,8 +132,7 @@ struct AddFriendSheet: View {
 
     private func row(@ViewBuilder _ label: () -> some View) -> some View {
         label()
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+            .padding(HomeTheme.rowInsets)
             .contentShape(Rectangle())
     }
 
@@ -187,13 +188,8 @@ struct AddFriendSheet: View {
                         dismiss()
                     } label: {
                         Text("Split expense")
-                            .fontWeight(.semibold)
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(HomeTheme.text)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
+                    .buttonStyle(.loamSecondary)
                 }
             }
         }
@@ -217,13 +213,8 @@ struct AddFriendSheet: View {
     private func primaryButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             SavingActionLabel(title: title, isSaving: isWorking)
-                .fontWeight(.semibold)
-                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .tint(HomeTheme.accentFill)
+        .buttonStyle(.loamPrimary)
         .disabled(isWorking)
     }
 

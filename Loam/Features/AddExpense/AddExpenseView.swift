@@ -160,54 +160,35 @@ struct AddExpenseView: View {
 
             Spacer(minLength: 0)
 
-            GeometryReader { proxy in
-                let spacing: CGFloat = 10
-                let buttonWidth = (proxy.size.width - spacing) / 2
-                VStack(spacing: spacing) {
-                    ExpenseCategoryPicker(category: $category, style: .chip)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .frame(height: 44)
+            VStack(spacing: 10) {
+                ExpenseCategoryPicker(category: $category, style: .chip)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    HStack(spacing: spacing) {
-                        if !isEditing {
-                            Button {
-                                amountFocused = false
-                                Task { await save() }
-                            } label: {
-                                Label("Add now", systemImage: "checkmark")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(HomeTheme.text)
-                            .background(HomeTheme.surface, in: Capsule())
-                            .disabled(!canContinue || isScanning)
-                            .accessibilityHint("Saves this expense without opening details")
-                            .frame(width: buttonWidth, height: 44)
-                        }
-
+                HStack(spacing: 10) {
+                    if !isEditing {
                         Button {
-                            LoamFeedback.tap()
-                            step = .details
                             amountFocused = false
+                            Task { await save() }
                         } label: {
-                            Label("Next", systemImage: "arrow.right")
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            Label("Add now", systemImage: "checkmark")
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(HomeTheme.accentFill)
-                        .buttonBorderShape(.capsule)
-                        .disabled(!canContinue || isScanning)
-                        .accessibilityLabel("Add details")
-                        .frame(
-                            width: isEditing ? proxy.size.width : buttonWidth,
-                            height: 44
-                        )
+                        .buttonStyle(.loamSecondary)
+                        .accessibilityHint("Saves this expense without opening details")
                     }
+
+                    Button {
+                        LoamFeedback.tap()
+                        step = .details
+                        amountFocused = false
+                    } label: {
+                        Label("Next", systemImage: "arrow.right")
+                    }
+                    .buttonStyle(.loamPrimary)
+                    .accessibilityLabel("Add details")
                 }
+                .disabled(!canContinue || isScanning)
             }
-            .frame(height: 98)
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
@@ -306,23 +287,9 @@ struct AddExpenseView: View {
                         NavigationLink {
                             peoplePage(userId: userId)
                         } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: splitRowSystemImage)
-                                    .font(.body.weight(.medium))
-                                    .foregroundStyle(isSplit ? Color.accentColor : Color.secondary)
-                                    .frame(width: 22)
-
-                                Text("People")
-                                    .foregroundStyle(.primary)
-
-                                Spacer(minLength: 12)
-
-                                Text(splitSummaryText)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.trailing)
-                            }
+                            ListRow("People", symbol: splitRowSystemImage, value: splitSummaryText)
                         }
-                        .formCardRow()
+                        .formCardRow(hasMark: true)
                     } header: {
                         Text("split-noun", comment: "Section title for how an expense is divided; a noun, unlike the Split button")
                     } footer: {

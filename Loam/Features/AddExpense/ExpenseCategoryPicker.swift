@@ -60,11 +60,11 @@ struct ExpenseCategoryPicker: View {
     private var field: some View {
         menuLabel {
             HStack(spacing: 12) {
-                CategoryIconTile(systemImage: category.systemImage, color: category.color, size: 36)
+                ListMark(.icon(category.systemImage, color: category.color))
                 FieldTileLabel(title: "Category") { Text(category.displayName) }
                 chevron
             }
-            .padding(.leading, 12)
+            .padding(.leading, HomeTheme.rowPadding)
             .padding(.trailing, FieldTileMetrics.horizontalPadding)
             .fieldTileSurface()
         }

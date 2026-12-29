@@ -58,12 +58,12 @@ struct SplitwiseImportView: View {
         List {
             Section {
                 Button { showsImporter = true } label: {
-                    ProfileRow("Choose another file", symbol: "doc.badge.plus")
+                    ListRow("Choose another file", symbol: "doc.badge.plus")
                 }
             } footer: {
                 Text("Everyone in the file is added as a person without an account, so nobody gets notifications.")
             }
-            .listCardRow()
+            .listRowCard()
 
             Section {
                 Picker("Which one are you?", selection: $meIndex) {
@@ -77,10 +77,14 @@ struct SplitwiseImportView: View {
                 let involved = SplitwiseImport.involvedPeople(in: export, meIndex: meIndex)
                 Section {
                     ForEach(involved, id: \.self) { column in
-                        Picker(export.people[column], selection: binding(for: column, export: export)) {
-                            Text("Add as new person").tag(Target.new)
-                            ForEach(friends) { Text($0.isPlaceholder ? $0.displayName : String(localized: "\($0.displayName) (friend)")).tag(Target.existing($0.userId)) }
+                        ListRow(Text(export.people[column]), mark: ListMark(.person(matchedId(for: column), name: export.people[column]))) {
+                            Picker(export.people[column], selection: binding(for: column, export: export)) {
+                                Text("Add as new person").tag(Target.new)
+                                ForEach(friends) { Text($0.isPlaceholder ? $0.displayName : String(localized: "\($0.displayName) (friend)")).tag(Target.existing($0.userId)) }
+                            }
+                            .labelsHidden()
                         }
+                        .listRowInsets(HomeTheme.rowInsets)
                     }
                 } header: {
                     Text("People")
@@ -129,9 +133,9 @@ struct SplitwiseImportView: View {
     @ViewBuilder
     private func summary(export: SplitwiseImport.Export, meIndex: Int) -> some View {
         let plan = SplitwiseImport.plan(export, meIndex: meIndex, me: authSession.userId ?? UUID(), mapping: previewMapping(export: export, meIndex: meIndex))
-        LabeledContent("Expenses", value: "\(plan.expenses.count)")
-        LabeledContent("Repayments", value: "\(plan.payments.count)")
-        if !plan.skipped.isEmpty { LabeledContent("Skipped", value: "\(plan.skipped.count)") }
+        InfoRow("Expenses", value: "\(plan.expenses.count)")
+        InfoRow("Repayments", value: "\(plan.payments.count)")
+        if !plan.skipped.isEmpty { InfoRow("Skipped", value: "\(plan.skipped.count)") }
     }
 
     private func previewMapping(export: SplitwiseImport.Export, meIndex: Int) -> [Int: UUID] {
@@ -145,6 +149,12 @@ struct SplitwiseImportView: View {
             },
             set: { targets[column] = $0 }
         )
+    }
+
+    /// Whose photo to show; a new person has none yet.
+    private func matchedId(for column: Int) -> UUID? {
+        guard case let .existing(id) = binding(for: column, export: export).wrappedValue else { return nil }
+        return id
     }
 
     private func load(_ picked: Result<URL, Error>) {
@@ -169,14 +179,8 @@ struct SplitwiseImportView: View {
             VStack(spacing: 8) {
                 Button { startImport(export: export, meIndex: meIndex, involved: involved) } label: {
                     Text("Import \(plan.expenses.count + plan.payments.count) items")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .tint(HomeTheme.accentFill)
-                .controlSize(.large)
+                .buttonStyle(.loamPrimary)
                 .disabled(blocked)
                 if importer.isRunning {
                     Text("An import is already running.").font(.footnote).foregroundStyle(.secondary)

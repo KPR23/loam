@@ -65,54 +65,50 @@ struct HomeExpenseRow: View {
     }
 
     private var rowContent: some View {
-        HStack(alignment: .center, spacing: 12) {
+        ListRowLayout {
             categoryIcon
+        } content: {
+            ExpenseTitleLabel(
+                title: expense.displayTitle,
+                showsAI: expense.displayTitleCorrectedByAI,
+                aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
+            )
+                .font(.system(.body, design: .rounded).weight(.medium))
+                .foregroundStyle(HomeTheme.text)
+                .multilineTextAlignment(.leading)
+                // The details show the whole title. Someone deciding on a pending expense sees it right away.
+                .lineLimit(acceptance == nil && !typeSize.isAccessibilitySize ? 1 : nil)
 
-            VStack(alignment: .leading, spacing: 2) {
-                ExpenseTitleLabel(
-                    title: expense.displayTitle,
-                    showsAI: expense.displayTitleCorrectedByAI,
-                    aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel
-                )
-                    .font(.system(.body, design: .rounded).weight(.medium))
-                    .foregroundStyle(HomeTheme.text)
-                    .multilineTextAlignment(.leading)
-                    // The details show the whole title. Someone deciding on a pending expense sees it right away.
-                    .lineLimit(acceptance == nil && !typeSize.isAccessibilitySize ? 1 : nil)
-
-                if let merchant = expense.merchantSubtitle {
-                    Text(merchant)
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.secondary)
-                        .lineLimit(1)
-                }
-
-                if FeatureFlags.places,
-                   let placeName = expense.location?.name,
-                   placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame,
-                   placeName.caseInsensitiveCompare(expense.merchantSubtitle ?? "") != .orderedSame {
-                    Text(placeName)
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.secondary)
-                        .lineLimit(1)
-                }
-
-                if let note = expense.note, !note.isEmpty {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.secondary)
-                        .lineLimit(2)
-                }
-
-                if showsCreatorLabel, let creatorName, !creatorName.isEmpty {
-                    Text("Added by \(creatorName)")
-                        .font(.caption)
-                        .foregroundStyle(HomeTheme.tertiary)
-                }
+            if let merchant = expense.merchantSubtitle {
+                Text(merchant)
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.secondary)
+                    .lineLimit(1)
             }
 
-            Spacer(minLength: 8)
+            if FeatureFlags.places,
+               let placeName = expense.location?.name,
+               placeName.caseInsensitiveCompare(expense.displayTitle) != .orderedSame,
+               placeName.caseInsensitiveCompare(expense.merchantSubtitle ?? "") != .orderedSame {
+                Text(placeName)
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.secondary)
+                    .lineLimit(1)
+            }
 
+            if let note = expense.note, !note.isEmpty {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.secondary)
+                    .lineLimit(2)
+            }
+
+            if showsCreatorLabel, let creatorName, !creatorName.isEmpty {
+                Text("Added by \(creatorName)")
+                    .font(.caption)
+                    .foregroundStyle(HomeTheme.tertiary)
+            }
+        } trailing: {
             VStack(alignment: .trailing, spacing: 2) {
                 HStack(spacing: 6) {
                     if isWaitingToSync {
@@ -159,18 +155,14 @@ struct HomeExpenseRow: View {
     }
 
     private var categoryIcon: some View {
-        CategoryIconTile(
-            systemImage: expense.spendCategory(for: myUserId).systemImage,
-            color: expense.spendCategory(for: myUserId).color,
-            cornerRadius: HomeTheme.rowTileRadius
-        )
+        ListMark(.icon(expense.spendCategory(for: myUserId).systemImage, color: expense.spendCategory(for: myUserId).color))
         .overlay(alignment: .topTrailing) {
             if isNewFromApplePay {
                 Circle()
                     .fill(HomeTheme.accent)
                     .frame(width: 10, height: 10)
                     .overlay(Circle().stroke(HomeTheme.surface, lineWidth: 2))
-                    .offset(x: 4, y: -4)
+                    .offset(x: 1, y: -1)
                     .transition(.scale.combined(with: .opacity))
                     .accessibilityHidden(true)
             }
@@ -271,33 +263,5 @@ struct ExpenseTitleLabel: View {
             .font(.system(.footnote, design: .rounded).weight(.semibold))
             .foregroundStyle(HomeTheme.secondary)
             .accessibilityLabel(aiAccessibilityLabel)
-    }
-}
-
-/// A label/value row for the details list. The value sits trailing on one line when it fits;
-/// otherwise it drops under the label and aligns to the leading edge, so long text reads naturally.
-struct DetailValueRow<Value: View>: View {
-    let label: LocalizedStringKey
-    @ViewBuilder let value: (HorizontalAlignment) -> Value
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(label)
-                Spacer(minLength: 12)
-                value(.trailing)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .accessibilityElement(children: .combine)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(label)
-                value(.leading)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .accessibilityElement(children: .combine)
-        }
     }
 }
