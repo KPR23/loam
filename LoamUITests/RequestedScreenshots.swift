@@ -300,6 +300,9 @@ enum RequestedScreens {
             test.settle(1.5)
             try test.capture("expense-long-details")
             test.closeSheet(titled: ["Expense"])
+            // Back to the top, where the next step looks for its row.
+            test.app.swipeDown()
+            test.settle(1)
         },
         // Needs `Scenario: shared-with-stranger`: Philip split with you and with Zosia, who has no account
         // and is only Philip's friend.
@@ -418,8 +421,11 @@ enum RequestedScreens {
             }
         },
         "wallet-title-details": { test in
-            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Żabka")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 5), "The AI-corrected Żabka expense is missing")
+            // A button can keep its texts as elements or merge them into its own label, depending on the iOS version.
+            let label = NSPredicate(format: "label CONTAINS %@", "Żabka")
+            let merged = test.app.buttons.matching(label).firstMatch
+            let row = merged.waitForExistence(timeout: 2) ? merged : test.app.buttons.containing(label).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "The AI-corrected Żabka expense is missing. On screen: \(test.labelsOnScreen)")
             row.tap()
             test.settle(1.5)
             test.app.swipeUp()
@@ -484,6 +490,8 @@ final class RequestedScreenshots: ScreenshotTestCase {
         signIn()
         settle(3)
         for name in screens {
+            // Scrolling down minimizes the tab bar, which hides the other tabs; scrolling up brings it back.
+            for _ in 0..<3 where !app.mainTab("Expenses").exists { app.swipeDown() }
             tab("Expenses").tap()
             settle(1)
             try RequestedScreens.steps[name]?(self)
@@ -591,7 +599,7 @@ private extension ScreenshotTestCase {
             title = "Weekly shop"
         }
         let row = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense '\(title)' is missing")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded expense '\(title)' is missing. On screen: \(labelsOnScreen)")
         scrollClearOfBars(row)
         return row
     }
@@ -610,11 +618,15 @@ private extension ScreenshotTestCase {
         return edit
     }
 
-    /// Scrolls a row up from under the tab bar and the Ask Loam bar, which would take a tap or press meant for it.
+    /// Scrolls a row out from under the bars at the bottom or the top, which would take a tap or press meant for it.
+    /// It drags slowly and holds, since a fling can carry the row from one to the other.
     func scrollClearOfBars(_ row: XCUIElement) {
-        for _ in 0..<4 where row.frame.midY > app.frame.height * 0.6 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+        for _ in 0..<4 {
+            let position = row.frame.midY / app.frame.height
+            guard position > 0.6 || position < 0.18 else { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: position > 0.6 ? 0.3 : 0.7))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
             settle(1)
         }
     }
