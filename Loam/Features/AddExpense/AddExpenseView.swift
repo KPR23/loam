@@ -137,7 +137,8 @@ struct AddExpenseView: View {
             amountFocused = false
         }
         .overlay { savedConfirmation }
-        .hidesFloatingKeyboardButton()
+        // The amount step's buttons sit right above the keyboard, where it would cover them.
+        .hidesFloatingKeyboardButton(step == .amount)
         .adaptiveSheetSizing(.form)
     }
 
@@ -341,6 +342,7 @@ struct AddExpenseView: View {
         .scrollContentBackground(.hidden)
         .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
+        .keepsFieldsClearOfKeyboardButton()
         .proPaywall(isPresented: $showsPaywall, source: "add_expense")
         .onAppear {
             // Never wipe partners while editing — Release has no partner picker, and clearing
@@ -548,6 +550,8 @@ struct AddExpenseView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("People")
         .navigationBarTitleDisplayMode(.inline)
+        // It would cover a checkbox; scrolling the list hides the keyboard too.
+        .hidesFloatingKeyboardButton()
         .splitPeopleSheets(
             selectedPartnerUserIds: $split.partnerIds,
             showsPaywall: $showsSplitPaywall,
