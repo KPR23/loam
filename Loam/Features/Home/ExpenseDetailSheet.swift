@@ -179,10 +179,15 @@ struct ExpenseDetailSheet: View {
                                 .padding(.top, 4)
                         }
 
-                        Text(viewerCategory.displayName)
-                            .font(.system(.headline, design: .rounded))
-                            .foregroundStyle(HomeTheme.secondary)
-                            .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
+                        ExpenseTitleLabel(
+                            title: expense.displayTitle,
+                            showsAI: expense.displayTitleCorrectedByAI,
+                            aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel,
+                            alignment: .center
+                        )
+                        .font(.system(.headline, design: .rounded))
+                        .foregroundStyle(HomeTheme.text)
+                        .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
                     }
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
@@ -193,18 +198,8 @@ struct ExpenseDetailSheet: View {
                 }
 
                 Section("Details") {
-                    if expense.hasCustomTitle {
-                        DetailValueRow(label: "Title") { alignment in
-                            ExpenseTitleLabel(
-                                title: expense.displayTitle,
-                                showsAI: expense.titleCorrectedByAI == true,
-                                alignment: alignment
-                            )
-                            .font(.system(.body, design: .rounded))
-                        }
-                    }
-
-                    if let merchant = ExpenseName.trimmed(expense.merchant) {
+                    // Without a title of its own, the expense already has the merchant's name at the top.
+                    if let merchant = expense.merchantSubtitle {
                         DetailValueRow(label: "Merchant") { alignment in
                             ExpenseTitleLabel(
                                 title: merchant,
