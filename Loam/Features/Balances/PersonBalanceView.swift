@@ -21,6 +21,8 @@ struct PersonBalanceView: View {
     @State private var loadError: String?
     @State private var showsRepayment = false
     @State private var seenSnapshot: BalanceSnapshot?
+    @State private var listHeight: CGFloat = 0
+    @State private var headerHeight: CGFloat = 0
 
     /// What this screen loaded, or the last copy from an earlier visit until a load succeeds.
     private var history: [BalanceHistoryEntry] {
@@ -47,6 +49,7 @@ struct PersonBalanceView: View {
         List {
             Section {
                 header
+                    .readsHeight($headerHeight)
                     .listRowInsets(EdgeInsets(top: 20, leading: 0, bottom: 16, trailing: 0))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -59,6 +62,7 @@ struct PersonBalanceView: View {
         .contentMargins(.top, 2, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
+        .readsVisibleHeight($listHeight)
         .navigationTitle(person.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -192,17 +196,19 @@ struct PersonBalanceView: View {
                             .fontWeight(.semibold)
                     }
                 }
+                .centeredEmptyState(listHeight: listHeight, above: heightAboveHistory)
             }
-            .listCardRow()
+            .emptyStateRow()
         } else if history.isEmpty {
             Section {
                 LoamEmptyState(
                     title: String(localized: "Nothing shared yet"),
                     message: String(localized: "Expenses you split with \(person.displayName) and repayments between you will show up here."),
-                    systemImage: "clock.arrow.circlepath"
+                    illustration: .emptyHistory
                 )
+                .centeredEmptyState(listHeight: listHeight, above: heightAboveHistory)
             }
-            .listCardRow()
+            .emptyStateRow()
         } else {
             ForEach(monthGroups, id: \.month) { group in
                 Section {
@@ -218,6 +224,9 @@ struct PersonBalanceView: View {
             }
         }
     }
+
+    /// The header with its insets and the gap under it.
+    private var heightAboveHistory: CGFloat { headerHeight + 71 }
 
     private var monthGroups: [(month: Date, entries: [BalanceHistoryEntry])] {
         let calendar = AppPreferences.calendar

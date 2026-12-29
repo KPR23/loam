@@ -11,6 +11,9 @@ struct ActivityView: View {
     @State private var selectedExpense: ExpenseRecord?
     @AppStorage("loam.notificationPromptDismissed") private var promptDismissed = false
 
+    @State private var listHeight: CGFloat = 0
+    @State private var promptHeight: CGFloat = 0
+
     var body: some View {
         NavigationStack {
             List {
@@ -21,8 +24,14 @@ struct ActivityView: View {
                     }
                     .listCardRow()
                 } else if activityStore.events.isEmpty {
-                    Section { emptyState }
-                    .listCardRow()
+                    Section {
+                        emptyState.centeredEmptyState(
+                            listHeight: listHeight,
+                            // The prompt's card and the gaps around it.
+                            above: showsNotificationPrompt ? promptHeight + 85 : 0
+                        )
+                    }
+                    .emptyStateRow()
                 } else {
                     if !requests.isEmpty {
                         Section {
@@ -53,6 +62,7 @@ struct ActivityView: View {
             .contentMargins(.top, 2, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
+            .readsVisibleHeight($listHeight)
             .navigationTitle("Activity")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -121,7 +131,7 @@ struct ActivityView: View {
         LoamEmptyState(
             title: String(localized: "You’re all caught up"),
             message: String(localized: "When a friend splits an expense with you, suggests an edit, or records a repayment, it shows up here for you to review. Read items stay in each expense’s history."),
-            systemImage: "tray"
+            illustration: .emptyActivity
         )
     }
 
@@ -180,6 +190,7 @@ struct ActivityView: View {
                 .buttonBorderShape(.capsule)
             }
             .padding(.vertical, 6)
+            .readsHeight($promptHeight)
         }
         .listCardRow()
     }
