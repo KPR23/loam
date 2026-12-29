@@ -7205,16 +7205,6 @@
         }
       }
     },
-    "Opens Loam's feedback board": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwiera tablicę opinii o Loam"
-          }
-        }
-      }
-    },
     "Opens Loam's privacy policy": {
       "localizations": {
         "pl": {
