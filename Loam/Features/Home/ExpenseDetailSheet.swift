@@ -279,7 +279,7 @@ struct ExpenseDetailSheet: View {
                         }
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
 
                 if let recurringRule {
                     Section {
@@ -311,14 +311,14 @@ struct ExpenseDetailSheet: View {
                             Text("The next charge couldn't be added: \(failure). It will be retried.")
                         }
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 } else if expense.isRecurring {
                     Section("Recurring") {
                         LabeledContent("Type") {
                             Label("Recurring", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
                         }
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 }
 
                 if !expense.items.isEmpty {
@@ -340,7 +340,7 @@ struct ExpenseDetailSheet: View {
                             }
                         }
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 }
                 // A personal expense has history once Wallet AI corrected it or it was refunded,
                 // so a failed load is shown when it has changed since it was saved.
@@ -488,7 +488,7 @@ struct ExpenseDetailSheet: View {
         } footer: {
             Text(statusFooter)
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     /// The proposer, then the owner who has to decide, then anyone else
@@ -620,7 +620,7 @@ struct ExpenseDetailSheet: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     private func historyRow(_ event: ActivityEvent) -> some View {
@@ -750,7 +750,7 @@ struct ExpenseDetailSheet: View {
                 )
             }
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     private func itemRow(name: String, amountMinor: Int, assignees: [UUID]?, splitUnevenly: Bool = false) -> some View {

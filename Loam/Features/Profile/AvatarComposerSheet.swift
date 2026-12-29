@@ -101,7 +101,7 @@ struct AvatarComposerSheet: View {
                 Section("Background") {
                     swatches
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
@@ -178,7 +178,7 @@ struct AvatarComposerSheet: View {
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     private var symbolSection: some View {
@@ -201,7 +201,7 @@ struct AvatarComposerSheet: View {
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     @ViewBuilder
@@ -223,7 +223,7 @@ struct AvatarComposerSheet: View {
         } footer: {
             Text("Tap the row, then choose a Memoji sticker from the emoji keyboard.")
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     private var swatches: some View {

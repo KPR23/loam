@@ -600,11 +600,11 @@ private struct ProComparisonCard: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 24)
         .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            HomeTheme.cardShape
                 .fill(HomeTheme.background)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            HomeTheme.cardShape
                 .strokeBorder(Color(.separator).opacity(0.5), lineWidth: 1)
         )
     }

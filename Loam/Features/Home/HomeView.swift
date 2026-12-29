@@ -383,7 +383,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 52)
-                .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: HomeTheme.rowRadius + 2, style: .continuous))
+                .background(HomeTheme.surface, in: HomeTheme.cardShape)
 
                 Button("Cancel", action: closeSearch)
                     .font(.body)
@@ -411,7 +411,7 @@ struct HomeView: View {
                     .foregroundStyle(HomeTheme.secondary)
                     .textCase(nil)
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
         .listStyle(.insetGrouped)
@@ -505,7 +505,7 @@ struct HomeView: View {
                         previewLimit: homePendingPreviewLimit
                     )
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
     }
@@ -551,7 +551,7 @@ struct HomeView: View {
                         .font(.subheadline.weight(.semibold))
                         .textCase(nil)
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
     }
@@ -567,12 +567,12 @@ struct HomeView: View {
                     .skeletonPulse()
                     .accessibilityHidden(true)
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         } else if expenseStore.expenses.isEmpty {
             Section {
                 emptyState
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         } else {
             ForEach(expensesByDay, id: \.date) { section in
                 Section {
@@ -640,7 +640,7 @@ struct HomeView: View {
                 } header: {
                     daySectionHeader(date: section.date, expenses: section.expenses)
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
 
@@ -665,7 +665,7 @@ struct HomeView: View {
                     .foregroundStyle(.orange)
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
     }
 

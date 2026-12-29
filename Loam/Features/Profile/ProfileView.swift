@@ -315,7 +315,7 @@ private struct AccountDeletionSection: View {
                 }
             }
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
         .task { await authSession.watchDeletionStatus() }
     }
 
@@ -673,7 +673,7 @@ private struct SignOutSection: View {
             }
             .disabled(isSigningOut)
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
         .confirmationDialog("Sign out of Loam?", isPresented: $showsSignOut, titleVisibility: .visible) {
             Button("Sign out", role: .destructive) {
                 isSigningOut = true
@@ -723,7 +723,7 @@ struct ProfileView: View {
                     CategoriesRow()
                     SubscriptionRow()
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
 
                 // Its own section with a footer, so people learn the automation exists without digging.
                 Section {
@@ -733,7 +733,7 @@ struct ProfileView: View {
                 } footer: {
                     Text("Pay with Apple Pay and the expense adds itself. Set up in a minute.")
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
 
                 Section {
                     NavigationLink { AppSettingsView() } label: {
@@ -757,7 +757,7 @@ struct ProfileView: View {
                         ProfileRow("About & legal", symbol: "info.circle")
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
 
                 SignOutSection()
 
@@ -769,7 +769,7 @@ struct ProfileView: View {
                         ProfileRow("Developer", symbol: "hammer")
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
                 #endif
 
                 // Dev and RC builds only: which branch and commit this is, so it's clear what is installed.
@@ -813,7 +813,7 @@ private struct AppSettingsView: View {
                 AccentColorPicker()
                 AppIconRow()
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             Section {
                 LanguageRow()
@@ -823,7 +823,7 @@ private struct AppSettingsView: View {
                     NotificationsRow()
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             if !authSession.usesDemoMode {
                 Section {
@@ -831,7 +831,7 @@ private struct AppSettingsView: View {
                 } footer: {
                     Text("Accept every expense a friend shares with you automatically, without reviewing it first.")
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
 
             if let userId = authSession.userId, !authSession.usesDemoMode, SupabaseClientProvider.shared != nil {
@@ -840,7 +840,7 @@ private struct AppSettingsView: View {
                 } footer: {
                     Text("Receipt photos are sent to Loam's server and read by Google's Gemini model.")
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
 
             if !authSession.usesDemoMode {
@@ -849,14 +849,14 @@ private struct AppSettingsView: View {
                 } footer: {
                     Text("Apple Pay payments pick a category from your past choices and Apple's on-device model, and tidy the shop's name. Turn off to keep the name from Wallet and a category from keywords only.")
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
 
                 Section {
                     SpotlightToggle()
                 } footer: {
                     Text("Find an expense from your iPhone's Search by name or shop. Search lists the months you've opened in Loam and is cleared while the app lock is on.")
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
 
             Section {
@@ -878,7 +878,7 @@ private struct AppSettingsView: View {
                     }
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
         .readableContentWidth()
         .listStyle(.insetGrouped)
@@ -914,7 +914,7 @@ private struct AboutAndLegalView: View {
                 }
                 .accessibilityHint("Opens Loam's terms of use")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
         .readableContentWidth()
         .listStyle(.insetGrouped)
@@ -982,7 +982,7 @@ private struct ProUpgradeSection: View {
                 }
                 .buttonStyle(.plain)
                 .proPaywall(isPresented: $showsPaywall, source: "profile_upgrade")
-                .listRowBackground(ProUpgradeCard.background)
+                .listCardRow(ProUpgradeCard.background)
             }
         }
     }
@@ -1127,7 +1127,7 @@ private struct SubscriptionView: View {
                     }
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
         .readableContentWidth()
         .listStyle(.insetGrouped)
@@ -1254,7 +1254,7 @@ private struct PersonalDetailsView: View {
                      ? "Friends see your name on shared expenses. You’re using a local demo account."
                      : "Friends see your name on shared expenses. Your e-mail comes from your Apple Account and may be a private relay address.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
             Section {
                 Button(role: .destructive) {
                     showsDeleteConfirmation = true
@@ -1266,7 +1266,7 @@ private struct PersonalDetailsView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
@@ -1487,7 +1487,7 @@ private struct DefaultCurrencySettingsView: View {
             } footer: {
                 Text("New expenses use this currency. Existing expenses keep the currency they were added in; totals convert them at the exchange rate of the day they were spent.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
@@ -1518,7 +1518,7 @@ private struct TimeZoneSettingsView: View {
             } footer: {
                 Text("Used for calendar dates and recurring expenses.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             Section("Time zones") {
                 ForEach(identifiers, id: \.self) { identifier in
@@ -1529,7 +1529,7 @@ private struct TimeZoneSettingsView: View {
                     )
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
@@ -1616,7 +1616,7 @@ private struct ProfileDeveloperView: View {
                             .font(.footnote)
                             .foregroundStyle(HomeTheme.secondary)
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 } else if SupabaseConfig.allowsTestAccounts,
                           !TestAccount.configured.isEmpty {
                     Section("Test accounts") {
@@ -1638,14 +1638,14 @@ private struct ProfileDeveloperView: View {
                             .font(.footnote)
                             .foregroundStyle(HomeTheme.secondary)
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 } else {
                     Section("Test accounts") {
                         Text(testAccountsUnavailableMessage)
                             .font(.footnote)
                             .foregroundStyle(HomeTheme.secondary)
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 }
 
                 Section("Developer") {
@@ -1654,7 +1654,7 @@ private struct ProfileDeveloperView: View {
                         showClearAllExpensesConfirm = true
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
         }
         .readableContentWidth()
         .scrollContentBackground(.hidden)
