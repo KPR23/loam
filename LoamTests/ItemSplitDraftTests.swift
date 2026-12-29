@@ -462,4 +462,16 @@ final class ItemSplitDraftTests: XCTestCase {
         b.items[0].amountMinor = 500
         XCTAssertFalse(a.hasSameContent(as: b))
     }
+
+    func testShortNamesTellPeopleWithTheSameFirstNameApart() {
+        let people = ["Anna Kowalska", "anna Nowak", "Philip", "Julia van Dijk"].map { ItemParticipant(userId: UUID(), name: $0) }
+        let names = ItemParticipant.shortNames(of: people)
+        XCTAssertEqual(people.map { names[$0.userId] }, ["Anna K.", "anna N.", "Philip", "Julia"])
+    }
+
+    func testShortNamesTakeMoreOfTheLastNameWhenItsInitialIsSharedToo() {
+        let people = ["Anna Kowalska", "Anna Klein", "Anna Kowal", "Anna"].map { ItemParticipant(userId: UUID(), name: $0) }
+        let names = ItemParticipant.shortNames(of: people)
+        XCTAssertEqual(people.map { names[$0.userId] }, ["Anna Kowals.", "Anna Kl.", "Anna Kowal", "Anna"])
+    }
 }
