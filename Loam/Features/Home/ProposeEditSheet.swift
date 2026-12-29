@@ -134,7 +134,7 @@ struct ProposeEditSheet: View {
                 )
 
                 Section {
-                    FieldTileStack {
+                    FieldTileStack(startsGroup: true) {
                         FloatingLabelField(
                             title: "Message to owner",
                             text: $formState.message,
