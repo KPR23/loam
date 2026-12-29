@@ -103,7 +103,8 @@ struct SplitExpenseSection: View {
     var body: some View {
         Section {
             partnerSearchField
-                .cardRow(isLast: showsAddFriend == nil)
+                .dividerStartsAfterLeading(width: Self.searchIconSize)
+                .formCardRow()
             if let showsAddFriend {
                 Button {
                     LoamFeedback.tap()
@@ -111,7 +112,7 @@ struct SplitExpenseSection: View {
                 } label: {
                     ProfileRow("Add a friend", symbol: "person.badge.plus")
                 }
-                .cardRow(isFirst: false)
+                .formCardRow()
             }
         } header: {
             Text("People")
@@ -133,11 +134,12 @@ struct SplitExpenseSection: View {
                 if searchResults.isEmpty {
                     Text("No people match “\(normalizedSearch)”.")
                         .foregroundStyle(.secondary)
-                        .cardRow()
+                        .formCardRow()
                 } else {
                     ForEach(searchResults) { partner in
                         partnerRow(partner)
-                            .cardRow(isFirst: partner.id == searchResults.first?.id, isLast: partner.id == searchResults.last?.id)
+                            .dividerStartsAfterLeading(width: SelectableAvatar.size)
+                            .formCardRow(fillsHeight: true)
                     }
                 }
             } header: {
@@ -150,7 +152,8 @@ struct SplitExpenseSection: View {
                 Section {
                     ForEach(displayedRecent) { partner in
                         partnerRow(partner)
-                            .cardRow(isFirst: partner.id == displayedRecent.first?.id, isLast: partner.id == displayedRecent.last?.id)
+                            .dividerStartsAfterLeading(width: SelectableAvatar.size)
+                            .formCardRow(fillsHeight: true)
                     }
                 } header: {
                     Text("Recent")
@@ -165,7 +168,8 @@ struct SplitExpenseSection: View {
                 Section {
                     ForEach(displayedPeople) { partner in
                         partnerRow(partner)
-                            .cardRow(isFirst: partner.id == displayedPeople.first?.id, isLast: partner.id == displayedPeople.last?.id)
+                            .dividerStartsAfterLeading(width: SelectableAvatar.size)
+                            .formCardRow(fillsHeight: true)
                     }
                 } header: {
                     Text(displayedRecent.isEmpty ? "Split with" : "People")
@@ -193,7 +197,7 @@ struct SplitExpenseSection: View {
                     }
                 }
                 .id(paidByOptionsID)
-                .cardRow()
+                .formCardRow()
             }
             .onAppear(perform: clampPaidByToSplitParticipants)
             .onChange(of: paidByOptionsID) { _, _ in
@@ -229,9 +233,6 @@ struct SplitExpenseSection: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        // A TextField doesn't count as the row's text, so the separator would start under the icon.
-        // Start it after the icon and spacing instead, where it starts under Add a friend.
-        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + Self.searchIconSize + Self.searchIconSpacing }
     }
 
     private static let searchIconSize: CGFloat = 30
@@ -242,13 +243,8 @@ struct SplitExpenseSection: View {
         return Button {
             togglePartner(partner.userId)
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary.opacity(0.55))
-                    .symbolRenderingMode(.hierarchical)
-
-                AvatarView(userId: partner.userId, size: 30, name: partner.displayName)
+            HStack(spacing: 12) {
+                SelectableAvatar(userId: partner.userId, name: partner.displayName, isSelected: isSelected)
 
                 Text(partner.displayName)
                     .foregroundStyle(.primary)
@@ -262,6 +258,7 @@ struct SplitExpenseSection: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .fieldTileHeight()
             .contentShape(Rectangle())
         }
         .buttonStyle(LoamPressStyle())
@@ -281,12 +278,14 @@ struct SplitExpenseSection: View {
         guard userId != myUserId else { return }
         if selectedPartnerUserIds.contains(userId) {
             if requiresPartner, selectedPartnerUserIds.count == 1 { return }
-            selectedPartnerUserIds.remove(userId)
-            clampPaidByToSplitParticipants()
+            LoamMotion.animate {
+                selectedPartnerUserIds.remove(userId)
+                clampPaidByToSplitParticipants()
+            }
         } else if let partner = availablePartners.first(where: { $0.userId == userId }), needsPro(partner) {
             onRequiresPro?()
         } else {
-            selectedPartnerUserIds.insert(userId)
+            LoamMotion.animate { _ = selectedPartnerUserIds.insert(userId) }
         }
     }
 

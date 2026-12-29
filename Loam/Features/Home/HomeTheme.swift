@@ -139,6 +139,16 @@ struct DestructiveMenuLabel: View {
 
 /// Feedback belongs to deliberate actions, never view appearance or background refreshes.
 @MainActor
+enum LoamMotion {
+    static let smooth = Animation.smooth(duration: 0.3)
+
+    /// Runs a change with the app's spring, or at once under Reduce Motion.
+    @MainActor
+    static func animate(_ change: () -> Void) {
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : smooth, change)
+    }
+}
+
 enum LoamFeedback {
     static func tap() {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6)
