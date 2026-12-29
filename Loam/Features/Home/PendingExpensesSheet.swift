@@ -70,7 +70,7 @@ struct PendingExpensesSheet: View {
                                 count: group.expenses.count
                             )
                         }
-                        .listRowBackground(HomeTheme.surface)
+                        .listCardRow()
                     }
                 } else {
                     Section {
@@ -80,7 +80,7 @@ struct PendingExpensesSheet: View {
                     } header: {
                         summaryHeader
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 }
             }
             .listStyle(.insetGrouped)

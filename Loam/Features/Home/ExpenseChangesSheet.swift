@@ -17,14 +17,14 @@ struct ExpenseChangesSheet: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
 
                 ForEach(event.changes, id: \.self) { change in
                     Section(change.field.label) {
                         valueRow("Before", change.fromText)
                         valueRow("After", change.toText)
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 }
             }
             .scrollContentBackground(.hidden)

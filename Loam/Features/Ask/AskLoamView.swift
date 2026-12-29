@@ -138,7 +138,7 @@ private struct AskLoamAnswerCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .background(.thinMaterial, in: HomeTheme.cardShape)
         .accessibilityElement(children: .combine)
     }
 

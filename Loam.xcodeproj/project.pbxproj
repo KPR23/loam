@@ -188,6 +188,7 @@
 		B69CB7C679EF32139B0D1051 /* LegalPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEBE465F07788ACD889DE61 /* LegalPages.swift */; };
 		BC595E14561F6D076C40E8C5 /* BalanceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B07214E88835854CA791C14E /* BalanceStore.swift */; };
 		BDF661A4D263047804C66719 /* SkeletonRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0E0F8791CA698A81E09E78 /* SkeletonRows.swift */; };
+		CA4F109EBA988275BED1409F /* ListCardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0112F6AD4AEF2B77DCB67BA5 /* ListCardRow.swift */; };
 		BDF782921D6FA2A6ED64323E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D09D1EE100B9BFCF766C9B2E /* Localizable.xcstrings */; };
 		C1FF7BC68842A8B2437D2A84 /* AppIcon-RC.icon in Resources */ = {isa = PBXBuildFile; fileRef = 79CF93416F41257ED7AAFA5B /* AppIcon-RC.icon */; };
 		C80C3B5F6C9043EF6F30B5AC /* ItemSplitDraft+Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9772EE0701AA936C05ADF55 /* ItemSplitDraft+Receipt.swift */; };
@@ -333,6 +334,7 @@
 		7720963CE275675E5141A364 /* ConnectionCodeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionCodeViews.swift; sourceTree = "<group>"; };
 		1C9A76F1F1B13BB49D3BCA2A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1E0E0F8791CA698A81E09E78 /* SkeletonRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkeletonRows.swift; sourceTree = "<group>"; };
+		0112F6AD4AEF2B77DCB67BA5 /* ListCardRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListCardRow.swift; sourceTree = "<group>"; };
 		1FB98AFF06EF831CF3B3A9F3 /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
 		1FD449CB2C92658D463011EE /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		20C428C07622150791184237 /* Recurring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recurring.swift; sourceTree = "<group>"; };
@@ -583,6 +585,7 @@
 				54E27DC7E441F9167DCEB57D /* PendingExpensesSheet.swift */,
 				B52E9F008EB2501D5905C2CA /* ProposeEditSheet.swift */,
 				1E0E0F8791CA698A81E09E78 /* SkeletonRows.swift */,
+				0112F6AD4AEF2B77DCB67BA5 /* ListCardRow.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -1549,6 +1552,7 @@
 				EC015C72FCF9AD71E0BED73F /* SharedExpenseCategory.swift in Sources */,
 				CA6C9929305FEDC05CBA1017 /* SiriTypes.swift in Sources */,
 				BDF661A4D263047804C66719 /* SkeletonRows.swift in Sources */,
+				CA4F109EBA988275BED1409F /* ListCardRow.swift in Sources */,
 				F4BF728964DC326187620B67 /* SplitCalculator.swift in Sources */,
 				CF1A3CBDC16DCE533EE59653 /* SplitExpenseSection.swift in Sources */,
 				9C17EC91858B01F4269B3A96 /* SplitExpenseSheet.swift in Sources */,

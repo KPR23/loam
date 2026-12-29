@@ -63,7 +63,7 @@ struct SplitwiseImportView: View {
             } footer: {
                 Text("Everyone in the file is added as a person without an account, so nobody gets notifications.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             Section("Which one are you?") {
                 Picker("You", selection: $meIndex) {
@@ -71,7 +71,7 @@ struct SplitwiseImportView: View {
                     ForEach(export.people.indices, id: \.self) { Text(export.people[$0]).tag(Int?.some($0)) }
                 }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             if let meIndex {
                 let involved = SplitwiseImport.involvedPeople(in: export, meIndex: meIndex)
@@ -89,7 +89,7 @@ struct SplitwiseImportView: View {
                          ? "Two people are matched to the same person. Pick a different one."
                          : "We matched names to your friends where we could. Friends with an account get the expenses to accept, so they receive a notification; people without an account get them right away.")
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
 
                 Section {
                     summary(export: export, meIndex: meIndex)
@@ -98,7 +98,7 @@ struct SplitwiseImportView: View {
                 } footer: {
                     Text("Expenses you already have (same day, amount and shares) are skipped, so importing again doesn’t duplicate anything. Also skipped: expenses paid by more than one person, expenses that don’t involve you and currencies Loam doesn’t support.")
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
         .readableContentWidth()
@@ -174,6 +174,7 @@ struct SplitwiseImportView: View {
                         .padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
                 .tint(HomeTheme.accentFill)
                 .controlSize(.large)
                 .disabled(blocked)
