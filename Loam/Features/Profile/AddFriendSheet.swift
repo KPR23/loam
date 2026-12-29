@@ -31,7 +31,29 @@ struct AddFriendSheet: View {
     @State private var error: String?
     @State private var isWorking = false
     @State private var showsPaywall = false
-    @State private var contentHeight: CGFloat = 520
+    @State private var hasOpened = false
+    @State private var measuredHeight: CGFloat?
+    /// The friend's code card is as tall as it opens.
+    @State private var hasExpandedCodeEntry = false
+    @State private var sheet = FittedSheet()
+    /// The member's own code, to tell when it is entered as a friend's.
+    @State private var ownInvitation: ConnectionInvitation?
+    @State private var enteredOwnCode = false
+
+    /// Only how the sheet opens; `sheet` sizes it from then on.
+    @State private var openingDetent: PresentationDetent
+
+    /// How tall the first step was the last time, so the sheet opens at its final height. Until one has been
+    /// measured, a close guess.
+    private static var openingHeights: [Bool: CGFloat] = [:]
+
+    init(offersFollowUps: Bool, onAdded: @escaping (SplitPartnerOption) -> Void, onFollowUp: @escaping (FollowUp) -> Void) {
+        self.offersFollowUps = offersFollowUps
+        self.onAdded = onAdded
+        self.onFollowUp = onFollowUp
+        let height = Self.openingHeights[offersFollowUps] ?? UIFontMetrics.default.scaledValue(for: offersFollowUps ? 418 : 356)
+        _openingDetent = State(initialValue: .height(height + Self.barHeight))
+    }
 
     var body: some View {
         NavigationStack {
@@ -40,7 +62,10 @@ struct AddFriendSheet: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 16)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        measuredHeight = height
+                        if hasOpened { sheet.fit(height + Self.barHeight) }
+                    }
             }
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
@@ -51,7 +76,20 @@ struct AddFriendSheet: View {
                 ToolbarItem(placement: .topBarLeading) { leadingButton }
             }
         }
-        .presentationDetents([.height(contentHeight + Self.barHeight)])
+        .background { FittedSheet.Finder(sheet: sheet) }
+        .presentationDetents([openingDetent, .large])
+        .task {
+            // The first layout pass measures far too tall, and resizing the sheet while it slides in makes it
+            // pop up instead. Take the height once it has opened.
+            try? await Task.sleep(for: .seconds(0.6))
+            guard !Task.isCancelled else { return }
+            hasOpened = true
+            guard let measuredHeight else { return }
+            sheet.fit(measuredHeight + Self.barHeight)
+            // Someone quick may already be somewhere else, which isn't how the sheet opens next time.
+            guard step == .codes, !hasExpandedCodeEntry else { return }
+            Self.openingHeights[offersFollowUps] = measuredHeight
+        }
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(isWorking)
         // It would cover the end of the Add button; tapping or scrolling the sheet hides the keyboard too.
@@ -102,8 +140,15 @@ struct AddFriendSheet: View {
 
     private var codesStep: some View {
         VStack(spacing: 12) {
-            OwnConnectionCodeCard()
-            ConnectionCodeEntryCard(code: $code, isWorking: isWorking) { Task { await preview() } }
+            OwnConnectionCodeCard(invitation: $ownInvitation)
+            ConnectionCodeEntryCard(
+                code: $code,
+                isWorking: isWorking,
+                isOwnCode: enteredOwnCode,
+                onExpand: { hasExpandedCodeEntry = true },
+                onComplete: { Task { await preview() } }
+            )
+                .onChange(of: code) { enteredOwnCode = false }
             VStack(spacing: 0) {
                 Button {
                     LoamFeedback.tap()
@@ -199,7 +244,7 @@ struct AddFriendSheet: View {
                 .accessibilityAddTraits(.isHeader)
             Text(detail)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HomeTheme.secondary)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -220,13 +265,23 @@ struct AddFriendSheet: View {
 
     private func show(_ next: Step) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { step = next }
+        sheet.returnsToFit = true
     }
 
     private func preview() async {
         guard !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
-        do { show(.confirm(name: try await connectionStore.preview(code: code))) }
+        do {
+            // The server finds the member's own code too, and only refuses it once they try to connect.
+            let own = if let ownInvitation { ownInvitation } else { try await connectionStore.activeInvitation() }
+            if ConnectionCode.matches(code, own?.code) {
+                enteredOwnCode = true
+                LoamFeedback.error()
+                return
+            }
+            show(.confirm(name: try await connectionStore.preview(code: code)))
+        }
         catch { self.error = UserFacingError.message(for: error) }
     }
 
@@ -235,6 +290,12 @@ struct AddFriendSheet: View {
         isWorking = true
         defer { isWorking = false }
         do { finish(with: try await connectionStore.redeem(code: code)) }
+        catch ConnectionError.unavailable {
+            // Used or expired since the lookup, so trying again can't work: ask for another code.
+            code = ""
+            show(.codes)
+            error = ConnectionError.unavailable.localizedDescription
+        }
         catch { self.error = UserFacingError.message(for: error) }
     }
 
@@ -258,6 +319,43 @@ struct AddFriendSheet: View {
         LoamFeedback.success()
         onAdded(friend)
         show(.added(friend))
+    }
+}
+
+/// Sizes a sheet to its content through UIKit. SwiftUI holds a changed `presentationDetents` back until some later
+/// update, which left a step shorter than the one before it in a sheet too tall for it.
+@MainActor
+private final class FittedSheet {
+    /// Whether the next fit also brings back a sheet that was pulled all the way up.
+    var returnsToFit = false
+    fileprivate weak var view: UIView?
+
+    private static let fitted = UISheetPresentationController.Detent.Identifier("fitted")
+
+    func fit(_ height: CGFloat) {
+        guard let controller = sequence(first: view as UIResponder?, next: { $0?.next }).lazy
+            .compactMap({ ($0 as? UIViewController)?.sheetPresentationController }).first
+        else { return }
+        let staysFull = controller.selectedDetentIdentifier == .large && !returnsToFit
+        returnsToFit = false
+        controller.animateChanges {
+            controller.detents = [.custom(identifier: Self.fitted) { context in min(height, context.maximumDetentValue) }, .large()]
+            controller.selectedDetentIdentifier = staysFull ? .large : Self.fitted
+        }
+    }
+
+    /// An empty view inside the sheet, to reach its controller from.
+    struct Finder: UIViewRepresentable {
+        let sheet: FittedSheet
+
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            view.isUserInteractionEnabled = false
+            sheet.view = view
+            return view
+        }
+
+        func updateUIView(_ view: UIView, context: Context) {}
     }
 }
 
