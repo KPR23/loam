@@ -87,6 +87,28 @@ enum RecurringPreset: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The repeat choice on the expense form. No preset means the expense doesn't repeat.
+struct RepeatSchedule: Equatable, Sendable {
+    private(set) var preset: RecurringPreset?
+    /// Follow the preset, except for a custom one.
+    var unit: RecurringIntervalUnit = .month
+    var count = 1
+    var endDate: Date?
+
+    var isRepeating: Bool { preset != nil }
+
+    /// "Every 2 weeks", or `nil` when the expense doesn't repeat.
+    var description: String? {
+        isRepeating ? unit.scheduleDescription(intervalCount: count) : nil
+    }
+
+    /// A custom schedule starts from the interval picked before it.
+    mutating func select(_ preset: RecurringPreset?) {
+        self.preset = preset
+        if let interval = preset?.interval { (unit, count) = interval }
+    }
+}
+
 struct RecurringRuleRecord: Identifiable, Codable, Hashable, Sendable {
     var id: UUID
     var ownerUserId: UUID

@@ -28,12 +28,7 @@ struct AddExpenseView: View {
     @State private var note = ""
     @State private var location: ExpenseLocation?
     @State private var spentAt = Date()
-    @State private var isRepeating = false
-    @State private var repeatPreset: RecurringPreset = .monthly
-    @State private var repeatInterval: RecurringIntervalUnit = .month
-    @State private var repeatIntervalCount = 1
-    @State private var repeatHasEndDate = false
-    @State private var repeatEndDate = Date()
+    @State private var repeatSchedule = RepeatSchedule()
     /// Who is in the expense, who paid, its items and who has what.
     @State private var split = ItemSplitDraft()
     /// Items are part of a split, so an expense that is only mine lists them only when it was saved with some,
@@ -143,8 +138,6 @@ struct AddExpenseView: View {
         }
         .overlay { savedConfirmation }
         .hidesFloatingKeyboardButton()
-        .sensoryFeedback(.selection, trigger: isRepeating)
-        .sensoryFeedback(.selection, trigger: repeatHasEndDate)
         .adaptiveSheetSizing(.form)
     }
 
@@ -288,7 +281,19 @@ struct AddExpenseView: View {
                         }
                         ExpenseCategoryPicker(category: $category, style: .field)
                     } else {
-                        DateFieldTile(title: "Date", date: $spentAt)
+                        FieldTilePair {
+                            DateFieldTile(title: "Date", date: $spentAt)
+                            RepeatFieldTile(schedule: $repeatSchedule, isPro: subscriptions.isPro) { showsPaywall = true }
+                        }
+                        if repeatSchedule.isRepeating {
+                            RepeatOptionFields(schedule: $repeatSchedule, startDate: spentAt)
+                            Text(repeatFooterText)
+                                .font(.footnote)
+                                .foregroundStyle(HomeTheme.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+                                .padding(.bottom, 4)
+                        }
                     }
 
                     noteField
@@ -356,76 +361,9 @@ struct AddExpenseView: View {
                         .accessibilityHidden(true)
                 }
             }
-
-            if !isEditing {
-                Section {
-                    Toggle(isOn: repeatBinding) {
-                        HStack {
-                            Text("Repeat")
-                            if !subscriptions.isPro { ProBadge() }
-                        }
-                    }
-                    .tint(HomeTheme.accentFill)
-                    .formCardRow()
-
-                    if isRepeating {
-                        Picker("Frequency", selection: $repeatPreset) {
-                            ForEach(RecurringPreset.allCases) { preset in
-                                Text(preset.displayName).tag(preset)
-                            }
-                        }
-                        .formCardRow()
-
-                        if repeatPreset == .custom {
-                            Stepper(value: $repeatIntervalCount, in: 1...365, step: 1) {
-                                Text(repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount))
-                            }
-                            .formCardRow()
-                            Picker("Unit", selection: $repeatInterval) {
-                                ForEach(RecurringIntervalUnit.allCases) { unit in
-                                    Text(unit.pickerName)
-                                        .tag(unit)
-                                }
-                            }
-                            .formCardRow()
-                        }
-
-                        Toggle("Ends", isOn: $repeatHasEndDate)
-                            .tint(HomeTheme.accentFill)
-                            .formCardRow()
-
-                        if repeatHasEndDate {
-                            DatePicker(
-                                "End date",
-                                selection: $repeatEndDate,
-                                in: spentAt...,
-                                displayedComponents: .date
-                            )
-                            .formCardRow()
-                        }
-                    }
-                } header: {
-                    // Only the gap: the row says what it is.
-                    Color.clear.frame(height: FieldTileMetrics.groupSpacing - FieldTileMetrics.spacing)
-                        .listRowInsets(EdgeInsets())
-                        .accessibilityHidden(true)
-                } footer: {
-                    if isRepeating {
-                        Text(repeatFooterText)
-                    }
-                }
-                .onChange(of: repeatPreset) { _, newValue in
-                    if let interval = newValue.interval {
-                        repeatInterval = interval.unit
-                        repeatIntervalCount = interval.count
-                    }
-                }
-                .onChange(of: spentAt) { _, newValue in
-                    if repeatEndDate < newValue {
-                        repeatEndDate = newValue
-                    }
-                }
-            }
+        }
+        .onChange(of: spentAt) { _, newValue in
+            if let endDate = repeatSchedule.endDate, endDate < newValue { repeatSchedule.endDate = newValue }
         }
         .onChange(of: split.soloItemsNeedFixing(totalMinor: parsedMoney?.amountMinor ?? 0), initial: true) { _, needsFixing in
             if needsFixing { showsSoloItems = true }
@@ -455,20 +393,7 @@ struct AddExpenseView: View {
             FloatingLabelField(title: "Note", label: "Note (optional)", text: $note, axis: .vertical)
                 .lineLimit(1...3)
         } else {
-            Button {
-                LoamFeedback.selection()
-                showsPaywall = true
-            } label: {
-                HStack {
-                    Text("Note")
-                        .foregroundStyle(HomeTheme.secondary)
-                    Spacer(minLength: 8)
-                    ProBadge()
-                }
-                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
-                .fieldTileSurface()
-            }
-            .buttonStyle(LoamPressStyle())
+            ProFieldTile(title: "Note") { showsPaywall = true }
         }
     }
 
@@ -616,26 +541,11 @@ struct AddExpenseView: View {
         (parsedMoney?.amountMinor ?? 0) > 0
     }
 
-    /// Turning Repeat on opens the paywall for accounts without Pro.
-    private var repeatBinding: Binding<Bool> {
-        Binding(
-            get: { isRepeating },
-            set: { isOn in
-                if isOn && !subscriptions.isPro {
-                    showsPaywall = true
-                } else {
-                    isRepeating = isOn
-                }
-            }
-        )
-    }
-
     private var repeatFooterText: String {
-        let schedule = repeatInterval.scheduleDescription(intervalCount: repeatIntervalCount).lowercased()
+        let schedule = (repeatSchedule.description ?? "").lowercased()
         var text = String(localized: "Creates a recurring expense like a subscription. Repeats \(schedule), starting from the date above.")
-        if repeatHasEndDate {
-            let end = repeatEndDate.formatted(date: .abbreviated, time: .omitted)
-            text += " " + String(localized: "Ends on \(end).")
+        if let endDate = repeatSchedule.endDate {
+            text += " " + String(localized: "Ends on \(endDate.formatted(date: .abbreviated, time: .omitted)).")
         }
         return text
     }
@@ -736,7 +646,7 @@ struct AddExpenseView: View {
 
     private func saveCreate(money: Money, userId: UUID) async throws {
         let recurring: RecurringRuleRecord?
-        if isRepeating {
+        if repeatSchedule.isRepeating {
             recurring = RecurringRuleRecord(
                 ownerUserId: userId,
                 amountMinor: money.amountMinor,
@@ -747,10 +657,10 @@ struct AddExpenseView: View {
                 merchant: ExpenseName.trimmed(merchant),
                 note: ExpenseName.trimmed(note),
                 location: location,
-                intervalUnit: repeatInterval,
-                intervalCount: max(1, repeatIntervalCount),
+                intervalUnit: repeatSchedule.unit,
+                intervalCount: max(1, repeatSchedule.count),
                 startDate: spentAt,
-                endDate: repeatHasEndDate ? repeatEndDate : nil
+                endDate: repeatSchedule.endDate
             )
         } else {
             recurring = nil
