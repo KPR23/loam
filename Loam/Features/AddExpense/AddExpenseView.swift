@@ -36,6 +36,9 @@ struct AddExpenseView: View {
     @State private var repeatEndDate = Date()
     /// Who is in the expense, who paid, its items and who has what.
     @State private var split = ItemSplitDraft()
+    /// Items are part of a split, so an expense that is only mine lists them only when it was saved with some,
+    /// or when they have to be fixed before saving. Once listed they stay, so fixing one doesn't hide them.
+    @State private var showsSoloItems = false
     @State private var showsAddFriend = false
     /// Set after a receipt scan, to bring the items into view once the details are showing.
     @State private var scrollsToItems = false
@@ -98,6 +101,7 @@ struct AddExpenseView: View {
         _location = State(initialValue: expense.location)
         _spentAt = State(initialValue: expense.spentAt)
         _split = State(initialValue: ItemSplitDraft(expense: expense, myUserId: expense.createdBy))
+        _showsSoloItems = State(initialValue: !expense.items.isEmpty)
     }
 
     var body: some View {
@@ -316,6 +320,13 @@ struct AddExpenseView: View {
                         .formCardRow()
                     } header: {
                         Text("Split")
+                    } footer: {
+                        if !isSplit, !showsSoloItems, !split.items.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Your items are kept. Add people to split them.")
+                                if let scanNote { Text(verbatim: scanNote) }
+                            }
+                        }
                     }
                 }
 
@@ -329,7 +340,8 @@ struct AddExpenseView: View {
                     onScanFailure: { errorMessage = $0 },
                     isScanning: $isScanning,
                     scanTask: $scanTask,
-                    scanNote: scanNote
+                    scanNote: scanNote,
+                    showsItemsWithoutPeople: showsSoloItems
                 )
             }
 
@@ -408,6 +420,9 @@ struct AddExpenseView: View {
                     }
                 }
             }
+        }
+        .onChange(of: split.soloItemsNeedFixing(totalMinor: parsedMoney?.amountMinor ?? 0), initial: true) { _, needsFixing in
+            if needsFixing { showsSoloItems = true }
         }
         // The first tiles have no section header, so the form's own top margin would leave a gap.
         .contentMargins(.top, 8, for: .scrollContent)

@@ -19,7 +19,7 @@ struct ItemParticipant: Identifiable, Hashable {
 
 /// How an expense is split: equally, by percentage, by amount or by items. Only `.items` shows the items,
 /// where every row, and the rest no item covers, is split equally among the people picked on it.
-/// Without anyone to split with there is nothing to choose, so it is just the items.
+/// Without anyone to split with there is nothing to show, unless `showsItemsWithoutPeople`.
 struct ExpenseItemsSection: View {
     let totalMinor: Int
     let currencyCode: String
@@ -36,6 +36,9 @@ struct ExpenseItemsSection: View {
     var scanTask: Binding<Task<Void, Never>?> = .constant(nil)
     /// Who read the last scanned receipt. Only Dev and RC builds pass it, so it isn't translated.
     var scanNote: String?
+
+    /// Lists the items of an expense that is only mine, so ones it already has can be seen and fixed.
+    var showsItemsWithoutPeople = false
 
     static let scrollId = "expense-items"
 
@@ -81,7 +84,7 @@ struct ExpenseItemsSection: View {
             case .items: itemsSection
             }
             if showsPerPerson { perPersonSection }
-        } else {
+        } else if showsItemsWithoutPeople {
             itemsSection
         }
     }
