@@ -23,6 +23,8 @@ struct HomeExpenseRow: View {
     /// Added by the Apple Pay automation and not seen on Home yet: a small dot on the category tile.
     var isNewFromApplePay: Bool = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var myShare: Money {
         guard let myUserId else { return expense.money }
         return expense.share(for: myUserId)
@@ -75,6 +77,8 @@ struct HomeExpenseRow: View {
                     .font(.system(.body, design: .rounded).weight(.medium))
                     .foregroundStyle(HomeTheme.text)
                     .multilineTextAlignment(.leading)
+                    // The details show the whole title. Someone deciding on a pending expense sees it right away.
+                    .lineLimit(acceptance == nil && !typeSize.isAccessibilitySize ? 1 : nil)
 
                 if let merchant = expense.merchantSubtitle {
                     Text(merchant)
@@ -230,7 +234,7 @@ struct ExpenseTitleLabel: View {
         layout {
             ZStack(alignment: Alignment(horizontal: alignment, vertical: .center)) {
                 Text(title)
-                    .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+                    .multilineTextAlignment(textAlignment)
                     .id(title)
                     .transition(titleTransition)
             }
@@ -244,6 +248,14 @@ struct ExpenseTitleLabel: View {
         .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: title)
         .animation(reduceMotion ? nil : .smooth(duration: 0.36), value: showsAI)
         .accessibilityElement(children: .combine)
+    }
+
+    private var textAlignment: TextAlignment {
+        switch alignment {
+        case .trailing: .trailing
+        case .center: .center
+        default: .leading
+        }
     }
 
     private var titleTransition: AnyTransition {
