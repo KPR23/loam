@@ -23,6 +23,20 @@ final class ConnectionCodeTests: XCTestCase {
         XCTAssertEqual(ConnectionCode.parse("Mój kod: WXYZ6789.\nhttps://apps.apple.com/app/id6809904711"), "WXYZ6789")
     }
 
+    func testFindsALowercaseCodeInAMessage() {
+        XCTAssertEqual(ConnectionCode.parse("my code: wxyz-6789"), "WXYZ6789")
+        XCTAssertEqual(ConnectionCode.parse("Split expenses with me, my code: wxyz-6789"), "WXYZ6789")
+        XCTAssertEqual(ConnectionCode.parse("Expenses together: ABCD-EFGH"), "ABCDEFGH")
+    }
+
+    func testRecognizesTheMembersOwnCode() {
+        XCTAssertTrue(ConnectionCode.matches("ABCD2345", "ABCD2345"))
+        XCTAssertTrue(ConnectionCode.matches("my code: abcd-2345", "ABCD2345"))
+        XCTAssertFalse(ConnectionCode.matches("WXYZ6789", "ABCD2345"))
+        XCTAssertFalse(ConnectionCode.matches("ABCD", "ABCD2345"))
+        XCTAssertFalse(ConnectionCode.matches("ABCD2345", nil), "Without a code of their own, nothing matches")
+    }
+
     func testGroupsAFullCode() {
         XCTAssertEqual(ConnectionCode.grouped("ABCD2345"), "ABCD-2345")
         XCTAssertEqual(ConnectionCode.grouped("ABC"), "ABC")
