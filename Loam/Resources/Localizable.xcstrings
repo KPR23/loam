@@ -14110,6 +14110,16 @@
         }
       }
     },
+    "This is your own code. Enter the one your friend sent you.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Twój własny kod. Wpisz ten od znajomego."
+          }
+        }
+      }
+    },
     "Person without an account": {
       "localizations": {
         "pl": {

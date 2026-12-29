@@ -6,6 +6,7 @@ struct ConnectionCodeCells: View {
     let code: String
     /// The cell waiting for the next character, marked with a ring.
     var activeIndex: Int?
+    var height: CGFloat = 48
 
     var body: some View {
         let characters = Array(code)
@@ -22,7 +23,7 @@ struct ConnectionCodeCells: View {
                     .lineLimit(1)
                     .foregroundStyle(HomeTheme.text)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 48)
+                    .frame(height: height)
                     .background(HomeTheme.background, in: Self.shape)
                     .overlay { Self.shape.strokeBorder(HomeTheme.accent, lineWidth: index == activeIndex ? 2 : 0) }
             }
@@ -47,6 +48,8 @@ struct AddFriendCard<Accessory: View, Content: View>: View {
                 Spacer(minLength: 8)
                 accessory
             }
+            // As tall as the menu that joins the title once the code is there.
+            .frame(minHeight: 32)
             content
         }
         .padding(16)
@@ -58,9 +61,10 @@ struct AddFriendCard<Accessory: View, Content: View>: View {
 /// The member's own code to pass on. It is created as soon as the card shows, unless the free plan's
 /// one connection is already used.
 struct OwnConnectionCodeCard: View {
+    @Binding var invitation: ConnectionInvitation?
+
     @EnvironmentObject private var connectionStore: ConnectionStore
     @EnvironmentObject private var subscriptions: SubscriptionStore
-    @State private var invitation: ConnectionInvitation?
     @State private var error: String?
     @State private var isWorking = true
     @State private var justCopied = false
@@ -69,9 +73,9 @@ struct OwnConnectionCodeCard: View {
 
     var body: some View {
         Group {
-            if requiresPro { upgradeCard } else { codeCard }
+            if requiresPro || (invitation == nil && isWorking && needsPro) { upgradeCard } else { codeCard }
         }
-        .task { if invitation == nil { await loadOrCreate() } }
+        .task { if invitation == nil { await loadOrCreate() } else { isWorking = false } }
         .proPaywall(isPresented: $showsPaywall, source: "friend_invite")
         .onChange(of: subscriptions.isPro) { _, isPro in
             if isPro, requiresPro { requiresPro = false; Task { await create() } }
@@ -87,7 +91,11 @@ struct OwnConnectionCodeCard: View {
                     .foregroundStyle(.secondary)
                 Menu {
                     Button("Replace code", systemImage: "arrow.clockwise") { Task { await create() } }
-                    Button("Revoke code", systemImage: "xmark", role: .destructive) { Task { await revoke() } }
+                    Button(role: .destructive) {
+                        Task { await revoke() }
+                    } label: {
+                        DestructiveMenuLabel(title: "Revoke code", systemImage: "xmark")
+                    }
                 } label: {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(HomeTheme.secondary)
@@ -105,15 +113,16 @@ struct OwnConnectionCodeCard: View {
                 // Spaced out so VoiceOver reads the characters one by one.
                 .accessibilityValue(invitation.map { $0.code.map(String.init).joined(separator: " ") } ?? "")
 
-            if let invitation {
+            // There from the start, so the sheet doesn't grow when the code arrives.
+            if invitation != nil || isWorking {
                 HStack(spacing: 10) {
-                    ShareLink(item: shareMessage(code: invitation.code)) {
+                    ShareLink(item: shareMessage(code: invitation?.code ?? "")) {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(.loamPrimary)
 
                     Button {
-                        UIPasteboard.general.string = invitation.code
+                        UIPasteboard.general.string = invitation?.code
                         LoamFeedback.success()
                         justCopied = true
                     } label: {
@@ -125,7 +134,7 @@ struct OwnConnectionCodeCard: View {
                     .accessibilityLabel(justCopied ? "Copied" : "Copy code")
                 }
                 .disabled(isWorking)
-            } else if !isWorking {
+            } else {
                 // After revoking the code, or when it couldn't be loaded.
                 Button { Task { await loadOrCreate() } } label: {
                     Text("Create code")
@@ -211,63 +220,119 @@ struct OwnConnectionCodeCard: View {
     }
 }
 
-/// Eight cells for a friend's code. The last character, typed or pasted, looks the code up right away.
+/// A list row that opens into eight cells for a friend's code. The last character, typed or pasted, looks the code
+/// up right away.
 struct ConnectionCodeEntryCard: View {
     @Binding var code: String
     let isWorking: Bool
+    let isOwnCode: Bool
     let onComplete: () -> Void
 
     @State private var entry = ""
+    @State private var isExpanded = false
     @State private var showsCharacterHint = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        AddFriendCard(title: "Friend’s code") {
-            if isWorking {
-                ProgressView()
-            } else if code.count == ConnectionCode.length {
-                // The code is still here after a failed lookup or coming back from the next step.
-                Button("Continue", action: onComplete)
-                    .fontWeight(.semibold)
+        VStack(spacing: 0) {
+            if showsCells {
+                titleRow { accessory }
+                VStack(alignment: .leading, spacing: 14) {
+                    cells
+                    Text(hint)
+                        .font(.footnote)
+                        .foregroundStyle(showsCharacterHint || isOwnCode ? Color.red : Color.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 20)
+                .transition(.opacity)
             } else {
-                PasteButton(payloadType: String.self) { strings in
-                    if let pasted = strings.first { Task { @MainActor in entry = pasted } }
+                Button {
+                    LoamFeedback.tap()
+                    LoamMotion.animate { isExpanded = true }
+                } label: {
+                    titleRow {
+                        Image(systemName: "chevron.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
                 }
-                .buttonBorderShape(.capsule)
-                .controlSize(.small)
-                .tint(HomeTheme.accentFill)
+                .buttonStyle(.plain)
             }
-        } content: {
-            ConnectionCodeCells(code: code, activeIndex: isFocused && code.count < ConnectionCode.length ? code.count : nil)
-                .accessibilityHidden(true)
-                .overlay {
-                    // Invisible on top of the cells, so tapping, long-press paste and VoiceOver work as in any text field.
-                    TextField("Code", text: $entry, prompt: Text(verbatim: ""))
-                        // The empty prompt takes the title's place, so the field would have no name.
-                        .accessibilityLabel("Code")
-                        .textInputAutocapitalization(.characters)
-                        .keyboardType(.asciiCapable)
-                        .autocorrectionDisabled()
-                        .submitLabel(.continue)
-                        .focused($isFocused)
-                        .onSubmit { if code.count == ConnectionCode.length { onComplete() } }
-                        .foregroundStyle(.clear)
-                        .tint(.clear)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .contentShape(Rectangle())
-                        .onTapGesture { isFocused = true }
-                }
-
-            Text(showsCharacterHint
-                 ? "Codes never use the characters 0, 1, I and O."
-                 : "Enter the eight-character code your friend shared with you.")
-                .font(.footnote)
-                .foregroundStyle(showsCharacterHint ? Color.red : Color.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(HomeTheme.surface, in: HomeTheme.cardShape)
+        .clipShape(HomeTheme.cardShape)
         .disabled(isWorking)
         .onAppear { entry = code }
         .onChange(of: entry) { _, new in update(from: new) }
+        .onChange(of: isOwnCode) { _, isOwn in
+            if isOwn { AccessibilityNotification.Announcement(String(localized: "This is your own code. Enter the one your friend sent you.")).post() }
+        }
+    }
+
+    private var hint: LocalizedStringKey {
+        if isOwnCode { return "This is your own code. Enter the one your friend sent you." }
+        return showsCharacterHint
+            ? "Codes never use the characters 0, 1, I and O."
+            : "Enter the eight-character code your friend shared with you."
+    }
+
+    /// A code that is already there stays in sight, after a failed lookup or coming back from the next step.
+    private var showsCells: Bool { isExpanded || !code.isEmpty }
+
+    private func titleRow(@ViewBuilder _ trailing: () -> some View) -> some View {
+        ListRow("Friend’s code", symbol: "key", trailing: trailing)
+            .padding(HomeTheme.rowInsets)
+            .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var accessory: some View {
+        if isWorking {
+            ProgressView()
+        } else if code.count == ConnectionCode.length, !isOwnCode {
+            Button("Continue", action: onComplete)
+                .fontWeight(.semibold)
+        } else {
+            PasteButton(payloadType: String.self) { strings in
+                if let pasted = strings.first { Task { @MainActor in entry = pasted } }
+            }
+            .buttonBorderShape(.capsule)
+            .controlSize(.small)
+            .tint(HomeTheme.accentFill)
+        }
+    }
+
+    private var cells: some View {
+        ConnectionCodeCells(
+            code: code,
+            activeIndex: isFocused && code.count < ConnectionCode.length ? code.count : nil,
+            height: 56
+        )
+        .accessibilityHidden(true)
+        .overlay {
+            // Invisible on top of the cells, so tapping, long-press paste and VoiceOver work as in any text field.
+            TextField("Code", text: $entry, prompt: Text(verbatim: ""))
+                // The empty prompt takes the title's place, so the field would have no name.
+                .accessibilityLabel("Code")
+                .textInputAutocapitalization(.characters)
+                .keyboardType(.asciiCapable)
+                .autocorrectionDisabled()
+                .submitLabel(.continue)
+                .focused($isFocused)
+                .onSubmit { if code.count == ConnectionCode.length { onComplete() } }
+                .foregroundStyle(.clear)
+                .tint(.clear)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { isFocused = true }
+                // Opened to type a code; one that is already there doesn't need the keyboard.
+                .onAppear { if code.isEmpty { isFocused = true } }
+        }
     }
 
     private func update(from new: String) {
