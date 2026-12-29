@@ -289,3 +289,37 @@ final class RecurringPresetTests: XCTestCase {
         XCTAssertEqual(RecurringIntervalUnit.day.scheduleDescription(intervalCount: 0), "Daily")
     }
 }
+
+final class RepeatScheduleTests: XCTestCase {
+    func testDoesNotRepeatUntilAPresetIsPicked() {
+        var schedule = RepeatSchedule()
+        XCTAssertFalse(schedule.isRepeating)
+        XCTAssertNil(schedule.description)
+        schedule.select(.weekly)
+        schedule.select(nil)
+        XCTAssertFalse(schedule.isRepeating)
+        XCTAssertNil(schedule.description)
+    }
+
+    func testEveryPresetSetsItsInterval() throws {
+        for preset in RecurringPreset.allCases where preset != .custom {
+            var schedule = RepeatSchedule()
+            schedule.select(preset)
+            let interval = try XCTUnwrap(preset.interval)
+            XCTAssertEqual(schedule.unit, interval.unit)
+            XCTAssertEqual(schedule.count, interval.count)
+            XCTAssertEqual(schedule.description, preset.displayName)
+        }
+    }
+
+    func testCustomStartsFromTheIntervalBeforeIt() {
+        var schedule = RepeatSchedule()
+        schedule.select(.custom)
+        XCTAssertEqual(schedule.unit, .month)
+        XCTAssertEqual(schedule.count, 1)
+        schedule.select(.biweekly)
+        schedule.select(.custom)
+        XCTAssertEqual(schedule.unit, .week)
+        XCTAssertEqual(schedule.count, 2)
+    }
+}

@@ -175,7 +175,7 @@ extension DatePeriod {
 /// Day section titles: "Today, 16 Nov", "Monday, 9 Nov". Lists that can span years add the year
 /// to days outside the current one.
 enum DaySectionTitle {
-    static func string(for date: Date, showsYearOutsideCurrent: Bool = false) -> String {
+    static func string(for date: Date, showsYearOutsideCurrent: Bool = false, weekday: Date.FormatStyle.Symbol.Weekday = .wide) -> String {
         let calendar = AppPreferences.calendar
         let style = Date.FormatStyle(timeZone: calendar.timeZone)
         var dayMonthStyle = style.day().month(.abbreviated)
@@ -191,8 +191,8 @@ enum DaySectionTitle {
             prefix = String(localized: "Yesterday")
         } else {
             // Some languages write weekdays in lowercase; this one starts a title.
-            let weekday = date.formatted(style.weekday(.wide))
-            prefix = weekday.prefix(1).uppercased() + weekday.dropFirst()
+            let name = date.formatted(style.weekday(weekday))
+            prefix = name.prefix(1).uppercased() + name.dropFirst()
         }
         return String(localized: "\(prefix), \(dayMonth)", comment: "Day section title: a day name, then the date")
     }

@@ -3557,6 +3557,16 @@
         }
       }
     },
+    "Choose a date…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz datę…"
+          }
+        }
+      }
+    },
     "Choose a different Memoji": {
       "localizations": {
         "pl": {

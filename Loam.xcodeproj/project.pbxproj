@@ -234,6 +234,7 @@
 		E4AD418CC631EF801CD981C1 /* MonthlySpendHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8471BE14CD2D3FE30C85CA9F /* MonthlySpendHero.swift */; };
 		E50C5AD524BA31F6D5B53FD6 /* ExpenseLocationPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */; };
 		834009CFC91972F65CF96B96 /* FloatingLabelField.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2EC83073ECF776A6E42DA70 /* FloatingLabelField.swift */; };
+		5C1D7E90A2B34F6881E0D4A7 /* RepeatFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B3E60F2C7D14A85B6F1720E /* RepeatFields.swift */; };
 		E5D2898F8D1E846C5E04C821 /* RecurringMaterializerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8076A22183ED487CFDEF936D /* RecurringMaterializerTests.swift */; };
 		E777665B662918D9489006DB /* SignInStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD0B8EBA7A03A4D3C2BD47C /* SignInStatusView.swift */; };
 		E945AE88CDBEC7522D37D688 /* SplitPartnerOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11E474D29CB80F3C7ABC8EB9 /* SplitPartnerOption.swift */; };
@@ -378,6 +379,7 @@
 		3523881F8550123FB1A37D83 /* LoamMessages.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LoamMessages.entitlements; sourceTree = "<group>"; };
 		37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseLocationPicker.swift; sourceTree = "<group>"; };
 		A2EC83073ECF776A6E42DA70 /* FloatingLabelField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingLabelField.swift; sourceTree = "<group>"; };
+		9B3E60F2C7D14A85B6F1720E /* RepeatFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeatFields.swift; sourceTree = "<group>"; };
 		38A6B1F3FF6967DADF72F0E5 /* AuthSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSession.swift; sourceTree = "<group>"; };
 		38B664DBA46BD536B44E5F73 /* BudgetArcLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetArcLayoutTests.swift; sourceTree = "<group>"; };
 		3948B301AA209E7B7EFF2BE8 /* ExpenseListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseListView.swift; sourceTree = "<group>"; };
@@ -704,6 +706,7 @@
 				C0CFAFE7D8D4AACAD945D00D /* ExpenseItemsSection.swift */,
 				37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */,
 				A2EC83073ECF776A6E42DA70 /* FloatingLabelField.swift */,
+				9B3E60F2C7D14A85B6F1720E /* RepeatFields.swift */,
 				A87AE244F130211B61887F30 /* SplitExpenseSection.swift */,
 				3DE84AFEC1B640F27F3AF72B /* SplitExpenseSheet.swift */,
 			);
@@ -1514,6 +1517,7 @@
 				79D96C7D97FE719A2FAC5622 /* ExpenseLocation.swift in Sources */,
 				E50C5AD524BA31F6D5B53FD6 /* ExpenseLocationPicker.swift in Sources */,
 				834009CFC91972F65CF96B96 /* FloatingLabelField.swift in Sources */,
+				5C1D7E90A2B34F6881E0D4A7 /* RepeatFields.swift in Sources */,
 				2E8DF513ECC7A78D15A503FF /* ExpenseMessage.swift in Sources */,
 				52647BE969B4C648691C9815 /* ExpenseRecord.swift in Sources */,
 				095A6A39CCEE8E5A13CB9C30 /* ExpenseRepository.swift in Sources */,
