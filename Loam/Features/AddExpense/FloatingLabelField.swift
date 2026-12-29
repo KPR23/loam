@@ -142,12 +142,16 @@ struct FieldTilePair<Content: View>: View {
 
 /// Field tiles as one row of a `Form`, without the form's own card behind them.
 struct FieldTileStack<Content: View>: View {
+    /// Leave the larger gap where another function of the form ends or begins.
+    var startsGroup = false
+    var endsGroup = false
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(spacing: FieldTileMetrics.spacing) { content }
             // The form clips a row to its card's corners, so keep the tiles clear of them.
-            .padding(.vertical, 8)
+            .padding(.top, startsGroup ? FieldTileMetrics.groupSpacing - FieldTileMetrics.spacing : 8)
+            .padding(.bottom, endsGroup ? FieldTileMetrics.groupSpacing - FieldTileMetrics.spacing : 8)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -159,6 +163,8 @@ enum FieldTileMetrics {
     static let horizontalPadding: CGFloat = 16
     static let verticalPadding: CGFloat = 8
     static let spacing: CGFloat = 10
+    /// Between separate functions of a form, which space alone tells apart.
+    static let groupSpacing: CGFloat = 28
     /// Footnote size next to body size.
     static let labelScale: CGFloat = 13 / 17
 }
