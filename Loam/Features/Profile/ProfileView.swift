@@ -1191,6 +1191,7 @@ private struct PersonalDetailsView: View {
         .readableContentWidth()
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
+        .keepsFieldsClearOfKeyboardButton()
         .navigationTitle("Personal details")
         .navigationBarTitleDisplayMode(.inline)
         // A custom back button lets us ask before throwing away an unsaved name.

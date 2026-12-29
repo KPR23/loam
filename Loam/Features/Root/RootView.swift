@@ -61,11 +61,15 @@ struct RootView: View {
     }
 }
 
-/// Screens that already dismiss the keyboard themselves opt out of the floating hide button.
 extension View {
-    func hidesFloatingKeyboardButton() -> some View {
-        onAppear { FloatingKeyboardButton.suppressionCount += 1 }
-            .onDisappear { FloatingKeyboardButton.suppressionCount -= 1 }
+    /// Keeps the floating hide button away where it would cover something, such as buttons right above the keyboard.
+    func hidesFloatingKeyboardButton(_ isHidden: Bool = true) -> some View {
+        modifier(FloatingKeyboardButtonSuppression(isHidden: isHidden))
+    }
+
+    /// Lets a form scroll the field being edited above the floating hide button, not just above the keyboard.
+    func keepsFieldsClearOfKeyboardButton() -> some View {
+        modifier(FloatingKeyboardButtonRoom())
     }
 }
 
@@ -77,10 +81,51 @@ extension View {
     }
 }
 
+@MainActor
 enum FloatingKeyboardButton {
-    @MainActor static var suppressionCount = 0
+    static let size: CGFloat = 48
+    static let keyboardGap: CGFloat = 16
+    static let suppressionDidChange = Notification.Name("loam.floatingKeyboardButtonSuppressionDidChange")
+
+    fileprivate(set) static var suppressionCount = 0 {
+        didSet { NotificationCenter.default.post(name: suppressionDidChange, object: nil) }
+    }
+
     /// Markers of the screens that keep the keyboard up; each counts only in the window it is in.
-    @MainActor static let keyboardKeepers = NSHashTable<UIView>.weakObjects()
+    static let keyboardKeepers = NSHashTable<UIView>.weakObjects()
+}
+
+private struct FloatingKeyboardButtonSuppression: ViewModifier {
+    let isHidden: Bool
+    @State private var isCounted = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { count(isHidden) }
+            .onDisappear { count(false) }
+            .onChange(of: isHidden) { _, isHidden in count(isHidden) }
+    }
+
+    private func count(_ counts: Bool) {
+        guard counts != isCounted else { return }
+        isCounted = counts
+        FloatingKeyboardButton.suppressionCount += counts ? 1 : -1
+    }
+}
+
+private struct FloatingKeyboardButtonRoom: ViewModifier {
+    @State private var isKeyboardShown = false
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear
+                    .frame(height: isKeyboardShown ? FloatingKeyboardButton.size + 2 * FloatingKeyboardButton.keyboardGap : 0)
+                    .allowsHitTesting(false)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in isKeyboardShown = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isKeyboardShown = false }
+    }
 }
 
 private struct KeyboardKeeper: UIViewRepresentable {
@@ -108,7 +153,8 @@ private struct KeyboardDismissalInstaller: UIViewRepresentable {
 }
 
 private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
-    private let keyboardGap: CGFloat = 16
+    private let keyboardGap = FloatingKeyboardButton.keyboardGap
+    private var isKeyboardVisible = false
     private var hideButtonBottomConstraint: NSLayoutConstraint?
     private var hideKeyboardWindow: HideKeyboardWindow?
 
@@ -182,8 +228,8 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
         NSLayoutConstraint.activate([
             hideKeyboardButton.trailingAnchor.constraint(equalTo: buttonWindow.trailingAnchor, constant: -16),
             hideButtonBottomConstraint!,
-            hideKeyboardButton.widthAnchor.constraint(equalToConstant: 48),
-            hideKeyboardButton.heightAnchor.constraint(equalToConstant: 48)
+            hideKeyboardButton.widthAnchor.constraint(equalToConstant: FloatingKeyboardButton.size),
+            hideKeyboardButton.heightAnchor.constraint(equalToConstant: FloatingKeyboardButton.size)
         ])
         hideKeyboardButton.isHidden = true
     }
@@ -195,6 +241,16 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
             name: UIResponder.keyboardWillChangeFrameNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(updateButtonVisibility),
+            name: FloatingKeyboardButton.suppressionDidChange,
+            object: nil
+        )
+    }
+
+    @objc private func updateButtonVisibility() {
+        hideKeyboardButton.isHidden = !isKeyboardVisible || FloatingKeyboardButton.suppressionCount != 0
     }
 
     @objc private func keyboardWillChangeFrame(_ notification: Notification) {
@@ -205,13 +261,13 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
         let keyboardFrame = window.convert(frameValue.cgRectValue, from: nil)
         let layoutWindow: UIWindow = hideKeyboardWindow ?? window
         let keyboardHeight = max(0, window.bounds.maxY - keyboardFrame.minY)
-        let isKeyboardVisible = keyboardHeight > 0
+        isKeyboardVisible = keyboardHeight > 0
         let duration = notification.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? TimeInterval ?? 0.25
         let curveValue = notification.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt ?? 7
         let options = UIView.AnimationOptions(rawValue: curveValue << 16)
 
         // Avoid leaving the control visible after the keyboard has already gone away.
-        hideKeyboardButton.isHidden = !isKeyboardVisible || FloatingKeyboardButton.suppressionCount != 0
+        updateButtonVisibility()
 
         hideButtonBottomConstraint.constant = -(keyboardHeight + keyboardGap)
         UIView.animate(withDuration: duration, delay: 0, options: [options, .beginFromCurrentState]) {
