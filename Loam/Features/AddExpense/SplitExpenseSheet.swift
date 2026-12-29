@@ -40,27 +40,19 @@ struct SplitExpenseSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let note = expense.note, !note.isEmpty {
-                    Section {
-                        LabeledContent("Note") {
-                            Text(note)
-                        }
-                        .formCardRow()
-                    }
-                }
-
-                SplitExpenseSection(
+                SplitPeopleSections(
                     myUserId: myUserId,
                     availablePartners: splitPartners,
                     recentPartners: recentSplitPartners,
+                    keptPartnerIds: Set(expense.shares.map(\.userId)).subtracting([myUserId]),
                     requiresPartner: true,
-                    onRequiresPro: { showsPaywall = true },
-                    showsAddFriend: $showsAddFriend,
                     selectedPartnerUserIds: $draft.partnerIds,
                     paidByUserId: Binding(
                         get: { draft.payer(myUserId: myUserId) },
                         set: { draft.paidBy = $0 }
-                    )
+                    ),
+                    showsPaywall: $showsPaywall,
+                    showsAddFriend: $showsAddFriend
                 )
 
                 ExpenseItemsSection(
@@ -76,10 +68,11 @@ struct SplitExpenseSheet: View {
             .readableContentWidth(AdaptiveLayout.formColumnWidth)
             .background(HomeTheme.background.ignoresSafeArea())
             .task { await connectionStore.refresh(userId: myUserId) }
-            .proPaywall(isPresented: $showsPaywall, source: "split_expense")
-            .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
-                draft.partnerIds.insert(friend.userId)
-            }
+            .splitPeopleSheets(
+                selectedPartnerUserIds: $draft.partnerIds,
+                showsPaywall: $showsPaywall,
+                showsAddFriend: $showsAddFriend
+            )
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
             .navigationTitle(expense.isShared ? "Edit split" : "Split expense")

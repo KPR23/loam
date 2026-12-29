@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add a friend to split this expense with.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj znajomego, aby podzielić się tym wydatkiem."
+          }
+        }
+      }
+    },
+    "Others": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozostali"
+          }
+        }
+      }
+    },
     "%lld more expenses to unlock the next icon": {
       "localizations": {
         "en": {
@@ -8375,16 +8395,6 @@
         }
       }
     },
-    "Results": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wyniki"
-          }
-        }
-      }
-    },
     "Retry": {
       "localizations": {
         "pl": {
@@ -8541,16 +8551,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Szukaj wydatków"
-          }
-        }
-      }
-    },
-    "Search for people to include in this expense.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wyszukaj osoby, które chcesz uwzględnić w tym wydatku."
           }
         }
       }
@@ -9220,16 +9220,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zaktualizowano podział"
-          }
-        }
-      }
-    },
-    "Split with": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podziel z"
           }
         }
       }
