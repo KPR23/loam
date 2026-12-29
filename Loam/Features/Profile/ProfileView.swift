@@ -236,7 +236,6 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
 /// Pages Profile opens in an in-app browser.
 private enum WebDestination: String, Identifiable {
-    case feedback
     case privacyPolicy
     case termsOfUse
 
@@ -244,8 +243,6 @@ private enum WebDestination: String, Identifiable {
 
     var url: URL {
         switch self {
-        case .feedback:
-            URL(string: "https://kprslab.featurebase.app")!
         case .privacyPolicy:
             LegalPages.privacyPolicy
         case .termsOfUse:
@@ -685,7 +682,6 @@ struct ProfileView: View {
     static let avatarSize: CGFloat = 96
 
     @EnvironmentObject private var authSession: AuthSession
-    @State private var webDestination: WebDestination?
 
     var body: some View {
         NavigationStack {
@@ -731,12 +727,10 @@ struct ProfileView: View {
                     NavigationLink { AppSettingsView() } label: {
                         ProfileRow("Settings", symbol: "gearshape")
                     }
-                    Button {
-                        webDestination = .feedback
-                    } label: {
+                    Link(destination: URL(string: "mailto:support@loamspend.com")!) {
                         ProfileRow("Give feedback", symbol: "star")
                     }
-                    .accessibilityHint("Opens Loam's feedback board")
+                    .accessibilityHint("Opens an email addressed to Loam support")
                     Link(destination: AppStoreLinks.writeReview) {
                         ProfileRow("Rate Loam", symbol: "heart")
                     }
@@ -786,10 +780,6 @@ struct ProfileView: View {
             .background(HomeTheme.background)
             .navigationTitle("Profile")
             .navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $webDestination) { destination in
-                SafariView(url: destination.url)
-                    .ignoresSafeArea()
-            }
         }
     }
 
