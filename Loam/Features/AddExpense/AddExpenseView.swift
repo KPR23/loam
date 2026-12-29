@@ -34,7 +34,6 @@ struct AddExpenseView: View {
     /// Items are part of a split, so an expense that is only mine lists them only when it was saved with some,
     /// or when they have to be fixed before saving. Once listed they stay, so fixing one doesn't hide them.
     @State private var showsSoloItems = false
-    @State private var showsAddFriend = false
     /// Set after a receipt scan, to bring the items into view once the details are showing.
     @State private var scrollsToItems = false
     @State private var isScanning = false
@@ -47,6 +46,7 @@ struct AddExpenseView: View {
     @State private var showsPaywall = false
     /// The people page's own paywall, which presents from that page rather than the form under it.
     @State private var showsSplitPaywall = false
+    @State private var showsAddFriend = false
     /// Drives the amount's entrance each time the Add tab is shown. A sheet brings its own motion, so it starts shown.
     @State private var isShown: Bool
     /// A tab has no dismiss animation of its own, so a saved expense gets a short checkmark before the tab closes.
@@ -560,31 +560,33 @@ struct AddExpenseView: View {
     /// Searching for people, adding friends and picking who paid, one step in from the form.
     private func peoplePage(userId: UUID) -> some View {
         Form {
-            SplitExpenseSection(
+            SplitPeopleSections(
                 myUserId: userId,
                 availablePartners: splitPartners,
                 recentPartners: recentSplitPartners,
-                requiresPartner: false,
-                onRequiresPro: { showsSplitPaywall = true },
-                showsAddFriend: $showsAddFriend,
+                keptPartnerIds: Set(existingExpense?.shares.map(\.userId) ?? []).subtracting([userId]),
                 selectedPartnerUserIds: $split.partnerIds,
                 paidByUserId: Binding(
                     get: { split.payer(myUserId: userId) },
                     set: { split.paidBy = $0 }
-                )
+                ),
+                showsPaywall: $showsSplitPaywall,
+                showsAddFriend: $showsAddFriend
             )
         }
         .listSectionSpacing(FieldTileMetrics.spacing)
+        .contentMargins(.top, 8, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
-        .disabled(isSaving)
         .navigationTitle("People")
         .navigationBarTitleDisplayMode(.inline)
-        .proPaywall(isPresented: $showsSplitPaywall, source: "split_expense")
-        .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
-            split.partnerIds.insert(friend.userId)
-        }
+        .splitPeopleSheets(
+            selectedPartnerUserIds: $split.partnerIds,
+            showsPaywall: $showsSplitPaywall,
+            showsAddFriend: $showsAddFriend
+        )
+        .disabled(isSaving)
         .task { await connectionStore.refresh(userId: userId) }
     }
 

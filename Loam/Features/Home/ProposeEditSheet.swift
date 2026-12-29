@@ -38,6 +38,7 @@ struct ProposeEditSheet: View {
     @State private var formState: ProposeEditFormState
     @State private var isSaving = false
     @State private var candidateIds: Set<UUID> = []
+    @State private var showsPaywall = false
     @State private var errorMessage: String?
 
     private var splitPartners: [SplitPartnerOption] {
@@ -108,16 +109,20 @@ struct ProposeEditSheet: View {
                     }
                 }
 
-                SplitExpenseSection(
+                SplitPeopleSections(
                     myUserId: myUserId,
                     availablePartners: splitPartners,
                     recentPartners: recentSplitPartners,
+                    keptPartnerIds: Set(expense.shares.map(\.userId)).subtracting([myUserId]),
                     requiresPartner: true,
+                    allowsAddingFriends: false,
                     selectedPartnerUserIds: $formState.split.partnerIds,
                     paidByUserId: Binding(
                         get: { formState.split.payer(myUserId: myUserId) },
                         set: { formState.split.paidBy = $0 }
-                    )
+                    ),
+                    showsPaywall: $showsPaywall,
+                    showsAddFriend: .constant(false)
                 )
 
                 ExpenseItemsSection(
@@ -150,6 +155,12 @@ struct ProposeEditSheet: View {
             .background(HomeTheme.background.ignoresSafeArea())
             .task { await connectionStore.refresh(userId: myUserId) }
             .task { candidateIds = await connectionStore.expenseCandidates(expenseId: expense.id) }
+            .splitPeopleSheets(
+                allowsAddingFriends: false,
+                selectedPartnerUserIds: $formState.split.partnerIds,
+                showsPaywall: $showsPaywall,
+                showsAddFriend: .constant(false)
+            )
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
             .navigationTitle("Suggest changes")
