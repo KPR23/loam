@@ -5,6 +5,7 @@ struct BalancesView: View {
     @EnvironmentObject private var balanceStore: BalanceStore
     @EnvironmentObject private var connectionStore: ConnectionStore
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showAddFriend = false
 
@@ -48,16 +49,16 @@ struct BalancesView: View {
                             .listRowBackground(Color.clear)
                     }
                     Section {
-                        SkeletonRows(count: 3)
+                        SkeletonRows(count: 3, showsCaption: false)
                     }
-                    .listCardRow()
+                    .listRowCard()
                 } else if isEmpty {
                     Section { emptyState }
                     .listCardRow()
                 } else {
                     Section {
                         BalancesHero(snapshot: snapshot)
-                            .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: snapshot.balances.isEmpty ? 8 : 18, trailing: 0))
+                            .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: !snapshot.awaiting.isEmpty ? 10 : snapshot.balances.isEmpty ? 8 : 18, trailing: 0))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
 
@@ -80,18 +81,15 @@ struct BalancesView: View {
                                     BalancePersonRow(
                                         personId: person.userId,
                                         name: person.displayName,
-                                        caption: String(localized: "Settled up"),
-                                        captionColor: HomeTheme.tertiary,
-                                        awaitingNote: awaitingNote(for: person.userId)
-                                    ) {
-                                        EmptyView()
-                                    }
+                                        standing: String(localized: "Settled up"),
+                                        awaiting: awaiting(from: person.userId)
+                                    )
                                 }
                             }
                         } header: {
                             sectionHeader(String(localized: "Settled up"))
                         }
-                        .listCardRow()
+                        .listRowCard()
                     }
                 }
             }
@@ -136,18 +134,17 @@ struct BalancesView: View {
                         BalancePersonRow(
                             personId: balance.personId,
                             name: balance.displayName,
-                            caption: balance.direction,
-                            captionColor: BalanceTone.color(for: balance.amountMinor),
-                            awaitingNote: awaitingNote(for: balance.personId, currencyCode: balance.currencyCode)
-                        ) {
-                            amount(balance.money)
-                        }
+                            standing: balance.direction,
+                            money: balance.money,
+                            color: BalanceTone.color(for: balance.amountMinor),
+                            awaiting: awaiting(from: balance.personId, currencyCode: balance.currencyCode)
+                        )
                     }
                 }
             } header: {
                 sectionHeader(title)
             }
-            .listCardRow()
+            .listRowCard()
         }
     }
 
@@ -160,40 +157,38 @@ struct BalancesView: View {
                     BalancePersonRow(
                         personId: balance.fromUserId,
                         name: balance.fromName,
-                        caption: String(localized: "Owes \(balance.toName)"),
-                        captionColor: HomeTheme.secondary,
+                        standing: String(localized: "Owes \(balance.toName)"),
+                        showsStanding: true,
+                        money: balance.money,
                         opensHistory: false
-                    ) {
-                        amount(balance.money)
-                    }
+                    )
                 }
             } header: {
                 sectionHeader(String(localized: "People without an account"))
             } footer: {
                 Text("What people you added and others owe each other. The other person records repayments.")
             }
-            .listCardRow()
+            .listRowCard()
         }
     }
 
-    private func amount(_ money: Money) -> some View {
-        Text(MoneyFormatter.string(from: money))
-            .font(.system(.body, design: .rounded).weight(.semibold))
-            .monospacedDigit()
-            .foregroundStyle(HomeTheme.text)
-    }
-
-    /// Expenses you paid still count toward balances only once the other person accepts them.
+    /// Expenses you paid still count toward balances only once the other person accepts them. Several currencies,
+    /// or an amount too long for one line, give way to how many friends still have to accept.
     private var awaitingSummary: some View {
-        let amounts = snapshot.awaitingTotals.map { MoneyFormatter.string(from: $0) }.joined(separator: " + ")
-        return HStack(spacing: 6) {
+        let friends = Set(snapshot.awaiting.map(\.personId)).count
+        return HStack(spacing: IconAndTextLabelStyle.spacing) {
             Image(systemName: "hourglass")
-                .font(.system(size: 17, weight: .semibold))
                 .accessibilityHidden(true)
-            Text("\(amounts) waiting for friends to accept")
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                .multilineTextAlignment(.leading)
+            ViewThatFits(in: .horizontal) {
+                if snapshot.awaitingTotals.count == 1, let total = snapshot.awaitingTotals.first {
+                    Text("\(MoneyFormatter.string(from: total)) waiting for friends to accept")
+                }
+                Text("\(friends) friends still to accept")
+                    .minimumScaleFactor(0.6)
+            }
+            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
         }
+        .font(.system(.subheadline, design: .rounded).weight(.semibold))
         .foregroundStyle(.orange)
         .padding(.horizontal, 16)
         .padding(.vertical, 9)
@@ -205,18 +200,16 @@ struct BalancesView: View {
 
     /// A person has a balance row per currency, so each row shows its own currency, and the
     /// person's first row also takes currencies with nothing accepted yet. The settled row shows them all.
-    private func awaitingNote(for personId: UUID, currencyCode: String? = nil) -> String? {
+    private func awaiting(from personId: UUID, currencyCode: String? = nil) -> [Money] {
         let rows = snapshot.balances.filter { $0.personId == personId }
         let balanceCurrencies = Set(rows.map { $0.currencyCode.uppercased() })
         let isFirstRow = rows.first?.currencyCode.uppercased() == currencyCode?.uppercased()
-        let awaiting = snapshot.awaiting(from: personId).filter { pending in
+        return snapshot.awaiting(from: personId).filter { pending in
             guard let currencyCode else { return true }
             let pendingCurrency = pending.currencyCode.uppercased()
             return pendingCurrency == currencyCode.uppercased() || (isFirstRow && !balanceCurrencies.contains(pendingCurrency))
         }
-        guard !awaiting.isEmpty else { return nil }
-        let amounts = awaiting.map { MoneyFormatter.string(from: $0.money) }.joined(separator: " + ")
-        return String(localized: "\(amounts) awaiting acceptance")
+        .map(\.money)
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -235,6 +228,7 @@ struct BalancesView: View {
                 showAddFriend = true
             } label: {
                 Label("Add a friend", systemImage: "person.badge.plus")
+                    .labelStyle(.iconAndText)
                     .fontWeight(.semibold)
             }
         }
@@ -287,7 +281,7 @@ private struct BalancesHero: View {
 
     var body: some View {
         if let primary = positions.first {
-            VStack(spacing: 18) {
+            VStack(spacing: 8) {
                 net(primary)
                 if positions.count > 1 {
                     otherCurrencies(Array(positions.dropFirst()))
@@ -331,19 +325,26 @@ private struct BalancesHero: View {
     }
 
     private func otherCurrencies(_ others: [CurrencyPosition]) -> some View {
-        HStack(spacing: 8) {
-            ForEach(others) { position in
-                let money = Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode)
-                let amount = MoneyFormatter.string(from: money)
-                Text(position.netMinor < 0 ? "You owe \(amount)" : "Owed \(amount)")
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(BalanceTone.color(for: position.netMinor))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(BalanceTone.color(for: position.netMinor).opacity(0.12), in: Capsule())
-            }
+        Text(others.enumerated().reduce(into: AttributedString()) { line, other in
+            if other.offset > 0 { line += AttributedString(" · ") }
+            line += standing(other.element)
+        })
+        .font(.system(.subheadline, design: .rounded))
+        .monospacedDigit()
+        .foregroundStyle(HomeTheme.secondary)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 28)
+    }
+
+    /// "Owed 42 €", with only the amount in the color of its direction.
+    private func standing(_ position: CurrencyPosition) -> AttributedString {
+        let amount = MoneyFormatter.string(from: Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode))
+        var text = AttributedString(position.netMinor < 0 ? String(localized: "You owe \(amount)") : String(localized: "Owed \(amount)"))
+        if let range = text.range(of: amount) {
+            text[range].foregroundColor = BalanceTone.color(for: position.netMinor)
+            text[range].font = .system(.subheadline, design: .rounded).weight(.semibold)
         }
+        return text
     }
 
     private var settled: some View {
@@ -368,54 +369,62 @@ private struct BalancesHero: View {
 
 // MARK: - Rows
 
-private struct BalancePersonRow<Trailing: View>: View {
+/// A person and what's between you. The section says who owes whom and the amount's color repeats it, so only
+/// VoiceOver hears it on the row, unless the section can't say it (`showsStanding`).
+private struct BalancePersonRow: View {
     let personId: UUID
     let name: String
-    let caption: String
-    let captionColor: Color
+    let standing: String
+    var showsStanding = false
+    var money: Money?
+    var color: Color = HomeTheme.text
     /// Shares this person hasn't accepted yet, which the balance leaves out.
-    var awaitingNote: String? = nil
+    var awaiting: [Money] = []
     var opensHistory = true
-    @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                AvatarView(userId: personId, size: 40, name: name)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name)
-                        .font(.system(.body, design: .rounded).weight(.medium))
-                        .foregroundStyle(HomeTheme.text)
-                        .lineLimit(2)
-                    Text(caption)
-                        .font(.system(.caption, design: .rounded).weight(.medium))
-                        .foregroundStyle(captionColor)
-                }
-
-                Spacer(minLength: 8)
-
-                // The amount never wraps; the name takes a second line instead.
-                trailing
-                    .fixedSize(horizontal: true, vertical: false)
+        ListRowLayout {
+            ListMark(.person(personId, name: name))
+        } content: {
+            Text(name)
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(HomeTheme.text)
+                .lineLimit(2)
+            if showsStanding {
+                Text(standing)
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(HomeTheme.secondary)
             }
-
-            // Full width under the name, so the note isn't squeezed beside the amount.
-            if let awaitingNote {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Image(systemName: "hourglass")
-                        .imageScale(.small)
-                    Text(awaitingNote)
-                        .fixedSize(horizontal: false, vertical: true)
+        } trailing: {
+            // Amounts never wrap; the name takes a second line instead.
+            VStack(alignment: .trailing, spacing: 2) {
+                if let money {
+                    Text(MoneyFormatter.string(from: money))
+                        .font(.system(.body, design: .rounded).weight(.semibold))
+                        .foregroundStyle(color)
                 }
-                .font(.system(.caption, design: .rounded).weight(.medium))
-                .foregroundStyle(.orange)
-                .padding(.leading, 52)
+                ForEach(awaiting, id: \.currencyCode) { pending in
+                    Text("+ \(MoneyFormatter.string(from: pending)) pending")
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundStyle(HomeTheme.secondary)
+                }
             }
+            .monospacedDigit()
+            .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
         .accessibilityHint(opensHistory ? Text("Shows your history with \(name)") : Text(verbatim: ""))
+    }
+
+    private var accessibilityText: String {
+        var parts = [name, standing]
+        if let money { parts.append(MoneyFormatter.string(from: money)) }
+        if !awaiting.isEmpty {
+            let amounts = awaiting.map { MoneyFormatter.string(from: $0) }.joined(separator: " + ")
+            parts.append(String(localized: "\(amounts) awaiting acceptance"))
+        }
+        return parts.joined(separator: ", ")
     }
 }
 

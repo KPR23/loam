@@ -19,7 +19,6 @@ struct RepaymentSheet: View {
     @State private var showsDatePicker = false
     @State private var errorMessage: String?
     @FocusState private var amountFocused: Bool
-    @FocusState private var noteFocused: Bool
 
     init(balances: [PersonBalance]) {
         self.balances = balances
@@ -245,8 +244,7 @@ struct RepaymentSheet: View {
 
     private func openDatePicker() {
         LoamFeedback.tap()
-        amountFocused = false
-        noteFocused = false
+        Keyboard.dismiss()
         showsDatePicker = true
     }
 
@@ -264,33 +262,16 @@ struct RepaymentSheet: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "text.alignleft")
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(HomeTheme.secondary)
-                    .accessibilityHidden(true)
-                TextField("Add a note", text: $note)
-                    .font(.subheadline)
-                    .submitLabel(.done)
-                    .focused($noteFocused)
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 52)
-            .background(HomeTheme.surface, in: Capsule())
+            FloatingLabelField(title: "Note", text: $note)
+                .submitLabel(.done)
 
             Button {
-                amountFocused = false
-                noteFocused = false
+                Keyboard.dismiss()
                 Task { await save() }
             } label: {
                 SavingActionLabel(title: "Record repayment", isSaving: isSaving)
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(HomeTheme.accentFill)
-            .buttonBorderShape(.capsule)
-            .frame(height: 52)
+            .buttonStyle(.loamPrimary)
             .disabled(!canSave || isSaving)
         }
     }

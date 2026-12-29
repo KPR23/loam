@@ -6,6 +6,8 @@ struct SkeletonRows: View {
     var count = 5
     /// Whether rows carry a trailing amount.
     var showsAmount = true
+    /// Whether rows have a second line under the title.
+    var showsCaption = true
 
     /// Varied so the placeholder reads as text rather than a grid of identical bars.
     private static let titleWidths: [CGFloat] = [132, 96, 160, 112, 144, 104]
@@ -28,7 +30,9 @@ struct SkeletonRows: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 bar(width: Self.titleWidths[index % Self.titleWidths.count], height: 13)
-                bar(width: Self.captionWidths[index % Self.captionWidths.count], height: 9)
+                if showsCaption {
+                    bar(width: Self.captionWidths[index % Self.captionWidths.count], height: 9)
+                }
             }
 
             Spacer(minLength: 8)
