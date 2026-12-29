@@ -4,8 +4,8 @@ import UIKit
 /// Category control that keeps per-category colors (native Menu alone would tint with the app accent).
 struct ExpenseCategoryPicker: View {
     enum Style {
-        /// Form row with “Category” label — used on the expense's details.
-        case formRow
+        /// Capsule under the amount on the expense's details.
+        case capsule
         /// Tile that sits among the text fields when adding, editing or suggesting changes.
         case field
         /// Compact chip for the amount step bottom bar.
@@ -13,7 +13,7 @@ struct ExpenseCategoryPicker: View {
     }
 
     @Binding var category: SpendCategory
-    var style: Style = .formRow
+    var style: Style = .field
     /// Defaults to the member's own: built-in categories they haven't removed, then theirs.
     var options: [SpendCategory]? = nil
     /// Someone else's custom category the member can add to their own (Pro); the last item of the menu.
@@ -28,8 +28,8 @@ struct ExpenseCategoryPicker: View {
 
     var body: some View {
         switch style {
-        case .formRow:
-            formRow
+        case .capsule:
+            capsule
         case .field:
             field
         case .chip:
@@ -37,21 +37,21 @@ struct ExpenseCategoryPicker: View {
         }
     }
 
-    private var formRow: some View {
-        LabeledContent("Category") {
-            menuLabel {
-                HStack(spacing: 8) {
-                    categoryIcon
-                        .frame(width: 22, alignment: .center)
-
-                    Text(category.displayName)
-                        .font(.system(.body, design: .rounded))
-                        .foregroundStyle(.primary)
-
-                    chevron
-                }
-                .padding(.vertical, 2)
+    private var capsule: some View {
+        menuLabel {
+            HStack(spacing: 8) {
+                Text(category.displayName)
+                    .font(.system(.subheadline, design: .rounded).weight(.medium))
+                    .foregroundStyle(HomeTheme.text)
+                chevron
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .frame(minHeight: 36)
+            .background(HomeTheme.surface, in: Capsule())
+            // 44 pt to tap, though it looks smaller.
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel("Category")
         .accessibilityValue(category.displayName)

@@ -32,6 +32,7 @@ struct ExpenseDetailSheet: View {
     @State private var historyState: HistoryState = .loading
     @State private var respondingProposalId: UUID?
     @State private var confirmRefund = false
+    /// The name in the bar didn't fit two lines, so the details show it whole.
     /// The last version the store had, shown while an expense an edit moved out
     /// of the loaded month is loaded back.
     @State private var lastKnownExpense: ExpenseRecord?
@@ -153,53 +154,31 @@ struct ExpenseDetailSheet: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(spacing: 0) {
-                        CategoryIconTile(
-                            systemImage: viewerCategory.systemImage,
-                            color: viewerCategory.color,
-                            size: 64
-                        )
-
-                        Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
-                            .font(.system(size: 34, weight: .semibold, design: .rounded))
-                            .monospacedDigit()
-                            .strikethrough(expense.isRefunded)
-                            .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
-                            .padding(.top, 16)
-
-                        if expense.isRefunded {
-                            Text("Refunded")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(HomeTheme.tertiary)
-                                .padding(.top, 4)
-                        } else if expense.isShared {
-                            Text("Your share of \(MoneyFormatter.string(from: expense.money))")
-                                .font(.subheadline)
-                                .foregroundStyle(HomeTheme.secondary)
-                                .padding(.top, 4)
-                        }
-
-                        ExpenseTitleLabel(
-                            title: expense.displayTitle,
-                            showsAI: expense.displayTitleCorrectedByAI,
-                            aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel,
-                            alignment: .center
-                        )
-                        .font(.system(.headline, design: .rounded))
-                        .foregroundStyle(HomeTheme.text)
-                        .padding(.top, expense.isShared || expense.isRefunded ? 10 : 8)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
+                    header
+                        .frame(maxWidth: .infinity)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
+                // The header already ends in its own space.
+                .listSectionSpacing(24)
 
                 if !proposals.isEmpty {
                     statusSection
                 }
 
-                Section("Details") {
-                    // Without a title of its own, the expense already has the merchant's name at the top.
-                    if let merchant = expense.merchantSubtitle {
+                Section {
+                    // A name that is only the category's isn't repeated: the category is under its icon.
+                    if expense.hasCustomTitle {
+                        InfoRow(label: "Title") { alignment in
+                            ExpenseTitleLabel(
+                                title: expense.displayTitle,
+                                showsAI: expense.displayTitleCorrectedByAI,
+                                alignment: alignment
+                            )
+                        }
+                    }
+
+                    if let merchant = expense.hasCustomTitle ? expense.merchantSubtitle : ExpenseName.trimmed(expense.merchant) {
                         InfoRow(label: "Merchant") { alignment in
                             ExpenseTitleLabel(
                                 title: merchant,
@@ -207,33 +186,6 @@ struct ExpenseDetailSheet: View {
                                 aiAccessibilityLabel: ExpenseTitleLabel.merchantAILabel,
                                 alignment: alignment
                             )
-                            .font(.system(.body, design: .rounded))
-                        }
-                    }
-
-                    if canFileOwnCategory {
-                        ExpenseCategoryPicker(
-                            category: ownCategoryBinding,
-                            addable: addableSenderCategory,
-                            onAdd: { _ in
-                                guard let myUserId else { return }
-                                Task { await expenseStore.addSenderCategory(for: expense, userId: myUserId) }
-                            }
-                        )
-                    } else {
-                        LabeledContent("Category") {
-                            HStack(spacing: 6) {
-                                Image(systemName: viewerCategory.systemImage)
-                                Text(viewerCategory.displayName)
-                                    .font(.system(.body, design: .rounded))
-                                if expense.categoryCorrectedByAI == true, isOwner {
-                                    Image(systemName: "sparkles")
-                                        .font(.system(.footnote, design: .rounded).weight(.semibold))
-                                        .foregroundStyle(HomeTheme.secondary)
-                                        .accessibilityLabel("Category chosen by Loam AI")
-                                }
-                            }
-                            .foregroundStyle(viewerCategory.color)
                         }
                     }
 
@@ -241,31 +193,19 @@ struct ExpenseDetailSheet: View {
                         LabeledContent("Location") {
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(location.name)
-                                    .font(.system(.body, design: .rounded))
                                 if let subtitle = location.displaySubtitle {
                                     Text(subtitle)
                                         .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(HomeTheme.secondary)
                                 }
                             }
                         }
                     }
 
-                    LabeledContent("Date") {
-                        Text(expense.spentAt.formatted(date: .complete, time: .omitted))
-                    }
-
-                    LabeledContent("Total") {
-                        Text(MoneyFormatter.string(from: expense.money))
-                            .monospacedDigit()
-                            .strikethrough(expense.isRefunded)
-                            .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
-                    }
+                    InfoRow("Date", value: expense.spentAt.formatted(date: .complete, time: .omitted))
 
                     if expense.isShared {
-                        LabeledContent("Paid by") {
-                            Text(shareLabel(for: expense.paidBy))
-                        }
+                        InfoRow("Paid by", value: shareLabel(for: expense.paidBy))
                     }
 
                     if let note = expense.note, !note.isEmpty {
@@ -278,25 +218,15 @@ struct ExpenseDetailSheet: View {
 
                 if let recurringRule {
                     Section {
-                        LabeledContent("Frequency") {
-                            Text(recurringRule.scheduleDescription)
-                        }
-
-                        LabeledContent("Started") {
-                            Text(recurringRule.startDate.formatted(date: .complete, time: .omitted))
-                        }
-
-                        LabeledContent("Ends") {
-                            Text(recurringRule.endDateDisplay)
-                        }
+                        InfoRow("Frequency", value: recurringRule.scheduleDescription)
+                        InfoRow("Started", value: recurringRule.startDate.formatted(date: .complete, time: .omitted))
+                        InfoRow("Ends", value: recurringRule.endDateDisplay)
 
                         if recurringRule.isActive, !recurringRule.hasEnded {
-                            LabeledContent("Next charge") {
-                                Text(recurringRule.nextOccurrence.formatted(date: .complete, time: .omitted))
-                            }
+                            InfoRow("Next charge", value: recurringRule.nextOccurrence.formatted(date: .complete, time: .omitted))
                         }
 
-                        LabeledContent("Status") {
+                        InfoRow(label: "Status") { _ in
                             recurringStatusLabel(for: recurringRule)
                         }
                     } header: {
@@ -309,7 +239,7 @@ struct ExpenseDetailSheet: View {
                     .listCardRow()
                 } else if expense.isRecurring {
                     Section {
-                        LabeledContent("Type") {
+                        InfoRow(label: "Type") { _ in
                             Label("Recurring", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
                                 .labelStyle(.iconAndText)
                         }
@@ -322,21 +252,12 @@ struct ExpenseDetailSheet: View {
                 }
 
                 if expense.isShared {
-                    Section("Split") {
-                        ForEach(sortedShares) { share in
-                            LabeledContent(shareLabel(for: share.userId)) {
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text(MoneyFormatter.string(from: Money(amountMinor: share.amountMinor, currencyCode: expense.currency)))
-                                        .monospacedDigit()
-                                    // A refunded expense can't be answered anymore, so a pending share isn't waiting on anyone.
-                                    if share.userId != expense.createdBy, !(expense.isRefunded && share.status == .pending) {
-                                        responseLabel(for: share.status, compact: true)
-                                    }
-                                }
-                            }
-                        }
+                    Section {
+                        ForEach(sortedShares) { shareRow($0) }
+                    } header: {
+                        markSectionHeader("split-noun")
                     }
-                    .listCardRow()
+                    .listRowCard()
                 }
                 // A personal expense has history once Wallet AI corrected it or it was refunded,
                 // so a failed load is shown when it has changed since it was saved.
@@ -350,9 +271,10 @@ struct ExpenseDetailSheet: View {
                     historySection
                 }
             }
+            .contentMargins(.top, 4, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
-            .navigationTitle("Expense")
+            .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if hasOwnerActions {
@@ -448,6 +370,108 @@ struct ExpenseDetailSheet: View {
         .presentationDragIndicator(.visible)
     }
 
+    // MARK: - Header
+
+    /// Rows with a mark start closer to the edge than rows of text, and the list moves their header along. This puts
+    /// it back in line with the other sections' headers.
+    private func markSectionHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title).padding(.leading, FieldTileMetrics.horizontalPadding - HomeTheme.rowPadding)
+    }
+
+    /// Two groups: what the money went on, then how much of it is yours.
+    private var header: some View {
+        VStack(spacing: 0) {
+            CategoryIconTile(systemImage: viewerCategory.systemImage, color: viewerCategory.color, size: 64)
+
+            category
+                .padding(.top, 8)
+
+            Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
+                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .strikethrough(expense.isRefunded)
+                .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.top, 20)
+
+            Group {
+                if expense.isShared {
+                    Text("Your share of \(MoneyFormatter.string(from: expense.money))")
+                        .foregroundStyle(HomeTheme.secondary)
+                }
+                if expense.isRefunded {
+                    Text("Refunded")
+                        .fontWeight(.medium)
+                        .foregroundStyle(HomeTheme.tertiary)
+                }
+            }
+            .font(.system(.subheadline, design: .rounded))
+            .multilineTextAlignment(.center)
+            .padding(.top, 4)
+        }
+    }
+
+    /// Someone who accepted another person's expense files it where they like, so for them the category is a button.
+    @ViewBuilder
+    private var category: some View {
+        if canFileOwnCategory {
+            ExpenseCategoryPicker(
+                category: ownCategoryBinding,
+                style: .capsule,
+                addable: addableSenderCategory,
+                onAdd: { _ in
+                    guard let myUserId else { return }
+                    Task { await expenseStore.addSenderCategory(for: expense, userId: myUserId) }
+                }
+            )
+            // Its tap area reaches past the capsule; the spacing around it starts at what shows.
+            .padding(.vertical, -4)
+        } else {
+            HStack(spacing: 8) {
+                Text(viewerCategory.displayName)
+                    .font(.system(.subheadline, design: .rounded).weight(.medium))
+                if expense.categoryCorrectedByAI == true, isOwner {
+                    Image(systemName: "sparkles")
+                        .font(.system(.footnote, design: .rounded).weight(.semibold))
+                        .accessibilityLabel("Category chosen by Loam AI")
+                }
+            }
+            .foregroundStyle(HomeTheme.secondary)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: - Split
+
+    /// Accepted is the usual case, so a check on the avatar is enough; only what still needs attention gets a word.
+    private func shareRow(_ share: ExpenseShareRecord) -> some View {
+        // A refunded expense can't be answered anymore, so a pending share isn't waiting on anyone.
+        let needsWord = share.status != .accepted && !(expense.isRefunded && share.status == .pending)
+        return ListRowLayout {
+            ListMark(.person(share.userId, name: shareLabel(for: share.userId)))
+                .markBadge("checkmark", color: .green, isShown: share.status == .accepted)
+        } content: {
+            Text(shareLabel(for: share.userId))
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(HomeTheme.text)
+                .lineLimit(2)
+        } trailing: {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(MoneyFormatter.string(from: Money(amountMinor: share.amountMinor, currencyCode: expense.currency)))
+                    .font(.system(.body, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(HomeTheme.text)
+                if needsWord {
+                    responseLabel(for: share.status, compact: true)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(share.status == .accepted ? Text("Accepted") : Text(verbatim: ""))
+    }
+
     // MARK: - Status
 
     private enum StatusRole {
@@ -470,14 +494,11 @@ struct ExpenseDetailSheet: View {
                 proposalCard(proposal)
 
                 ForEach(statusRows(for: proposal)) { row in
-                    HStack(spacing: 10) {
-                        AvatarView(userId: row.id, size: 26, name: SplitPartnerOption.displayName(for: row.id))
-                        Text(shareLabel(for: row.id))
-                            .font(.system(.body, design: .rounded))
-                        Spacer(minLength: 8)
+                    ListRow(Text(shareLabel(for: row.id)), mark: ListMark(.person(row.id, name: SplitPartnerOption.displayName(for: row.id)))) {
                         statusRoleLabel(row.role)
                     }
                     .accessibilityElement(children: .combine)
+                    .listRowInsets(HomeTheme.rowInsets)
                 }
             }
         } header: {
@@ -598,7 +619,7 @@ struct ExpenseDetailSheet: View {
 
     @ViewBuilder
     private var historySection: some View {
-        Section("History") {
+        Section {
             if !history.isEmpty {
                 ForEach(Array(history.reversed())) { event in
                     historyRow(event)
@@ -611,54 +632,54 @@ struct ExpenseDetailSheet: View {
                 }
             } else if historyState == .failed {
                 Text("History isn't available right now.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HomeTheme.secondary)
             } else {
                 Text("No history yet.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HomeTheme.secondary)
             }
+        } header: {
+            markSectionHeader("History")
         }
-        .listCardRow()
+        .listRowCard()
     }
 
     private func historyRow(_ event: ActivityEvent) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: event.symbolName)
-                .font(.body)
-                .foregroundStyle(event.kind.tint)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(event.sentence(viewerId: myUserId ?? event.actorId))
-                    .font(.system(.subheadline, design: .rounded))
-                Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let summary = event.changeSummary {
-                    Button {
-                        changesEvent = event
-                    } label: {
-                        HStack(spacing: IconAndTextLabelStyle.compactSpacing) {
-                            Text("Changed: \(summary)")
-                                .multilineTextAlignment(.leading)
-                            Image(systemName: "chevron.right")
-                                .font(.caption2.weight(.semibold))
-                        }
+        ListRowLayout {
+            ListMark(.icon(event.symbolName, color: event.kind.tint))
+        } content: {
+            Text(event.sentence(viewerId: myUserId ?? event.actorId))
+                .font(.system(.subheadline, design: .rounded))
+            Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
+                .font(.caption)
+                .foregroundStyle(HomeTheme.secondary)
+            if let summary = event.changeSummary {
+                Button {
+                    changesEvent = event
+                } label: {
+                    HStack(spacing: IconAndTextLabelStyle.compactSpacing) {
+                        Text("Changed: \(summary)")
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
                     }
-                    .font(.system(.footnote, design: .rounded))
-                    .buttonStyle(.borderless)
-                    .padding(.top, 2)
-                    .accessibilityHint("Shows what changed")
                 }
-                if let field = revertableField(for: event) {
-                    Button("Revert", systemImage: "arrow.uturn.backward") {
-                        Task { await revert(field) }
-                    }
-                    .labelStyle(.compactIconAndText)
-                    .font(.system(.footnote, design: .rounded).weight(.semibold))
-                    .buttonStyle(.borderless)
-                    .disabled(isReverting)
-                    .padding(.top, 2)
-                }
+                .font(.system(.footnote, design: .rounded))
+                .buttonStyle(.borderless)
+                .padding(.top, 2)
+                .accessibilityHint("Shows what changed")
             }
+            if let field = revertableField(for: event) {
+                Button("Revert", systemImage: "arrow.uturn.backward") {
+                    Task { await revert(field) }
+                }
+                .labelStyle(.compactIconAndText)
+                .font(.system(.footnote, design: .rounded).weight(.semibold))
+                .buttonStyle(.borderless)
+                .disabled(isReverting)
+                .padding(.top, 2)
+            }
+        } trailing: {
+            EmptyView()
         }
         .accessibilityElement(children: .contain)
     }
@@ -758,13 +779,13 @@ struct ExpenseDetailSheet: View {
                 Spacer()
                 Text(MoneyFormatter.string(from: Money(amountMinor: amountMinor, currencyCode: expense.currency)))
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HomeTheme.secondary)
             }
             if expense.isShared {
                 if splitUnevenly {
                     Text("Split unevenly")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HomeTheme.secondary)
                 } else if let assignees {
                     HStack(spacing: -6) {
                         ForEach(assignees, id: \.self) { userId in
@@ -778,7 +799,7 @@ struct ExpenseDetailSheet: View {
                     Label("Everyone", systemImage: "person.2.fill")
                         .labelStyle(.compactIconAndText)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HomeTheme.secondary)
                 }
             }
         }
