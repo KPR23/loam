@@ -185,6 +185,11 @@ struct ItemSplitDraft: Equatable, Sendable {
         return itemsTotalError(totalMinor: totalMinor)
     }
 
+    /// Whether an expense that is only mine can't be saved because of its items, which are otherwise not listed.
+    func soloItemsNeedFixing(totalMinor: Int) -> Bool {
+        !isSplit && totalMinor > 0 && validationError(totalMinor: totalMinor) != nil
+    }
+
     private func itemsTotalError(totalMinor: Int) -> String? {
         unlistedMinor(totalMinor: totalMinor) < 0 ? String(localized: "The items add up to more than the expense total.") : nil
     }
