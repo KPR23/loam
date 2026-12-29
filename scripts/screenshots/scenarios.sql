@@ -184,6 +184,10 @@ begin
     perform pg_temp.add(s, pg_temp.this_month(4), 1, 'dining', 'Gum');
     perform pg_temp.add(s, pg_temp.last_month(10), 25000000, 'shopping', 'Furniture');
 
+  when 'mutual-debts' then
+    perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(1), 20000, 'travel', 'Hotel in Berlin', p, 10000, 'EUR'), 'accept');
+    perform pg_temp.respond(s, pg_temp.add(p, pg_temp.this_month(0), 10000, 'dining', 'Dinner out', s, 5000), 'accept');
+
   else
     raise exception 'Unknown scenario %', scenario;
   end case;

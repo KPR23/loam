@@ -554,6 +554,16 @@ enum RequestedScreens {
             test.settle(0.5)
             test.swipeBack()
         },
+        "person-balance": { test in
+            test.tab("Balances").tap()
+            test.settle(2)
+            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS 'Philip'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded balance with 'Philip' is missing")
+            row.tap()
+            test.settle(2)
+            try test.capture("person-balance")
+            test.swipeBack()
+        },
         "repayment": { test in
             test.tab("Balances").tap()
             test.settle(2)
