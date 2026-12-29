@@ -356,7 +356,7 @@ enum RequestedScreens {
             row.tap()
             test.settle(1.5)
             try test.capture("expense-long-details")
-            test.closeSheet(titled: ["Expense"])
+            test.closeSheet(titled: ["Details"])
             // Back to the top, where the next step looks for its row.
             test.app.swipeDown()
             test.settle(1)
@@ -372,7 +372,7 @@ enum RequestedScreens {
             test.app.swipeUp()
             test.settle(1)
             try test.capture("shared-with-stranger-split")
-            test.closeSheet(titled: ["Expense"])
+            test.closeSheet(titled: ["Details"])
 
             row.swipeRight()
             let suggest = test.app.buttons["Suggest changes"].firstMatch
@@ -464,7 +464,7 @@ enum RequestedScreens {
             test.settle(1)
             try test.capture("expense-items-edit")
             test.closeSheet(titled: ["Edit expense"])
-            test.closeSheet(titled: ["Expense"])
+            test.closeSheet(titled: ["Details"])
         },
         // The four ways to split, from an equal split and from the itemised one, which warns about its items.
         "split-method": { test in
@@ -484,7 +484,7 @@ enum RequestedScreens {
                     try test.capture(row == own ? "split-\(method.lowercased())" : "split-items-warning")
                 }
                 test.closeSheet(titled: ["Edit expense"])
-                test.closeSheet(titled: ["Expense"])
+                test.closeSheet(titled: ["Details"])
             }
         },
         "wallet-title-details": { test in
@@ -498,19 +498,19 @@ enum RequestedScreens {
             test.app.swipeUp()
             test.settle(1)
             try test.capture("wallet-title-details")
-            test.closeSheet(titled: ["Expense"])
+            test.closeSheet(titled: ["Details"])
         },
         "edit-over-details": { test in
             try test.openActionOverDetails(["Edit"])
             try test.capture("edit-over-details")
             test.closeSheet(titled: ["Edit expense"])
-            test.closeSheet(titled: ["Expense"])
+            test.closeSheet(titled: ["Details"])
         },
         "split-over-details": { test in
             try test.openActionOverDetails(["Edit split", "Split expense"])
             try test.capture("split-over-details")
             test.closeSheet(titled: ["Edit split", "Split expense"])
-            test.closeSheet(titled: ["Expense"])
+            test.closeSheet(titled: ["Details"])
         },
         "friend-remove": { test in
             test.openProfile()
