@@ -200,7 +200,7 @@ struct ExpenseDetailSheet: View {
                 Section("Details") {
                     // Without a title of its own, the expense already has the merchant's name at the top.
                     if let merchant = expense.merchantSubtitle {
-                        DetailValueRow(label: "Merchant") { alignment in
+                        InfoRow(label: "Merchant") { alignment in
                             ExpenseTitleLabel(
                                 title: merchant,
                                 showsAI: expense.merchantCorrectedByAI == true,
@@ -269,7 +269,7 @@ struct ExpenseDetailSheet: View {
                     }
 
                     if let note = expense.note, !note.isEmpty {
-                        DetailValueRow(label: "Note") { _ in
+                        InfoRow(label: "Note") { _ in
                             Text(note)
                         }
                     }

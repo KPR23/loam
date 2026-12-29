@@ -23,19 +23,19 @@ struct CategorySettingsView: View {
                 NavigationLink {
                     CategoryOrderView()
                 } label: {
-                    ProfileRow("Reorder", symbol: "arrow.up.arrow.down")
+                    ListRow("Reorder", symbol: "arrow.up.arrow.down")
                 }
             } footer: {
                 Text("The order you pick categories in, on every screen.")
             }
-            .listCardRow()
+            .listRowCard()
 
             Section {
                 ForEach(store.categories) { category in
                     NavigationLink {
                         CustomCategoryEditorView(category: category)
                     } label: {
-                        CategoryRow(name: category.name, symbol: category.symbol, color: category.color)
+                        categoryRow(name: category.name, symbol: category.symbol, color: category.color)
                     }
                     .swipeActions(edge: .trailing) {
                         // Avoid `role: .destructive` — it removes the row before the confirmation.
@@ -47,7 +47,7 @@ struct CategorySettingsView: View {
                     NavigationLink {
                         CustomCategoryEditorView(category: nil)
                     } label: {
-                        ProfileRow("Add category", symbol: "plus")
+                        ListRow("Add category", symbol: "plus")
                     }
                 }
             } header: {
@@ -55,18 +55,18 @@ struct CategorySettingsView: View {
             } footer: {
                 Text("Friends see your categories on expenses you share with them.")
             }
-            .listCardRow()
+            .listRowCard()
 
             Section {
                 ForEach(visibleBuiltIns) { category in
                     NavigationLink {
                         CategoryEditorView(category: category)
                     } label: {
-                        CategoryRow(
+                        categoryRow(
                             name: category.displayName,
                             symbol: category.systemImage,
                             color: category.color,
-                            detail: CategoryCustomizer.shared.savedStyle(for: category) != nil ? String(localized: "Customized") : nil
+                            value: CategoryCustomizer.shared.savedStyle(for: category) != nil ? String(localized: "Customized") : nil
                         )
                     }
                     .swipeActions(edge: .trailing) {
@@ -81,19 +81,18 @@ struct CategorySettingsView: View {
             } footer: {
                 Text("Swipe to remove a category from the list you pick from. Expenses already in it keep it. Names, icons and colors you change here show up on this device.")
             }
-            .listCardRow()
+            .listRowCard()
 
             if !hiddenBuiltIns.isEmpty {
                 Section("Removed") {
                     ForEach(hiddenBuiltIns) { category in
-                        HStack {
-                            CategoryRow(name: category.displayName, symbol: category.systemImage, color: category.color)
+                        ListRow(Text(category.displayName), mark: ListMark(.icon(category.systemImage, color: category.color))) {
                             Button("Restore") { setHidden(category, false) }
                                 .buttonStyle(.borderless)
                         }
                     }
                 }
-                .listCardRow()
+                .listRowCard()
             }
         }
         .readableContentWidth()
@@ -137,7 +136,7 @@ private struct CategoryOrderView: View {
     var body: some View {
         List {
             ForEach(options) { option in
-                CategoryRow(name: option.displayName, symbol: option.systemImage, color: option.color)
+                categoryRow(name: option.displayName, symbol: option.systemImage, color: option.color)
             }
             .onMove { source, destination in
                 options.move(fromOffsets: source, toOffset: destination)
@@ -147,6 +146,7 @@ private struct CategoryOrderView: View {
                     do { try await CustomCategoryStore.shared.setOrder(moved) } catch { self.error = UserFacingError.message(for: error) }
                 }
             }
+            .listRowCard()
         }
         .readableContentWidth()
         .environment(\.editMode, .constant(.active))
@@ -156,25 +156,8 @@ private struct CategoryOrderView: View {
     }
 }
 
-private struct CategoryRow: View {
-    let name: String
-    let symbol: String
-    let color: Color
-    var detail: String? = nil
-
-    var body: some View {
-        HStack(spacing: 12) {
-            CategoryIconTile(systemImage: symbol, color: color, size: 30)
-            Text(name)
-                .foregroundStyle(HomeTheme.text)
-            Spacer(minLength: 0)
-            if let detail {
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
+private func categoryRow(name: String, symbol: String, color: Color, value: String? = nil) -> ListRow<EmptyView> {
+    ListRow(Text(name), mark: ListMark(.icon(symbol, color: color)), value: value)
 }
 
 /// Creates or edits one of the member's own categories.
@@ -207,16 +190,18 @@ private struct CustomCategoryEditorView: View {
                 CategoryPreview(name: trimmedName.isEmpty ? String(localized: "New category") : trimmedName, symbol: symbol, color: Color(categoryHex: colorHex) ?? .gray)
             }
             .listCardRow()
-            Section("Name") {
-                TextField("Pets, Gym, Kids…", text: $name)
-                    .textInputAutocapitalization(.words)
-                    .onChange(of: name) { _, newValue in
-                        if newValue.count > CategoryCustomizer.maxNameLength {
-                            name = String(newValue.prefix(CategoryCustomizer.maxNameLength))
+            Section {
+                FieldTileStack {
+                    FloatingLabelField(title: "Name", text: $name, prompt: String(localized: "Pets, Gym, Kids…"))
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .onChange(of: name) { _, newValue in
+                            if newValue.count > CategoryCustomizer.maxNameLength {
+                                name = String(newValue.prefix(CategoryCustomizer.maxNameLength))
+                            }
                         }
-                    }
+                }
             }
-            .listCardRow()
             CategoryColorSection(colorHex: $colorHex, defaultColor: nil)
             CategoryIconSection(symbol: $symbol, options: CategoryStyleOptions.symbols, color: Color(categoryHex: colorHex) ?? .gray)
         }
@@ -293,16 +278,18 @@ private struct CategoryEditorView: View {
             }
             .listCardRow()
 
-            Section("Name") {
-                TextField(category.defaultDisplayName, text: $name)
-                    .textInputAutocapitalization(.words)
-                    .onChange(of: name) { _, newValue in
-                        if newValue.count > CategoryCustomizer.maxNameLength {
-                            name = String(newValue.prefix(CategoryCustomizer.maxNameLength))
+            Section {
+                FieldTileStack {
+                    FloatingLabelField(title: "Name", text: $name, prompt: category.defaultDisplayName)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.done)
+                        .onChange(of: name) { _, newValue in
+                            if newValue.count > CategoryCustomizer.maxNameLength {
+                                name = String(newValue.prefix(CategoryCustomizer.maxNameLength))
+                            }
                         }
-                    }
+                }
             }
-            .listCardRow()
 
             CategoryColorSection(colorHex: $colorHex, defaultColor: category.defaultColor)
             CategoryIconSection(symbol: $symbol, options: iconOptions, color: previewColor)
@@ -357,12 +344,7 @@ private struct CategoryPreview: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(color)
-                .frame(width: 44, height: 44)
-                .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityHidden(true)
+            CategoryIconTile(systemImage: symbol, color: color, size: 44)
             Text(name)
                 .font(.system(.title3, design: .rounded).weight(.semibold))
         }
@@ -431,7 +413,7 @@ private struct CategoryIconSection: View {
                             .frame(width: 40, height: 40)
                             .background(
                                 symbol == option ? color.opacity(0.16) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                in: HomeTheme.markShape(size: 40)
                             )
                     }
                     .buttonStyle(.plain)

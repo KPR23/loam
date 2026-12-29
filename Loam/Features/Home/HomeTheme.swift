@@ -56,7 +56,8 @@ enum HomeTheme {
     static let background = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x1C1D22) : .systemGroupedBackground })
     static let surface = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x2A2C33) : .secondarySystemGroupedBackground })
     static let text = Color.primary
-    static let secondary = Color.secondary
+    /// Not `Color.secondary`: on a half-height sheet in dark mode iOS dims that to a contrast of 3.6.
+    static let secondary = Color(.secondaryLabel)
     static let tertiary = Color(.tertiaryLabel)
 
     /// The user-selected accent. It marks four things and nothing else: a screen's main action (Next, Save),
@@ -92,8 +93,9 @@ enum HomeTheme {
     }
     /// Equal inset from the card's top, bottom and leading edges to the category tile.
     static let rowPadding: CGFloat = 13
-    /// Concentric with the card: outer radius minus the padding.
-    static let rowTileRadius: CGFloat = listCardRadius - rowPadding
+    /// The shape behind category, setting and action icons, round like avatars.
+    /// `RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)` brings the rounded square back.
+    static func markShape(size: CGFloat) -> AnyShape { AnyShape(Circle()) }
     /// Matches the list's own trailing margin, where row separators and the day header's total end,
     /// so a row's amount lines up with both.
     static let rowTrailingPadding: CGFloat = 20
@@ -302,18 +304,16 @@ extension UIColor {
     }
 }
 
-/// A glyph on a soft tile. Categories and outcomes bring their color; without one the tile is neutral,
+/// A glyph on a soft round tile. Categories and outcomes bring their color; without one the tile is neutral,
 /// as in Settings.
 struct CategoryIconTile: View {
     let systemImage: String
     var color: Color?
     var size: CGFloat = 36
-    /// Overrides the default proportional radius, e.g. to stay concentric with a card.
-    var cornerRadius: CGFloat? = nil
 
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Circled glyph variants doubled up with the tile's own shape; the tile uses the bare glyph.
+    /// Circled glyph variants double up with the tile's own shape; the tile uses the bare glyph.
     private var glyph: String {
         let suffix = ".circle.fill"
         guard systemImage.hasSuffix(suffix) else { return systemImage }
@@ -329,7 +329,7 @@ struct CategoryIconTile: View {
             .frame(width: size, height: size)
             .background(
                 color?.opacity(colorScheme == .dark ? 0.22 : 0.14) ?? Color(.tertiarySystemFill),
-                in: RoundedRectangle(cornerRadius: cornerRadius ?? size * 0.3, style: .continuous)
+                in: HomeTheme.markShape(size: size)
             )
             .accessibilityHidden(true)
     }

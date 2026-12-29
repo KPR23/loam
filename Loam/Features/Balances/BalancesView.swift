@@ -48,7 +48,7 @@ struct BalancesView: View {
                             .listRowBackground(Color.clear)
                     }
                     Section {
-                        SkeletonRows(count: 3, leading: .avatar(40))
+                        SkeletonRows(count: 3)
                     }
                     .listCardRow()
                 } else if isEmpty {
