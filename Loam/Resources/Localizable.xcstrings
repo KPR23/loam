@@ -14232,6 +14232,26 @@
           }
         }
       }
+    },
+    "Converted": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po przeliczeniu"
+          }
+        }
+      }
+    },
+    "about %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "około %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -25,6 +25,17 @@ struct PersonBalance: Identifiable, Codable, Hashable, Sendable {
     var direction: String { amountMinor >= 0 ? String(localized: "Owes you") : String(localized: "You owe") }
 }
 
+/// One line of Balances: a balance as it stands, or one person's debts in both directions offset into
+/// a single amount. Only for display: repayments still settle each currency on its own.
+struct NetBalance: Identifiable, Hashable, Sendable {
+    let balance: PersonBalance
+    /// The balances behind an offset amount; empty when the line is a balance as it stands.
+    var parts: [PersonBalance] = []
+
+    var id: String { balance.id }
+    var isConverted: Bool { !parts.isEmpty }
+}
+
 /// What someone owes the viewer for expenses the viewer paid that they haven't accepted yet.
 /// Balances leave it out until they accept.
 struct AwaitingBalance: Identifiable, Codable, Hashable, Sendable {
@@ -69,6 +80,48 @@ struct BalanceSnapshot: Codable, Hashable, Sendable {
     var managed: [ManagedBalance]?
 
     static let empty = BalanceSnapshot(balances: [])
+
+    /// Whether the viewer and someone owe each other, which takes different currencies: the server
+    /// already offsets debts in the same one.
+    var hasMutualDebts: Bool {
+        Dictionary(grouping: balances, by: \.personId).values.contains(where: Self.isMutual)
+    }
+
+    /// Balances with each person's mutual debts offset into one line in `currency`, converted at the
+    /// rate of `date`. Debts whose rate isn't loaded, or that cancel out to
+    /// nothing while both are still open, stay separate.
+    func netBalances(
+        in currency: String,
+        rates: ExchangeRates,
+        on date: Date = Date(),
+        calendar: Calendar = AppPreferences.calendar
+    ) -> [NetBalance] {
+        let byPerson = Dictionary(grouping: balances, by: \.personId)
+        var offsetPeople: Set<UUID> = []
+        return balances.compactMap { balance in
+            guard !offsetPeople.contains(balance.personId) else { return nil }
+            guard let parts = byPerson[balance.personId], Self.isMutual(parts),
+                  let net = Self.offset(parts, in: currency.uppercased(), rates: rates, on: date, calendar: calendar)
+            else { return NetBalance(balance: balance) }
+            offsetPeople.insert(balance.personId)
+            return NetBalance(balance: net, parts: parts)
+        }
+    }
+
+    private static func isMutual(_ balances: [PersonBalance]) -> Bool {
+        balances.contains { $0.amountMinor > 0 } && balances.contains { $0.amountMinor < 0 }
+    }
+
+    private static func offset(
+        _ parts: [PersonBalance], in currency: String, rates: ExchangeRates, on date: Date, calendar: Calendar
+    ) -> PersonBalance? {
+        let amounts = parts.compactMap {
+            rates.convert($0.amountMinor, from: $0.currencyCode, to: currency, on: date, calendar: calendar)
+        }
+        let net = amounts.reduce(0, +)
+        guard let person = parts.first, amounts.count == parts.count, net != 0 else { return nil }
+        return PersonBalance(personId: person.personId, displayName: person.displayName, amountMinor: net, currencyCode: currency)
+    }
 
     var owedToYou: [Money] { totals(where: { $0.amountMinor > 0 }, sign: 1) }
     var youOwe: [Money] { totals(where: { $0.amountMinor < 0 }, sign: -1) }
