@@ -42,7 +42,7 @@ To release one, add `ASK_LOAM` or delete the exclusion line in `Features.xcconfi
 - `Loam/Config/Staging.xcconfig` sets them for TestFlight. `Debug.xcconfig` includes Staging, then overrides them for Loam Dev.
 - `project.yml` maps configurations to files (`configFiles`) and sets `PRODUCT_BUNDLE_IDENTIFIER: $(LOAM_BUNDLE_ID)` and `ASSETCATALOG_COMPILER_APPICON_NAME: $(LOAM_APP_ICON)` on the `Loam` target. The `Loam` scheme runs `Debug` and archives `Production`; `Loam-TestFlight` archives `TestFlight`.
 - `Loam/Info.plist` reads `$(APP_DISPLAY_NAME)` for `CFBundleDisplayName` and `$(LOAM_SIRI_NAME)` / `$(LOAM_SIRI_PRONUNCIATION)` for the Siri app name. Shortcuts belong to one app, so a shortcut made in one build doesn't run another.
-- Icons are Icon Composer bundles in `Loam/Resources/`: `AppIcon.icon`, `AppIcon-RC.icon`, `AppIcon-Dev.icon`. They share `Assets/final.svg`; the variants set a solid white glyph on an `automatic-gradient` background color in `icon.json`.
+- Icons are Icon Composer bundles in `Loam/Resources/`: `AppIcon.icon`, `AppIcon-RC.icon`, `AppIcon-Dev.icon`. They share `Assets/final.svg`, the two dot arcs. `AppIcon` is cream and ink, `AppIcon-RC` and `AppIcon-Dev` draw the same dots in cream on an orange or blue blueprint PNG layer made by `python3 Design/brand/blueprint.py`, hidden in the tinted appearance.
 - `scripts/run-sim.sh` and `scripts/dual-sim.sh` launch `app.loam.Loam.dev`. The unit and UI test targets keep their own fixed bundle IDs.
 
 ## Changing an icon or adding a variant
