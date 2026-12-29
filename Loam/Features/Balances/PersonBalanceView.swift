@@ -109,12 +109,9 @@ struct PersonBalanceView: View {
                     showsRepayment = true
                 } label: {
                     Text("Record repayment")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: 280, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(HomeTheme.accentFill)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.loamPrimary)
+                .frame(maxWidth: 280)
                 .accessibilityHint("Records money exchanged with \(person.displayName) outside Loam")
             }
         }
@@ -125,7 +122,7 @@ struct PersonBalanceView: View {
     @ViewBuilder
     private var standing: some View {
         if balances.isEmpty, let awaitingText {
-            awaitingBadge(awaitingText)
+            awaitingNote(awaitingText)
         } else if balances.isEmpty {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.seal.fill")
@@ -135,9 +132,6 @@ struct PersonBalanceView: View {
                     .font(.system(.body, design: .rounded).weight(.semibold))
             }
             .foregroundStyle(.green)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
-            .background(Color.green.opacity(0.12), in: Capsule())
             .accessibilityElement(children: .combine)
         } else {
             VStack(spacing: 10) {
@@ -163,28 +157,19 @@ struct PersonBalanceView: View {
                     .accessibilityLabel("\(balance.direction) \(MoneyFormatter.string(from: balance.money))")
                 }
                 if let awaitingText {
-                    awaitingBadge(awaitingText)
+                    awaitingNote(awaitingText)
                 }
             }
             .animation(.smooth, value: balances)
         }
     }
 
-    private func awaitingBadge(_ text: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "hourglass")
-                .font(.system(size: 15, weight: .semibold))
-                .accessibilityHidden(true)
-            Text(text)
-                .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                .multilineTextAlignment(.leading)
-        }
-        .foregroundStyle(.orange)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 9)
-        .background(Color.orange.opacity(0.12), in: Capsule())
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Not counted in balances until accepted")
+    private func awaitingNote(_ text: String) -> some View {
+        Text(text)
+            .font(.system(.subheadline, design: .rounded))
+            .foregroundStyle(HomeTheme.secondary)
+            .multilineTextAlignment(.center)
+            .accessibilityHint("Not counted in balances until accepted")
     }
 
     // MARK: - History

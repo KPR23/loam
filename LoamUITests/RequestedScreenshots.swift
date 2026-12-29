@@ -143,6 +143,8 @@ enum RequestedScreens {
         },
         "balances": { test in
             test.tab("Balances").tap()
+            let loading = test.app.descendants(matching: .any)["Loading balances"].firstMatch
+            XCTAssertTrue(loading.waitForNonExistence(timeout: 15), "Balances didn't load")
             test.settle(2.5)
             try test.capture("balances")
         },
