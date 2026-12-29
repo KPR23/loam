@@ -45,7 +45,7 @@ struct SplitExpenseSheet: View {
                         LabeledContent("Note") {
                             Text(note)
                         }
-                        .cardRow()
+                        .formCardRow()
                     }
                 }
 
@@ -71,6 +71,7 @@ struct SplitExpenseSheet: View {
                     draft: $draft
                 )
             }
+            .listSectionSpacing(FieldTileMetrics.spacing)
             .scrollContentBackground(.hidden)
             .readableContentWidth(AdaptiveLayout.formColumnWidth)
             .background(HomeTheme.background.ignoresSafeArea())
