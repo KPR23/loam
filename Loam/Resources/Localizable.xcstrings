@@ -1102,6 +1102,68 @@
         }
       }
     },
+    "+ %@ pending": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ %@ do akceptacji"
+          }
+        }
+      }
+    },
+    "%lld friends still to accept": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld friend still to accept"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld friends still to accept"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Czeka na akceptację %lld znajomego"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Czeka na akceptację %lld znajomych"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Czeka na akceptację %lld znajomych"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Czeka na akceptację %lld znajomego"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ was accepted automatically": {
       "localizations": {
         "pl": {
@@ -2486,16 +2548,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj znajomego"
-          }
-        }
-      }
-    },
-    "Add a note": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaj notatkę"
           }
         }
       }
