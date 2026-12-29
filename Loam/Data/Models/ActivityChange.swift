@@ -15,7 +15,7 @@ struct ActivityChange: Decodable, Hashable, Sendable {
             case .date: String(localized: "Date")
             case .note: String(localized: "Note")
             case .payer: String(localized: "Paid by")
-            case .split: String(localized: "Split")
+            case .split: String(localized: "split-noun", defaultValue: "Split")
             }
         }
     }

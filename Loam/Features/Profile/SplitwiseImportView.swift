@@ -65,8 +65,8 @@ struct SplitwiseImportView: View {
             }
             .listCardRow()
 
-            Section("Which one are you?") {
-                Picker("You", selection: $meIndex) {
+            Section {
+                Picker("Which one are you?", selection: $meIndex) {
                     Text("Choose").tag(Int?.none)
                     ForEach(export.people.indices, id: \.self) { Text(export.people[$0]).tag(Int?.some($0)) }
                 }
