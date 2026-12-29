@@ -210,6 +210,53 @@ final class BalanceSnapshotTests: XCTestCase {
         XCTAssertNotEqual(owing.id, PersonBalance(personId: TestUser.bob, displayName: "B", amountMinor: 1, currencyCode: "EUR").id)
     }
 
+    private let rateDay = AppPreferences.calendar.date(from: DateComponents(year: 2026, month: 10, day: 5))!
+    private let rates = ExchangeRates(days: ["2026-10-05": ["PLN": 4.0, "USD": 1.25]], fetchedAt: ["2026-10": Date()])
+
+    private func balance(_ personId: UUID, _ amountMinor: Int, _ currency: String) -> PersonBalance {
+        PersonBalance(personId: personId, displayName: "Name", amountMinor: amountMinor, currencyCode: currency)
+    }
+
+    func testMutualDebtsBecomeOneLineInTheChosenCurrency() {
+        // 100 € (400 zł) owed to the viewer against 50 zł (12.50 €) the other way.
+        let owedMore = [balance(TestUser.bob, -5_000, "PLN"), balance(TestUser.bob, 10_000, "EUR")]
+        let snapshot = BalanceSnapshot(balances: owedMore)
+        let net = snapshot.netBalances(in: "PLN", rates: rates, on: rateDay)
+        XCTAssertEqual(net, [NetBalance(balance: balance(TestUser.bob, 35_000, "PLN"), parts: owedMore)])
+        XCTAssertTrue(net[0].isConverted)
+        XCTAssertEqual(snapshot.netBalances(in: "EUR", rates: rates, on: rateDay).map(\.balance), [balance(TestUser.bob, 8_750, "EUR")])
+        XCTAssertEqual(
+            snapshot.netBalances(in: "USD", rates: rates, on: rateDay).map(\.balance), [balance(TestUser.bob, 10_937, "USD")],
+            "The chosen currency doesn't have to be one of the debts'"
+        )
+
+        // The larger number isn't the larger debt: 60 zł is 15 €, less than the 20 € the viewer owes.
+        let owesMore = [balance(TestUser.bob, 6_000, "PLN"), balance(TestUser.bob, -2_000, "EUR")]
+        XCTAssertEqual(BalanceSnapshot(balances: owesMore).netBalances(in: "PLN", rates: rates, on: rateDay).map(\.balance), [balance(TestUser.bob, -2_000, "PLN")])
+
+        let three = owedMore + [balance(TestUser.bob, -1_250, "USD")]
+        XCTAssertEqual(BalanceSnapshot(balances: three).netBalances(in: "PLN", rates: rates, on: rateDay).map(\.balance), [balance(TestUser.bob, 31_000, "PLN")])
+    }
+
+    func testOnlyDebtsInBothDirectionsWithOnePersonAreOffset() {
+        let balances = [
+            balance(TestUser.bob, 1_000, "PLN"), balance(TestUser.bob, 1_000, "EUR"),
+            balance(TestUser.carol, -1_000, "EUR"),
+        ]
+        let snapshot = BalanceSnapshot(balances: balances)
+        XCTAssertFalse(snapshot.hasMutualDebts)
+        XCTAssertEqual(snapshot.netBalances(in: "PLN", rates: rates, on: rateDay), balances.map { NetBalance(balance: $0) })
+    }
+
+    func testMutualDebtsStaySeparateWithoutARateOrWhenTheyCancelOut() {
+        let mutual = BalanceSnapshot(balances: [balance(TestUser.bob, 10_000, "EUR"), balance(TestUser.bob, -5_000, "PLN")])
+        XCTAssertTrue(mutual.hasMutualDebts)
+        XCTAssertEqual(mutual.netBalances(in: "PLN", rates: .empty, on: rateDay).map(\.balance), mutual.balances)
+
+        let even = BalanceSnapshot(balances: [balance(TestUser.bob, 1_000, "EUR"), balance(TestUser.bob, -4_000, "PLN")])
+        XCTAssertEqual(even.netBalances(in: "PLN", rates: rates, on: rateDay).map(\.balance), even.balances)
+    }
+
     func testDebtsBetweenOthersStayOutOfTotalsAndOlderSavedCopiesStillLoad() throws {
         let debt = ManagedBalance(fromUserId: TestUser.carol, fromName: "Zosia", toUserId: TestUser.bob, toName: "Ben", amountMinor: 3000, currencyCode: "PLN")
         let snapshot = BalanceSnapshot(balances: [], managed: [debt])

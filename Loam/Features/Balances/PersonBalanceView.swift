@@ -13,6 +13,8 @@ struct PersonBalanceView: View {
 
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
+    @ObservedObject private var exchangeRates = ExchangeRateStore.shared
+    @AppStorage(AppPreferences.defaultCurrencyKey) private var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @Environment(\.scenePhase) private var scenePhase
     @State private var loadedHistory: [BalanceHistoryEntry]?
     @State private var hasLoaded = false
@@ -33,6 +35,16 @@ struct PersonBalanceView: View {
 
     private var balances: [PersonBalance] {
         balanceStore.snapshot.balances.filter { $0.personId == person.personId }
+    }
+
+    private var netBalances: [NetBalance] {
+        balanceStore.snapshot.netBalances(in: defaultCurrency, rates: exchangeRates.rates).filter { $0.balance.personId == person.personId }
+    }
+
+    /// Repayments settle one currency at a time. Debts in the direction the page leads with come first.
+    private var repayableBalances: [PersonBalance] {
+        let isOwed = (netBalances.first?.balance.amountMinor ?? 0) > 0
+        return balances.filter { ($0.amountMinor > 0) == isOwed } + balances.filter { ($0.amountMinor > 0) != isOwed }
     }
 
     /// What this person hasn't accepted yet. Balances leave it out, so it can't be repaid until they accept.
@@ -93,7 +105,7 @@ struct PersonBalanceView: View {
             await loadHistory()
         }
         .sheet(isPresented: $showsRepayment) {
-            RepaymentSheet(balances: balances)
+            RepaymentSheet(balances: repayableBalances)
         }
     }
 
@@ -135,13 +147,14 @@ struct PersonBalanceView: View {
             .accessibilityElement(children: .combine)
         } else {
             VStack(spacing: 10) {
-                ForEach(balances) { balance in
+                ForEach(netBalances) { net in
+                    let balance = net.balance
                     VStack(spacing: 2) {
                         Text(balance.amountMinor > 0 ? "Owes you" : "You owe")
                             .font(.system(.subheadline, design: .rounded).weight(.medium))
                             .foregroundStyle(BalanceTone.color(for: balance.amountMinor))
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(MoneyFormatter.heroAmount(from: balance.money))
+                            Text(ConvertedAmount.marked(MoneyFormatter.heroAmount(from: balance.money), isConverted: net.isConverted))
                                 .font(.system(size: 52, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundStyle(HomeTheme.text)
@@ -154,14 +167,30 @@ struct PersonBalanceView: View {
                         }
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(balance.direction) \(MoneyFormatter.string(from: balance.money))")
+                    .accessibilityLabel("\(balance.direction) \(ConvertedAmount.spoken(MoneyFormatter.string(from: balance.money), isConverted: net.isConverted))")
+                    if net.isConverted {
+                        conversionNote(net)
+                    }
                 }
                 if let awaitingText {
                     awaitingNote(awaitingText)
                 }
             }
-            .animation(.smooth, value: balances)
+            .animation(.smooth, value: netBalances)
         }
+    }
+
+    /// The debts behind a converted amount as the sum they make, like "100 € − 50 zł".
+    private func conversionNote(_ net: NetBalance) -> some View {
+        let adding = net.parts.filter { ($0.amountMinor > 0) == (net.balance.amountMinor > 0) }
+        let subtracting = net.parts.filter { ($0.amountMinor > 0) != (net.balance.amountMinor > 0) }
+        let amounts = { (parts: [PersonBalance]) in parts.map { MoneyFormatter.string(from: $0.money) } }
+        return Text(verbatim: ([amounts(adding).joined(separator: " + ")] + amounts(subtracting)).joined(separator: " − "))
+            .font(.system(.subheadline, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(HomeTheme.secondary)
+            .multilineTextAlignment(.center)
+            .accessibilityLabel(Text(verbatim: net.parts.map { "\($0.direction) \(MoneyFormatter.string(from: $0.money))" }.joined(separator: ", ")))
     }
 
     private func awaitingNote(_ text: String) -> some View {
@@ -252,6 +281,18 @@ struct PersonBalanceView: View {
 enum BalanceTone {
     static func color(for amountMinor: Int) -> Color {
         amountMinor > 0 ? .green : .orange
+    }
+}
+
+/// Marks an amount that was converted between currencies, so it doesn't read as the exact debt.
+enum ConvertedAmount {
+    static func marked(_ amount: String, isConverted: Bool) -> String {
+        isConverted ? "≈ \(amount)" : amount
+    }
+
+    /// For VoiceOver, which may skip the symbol.
+    static func spoken(_ amount: String, isConverted: Bool) -> String {
+        isConverted ? String(localized: "about \(amount)") : amount
     }
 }
 

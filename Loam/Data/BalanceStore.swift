@@ -59,6 +59,8 @@ final class BalanceStore: ObservableObject {
             loadedEpoch = epoch
             staleHistoryIds = Set(historyCache.keys)
             if sync.isEnabled() { OfflineCache.save(fetched, key: Self.cacheKey, userId: userId) }
+            // Offsetting them needs today's rates. Balances don't wait: the lines merge once rates arrive.
+            if fetched.hasMutualDebts { Task { await ExchangeRateStore.shared.ensureRates(for: .currentMonth) } }
         } catch where sync.isEnabled() && Connectivity.isOfflineError(error) {
             guard accountId == userId else { return }
             showSavedCopy(userId: userId)

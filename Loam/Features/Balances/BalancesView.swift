@@ -7,11 +7,12 @@ struct BalancesView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var exchangeRates = ExchangeRateStore.shared
+    @AppStorage(AppPreferences.defaultCurrencyKey) private var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @State private var showAddFriend = false
 
     private var snapshot: BalanceSnapshot { balanceStore.snapshot }
-    private var debts: [PersonBalance] { snapshot.balances.filter { $0.amountMinor < 0 } }
-    private var credits: [PersonBalance] { snapshot.balances.filter { $0.amountMinor > 0 } }
+    private var netBalances: [NetBalance] { snapshot.netBalances(in: defaultCurrency, rates: exchangeRates.rates) }
 
     /// Connections with nothing outstanding, so their history stays one tap away.
     private var settledPeople: [SplitPartnerOption] {
@@ -57,7 +58,7 @@ struct BalancesView: View {
                     .listCardRow()
                 } else {
                     Section {
-                        BalancesHero(snapshot: snapshot)
+                        BalancesHero(balances: netBalances, hasManaged: snapshot.managed?.isEmpty == false)
                             .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: !snapshot.awaiting.isEmpty ? 10 : snapshot.balances.isEmpty ? 8 : 18, trailing: 0))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
@@ -70,8 +71,8 @@ struct BalancesView: View {
                         }
                     }
 
-                    peopleSection(String(localized: "Owed to you"), balances: credits)
-                    peopleSection(String(localized: "You owe"), balances: debts)
+                    peopleSection(String(localized: "Owed to you"), balances: netBalances.filter { $0.balance.amountMinor > 0 })
+                    peopleSection(String(localized: "You owe"), balances: netBalances.filter { $0.balance.amountMinor < 0 })
                     managedSection
 
                     if !settledPeople.isEmpty {
@@ -126,18 +127,20 @@ struct BalancesView: View {
     }
 
     @ViewBuilder
-    private func peopleSection(_ title: String, balances: [PersonBalance]) -> some View {
+    private func peopleSection(_ title: String, balances: [NetBalance]) -> some View {
         if !balances.isEmpty {
             Section {
-                ForEach(balances) { balance in
+                ForEach(balances) { net in
+                    let balance = net.balance
                     NavigationLink(value: BalancePerson(personId: balance.personId, displayName: balance.displayName)) {
                         BalancePersonRow(
                             personId: balance.personId,
                             name: balance.displayName,
                             standing: balance.direction,
                             money: balance.money,
+                            isConverted: net.isConverted,
                             color: BalanceTone.color(for: balance.amountMinor),
-                            awaiting: awaiting(from: balance.personId, currencyCode: balance.currencyCode)
+                            awaiting: awaiting(from: balance.personId, currencyCode: net.isConverted ? nil : balance.currencyCode)
                         )
                     }
                 }
@@ -199,7 +202,7 @@ struct BalancesView: View {
     }
 
     /// A person has a balance row per currency, so each row shows its own currency, and the
-    /// person's first row also takes currencies with nothing accepted yet. The settled row shows them all.
+    /// person's first row also takes currencies with nothing accepted yet. Settled and converted rows show them all.
     private func awaiting(from personId: UUID, currencyCode: String? = nil) -> [Money] {
         let rows = snapshot.balances.filter { $0.personId == personId }
         let balanceCurrencies = Set(rows.map { $0.currencyCode.uppercased() })
@@ -252,29 +255,30 @@ private struct BalancesHeroSkeleton: View {
     }
 }
 
-/// The net position across everyone.
+/// The net position across everyone, adding up the same lines as the list below it.
 private struct BalancesHero: View {
-    let snapshot: BalanceSnapshot
+    let balances: [NetBalance]
+    let hasManaged: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct CurrencyPosition: Identifiable {
         let currencyCode: String
-        let owedMinor: Int
-        let oweMinor: Int
+        let netMinor: Int
+        /// Part of it was converted from another currency.
+        let isConverted: Bool
         var id: String { currencyCode }
-        var netMinor: Int { owedMinor - oweMinor }
     }
 
     /// The default currency first, so the hero leads with the one people use.
     private var positions: [CurrencyPosition] {
-        let codes = Set(snapshot.owedToYou.map(\.currencyCode) + snapshot.youOwe.map(\.currencyCode))
+        let byCurrency = Dictionary(grouping: balances) { $0.balance.currencyCode.uppercased() }
         let preferred = AppPreferences.defaultCurrencyCode
-        return codes.sorted { ($0 == preferred ? 0 : 1, $0) < ($1 == preferred ? 0 : 1, $1) }.map { code in
+        return byCurrency.sorted { ($0.key == preferred ? 0 : 1, $0.key) < ($1.key == preferred ? 0 : 1, $1.key) }.map { code, rows in
             CurrencyPosition(
                 currencyCode: code,
-                owedMinor: snapshot.owedToYou.first { $0.currencyCode == code }?.amountMinor ?? 0,
-                oweMinor: snapshot.youOwe.first { $0.currencyCode == code }?.amountMinor ?? 0
+                netMinor: rows.reduce(0) { $0 + $1.balance.amountMinor },
+                isConverted: rows.contains(where: \.isConverted)
             )
         }
     }
@@ -288,7 +292,7 @@ private struct BalancesHero: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: snapshot)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: balances)
         } else {
             settled
         }
@@ -301,7 +305,7 @@ private struct BalancesHero: View {
                 .font(.system(.subheadline, design: .rounded).weight(.medium))
                 .foregroundStyle(HomeTheme.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(MoneyFormatter.heroAmount(from: money))
+                Text(ConvertedAmount.marked(MoneyFormatter.heroAmount(from: money), isConverted: position.isConverted))
                     .font(.system(size: 52, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(HomeTheme.text)
@@ -315,7 +319,7 @@ private struct BalancesHero: View {
             .padding(.horizontal, 28)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(netTitle(position.netMinor)), \(MoneyFormatter.string(from: money))")
+        .accessibilityLabel("\(netTitle(position.netMinor)), \(ConvertedAmount.spoken(MoneyFormatter.string(from: money), isConverted: position.isConverted))")
     }
 
     private func netTitle(_ netMinor: Int) -> String {
@@ -338,7 +342,8 @@ private struct BalancesHero: View {
 
     /// "Owed 42 €", with only the amount in the color of its direction.
     private func standing(_ position: CurrencyPosition) -> AttributedString {
-        let amount = MoneyFormatter.string(from: Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode))
+        let money = Money(amountMinor: abs(position.netMinor), currencyCode: position.currencyCode)
+        let amount = ConvertedAmount.marked(MoneyFormatter.string(from: money), isConverted: position.isConverted)
         var text = AttributedString(position.netMinor < 0 ? String(localized: "You owe \(amount)") : String(localized: "Owed \(amount)"))
         if let range = text.range(of: amount) {
             text[range].foregroundColor = BalanceTone.color(for: position.netMinor)
@@ -353,7 +358,7 @@ private struct BalancesHero: View {
             Text("All settled up")
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .foregroundStyle(HomeTheme.text)
-            Text(snapshot.managed?.isEmpty == false
+            Text(hasManaged
                 ? "You don’t owe anyone, and nobody owes you."
                 : "Nobody owes anything right now. Open a friend to see what you’ve shared.")
                 .font(.subheadline)
@@ -377,6 +382,8 @@ private struct BalancePersonRow: View {
     let standing: String
     var showsStanding = false
     var money: Money?
+    /// The amount offsets debts in different currencies, so it's marked as approximate.
+    var isConverted = false
     var color: Color = HomeTheme.text
     /// Shares this person hasn't accepted yet, which the balance leaves out.
     var awaiting: [Money] = []
@@ -399,9 +406,14 @@ private struct BalancePersonRow: View {
             // Amounts never wrap; the name takes a second line instead.
             VStack(alignment: .trailing, spacing: 2) {
                 if let money {
-                    Text(MoneyFormatter.string(from: money))
+                    Text(ConvertedAmount.marked(MoneyFormatter.string(from: money), isConverted: isConverted))
                         .font(.system(.body, design: .rounded).weight(.semibold))
                         .foregroundStyle(color)
+                }
+                if isConverted {
+                    Text("Converted")
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundStyle(HomeTheme.secondary)
                 }
                 ForEach(awaiting, id: \.currencyCode) { pending in
                     Text("+ \(MoneyFormatter.string(from: pending)) pending")
@@ -419,7 +431,8 @@ private struct BalancePersonRow: View {
 
     private var accessibilityText: String {
         var parts = [name, standing]
-        if let money { parts.append(MoneyFormatter.string(from: money)) }
+        if let money { parts.append(ConvertedAmount.spoken(MoneyFormatter.string(from: money), isConverted: isConverted)) }
+        if isConverted { parts.append(String(localized: "Converted")) }
         if !awaiting.isEmpty {
             let amounts = awaiting.map { MoneyFormatter.string(from: $0) }.joined(separator: " + ")
             parts.append(String(localized: "\(amounts) awaiting acceptance"))
