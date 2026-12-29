@@ -7,6 +7,19 @@ struct ItemParticipant: Identifiable, Hashable {
 
     var id: UUID { userId }
 
+    /// First names, with the last name's initial for people who share one.
+    static func shortNames(of people: [ItemParticipant]) -> [UUID: String] {
+        let parts = people.map { $0.name.split(whereSeparator: \.isWhitespace).map(String.init) }
+        let counts = Dictionary(parts.compactMap(\.first).map { ($0.lowercased(), 1) }, uniquingKeysWith: +)
+        return Dictionary(zip(people, parts).map { person, parts in
+            guard let first = parts.first else { return (person.userId, person.name) }
+            guard counts[first.lowercased(), default: 0] > 1, parts.count > 1, let initial = parts.last?.first else {
+                return (person.userId, first)
+            }
+            return (person.userId, "\(first) \(initial).")
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// `userIds` named for the form: "You" for the person filling it in, then the names the partner list has.
     static func list(_ userIds: [UUID], myUserId: UUID, partners: [SplitPartnerOption]) -> [ItemParticipant] {
         userIds.map { userId in
@@ -597,13 +610,15 @@ struct AssigneePicker: View {
 
     private var isEveryone: Bool { sharing.count == participants.count }
 
+    private var shortNames: [UUID: String] { ItemParticipant.shortNames(of: participants) }
+
     var body: some View {
         let layout = dynamicTypeSize >= .xxLarge
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
+                HStack(alignment: .top, spacing: 4) {
                     everyoneChip
                     ForEach(participants, content: personButton)
                 }
@@ -636,7 +651,8 @@ struct AssigneePicker: View {
                 .frame(minHeight: Self.chipSize)
                 .foregroundStyle(isEveryone ? Color.white : Color.secondary)
                 .background(isEveryone ? HomeTheme.accentFill : HomeTheme.tileEmpty, in: Capsule())
-                .frame(minHeight: 44)
+                .padding(.vertical, 4)
+                .frame(minHeight: 44, alignment: .top)
                 .padding(.trailing, 4)
                 .contentShape(Rectangle())
         }
@@ -650,9 +666,17 @@ struct AssigneePicker: View {
             LoamFeedback.selection()
             onToggle(person.userId)
         } label: {
-            SelectableAvatar(userId: person.userId, name: person.name, isSelected: isPicked, isDimmed: !isEveryone && !isPicked, size: Self.chipSize)
-                .frame(width: 40, height: 44)
-                .contentShape(Rectangle())
+            VStack(spacing: 4) {
+                SelectableAvatar(userId: person.userId, name: person.name, isSelected: isPicked, isDimmed: !isEveryone && !isPicked, size: Self.chipSize)
+                // Initials and colors can match, so the name tells people apart.
+                Text(shortNames[person.userId] ?? person.name)
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(isPicked ? HomeTheme.text : HomeTheme.secondary)
+                    .lineLimit(1)
+            }
+            .frame(minWidth: 40, maxWidth: 72)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(person.name)
