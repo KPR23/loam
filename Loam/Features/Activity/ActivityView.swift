@@ -19,10 +19,10 @@ struct ActivityView: View {
                     Section {
                         SkeletonRows(count: 4, leading: .avatar(40), showsAmount: false)
                     }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 } else if activityStore.events.isEmpty {
                     Section { emptyState }
-                    .listRowBackground(HomeTheme.surface)
+                    .listCardRow()
                 } else {
                     if !requests.isEmpty {
                         Section {
@@ -30,7 +30,7 @@ struct ActivityView: View {
                         } header: {
                             sectionHeader(String(localized: "Waiting on you"))
                         }
-                        .listRowBackground(HomeTheme.surface)
+                        .listCardRow()
                     }
 
                     ForEach(groupedEvents(notifications)) { group in
@@ -39,12 +39,12 @@ struct ActivityView: View {
                         } header: {
                             sectionHeader(group.title)
                         }
-                        .listRowBackground(HomeTheme.surface)
+                        .listCardRow()
                     }
 
                     if activityStore.canLoadMore {
                         Section { loadMoreButton }
-                        .listRowBackground(HomeTheme.surface)
+                        .listCardRow()
                     }
                 }
             }
@@ -181,7 +181,7 @@ struct ActivityView: View {
             }
             .padding(.vertical, 6)
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     /// A tapped push lands here: refresh, then open the expense it was about.

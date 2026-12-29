@@ -28,7 +28,7 @@ struct CategorySettingsView: View {
             } footer: {
                 Text("The order you pick categories in, on every screen.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             Section {
                 ForEach(store.categories) { category in
@@ -55,7 +55,7 @@ struct CategorySettingsView: View {
             } footer: {
                 Text("Friends see your categories on expenses you share with them.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             Section {
                 ForEach(visibleBuiltIns) { category in
@@ -81,7 +81,7 @@ struct CategorySettingsView: View {
             } footer: {
                 Text("Swipe to remove a category from the list you pick from. Expenses already in it keep it. Names, icons and colors you change here show up on this device.")
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             if !hiddenBuiltIns.isEmpty {
                 Section("Removed") {
@@ -93,7 +93,7 @@ struct CategorySettingsView: View {
                         }
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
         .readableContentWidth()
@@ -206,7 +206,7 @@ private struct CustomCategoryEditorView: View {
             Section {
                 CategoryPreview(name: trimmedName.isEmpty ? String(localized: "New category") : trimmedName, symbol: symbol, color: Color(categoryHex: colorHex) ?? .gray)
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
             Section("Name") {
                 TextField("Pets, Gym, Kids…", text: $name)
                     .textInputAutocapitalization(.words)
@@ -216,7 +216,7 @@ private struct CustomCategoryEditorView: View {
                         }
                     }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
             CategoryColorSection(colorHex: $colorHex, defaultColor: nil)
             CategoryIconSection(symbol: $symbol, options: CategoryStyleOptions.symbols, color: Color(categoryHex: colorHex) ?? .gray)
         }
@@ -291,7 +291,7 @@ private struct CategoryEditorView: View {
             Section {
                 CategoryPreview(name: trimmedName.isEmpty ? category.defaultDisplayName : trimmedName, symbol: symbol, color: previewColor)
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             Section("Name") {
                 TextField(category.defaultDisplayName, text: $name)
@@ -302,7 +302,7 @@ private struct CategoryEditorView: View {
                         }
                     }
             }
-            .listRowBackground(HomeTheme.surface)
+            .listCardRow()
 
             CategoryColorSection(colorHex: $colorHex, defaultColor: category.defaultColor)
             CategoryIconSection(symbol: $symbol, options: iconOptions, color: previewColor)
@@ -314,7 +314,7 @@ private struct CategoryEditorView: View {
                         dismiss()
                     }
                 }
-                .listRowBackground(HomeTheme.surface)
+                .listCardRow()
             }
         }
         .readableContentWidth()
@@ -387,7 +387,7 @@ private struct CategoryColorSection: View {
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 
     private func swatch(hex: String, color: Color, label: String) -> some View {
@@ -441,6 +441,6 @@ private struct CategoryIconSection: View {
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(HomeTheme.surface)
+        .listCardRow()
     }
 }

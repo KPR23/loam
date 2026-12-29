@@ -51,7 +51,7 @@ struct AddFriendCard<Accessory: View, Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(HomeTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(HomeTheme.surface, in: HomeTheme.cardShape)
     }
 }
 
