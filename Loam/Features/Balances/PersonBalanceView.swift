@@ -127,7 +127,7 @@ struct PersonBalanceView: View {
         if balances.isEmpty, let awaitingText {
             awaitingBadge(awaitingText)
         } else if balances.isEmpty {
-            HStack(spacing: 5) {
+            HStack(spacing: 8) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 17, weight: .semibold))
                     .accessibilityHidden(true)
@@ -203,6 +203,7 @@ struct PersonBalanceView: View {
                         Task { await loadHistory() }
                     } label: {
                         Label("Try again", systemImage: "arrow.clockwise")
+                            .labelStyle(.iconAndText)
                             .fontWeight(.semibold)
                     }
                 }

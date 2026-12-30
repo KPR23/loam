@@ -199,7 +199,7 @@ struct LoamCapsuleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let foreground = isPrimary ? Color.white : HomeTheme.text
         configuration.label
-            .labelStyle(.prominentButton)
+            .labelStyle(.iconAndText)
             .font(.system(.body, design: .rounded, weight: .semibold))
             .foregroundStyle(foreground)
             .tint(foreground)

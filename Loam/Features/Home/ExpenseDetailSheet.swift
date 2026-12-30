@@ -311,6 +311,7 @@ struct ExpenseDetailSheet: View {
                     Section {
                         LabeledContent("Type") {
                             Label("Recurring", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
+                                .labelStyle(.iconAndText)
                         }
                     }
                     .listCardRow()
@@ -584,7 +585,7 @@ struct ExpenseDetailSheet: View {
     }
 
     private func responseLabel(_ title: LocalizedStringKey, systemImage: String, color: Color, compact: Bool = false) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: compact ? IconAndTextLabelStyle.compactSpacing : IconAndTextLabelStyle.spacing) {
             Image(systemName: systemImage)
             Text(title)
         }
@@ -634,7 +635,7 @@ struct ExpenseDetailSheet: View {
                     Button {
                         changesEvent = event
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: IconAndTextLabelStyle.compactSpacing) {
                             Text("Changed: \(summary)")
                                 .multilineTextAlignment(.leading)
                             Image(systemName: "chevron.right")
@@ -650,6 +651,7 @@ struct ExpenseDetailSheet: View {
                     Button("Revert", systemImage: "arrow.uturn.backward") {
                         Task { await revert(field) }
                     }
+                    .labelStyle(.compactIconAndText)
                     .font(.system(.footnote, design: .rounded).weight(.semibold))
                     .buttonStyle(.borderless)
                     .disabled(isReverting)
@@ -701,7 +703,7 @@ struct ExpenseDetailSheet: View {
     private func recurringStatusLabel(for rule: RecurringRuleRecord) -> some View {
         let isActive = rule.isActive && !rule.hasEnded
         let isFailing = isActive && rule.generationFailure != nil
-        HStack(spacing: 4) {
+        HStack(spacing: 8) {
             Image(systemName: isFailing ? "exclamationmark.triangle.fill" : isActive ? "checkmark.circle.fill" : "xmark.circle.fill")
             Text(isFailing ? "Needs attention" : isActive ? "Active" : "Inactive")
         }
@@ -773,6 +775,7 @@ struct ExpenseDetailSheet: View {
                     .accessibilityLabel(assignees.map(shareLabel(for:)).formatted(.list(type: .and)))
                 } else {
                     Label("Everyone", systemImage: "person.2.fill")
+                        .labelStyle(.compactIconAndText)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

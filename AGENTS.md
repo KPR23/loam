@@ -65,7 +65,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 - Show design work as real changes in the app's code, with screenshots (light and dark) or a phone build, never generated images or mockups.
 - For a bigger design change, look up references (Mobbin, if connected) and offer about 3 directions for the owner to choose from before shipping one.
 - No header over a section whose only control has its own label, and none that repeats its first row's label. Tell separate functions apart with a larger gap instead (`FieldTileMetrics.groupSpacing`). The expense form keeps "Split" over People: it names the group of People, Paid by and the split method.
-- An icon is never far from its text: the gap is 8-12 pt depending on the element, and can be smaller next to small text.
+- Keep an icon 8 to 12 pt from the body-size text it belongs to, never further, measured from the glyph's visible edge. A `Label` in a List or Form needs `.labelStyle(.iconAndText)`, since the system's style reserves a wide icon column there. Beside footnote or caption text 8 pt already looks far: use `.compactIconAndText` (5 pt). Menus, swipe actions, toolbars and tabs keep the system's layout.
 - Keep helper text close to its field, keep Undo reachable at the bottom and don't pile elements up there.
 - Apply a fix everywhere the same layout appears.
 

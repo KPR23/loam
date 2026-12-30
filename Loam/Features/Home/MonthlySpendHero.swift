@@ -122,7 +122,7 @@ struct MonthlySpendHero: View {
     }
 
     private func comparisonBadge(_ comparison: SpendComparison) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Image(systemName: Self.symbol(for: comparison.direction))
                 .font(.system(size: 10, weight: .heavy))
                 .foregroundStyle(Self.tint(for: comparison.direction))

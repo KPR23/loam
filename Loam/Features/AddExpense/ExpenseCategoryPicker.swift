@@ -40,7 +40,7 @@ struct ExpenseCategoryPicker: View {
     private var formRow: some View {
         LabeledContent("Category") {
             menuLabel {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     categoryIcon
                         .frame(width: 22, alignment: .center)
 
@@ -74,7 +74,7 @@ struct ExpenseCategoryPicker: View {
 
     private var chip: some View {
         menuLabel {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 categoryIcon
 
                 Text(category.displayName)

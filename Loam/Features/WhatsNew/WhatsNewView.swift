@@ -61,11 +61,11 @@ struct WhatsNewView: View {
     }
 
     private func row(_ item: WhatsNewItem) -> some View {
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: item.symbol)
                 .font(.title)
                 .foregroundStyle(Color.accentColor)
-                .frame(width: 40)
+                .frame(width: 36)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)

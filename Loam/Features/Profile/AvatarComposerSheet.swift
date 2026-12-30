@@ -210,6 +210,7 @@ struct AvatarComposerSheet: View {
             if #available(iOS 18.0, *) {
                 ZStack {
                     Label(memoji == nil ? "Add a Memoji" : "Choose a different Memoji", systemImage: "face.smiling")
+                        .labelStyle(.iconAndText)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.tint)
                         .frame(maxWidth: .infinity)

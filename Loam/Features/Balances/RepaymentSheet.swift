@@ -92,6 +92,7 @@ struct RepaymentSheet: View {
                                 recipientOptions
                             } label: {
                                 Label("Choose a person", systemImage: "person.crop.circle")
+                                    .labelStyle(.iconAndText)
                                     .fontWeight(.semibold)
                             }
                             .menuStyle(.button)
@@ -163,7 +164,7 @@ struct RepaymentSheet: View {
         showsChevron: Bool,
         @ViewBuilder leading: () -> Leading
     ) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             leading()
             Text(title)
                 .lineLimit(1)

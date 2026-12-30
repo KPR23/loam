@@ -38,6 +38,7 @@ struct PendingExpenseListRow: View {
                     "You suggested changes · waiting for \(SplitPartnerOption.displayName(for: expense.createdBy))",
                     systemImage: "square.and.pencil"
                 )
+                .labelStyle(.compactIconAndText)
                 .font(.footnote)
                 .foregroundStyle(HomeTheme.secondary)
             }
