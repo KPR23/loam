@@ -1225,6 +1225,8 @@ final class ExpenseStore: ObservableObject {
     func update(
         expenseId: UUID,
         amountMinor: Int,
+        /// Nil keeps the currency it has.
+        currency: String? = nil,
         category: ExpenseCategory,
         customCategory: CustomCategory? = nil,
         title: String? = nil,
@@ -1266,6 +1268,7 @@ final class ExpenseStore: ObservableObject {
         let trimmedNote = note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
 
         expense.amountMinor = amountMinor
+        if let currency { expense.currency = currency }
         expense.spendCategory = customCategory.map(SpendCategory.custom) ?? .builtIn(category)
         expense.title = trimmedTitle
         expense.merchant = trimmedMerchant

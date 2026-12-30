@@ -14232,6 +14232,16 @@
           }
         }
       }
+    },
+    "Currency": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waluta"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

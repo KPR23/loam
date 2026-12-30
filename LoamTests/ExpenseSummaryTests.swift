@@ -151,6 +151,22 @@ final class ExpenseSummaryTests: XCTestCase {
         XCTAssertNil(gap.convert(100, from: "EUR", to: "PLN", on: calendar.date(from: DateComponents(year: 2026, month: 10, day: 10))!, calendar: calendar))
     }
 
+    func testChangingTheCurrencyOfASplitAsksForAnAnswerAgain() {
+        let friend = UUID()
+        let accepted = ExpenseShareRecord(userId: friend, amountMinor: 500, status: .accepted)
+        let previous = ExpenseRecord(
+            amountMinor: 1_000, currency: "PLN", category: .dining, paidBy: user, createdBy: user,
+            shares: [ExpenseShareRecord(userId: user, amountMinor: 500), accepted]
+        )
+        var asked = accepted
+        asked.status = .pending
+        func status(in currency: String) -> ExpenseShareStatus? {
+            ExpenseShareAcceptance.preservingResponses([asked], from: previous, paidBy: user, currency: currency, forced: [user]).first?.status
+        }
+        XCTAssertEqual(status(in: "PLN"), .accepted)
+        XCTAssertEqual(status(in: "USD"), .pending)
+    }
+
     func testPaidForOthersStaysOutOfTheTotal() {
         // Alice pays 90 zł for three; each of the others owes her 30 zł.
         let expense = sharedExpense(9000, createdBy: user, shares: [
