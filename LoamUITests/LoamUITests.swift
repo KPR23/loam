@@ -13,6 +13,14 @@ final class LoamUITests: XCTestCase {
         app.launchEnvironment = ["SUPABASE_URL": "", "SUPABASE_ANON_KEY": ""]
     }
 
+    /// CI's log is all that reaches us from a failed run, so each failure also prints what was on screen.
+    override func record(_ issue: XCTIssue) {
+        if app?.state == .runningForeground {
+            print("Screen at failure:\n\(app.debugDescription)")
+        }
+        super.record(issue)
+    }
+
     // MARK: - Flows
 
     func testAddButtonsStayDisabledUntilThereIsAnAmount() {
