@@ -165,6 +165,16 @@ final class ExpenseSummaryTests: XCTestCase {
         XCTAssertNil(ExchangeRates.empty.rate(from: "USD", to: "PLN", on: day, calendar: calendar))
     }
 
+    func testADateStillToComeUsesTodaysRateUntilItsDay() {
+        let calendar = AppPreferences.calendar
+        func day(_ month: Int, _ day: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: month, day: day))! }
+        let rates = ExchangeRates(days: ["2026-10-05": ["PLN": 4.0]], fetchedAt: ["2026-10": Date()])
+
+        XCTAssertEqual(rates.convert(100, from: "EUR", to: "PLN", on: day(10, 28), calendar: calendar, now: day(10, 6)), 400)
+        XCTAssertEqual(rates.convert(100, from: "EUR", to: "PLN", on: day(12, 1), calendar: calendar, now: day(10, 6)), 400)
+        XCTAssertNil(rates.convert(100, from: "EUR", to: "PLN", on: day(10, 28), calendar: calendar, now: day(10, 28)), "Too old once the day has come")
+    }
+
     func testChangingTheCurrencyOfASplitAsksForAnAnswerAgain() {
         let friend = UUID()
         let accepted = ExpenseShareRecord(userId: friend, amountMinor: 500, status: .accepted)

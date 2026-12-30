@@ -14614,6 +14614,16 @@
           }
         }
       }
+    },
+    "Today’s rate": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dzisiejszy kurs"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
