@@ -2,13 +2,10 @@ import Foundation
 import PostHog
 import Sentry
 
-/// Sentry reports crashes and handled errors for every user of a TestFlight or App Store
-/// build. PostHog analytics run only in App Store builds, which alone carry PostHog keys,
-/// and only for a signed-in user who opted in, so nothing reaches PostHog without that
-/// user's consent. Consent is stored per account: another account signing in on the same
-/// device starts opted out. PostHog gets the Supabase user ID, a random identifier and the only
-/// identity sent: no email, name or other person properties. Sentry gets no user at all, so
-/// crash reports are not linked to an account, and Settings can turn them off. See docs/data-collection.md.
+/// The PostHog SDK sends usage events for opted-in App Store accounts. RevenueCat
+/// subscription events are a separate server integration outside this SDK switch.
+/// Sentry can attach a per-install ID. Loam does not supply the account ID to Sentry.
+/// See docs/data-collection.md.
 @MainActor
 enum Telemetry {
     private static let analyticsConsentKeyPrefix = "loam.analyticsConsent."
@@ -154,6 +151,11 @@ enum Telemetry {
 
         // Session replay stays off: Loam only counts a few actions, it never watches screens.
         config.sessionReplay = false
+        // Do not enrich app events with location inferred from the request IP.
+        config.setBeforeSend { event in
+            event.properties["$geoip_disable"] = true
+            return event
+        }
 
         PostHogSDK.shared.setup(config)
         postHogStarted = true

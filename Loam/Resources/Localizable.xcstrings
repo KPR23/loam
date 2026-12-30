@@ -2691,12 +2691,22 @@
         }
       }
     },
-    "Analytics and crash reports never include amounts, descriptions or names.": {
+    "Crash reports can include an installation ID.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dane analityczne i raporty o awariach nigdy nie zawierają kwot, opisów ani imion."
+            "value": "Raporty awarii mogą zawierać identyfikator instalacji."
+          }
+        }
+      }
+    },
+    "The usage analytics setting does not control subscription events sent by RevenueCat to PostHog.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustawienie analityki użycia nie steruje wysyłaniem zdarzeń subskrypcji z RevenueCat do PostHog."
           }
         }
       }
@@ -6685,12 +6695,12 @@
         }
       }
     },
-    "Never amounts, descriptions, notes, names or photos.": {
+    "Usage events exclude expense amounts, notes, names and photos. RevenueCat reports subscription changes to PostHog separately.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nigdy kwoty, opisy, notatki, imiona ani zdjęcia."
+            "value": "Zdarzenia użycia nie zawierają kwot wydatków, notatek, imion ani zdjęć. RevenueCat osobno przekazuje do PostHog zmiany subskrypcji."
           }
         }
       }
@@ -8581,12 +8591,12 @@
         }
       }
     },
-    "Share a few usage counts tied to a random account ID so we can see how people get started and what they use.": {
+    "Share usage events with PostHog to help improve Loam. Events include a random account ID and a device identifier.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Udostępnij kilka danych o użyciu powiązanych z losowym identyfikatorem konta, abyśmy widzieli, jak ludzie zaczynają i z czego korzystają."
+            "value": "Udostępnij PostHog dane o użyciu, aby pomóc ulepszać Loam. Zdarzenia zawierają losowy identyfikator konta i identyfikator urządzenia."
           }
         }
       }
