@@ -102,6 +102,14 @@ struct MainTabView: View {
             else { return }
             showsAnalyticsPrompt = true
         }
+        .task(id: isAddingExpense) {
+            // An expense just added may have unlocked an app icon. The pause lets the save reach the server.
+            guard !isAddingExpense, !authSession.usesDemoMode, let userId = authSession.userId else { return }
+            try? await Task.sleep(for: .seconds(3))
+            // Test accounts can be switched during the pause.
+            guard !Task.isCancelled, authSession.userId == userId else { return }
+            await AppIconStore.shared.refresh(userId: userId)
+        }
         .task(id: whatsNewIsReady) {
             await showWhatsNewIfDue()
         }
@@ -216,6 +224,9 @@ struct MainTabView: View {
         selection != .addExpense && tabBarHiders.isEmpty
     }
     #endif
+
+    /// The add form is open, as a sheet or as its own tab.
+    private var isAddingExpense: Bool { showAddExpense || selection == .addExpense }
 
     private func openAddExpense() {
         if showsAddTab {

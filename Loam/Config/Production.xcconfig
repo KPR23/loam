@@ -5,6 +5,8 @@
 // Xcode builds install side by side, each with its own sign-in. project.yml reads these.
 LOAM_BUNDLE_ID = app.loam.Loam
 LOAM_APP_ICON = AppIcon
+// Every other icon in AppIcon.swift, for Settings > App icon.
+LOAM_ALTERNATE_APP_ICONS = AppIcon-Coral AppIcon-Graphite AppIcon-Lime AppIcon-Pink AppIcon-Forest AppIcon-Dev AppIcon-RC AppIcon-Confetti
 APP_DISPLAY_NAME = Loam
 LOAM_SIRI_NAME = Loam
 LOAM_SIRI_PRONUNCIATION = lohm

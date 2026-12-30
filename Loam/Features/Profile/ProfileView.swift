@@ -388,6 +388,18 @@ private struct AccentColorPicker: View {
     }
 }
 
+private struct AppIconRow: View {
+    private let store = AppIconStore.shared
+
+    var body: some View {
+        NavigationLink {
+            AppIconPickerView()
+        } label: {
+            ProfileRow("App icon", symbol: "app.badge", detail: store.current.title)
+        }
+    }
+}
+
 /// A picker label that matches `ProfileRow` without its trailing detail.
 private struct PreferenceLabel: View {
     let title: LocalizedStringKey
@@ -799,6 +811,7 @@ private struct AppSettingsView: View {
             Section {
                 AppearancePicker()
                 AccentColorPicker()
+                AppIconRow()
             }
             .listRowBackground(HomeTheme.surface)
 
@@ -1566,6 +1579,7 @@ private struct ProfileDeveloperView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @State private var showClearAllExpensesConfirm = false
+    @Bindable private var appIcons = AppIconStore.shared
     var body: some View {
         List {
                 if authSession.isTestAccountActive {
@@ -1635,6 +1649,7 @@ private struct ProfileDeveloperView: View {
                 }
 
                 Section("Developer") {
+                    Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
                     Button("Clear expenses I created", role: .destructive) {
                         showClearAllExpensesConfirm = true
                     }

@@ -122,6 +122,19 @@ enum RequestedScreens {
             test.swipeBack()
             test.swipeBack()
         },
+        "app-icons": { test in
+            test.openProfile()
+            test.openProfileRow("Settings")
+            try test.capture("settings-app-icon")
+            // The row's label also names the icon that is on.
+            let row = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "App icon")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "App icon row is missing")
+            row.tap()
+            test.settle(1.5)
+            try test.capture("app-icons")
+            test.swipeBack()
+            test.swipeBack()
+        },
         "personal-details": { test in
             test.openProfile()
             test.openProfileRow("Personal details")

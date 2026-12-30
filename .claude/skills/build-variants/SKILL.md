@@ -48,6 +48,7 @@ To release one, add `ASK_LOAM` or delete the exclusion line in `Features.xcconfi
 ## Changing an icon or adding a variant
 
 - **Icon:** edit the `.icon` bundle in Icon Composer (or the `fill` color in its `icon.json`). A new icon name must be added to `Loam/Resources/`, referenced in the xcconfig's `LOAM_APP_ICON`, and present in `Loam.xcodeproj` (run `xcodegen generate`; the `.icon` files are in the target's Resources phase).
+- **Icon people can pick (Settings > App icon):** add its colors to `Design/brand/app-icons.py` and run it, add a case to `Loam/Core/AppIcon.swift`, and list it in `LOAM_ALTERNATE_APP_ICONS` in `Debug`, `Staging` and `Production.xcconfig`. Every build carries all of them, so the Dev and RC blueprints are pickable in the App Store app. Rerun the script after changing `AppIcon.icon` or a blueprint.
 - **Name or bundle ID:** change the xcconfig only, never `project.yml` or the pbxproj directly. A new bundle ID also needs every external step below, plus `scripts/run-sim.sh` / `dual-sim.sh` if it is the Debug one.
 - **New variant:** add a configuration under `configs` and `configFiles` in `project.yml`, an xcconfig that sets all five variant values (include Staging or Production for the backend), a scheme if Xcode Cloud should archive it, and an icon. Then do the external setup.
 

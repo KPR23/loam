@@ -1818,6 +1818,7 @@ final class ExpenseStore: ObservableObject {
                 guard outcome == .sent else { continue }
                 await recordActivity(kind: itemAction == .reject ? .rejected : .accepted, actorId: userId, expense: target.expense, recipients: [target.expense.createdBy])
             }
+            if action != .reject { AppIconStore.shared.refreshSoon() }
             await refresh(userId: userId)
         } catch {
             LoamErrorCapture.capture("expense.share_response_failed")
