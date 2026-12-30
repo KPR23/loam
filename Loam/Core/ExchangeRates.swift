@@ -15,9 +15,15 @@ struct ExchangeRates: Codable, Equatable, Sendable {
     /// an earlier day's rate only stands in once the date's month has been downloaded, or a later
     /// rate shows nothing was published in between, and never from more than `fallbackDays` before.
     func convert(_ amountMinor: Int, from source: String, to target: String, on date: Date, calendar: Calendar) -> Int? {
+        if source.uppercased() == target.uppercased() { return amountMinor }
+        return rate(from: source, to: target, on: date, calendar: calendar)
+            .map { Int((Double(amountMinor) * $0).rounded()) }
+    }
+
+    /// How much of `target` one unit of `source` was worth, as `convert` uses it.
+    func rate(from source: String, to target: String, on date: Date, calendar: Calendar = AppPreferences.calendar) -> Double? {
         let from = source.uppercased()
         let to = target.uppercased()
-        if from == to { return amountMinor }
         let day = Self.dayKey(for: date, calendar: calendar)
         let earliest = calendar.date(byAdding: .day, value: -Self.fallbackDays, to: date).map { Self.dayKey(for: $0, calendar: calendar) } ?? day
         guard fetchedAt[String(day.prefix(7))] != nil || days.keys.contains(where: { $0 > day }),
@@ -28,7 +34,15 @@ struct ExchangeRates: Codable, Equatable, Sendable {
               let toRate = to == "EUR" ? 1.0 : table[to],
               fromRate > 0
         else { return nil }
-        return Int((Double(amountMinor) * toRate / fromRate).rounded())
+        return toRate / fromRate
+    }
+
+    /// `money` in another currency, for showing next to the original. Nil when it is already in that
+    /// currency, is nothing, or can't be converted yet.
+    func converted(_ money: Money, to target: String, on date: Date, calendar: Calendar = AppPreferences.calendar) -> Money? {
+        guard money.amountMinor != 0, money.currencyCode != target.uppercased() else { return nil }
+        return convert(money.amountMinor, from: money.currencyCode, to: target, on: date, calendar: calendar)
+            .map { Money(amountMinor: $0, currencyCode: target) }
     }
 
     /// Longer than any run of ECB closing days (Easter is four), shorter than a missing month.
@@ -52,7 +66,8 @@ final class ExchangeRateStore: ObservableObject {
     private static let refreshInterval: TimeInterval = 6 * 60 * 60
     /// Covers a month that starts on a weekend or holiday with the last earlier rate.
     private static let leadDays = 7
-    private var inFlight: Set<String> = []
+    /// Month key → its download, which everyone needing that month waits for.
+    private var downloads: [String: Task<Void, Never>] = [:]
 
     private init() {
         rates = (try? Data(contentsOf: Self.fileURL)).flatMap { try? JSONDecoder().decode(ExchangeRates.self, from: $0) } ?? .empty
@@ -71,9 +86,15 @@ final class ExchangeRateStore: ObservableObject {
            fetched >= nextMonth || now.timeIntervalSince(fetched) < Self.refreshInterval {
             return
         }
-        guard inFlight.insert(monthKey).inserted else { return }
-        defer { inFlight.remove(monthKey) }
+        if let download = downloads[monthKey] { return await download.value }
+        // A task of its own, so a row that scrolls away doesn't cancel it for the others.
+        let download = Task { await self.download(monthKey: monthKey, from: start, nextMonth: nextMonth, now: now, calendar: calendar) }
+        downloads[monthKey] = download
+        await download.value
+        downloads[monthKey] = nil
+    }
 
+    private func download(monthKey: String, from start: Date, nextMonth: Date, now: Date, calendar: Calendar) async {
         let end = min(calendar.date(byAdding: .day, value: -1, to: nextMonth) ?? now, now)
         let range = "\(ExchangeRates.dayKey(for: start, calendar: calendar))..\(ExchangeRates.dayKey(for: end, calendar: calendar))"
         let symbols = AppPreferences.supportedCurrencies.filter { $0 != "EUR" }.joined(separator: ",")

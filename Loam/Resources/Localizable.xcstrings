@@ -14242,6 +14242,46 @@
           }
         }
       }
+    },
+    "about %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "około %@"
+          }
+        }
+      }
+    },
+    "In %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W %@"
+          }
+        }
+      }
+    },
+    "Your share in %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja część w %@"
+          }
+        }
+      }
+    },
+    "Rate that day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurs z tego dnia"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

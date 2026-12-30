@@ -24,10 +24,19 @@ struct HomeExpenseRow: View {
     var isNewFromApplePay: Bool = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ObservedObject private var exchangeRates = ExchangeRateStore.shared
+    @AppStorage(AppPreferences.defaultCurrencyKey) private var defaultCurrency = AppPreferences.fallbackCurrencyCode
 
     private var myShare: Money {
         guard let myUserId else { return expense.money }
         return expense.share(for: myUserId)
+    }
+
+    /// What a payment in another currency adds to the totals. A refunded one adds nothing. A split row
+    /// already has two amounts, so its details show this one.
+    private var convertedShare: Money? {
+        guard !expense.isRefunded, !showsShareBreakdown else { return nil }
+        return exchangeRates.rates.converted(myShare, to: defaultCurrency, on: expense.spentAt)
     }
 
     private var showsShareBreakdown: Bool {
@@ -62,6 +71,11 @@ struct HomeExpenseRow: View {
             }
         }
         .accessibilityElement(children: .contain)
+        // A pending expense can be from a month that isn't loaded, and neither are its rates.
+        .task(id: DatePeriod(from: expense.spentAt)) {
+            guard expense.currency.uppercased() != defaultCurrency.uppercased() else { return }
+            await ExchangeRateStore.shared.ensureRates(for: DatePeriod(from: expense.spentAt))
+        }
     }
 
     private var rowContent: some View {
@@ -117,6 +131,12 @@ struct HomeExpenseRow: View {
                         .foregroundStyle(HomeTheme.tertiary)
                 } else if showsShareBreakdown {
                     Text("of \(MoneyFormatter.string(from: expense.money))")
+                        .font(.system(.caption, design: .rounded))
+                        .foregroundStyle(HomeTheme.secondary)
+                        .monospacedDigit()
+                }
+                if let convertedShare {
+                    Text(verbatim: "≈ \(MoneyFormatter.string(from: convertedShare))")
                         .font(.system(.caption, design: .rounded))
                         .foregroundStyle(HomeTheme.secondary)
                         .monospacedDigit()
@@ -196,6 +216,9 @@ struct HomeExpenseRow: View {
             }
         } else {
             parts.append(MoneyFormatter.string(from: myShare))
+        }
+        if let convertedShare {
+            parts.append(String(localized: "about \(MoneyFormatter.string(from: convertedShare))"))
         }
         if expense.isRefunded {
             parts.append(String(localized: "refunded"))
