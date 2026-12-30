@@ -3,10 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Centrum pomocy — Loam</title>
-    <meta name="description" content="Pomoc dotycząca Loam na iOS, kontakt, konto i prywatność." />
-    <meta property="og:title" content="Pomoc Loam" />
-    <meta property="og:description" content="Pomoc dotycząca Loam na iOS, kontakt, konto i prywatność." />
+    <title>Loam — Wydatki i wspólne rachunki na iPhonie</title>
+    <meta name="description" content="Zapisuj codzienne wydatki i dziel rachunki ze znajomymi. Do miesięcznej sumy trafia tylko Twoja część." />
+    <meta property="og:title" content="Loam — Wydatki i wspólne rachunki na iPhonie" />
+    <meta property="og:description" content="Zapisuj codzienne wydatki i dziel rachunki ze znajomymi. Do miesięcznej sumy trafia tylko Twoja część." />
+    <link rel="alternate" hreflang="pl" href="https://loamspend.com/pl/" />
+    <link rel="alternate" hreflang="en" href="https://loamspend.com/" />
     <meta name="twitter:card" content="summary" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="../favicon-16.png" sizes="16x16" type="image/png" />
@@ -16,17 +18,60 @@
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="../styles.css" />
     <script defer src="../language.js"></script>
+  <link rel="stylesheet" href="../landing.css" />
+    <script defer src="../split.js"></script>
   </head>
   <body>
     <header>
       <a class="brand" href="./"><img src="../loam.svg" alt="Loam" /></a>
+      <a class="help" href="#help">Pomoc</a>
       <nav class="language" aria-label="Język">
         <a lang="en" hreflang="en" aria-label="English" href="../">EN</a>
         <a lang="pl" hreflang="pl" aria-label="Polski" href="../pl/" aria-current="page">PL</a>
       </nav>
     </header>
     <main>
-      <h1>Centrum pomocy</h1>
+      <section class="hero">
+        <div>
+          <h1>Twoje wydatki.<br>Twoja <em>część.</em></h1>
+          <p>Zapisuj codzienne wydatki i dziel rachunki ze znajomymi. Do miesięcznej sumy trafia tylko Twoja część.</p>
+          <a class="store" href="https://apps.apple.com/app/id6809904711">Pobierz na iPhone’a <span aria-hidden="true">↗</span></a>
+          <small>Bezpłatnie na start · Opcjonalnie Loam Pro</small>
+        </div>
+        <div class="visual" aria-hidden="true">
+          <div class="phone">
+            <div class="status">9:41 <span>▮▮▮</span></div>
+            <div class="month">Ten miesiąc</div>
+            <strong>108 zł</strong>
+            <div class="today">Dzisiaj</div>
+            <div class="items"><div><svg viewBox="0 0 24 24"><path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18M19 21V3q-5 3-4 11h4"/></svg>Kolacja z Julią<b>60 zł</b></div>
+<div><svg viewBox="0 0 24 24"><path d="M3 9h18l-2 11H5zM7 9l3-6m7 6-3-6M9 13v3m6-3v3"/></svg>Zakupy<b>42 zł</b></div>
+<div><svg viewBox="0 0 24 24"><path d="M4 8h13v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M7 3v1m4-1v1"/></svg>Kawa<b>6 zł</b></div>
+</div>
+            <div class="balance"><i>J</i>Julia ma Ci oddać<b>60 zł</b></div>
+            <div class="plus">+</div>
+          </div>
+        </div>
+      </section>
+      <section class="split">
+        <div>
+          <h2>Jedna kolacja.<br>Dwie części.</h2>
+          <p>Płacisz 120 zł. Przesuń suwak, żeby podzielić rachunek. Gdy Julia zaakceptuje podział, jej część pojawi się w saldzie.</p>
+        </div>
+        <div>
+          <div class="shares" aria-live="polite">
+            <div>Twój wydatek<b id="mine">60 zł</b></div>
+            <div>Julia oddaje<b id="hers">60 zł</b></div>
+          </div>
+          <input type="range" min="1" max="119" value="60" data-total="120" aria-label="Twoja część w złotych" />
+        </div>
+      </section>
+      <section class="features">
+        <div><h2>Dla Ciebie</h2><p>Dodaj kawę, bilet na pociąg albo czynsz. Wybierz kategorię i datę. W każdej chwili możesz wrócić do wcześniejszych miesięcy.</p></div>
+        <div><h2>Razem</h2><p>Połączcie się kodem. Dzielcie rachunki kwotowo lub procentowo. Zapisane spłaty zmieniają saldo bez zwiększania wydatków.</p></div>
+      </section>
+      <div class="closing"><a class="store" href="https://apps.apple.com/app/id6809904711">Pobierz na iPhone’a <span aria-hidden="true">↗</span></a></div>
+      <h2 id="help">Centrum pomocy</h2>
       <nav class="topics" aria-label="Tematy pomocy">
         <h2>Aplikacja i konto</h2>
         <a href="support/">
