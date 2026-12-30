@@ -154,11 +154,7 @@ struct AddFriendSheet: View {
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .onSubmit { Task { await addWithoutAccount() } }
-            Text("They appear in your friends like anyone else, and every expense you split with them is accepted right away.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .fieldNote("They appear in your friends like anyone else, and every expense you split with them is accepted right away.")
             primaryButton("Add") { Task { await addWithoutAccount() } }
                 .disabled(trimmedName.isEmpty)
         }

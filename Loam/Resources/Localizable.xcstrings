@@ -5563,32 +5563,22 @@
         }
       }
     },
+    "Friends see it on shared expenses.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajomi widzą ją przy wspólnych wydatkach."
+          }
+        }
+      }
+    },
     "Friends see your categories on expenses you share with them.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Znajomi widzą Twoje kategorie przy wydatkach, które z nimi dzielisz."
-          }
-        }
-      }
-    },
-    "Friends see your name on shared expenses. Your e-mail comes from your Apple Account and may be a private relay address.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znajomi widzą Twoje imię przy wspólnych wydatkach. Twój e-mail pochodzi z Konta Apple i może być prywatnym adresem przekierowania."
-          }
-        }
-      }
-    },
-    "Friends see your name on shared expenses. You’re using a local demo account.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znajomi widzą Twoje imię przy wspólnych wydatkach. Korzystasz z lokalnego konta demo."
           }
         }
       }
@@ -12480,6 +12470,16 @@
         }
       }
     },
+    "You’re using a local demo account.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korzystasz z lokalnego konta demo."
+          }
+        }
+      }
+    },
     "You’ve unlocked every icon": {
       "localizations": {
         "pl": {
@@ -13645,6 +13645,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grzebień"
+          }
+        }
+      }
+    },
+    "Comes from your Apple Account and may be a private relay address.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pochodzi z Konta Apple i może być prywatnym adresem przekierowania."
           }
         }
       }

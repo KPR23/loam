@@ -1171,12 +1171,12 @@ private struct PersonalDetailsView: View {
                         .autocorrectionDisabled()
                         .submitLabel(.done)
                         .onSubmit { if canSave { save() } }
+                        .fieldNote("Friends see it on shared expenses.")
                     ReadOnlyFieldTile(title: "E-mail", value: authSession.email ?? String(localized: "Not provided"))
+                        .fieldNote(authSession.usesDemoMode
+                            ? "You’re using a local demo account."
+                            : "Comes from your Apple Account and may be a private relay address.")
                 }
-            } footer: {
-                Text(authSession.usesDemoMode
-                     ? "Friends see your name on shared expenses. You’re using a local demo account."
-                     : "Friends see your name on shared expenses. Your e-mail comes from your Apple Account and may be a private relay address.")
             }
             Section {
                 Button(role: .destructive) {
