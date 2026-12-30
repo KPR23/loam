@@ -16,7 +16,7 @@ struct EditProposalReviewCard: View {
             Label("\(proposerName) suggested changes", systemImage: "square.and.pencil")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(HomeTheme.accent)
-                .labelStyle(.titleAndIcon)
+                .labelStyle(.iconAndText)
 
             if let message = proposal.message, !message.isEmpty {
                 Text(message)
@@ -102,6 +102,7 @@ struct EditProposalReviewCard: View {
                 ProposalDecisionButtons(onAccept: onAccept, onReject: onReject)
             } else if let awaitingReviewFrom {
                 Label("Waiting for \(awaitingReviewFrom) to review", systemImage: "clock")
+                    .labelStyle(.compactIconAndText)
                     .font(.footnote)
                     .foregroundStyle(HomeTheme.secondary)
             }
@@ -161,7 +162,7 @@ struct EditProposalReviewCard: View {
 
     private func changeRow(label: String, from: String, to: String) -> some View {
         LabeledContent {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text(from)
                     .strikethrough()
                     .foregroundStyle(HomeTheme.tertiary)
@@ -244,7 +245,7 @@ struct EditProposalSummaryCard: View {
                     Label("\(proposerName) suggested changes", systemImage: "square.and.pencil")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(HomeTheme.accent)
-                        .labelStyle(.titleAndIcon)
+                        .labelStyle(.iconAndText)
 
                     Text(summary)
                         .font(.footnote)

@@ -284,7 +284,9 @@ private struct ApplePayPrivacyCard: View {
             } icon: {
                 Image(systemName: "lock.shield.fill")
                     .foregroundStyle(.green)
+                    .frame(width: 20)
             }
+            .labelStyle(.iconAndText)
             row("creditcard", "Loam gets only the amount and the shop's name. Never your card number.")
             row("iphone", "It runs on your iPhone and goes only to your own Loam account.")
             row("key", "The shortcut has no passwords or keys in it. It works only while you're signed in to Loam.")
@@ -297,11 +299,11 @@ private struct ApplePayPrivacyCard: View {
     }
 
     private func row(_ symbol: String, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(HomeTheme.secondary)
-                .frame(width: 22)
+                .frame(width: 20)
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(HomeTheme.text)
@@ -484,7 +486,7 @@ private struct ApplePayFlowIllustration: View {
             .padding(14)
             .background(HomeTheme.surface, in: HomeTheme.cardShape)
 
-            HStack(spacing: 8) {
+            HStack(spacing: IconAndTextLabelStyle.compactSpacing) {
                 Image(systemName: "arrow.down")
                 Image(systemName: "square.2.layers.3d.fill")
                 Text("Shortcuts")
@@ -637,7 +639,7 @@ private struct MockVariable: View {
     init(_ title: LocalizedStringKey) { self.title = title }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 8) {
             Image(systemName: "wallet.pass")
             Text(title)
         }

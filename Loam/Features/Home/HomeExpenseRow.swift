@@ -110,7 +110,7 @@ struct HomeExpenseRow: View {
             }
         } trailing: {
             VStack(alignment: .trailing, spacing: 2) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     if isWaitingToSync {
                         amountAccessoryIcon("icloud.and.arrow.up", color: .orange)
                     }
@@ -222,7 +222,7 @@ struct ExpenseTitleLabel: View {
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: alignment, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         layout {
             ZStack(alignment: Alignment(horizontal: alignment, vertical: .center)) {
                 Text(title)

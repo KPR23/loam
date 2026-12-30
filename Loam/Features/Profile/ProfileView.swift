@@ -293,6 +293,7 @@ private struct AccountDeletionSection: View {
     var body: some View {
         Section("Account deletion") {
             Label(deletionStatusTitle, systemImage: deletionStatusSymbol)
+                .labelStyle(.iconAndText)
             Text(deletionStatusDetail)
                 .font(.footnote)
                 .foregroundStyle(.secondary)

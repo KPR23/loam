@@ -11,7 +11,7 @@ struct ExpenseLocationPicker: View {
             Button {
                 isPresented = true
             } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     Image(systemName: "mappin.and.ellipse")
                         .foregroundStyle(.secondary)
                         .frame(width: 22, alignment: .center)

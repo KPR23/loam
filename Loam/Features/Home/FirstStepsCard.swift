@@ -81,7 +81,7 @@ struct FirstStepsCard: View {
             action()
             if step == .seeBalances { complete(.seeBalances) }
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 Image(systemName: isDone ? "checkmark.circle.fill" : symbol)
                     .font(.title3)
                     .foregroundStyle(isDone ? HomeTheme.accent : HomeTheme.secondary)

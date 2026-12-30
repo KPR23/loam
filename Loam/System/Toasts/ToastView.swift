@@ -264,7 +264,7 @@ struct ToastCard: View {
     private var actionButton: some View {
         if let action = toast.action {
             Button(action: onAction) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     if toast.onExpire != nil {
                         ToastCountdown(shownAt: shownAt, duration: duration)
                     }
