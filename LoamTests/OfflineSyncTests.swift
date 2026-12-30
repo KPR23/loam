@@ -336,6 +336,38 @@ final class OfflineSyncTests: LocalStorageTestCase {
         }
     }
 
+    func testASettlementRecordedOfflineKeepsTheBalancesItWasBasedOn() async throws {
+        let store = BalanceStore()
+        store.sync = sync
+        online = false
+        let settlement = Settlement(netMinor: -39_350, balances: [Money(amountMinor: -10_000, currencyCode: "EUR"), Money(amountMinor: 5_000)])
+
+        try await store.settle(settlement, with: partner, isReceived: false, amountMinor: 39_400, currencyCode: "PLN", note: nil, paidAt: Date(), userId: me)
+
+        guard case let .repayment(repayment) = try XCTUnwrap(sync.changes.first).change else { return XCTFail("Expected a repayment") }
+        XCTAssertEqual(repayment.settlement, settlement)
+        XCTAssertEqual(try JSONDecoder().decode(PendingRepayment.self, from: JSONEncoder().encode(repayment)), repayment)
+
+        do {
+            try await store.settle(settlement, with: partner, isReceived: false, amountMinor: 100, currencyCode: "PLN", note: nil, paidAt: Date(), userId: me)
+            XCTFail("A second settlement of the same balances would be refused once online")
+        } catch BalanceRepositoryError.earlierRepaymentWaiting {}
+        XCTAssertEqual(sync.changes.count, 1)
+    }
+
+    func testAPaymentTheServerWouldRefuseAsTooSmallIsNotQueued() async throws {
+        let store = BalanceStore()
+        store.sync = sync
+        online = false
+        let settlement = Settlement(netMinor: -40_000, balances: [Money(amountMinor: -10_000, currencyCode: "EUR")])
+
+        do {
+            try await store.settle(settlement, with: partner, isReceived: false, amountMinor: 1, currencyCode: "PLN", note: nil, paidAt: Date(), userId: me)
+            XCTFail("One grosz changes nothing in euros")
+        } catch BalanceRepositoryError.paymentTooSmall {}
+        XCTAssertTrue(sync.changes.isEmpty)
+    }
+
     func testARepaymentRecordedOfflineWaitsOnTheDevice() async throws {
         let store = BalanceStore()
         store.sync = sync

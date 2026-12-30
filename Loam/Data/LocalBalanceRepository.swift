@@ -71,15 +71,18 @@ actor LocalBalanceRepository: BalanceRepository {
             }
         }
         for payment in try loadRepayments() where (payment.fromUserId == userId && payment.toUserId == personId) || (payment.toUserId == userId && payment.fromUserId == personId) {
+            // A settlement shows once, as what was paid.
+            guard payment.settlementId == nil || payment.settlementPaid != nil else { continue }
+            let paid = payment.settlementPaid ?? Money(amountMinor: payment.amountMinor, currencyCode: payment.currencyCode)
             entries.append(BalanceHistoryEntry(
                 id: payment.id,
                 kind: payment.isReversed ? .reversal : .repayment,
                 title: payment.note ?? String(localized: "Repayment"),
-                amountMinor: payment.toUserId == userId ? -payment.amountMinor : payment.amountMinor,
+                amountMinor: payment.toUserId == userId ? -paid.amountMinor : paid.amountMinor,
                 occurredAt: payment.paidAt,
                 status: nil,
                 payerStatus: nil,
-                currencyCode: payment.currencyCode.uppercased(),
+                currencyCode: paid.currencyCode,
                 categoryName: nil
             ))
         }
@@ -107,6 +110,38 @@ actor LocalBalanceRepository: BalanceRepository {
         var records = try loadRepayments()
         guard !records.contains(where: { $0.id == operationId }) else { return }
         records.append(RepaymentRecord(id: operationId, fromUserId: personId, toUserId: userId, amountMinor: amountMinor, currencyCode: currencyCode.uppercased(), note: note, paidAt: paidAt, createdAt: Date(), reversedAt: nil))
+        try save(records)
+    }
+
+    /// Mirrors the `settle_balance` RPC: one row per currency, the first of which stands for the payment.
+    func settle(_ repayment: PendingRepayment, settlement: Settlement, userId: UUID) async throws {
+        guard repayment.amountMinor > 0 else { throw BalanceRepositoryError.invalidAmount }
+        var records = try loadRepayments()
+        guard !records.contains(where: { $0.id == repayment.operationId }) else { return }
+        let open = try await fetchBalances(for: userId).balances.filter { $0.personId == repayment.personId }
+            .map { Money(amountMinor: $0.amountMinor, currencyCode: $0.currencyCode) }
+        guard !open.isEmpty, settlement.netMinor != 0, Set(open) == Set(settlement.balances) else { throw BalanceRepositoryError.balanceChanged }
+
+        let paid = Money(amountMinor: repayment.amountMinor, currencyCode: repayment.currencyCode)
+        let changes = settlement.changes(paying: paid, isReceived: repayment.isReceived)
+        guard let lead = changes.first else { throw BalanceRepositoryError.paymentTooSmall }
+        for change in changes {
+            let isLead = change == lead
+            let isPaid = change.amountMinor > 0
+            records.append(RepaymentRecord(
+                id: isLead ? repayment.operationId : UUID(),
+                fromUserId: isPaid ? userId : repayment.personId,
+                toUserId: isPaid ? repayment.personId : userId,
+                amountMinor: abs(change.amountMinor),
+                currencyCode: change.currencyCode,
+                note: isLead ? repayment.note : nil,
+                paidAt: repayment.paidAt,
+                createdAt: Date(),
+                reversedAt: nil,
+                settlementId: repayment.operationId,
+                settlementPaid: isLead ? paid : nil
+            ))
+        }
         try save(records)
     }
 

@@ -142,6 +142,8 @@ enum UserFacingError {
             ("Too many attempts. Please try again later", String(localized: "Too many attempts. Try again later.")),
             ("You can add up to 20 people without an account", String(localized: "You can add up to 20 people without an account.")),
             ("Invalid repayment", String(localized: "Enter a valid amount.")),
+            ("Balance changed. Check it again", String(localized: "The balance changed in the meantime. Check it and try again.")),
+            ("Repayment far exceeds the debt", String(localized: "That's far more than the debt. Check the amount.")),
             ("Repayment exceeds confirmed debt", String(localized: "That's more than the confirmed balance.")),
             ("Custom categories need Loam Pro", String(localized: "Custom categories need Loam Pro.")),
             ("People without an account need Loam Pro", String(localized: "Adding people without an account needs Loam Pro.")),

@@ -169,6 +169,8 @@ enum SiriAmount {
 /// A repayment always goes the way the balance does and never exceeds it, like on the Balances screen.
 enum RepaymentPlan: Equatable {
     case record(RepaymentDirection, Money)
+    /// Debts in both directions, settled with one payment like on the Balances screen.
+    case settle(RepaymentDirection, Money, Settlement)
     case settledUp
     /// Balances in several currencies; an amount picks one.
     case needsAmount
@@ -178,8 +180,27 @@ enum RepaymentPlan: Equatable {
     case exceedsBalance(RepaymentDirection, Money)
 
     /// `balances` are the ones with this friend. Positive means they owe the viewer.
-    static func make(balances: [PersonBalance], amount: Money?, direction: RepaymentDirection?) -> RepaymentPlan {
+    static func make(
+        balances: [PersonBalance],
+        amount: Money?,
+        direction: RepaymentDirection?,
+        defaultCurrency: String = AppPreferences.defaultCurrencyCode,
+        rates: ExchangeRates = .empty
+    ) -> RepaymentPlan {
         let open = balances.filter { $0.amountMinor != 0 }
+        // An amount that is exactly one of the debts means that debt alone.
+        let isOneDebt = open.contains {
+            $0.money == amount && (direction == nil || direction == ($0.amountMinor > 0 ? .theyPaidMe : .iPaidThem))
+        }
+        if !isOneDebt, PersonBalance.areMutual(open),
+           let net = PersonBalance.total(of: open, in: amount?.currencyCode ?? defaultCurrency, rates: rates) {
+            let option = RepaymentOption(owed: net, parts: open, settlesEverything: true)
+            let owed: RepaymentDirection = option.isReceiving ? .theyPaidMe : .iPaidThem
+            if let direction, direction != owed { return .nothingToSettle }
+            let money = amount ?? net.money
+            guard money.amountMinor <= net.money.amountMinor else { return .exceedsBalance(owed, net.money) }
+            return option.settlement(paying: money.amountMinor).map { .settle(owed, money, $0) } ?? .record(owed, money)
+        }
         let balance: PersonBalance
         if let amount {
             guard let match = open.first(where: { $0.currencyCode.uppercased() == amount.currencyCode }) else {
@@ -272,7 +293,11 @@ enum SiriText {
         return ([summary] + people + pending).joined(separator: " ")
     }
 
-    static func repaymentPrompt(_ direction: RepaymentDirection, money: Money, friend: String) -> String {
+    /// `countsTowardAll` for a payment that settles debts in both directions together.
+    static func repaymentPrompt(_ direction: RepaymentDirection, money: Money, friend: String, countsTowardAll: Bool = false) -> String {
+        if countsTowardAll {
+            return repaymentPrompt(direction, money: money, friend: friend) + " " + String(localized: "It counts toward everything you owe each other.")
+        }
         let amount = MoneyFormatter.string(from: money)
         switch direction {
         case .iPaidThem: return String(localized: "Record that you paid \(friend) \(amount)?")

@@ -310,6 +310,25 @@ final class SiriLogicTests: XCTestCase {
         XCTAssertEqual(RepaymentPlan.make(balances: [balance(-1500)], amount: pln(1500), direction: nil), .record(.iPaidThem, pln(1500)))
     }
 
+    func testDebtsInBothDirectionsAreSettledWithOnePayment() {
+        let now = Date()
+        let today = ExchangeRates.dayKey(for: now, calendar: AppPreferences.calendar)
+        let rates = ExchangeRates(days: [today: ["PLN": 4.0]], fetchedAt: [String(today.prefix(7)): now])
+        let pln = { Money(amountMinor: $0, currencyCode: "PLN") }
+        let mutual = [balance(-10_000, "EUR"), balance(5_000)]
+        func plan(_ amount: Money?, _ direction: RepaymentDirection? = nil) -> RepaymentPlan {
+            RepaymentPlan.make(balances: mutual, amount: amount, direction: direction, defaultCurrency: "PLN", rates: rates)
+        }
+        let settlement = Settlement(netMinor: -35_000, balances: [Money(amountMinor: -10_000, currencyCode: "EUR"), Money(amountMinor: 5_000)])
+        XCTAssertEqual(plan(nil), .settle(.iPaidThem, pln(35_000), settlement))
+        XCTAssertEqual(plan(pln(20_000)), .settle(.iPaidThem, pln(20_000), settlement))
+        XCTAssertEqual(plan(pln(39_400)), .exceedsBalance(.iPaidThem, pln(35_000)))
+        XCTAssertEqual(plan(nil, .theyPaidMe), .nothingToSettle)
+        XCTAssertEqual(plan(pln(5_000)), .record(.theyPaidMe, pln(5_000)), "Exactly one of the debts means that one")
+        XCTAssertEqual(plan(pln(5_000), .iPaidThem), .settle(.iPaidThem, pln(5_000), settlement))
+        XCTAssertEqual(RepaymentPlan.make(balances: mutual, amount: nil, direction: nil), .needsAmount, "Without rates each currency settles on its own")
+    }
+
     func testFriendNamesMatchByWordIgnoringCaseAndAccents() {
         let zoe = LoamFriendEntity(id: TestUser.alice, name: "Zoë Nowak")
         let bob = LoamFriendEntity(id: TestUser.bob, name: "Bob")

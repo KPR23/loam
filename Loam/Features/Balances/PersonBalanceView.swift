@@ -43,12 +43,6 @@ struct PersonBalanceView: View {
         balanceStore.snapshot.netBalances(in: defaultCurrency, rates: exchangeRates.rates).filter { $0.balance.personId == person.personId }
     }
 
-    /// Repayments settle one currency at a time. Debts in the direction the page leads with come first.
-    private var repayableBalances: [PersonBalance] {
-        let isOwed = (netBalances.first?.balance.amountMinor ?? 0) > 0
-        return balances.filter { ($0.amountMinor > 0) == isOwed } + balances.filter { ($0.amountMinor > 0) != isOwed }
-    }
-
     /// What this person hasn't accepted yet. Balances leave it out, so it can't be repaid until they accept.
     private var awaitingText: String? {
         let awaiting = balanceStore.snapshot.awaiting(from: person.personId)
@@ -109,7 +103,7 @@ struct PersonBalanceView: View {
             await loadHistory()
         }
         .sheet(isPresented: $showsRepayment) {
-            RepaymentSheet(balances: repayableBalances)
+            RepaymentSheet(balances: balances, defaultCurrency: defaultCurrency, rates: exchangeRates.rates)
         }
     }
 

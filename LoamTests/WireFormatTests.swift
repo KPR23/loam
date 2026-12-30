@@ -247,6 +247,22 @@ final class WireFormatTests: LocalStorageTestCase {
         XCTAssertEqual(proposal.spentAt, day(2026, 9, 7))
     }
 
+    func testSettlementEncodesEveryArgumentTheServerExpects() throws {
+        let repayment = PendingRepayment(personId: TestUser.bob, isReceived: false, amountMinor: 39_400, currencyCode: "pln", note: nil, paidAt: day(2026, 9, 17))
+        let settlement = Settlement(netMinor: -39_350, balances: [Money(amountMinor: -10_000, currencyCode: "EUR")])
+        let data = try JSONEncoder().encode(SettleBalanceParams(repayment, settlement: settlement))
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(Set(payload.keys), [
+            "p_person_id", "p_is_received", "p_amount_minor", "p_currency", "p_net_minor", "p_balances", "p_note", "p_paid_at", "p_operation_id",
+        ])
+        XCTAssertTrue(payload["p_note"] is NSNull)
+        XCTAssertEqual(payload["p_currency"] as? String, "PLN")
+        XCTAssertEqual(payload["p_net_minor"] as? Int, -39_350)
+        let balances = try XCTUnwrap(payload["p_balances"] as? [[String: Any]])
+        XCTAssertEqual(balances.first?["currency"] as? String, "EUR")
+        XCTAssertEqual(balances.first?["amount_minor"] as? Int, -10_000)
+    }
+
     func testBalanceHistoryDecodesServerKeys() throws {
         let entries = try JSONDecoder().decode([BalanceHistoryEntry].self, from: Data("""
         [{"id":"\(UUID())","kind":"repayment","title":"Cash","amount_minor":-500,"occurred_at":0,"status":null,"currency":"PLN"}]

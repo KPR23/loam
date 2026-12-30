@@ -69,6 +69,66 @@ actor SupabaseBalanceRepository: BalanceRepository {
         _ = try await client.rpc("create_received_repayment", params: params).execute()
     }
 
+    func settle(_ repayment: PendingRepayment, settlement: Settlement, userId: UUID) async throws {
+        _ = userId
+        _ = try await client.rpc("settle_balance", params: SettleBalanceParams(repayment, settlement: settlement)).execute()
+    }
+}
+
+struct SettleBalanceParams: Encodable, Sendable {
+    struct Balance: Encodable, Sendable {
+        let currency: String
+        let amountMinor: Int
+        enum CodingKeys: String, CodingKey { case currency, amountMinor = "amount_minor" }
+    }
+
+    let personId: UUID
+    let isReceived: Bool
+    let amountMinor: Int
+    let currency: String
+    let netMinor: Int
+    let balances: [Balance]
+    let note: String?
+    let paidAt: String
+    let operationId: UUID
+
+    init(_ repayment: PendingRepayment, settlement: Settlement) {
+        personId = repayment.personId
+        isReceived = repayment.isReceived
+        amountMinor = repayment.amountMinor
+        currency = repayment.currencyCode.uppercased()
+        netMinor = settlement.netMinor
+        balances = settlement.balances.map { Balance(currency: $0.currencyCode, amountMinor: $0.amountMinor) }
+        note = repayment.note
+        paidAt = CalendarDateCodec.string(from: repayment.paidAt)
+        operationId = repayment.operationId
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case personId = "p_person_id"
+        case isReceived = "p_is_received"
+        case amountMinor = "p_amount_minor"
+        case currency = "p_currency"
+        case netMinor = "p_net_minor"
+        case balances = "p_balances"
+        case note = "p_note"
+        case paidAt = "p_paid_at"
+        case operationId = "p_operation_id"
+    }
+
+    /// Writes a missing note as null: the server finds the function by its full list of arguments.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(personId, forKey: .personId)
+        try container.encode(isReceived, forKey: .isReceived)
+        try container.encode(amountMinor, forKey: .amountMinor)
+        try container.encode(currency, forKey: .currency)
+        try container.encode(netMinor, forKey: .netMinor)
+        try container.encode(balances, forKey: .balances)
+        try container.encode(note, forKey: .note)
+        try container.encode(paidAt, forKey: .paidAt)
+        try container.encode(operationId, forKey: .operationId)
+    }
 }
 
 /// Same shape as `CreateRepaymentParams`, with the payer named instead of the recipient.

@@ -122,6 +122,47 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         } catch BalanceRepositoryError.exceedsDebt {}
     }
 
+    private func settle(_ settlement: Settlement, paying amountMinor: Int, _ currency: String, isReceived: Bool = false, by user: UUID? = nil, operationId: UUID = UUID()) async throws {
+        let user = user ?? me
+        let repayment = PendingRepayment(
+            operationId: operationId, personId: user == me ? friend : me, isReceived: isReceived,
+            amountMinor: amountMinor, currencyCode: currency, note: "Transfer", paidAt: Date()
+        )
+        try await LocalBalanceRepository().settle(repayment, settlement: settlement, userId: user)
+    }
+
+    func testOnePaymentSettlesDebtsInBothCurrenciesAndTheRestIsOwedBack() async throws {
+        try await store(dinner(paidBy: friend, owed: 10_000, currency: "EUR"), dinner(paidBy: me, owed: 5_000))
+        let settlement = Settlement(netMinor: -39_350, balances: [Money(amountMinor: 5_000), Money(amountMinor: -10_000, currencyCode: "EUR")])
+        let operation = UUID()
+        try await settle(settlement, paying: 39_400, "PLN", operationId: operation)
+        try await settle(settlement, paying: 39_400, "PLN", operationId: operation)
+
+        let mine = try await LocalBalanceRepository().fetchBalances(for: me).balances
+        XCTAssertEqual(mine.map(\.amountMinor), [50])
+        XCTAssertEqual(mine.map(\.currencyCode), ["PLN"])
+        let theirs = try await balance(for: friend, with: me)
+        XCTAssertEqual(theirs, -50)
+
+        let repayments = try await LocalBalanceRepository().fetchHistory(for: me, personId: friend).filter { $0.kind == .repayment }
+        XCTAssertEqual(repayments.map(\.amountMinor), [39_400], "One payment is one entry")
+        XCTAssertEqual(repayments.map(\.currencyCode), ["PLN"])
+
+        do {
+            try await settle(Settlement(netMinor: 39_350, balances: [Money(amountMinor: -5_000), Money(amountMinor: 10_000, currencyCode: "EUR")]), paying: 39_400, "PLN", isReceived: true, by: friend)
+            XCTFail("The same payment counted twice")
+        } catch BalanceRepositoryError.balanceChanged {}
+    }
+
+    func testAShortSettlementLowersEachDebtByTheSameShare() async throws {
+        try await store(dinner(paidBy: friend, owed: 10_000, currency: "EUR"), dinner(paidBy: me, owed: 5_000))
+        let settlement = Settlement(netMinor: 8_873, balances: [Money(amountMinor: -5_000), Money(amountMinor: 10_000, currencyCode: "EUR")])
+        try await settle(settlement, paying: 8_000, "EUR", isReceived: true, by: friend)
+        let left = try await LocalBalanceRepository().fetchBalances(for: friend).balances
+        XCTAssertEqual(Set(left.map(\.amountMinor)), [984, -492])
+        XCTAssertEqual(left.first { $0.currencyCode == "EUR" }?.amountMinor, 984)
+    }
+
     func testCreditorCannotRecordARepaymentToTheDebtor() async throws {
         try await store(dinner(paidBy: me, owed: 1000))
         do {
@@ -244,17 +285,69 @@ final class BalanceSnapshotTests: XCTestCase {
             balance(TestUser.carol, -1_000, "EUR"),
         ]
         let snapshot = BalanceSnapshot(balances: balances)
-        XCTAssertFalse(snapshot.hasMutualDebts)
         XCTAssertEqual(snapshot.netBalances(in: "PLN", rates: rates, on: rateDay), balances.map { NetBalance(balance: $0) })
     }
 
     func testMutualDebtsStaySeparateWithoutARateOrWhenTheyCancelOut() {
         let mutual = BalanceSnapshot(balances: [balance(TestUser.bob, 10_000, "EUR"), balance(TestUser.bob, -5_000, "PLN")])
-        XCTAssertTrue(mutual.hasMutualDebts)
         XCTAssertEqual(mutual.netBalances(in: "PLN", rates: .empty, on: rateDay).map(\.balance), mutual.balances)
 
         let even = BalanceSnapshot(balances: [balance(TestUser.bob, 1_000, "EUR"), balance(TestUser.bob, -4_000, "PLN")])
         XCTAssertEqual(even.netBalances(in: "PLN", rates: rates, on: rateDay).map(\.balance), even.balances)
+    }
+
+    private func options(_ balances: [PersonBalance], rates: ExchangeRates? = nil) -> [RepaymentOption] {
+        RepaymentOption.options(for: balances, defaultCurrency: "PLN", rates: rates ?? self.rates, on: rateDay)
+    }
+
+    func testMutualDebtsAreRepaidTogetherInTheDefaultCurrencyOrTheirOwn() throws {
+        let debts = [balance(TestUser.bob, -10_000, "EUR"), balance(TestUser.bob, 5_000, "PLN")]
+        let options = self.options(debts)
+        XCTAssertEqual(options.map(\.owed.money), [Money(amountMinor: 35_000), Money(amountMinor: 8_750, currencyCode: "EUR")])
+        let first = try XCTUnwrap(options.first)
+        XCTAssertFalse(first.isReceiving)
+        XCTAssertEqual(first.remainder(afterPaying: 35_050), 50, "Paying more than is owed turns the debt around")
+        XCTAssertEqual(first.remainder(afterPaying: 20_000), -15_000)
+        XCTAssertEqual(first.settlement(paying: 35_000)?.netMinor, -35_000)
+        XCTAssertEqual(first.settlement(paying: 35_000)?.balances, [Money(amountMinor: -10_000, currencyCode: "EUR"), Money(amountMinor: 5_000)])
+
+        let withoutRates = self.options(debts, rates: .empty)
+        XCTAssertEqual(withoutRates.map(\.owed), debts)
+        XCTAssertEqual(withoutRates.map(\.maximumMinor), [10_000, 5_000])
+    }
+
+    func testADebtInOneCurrencyIsRepaidAsItIsOrInTheDefaultCurrency() throws {
+        let euro = options([balance(TestUser.bob, 10_000, "EUR")])
+        XCTAssertEqual(euro.map(\.owed.money), [Money(amountMinor: 10_000, currencyCode: "EUR"), Money(amountMinor: 40_000)])
+        XCTAssertEqual(euro.map(\.isConverted), [false, true])
+        XCTAssertNil(euro[0].settlement(paying: 10_000), "A plain repayment in one currency")
+        XCTAssertNotNil(euro[1].settlement(paying: 40_000))
+
+        let zloty = options([balance(TestUser.bob, -39_350, "PLN")])
+        XCTAssertEqual(zloty.count, 1)
+        XCTAssertNil(zloty[0].settlement(paying: 39_350))
+        XCTAssertNotNil(zloty[0].settlement(paying: 39_400), "Rounding up needs a settlement")
+        XCTAssertEqual(zloty[0].maximumMinor, 49_350)
+        XCTAssertEqual(options([balance(TestUser.bob, -30, "PLN")])[0].maximumMinor, 10_030)
+    }
+
+    func testAConvertedPaymentThatRoundsToNothingIsTooSmall() throws {
+        let inZloty = try XCTUnwrap(options([balance(TestUser.bob, -10_000, "EUR")]).last)
+        XCTAssertTrue(inZloty.isConverted)
+        XCTAssertTrue(inZloty.isTooSmall(1))
+        XCTAssertFalse(inZloty.isTooSmall(3), "Rounds to one cent")
+        XCTAssertEqual(
+            inZloty.settlement(paying: 3)?.changes(paying: Money(amountMinor: 3), isReceived: false),
+            [Money(amountMinor: 1, currencyCode: "EUR")]
+        )
+        XCTAssertFalse(options([balance(TestUser.bob, -10_000, "PLN")])[0].isTooSmall(1), "A plain repayment has no rounding")
+    }
+
+    func testDebtsInOneDirectionAreRepaidOneByOneOrTogether() {
+        let options = self.options([balance(TestUser.bob, 1_000, "PLN"), balance(TestUser.bob, 1_000, "EUR")])
+        XCTAssertEqual(options.map(\.owed.amountMinor), [5_000, 1_000, 1_000])
+        XCTAssertEqual(options.map(\.settlesEverything), [true, false, false])
+        XCTAssertEqual(options[1].maximumMinor, 1_000, "The other debt would be left out of what is owed back")
     }
 
     func testDebtsBetweenOthersStayOutOfTotalsAndOlderSavedCopiesStillLoad() throws {
