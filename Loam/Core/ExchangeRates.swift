@@ -14,14 +14,16 @@ struct ExchangeRates: Codable, Equatable, Sendable {
     /// the ECB publishes nothing on weekends and holidays. Nil until rates for that time are loaded:
     /// an earlier day's rate only stands in once the date's month has been downloaded, or a later
     /// rate shows nothing was published in between, and never from more than `fallbackDays` before.
-    func convert(_ amountMinor: Int, from source: String, to target: String, on date: Date, calendar: Calendar) -> Int? {
+    /// A date still to come has no rate, so it uses today's until its own day.
+    func convert(_ amountMinor: Int, from source: String, to target: String, on date: Date, calendar: Calendar, now: Date = Date()) -> Int? {
         if source.uppercased() == target.uppercased() { return amountMinor }
-        return rate(from: source, to: target, on: date, calendar: calendar)
+        return rate(from: source, to: target, on: date, calendar: calendar, now: now)
             .map { Int((Double(amountMinor) * $0).rounded()) }
     }
 
     /// How much of `target` one unit of `source` was worth, as `convert` uses it.
-    func rate(from source: String, to target: String, on date: Date, calendar: Calendar = AppPreferences.calendar) -> Double? {
+    func rate(from source: String, to target: String, on date: Date, calendar: Calendar = AppPreferences.calendar, now: Date = Date()) -> Double? {
+        let date = min(date, now)
         let from = source.uppercased()
         let to = target.uppercased()
         let day = Self.dayKey(for: date, calendar: calendar)
@@ -76,9 +78,9 @@ final class ExchangeRateStore: ObservableObject {
     /// Makes sure `period` can be converted. Fails quietly: totals just leave out what can't be converted yet.
     func ensureRates(for period: DatePeriod, now: Date = Date()) async {
         let calendar = AppPreferences.calendar
-        let monthStart = period.anchorDate
-        guard monthStart <= now,
-              let nextMonth = calendar.date(byAdding: .month, value: 1, to: monthStart),
+        // A month still to come converts at today's rate.
+        let monthStart = min(period.anchorDate, DatePeriod(from: now).anchorDate)
+        guard let nextMonth = calendar.date(byAdding: .month, value: 1, to: monthStart),
               let start = calendar.date(byAdding: .day, value: -Self.leadDays, to: monthStart)
         else { return }
         let monthKey = String(ExchangeRates.dayKey(for: monthStart, calendar: calendar).prefix(7))
