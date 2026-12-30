@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Who is in an expense and who paid: search, tick people, then pick the payer. Sections of the host's form; the host owns the
+/// Who is in an expense: search and tick people. Sections of the host's form; the host owns the
 /// paywall and add-friend sheets, since a sheet attached to a list row is torn down when the row reloads.
-/// `ExpenseItemsSection` shows how it is split between them.
+/// `PaidByRow` picks who paid, and `ExpenseItemsSection` shows how it is split between them.
 struct SplitPeopleSections: View {
     let myUserId: UUID
     let availablePartners: [SplitPartnerOption]
@@ -16,7 +16,6 @@ struct SplitPeopleSections: View {
     /// Off on someone else's expense, whose owner can't accept a friend only the viewer has.
     var allowsAddingFriends = true
     @Binding var selectedPartnerUserIds: Set<UUID>
-    @Binding var paidByUserId: UUID
     @Binding var showsPaywall: Bool
     @Binding var showsAddFriend: Bool
 
@@ -68,34 +67,6 @@ struct SplitPeopleSections: View {
         return selectablePartners.filter { !recentIds.contains($0.userId) }
     }
 
-    private var selectedPartners: [SplitPartnerOption] {
-        selectablePartners.filter { selectedPartnerUserIds.contains($0.userId) }
-    }
-
-    private var splitParticipants: [UUID] {
-        [myUserId] + selectedPartners.map(\.userId)
-    }
-
-    /// Paid by may only be someone currently in the split (you + checked Split with partners).
-    private var paidBySelection: Binding<UUID> {
-        Binding(
-            get: {
-                let allowed = Set(splitParticipants)
-                return allowed.contains(paidByUserId) ? paidByUserId : myUserId
-            },
-            set: { newValue in
-                let allowed = Set(splitParticipants)
-                let selection = allowed.contains(newValue) ? newValue : myUserId
-                if selection != paidByUserId { LoamFeedback.selection() }
-                paidByUserId = selection
-            }
-        )
-    }
-
-    private var paidByOptionsID: String {
-        splitParticipants.map(\.uuidString).sorted().joined(separator: ",")
-    }
-
     var body: some View {
         Group {
             if selectablePartners.isEmpty {
@@ -109,29 +80,10 @@ struct SplitPeopleSections: View {
                         if retainedPartnerIds.isEmpty {
                             retainedPartnerIds = Set(unlistedPartners.map(\.userId))
                         }
-                        clampPaidByToSplitParticipants()
-                    }
-                    .onChange(of: paidByOptionsID) { _, _ in
-                        clampPaidByToSplitParticipants()
                     }
                 }
 
                 peopleSections
-
-                // Once someone is ticked: under the people, above how the expense is split.
-                if isSplit {
-                    Section {
-                        // Avoid `.menu` — it often fails to present inside nested sheets
-                        // (e.g. Suggest changes opened from Pending expenses).
-                        Picker("Paid by", selection: paidBySelection) {
-                            ForEach(splitParticipants, id: \.self) { userId in
-                                Text(displayName(for: userId)).tag(userId)
-                            }
-                        }
-                        .id(paidByOptionsID)
-                        .formCardRow()
-                    }
-                }
             }
         }
     }
@@ -297,27 +249,55 @@ struct SplitPeopleSections: View {
     private func togglePartner(_ userId: UUID) {
         guard userId != myUserId else { return }
         if selectedPartnerUserIds.contains(userId) {
-            LoamMotion.animate {
-                selectedPartnerUserIds.remove(userId)
-                clampPaidByToSplitParticipants()
-            }
+            LoamMotion.animate { _ = selectedPartnerUserIds.remove(userId) }
         } else if let partner = availablePartners.first(where: { $0.userId == userId }), needsPro(partner) {
             showsPaywall = true
         } else {
             LoamMotion.animate { _ = selectedPartnerUserIds.insert(userId) }
         }
     }
+}
 
-    private func clampPaidByToSplitParticipants() {
-        let allowed = Set(splitParticipants)
-        if !allowed.contains(paidByUserId) {
-            paidByUserId = myUserId
-        }
+/// Who paid, under the people an expense is split between and above how it is split. Shown once there is someone to
+/// split with. Picks from everyone in the split.
+struct PaidByRow: View {
+    @Binding var draft: ItemSplitDraft
+    let myUserId: UUID
+    /// The expense's creator, when it is someone else.
+    var creatorId: UUID?
+    let partners: [SplitPartnerOption]
+
+    private var payer: Binding<UUID> {
+        Binding(get: { draft.payer(myUserId: myUserId) }, set: { draft.paidBy = $0 })
     }
 
-    private func displayName(for userId: UUID) -> String {
-        if userId == myUserId { return String(localized: "You") }
-        return selectedPartners.first(where: { $0.userId == userId })?.displayName ?? String(localized: "Someone")
+    private var options: [ItemParticipant] {
+        let people = draft.participants(myUserId: myUserId, creatorId: creatorId)
+        // Whoever paid may have no share of their own.
+        let all = people.contains(payer.wrappedValue) ? people : people + [payer.wrappedValue]
+        return ItemParticipant.list(all, myUserId: myUserId, partners: partners)
+    }
+
+    var body: some View {
+        let name = options.first { $0.userId == payer.wrappedValue }?.name ?? String(localized: "Someone")
+        Menu {
+            Picker("Paid by", selection: payer) {
+                ForEach(options, id: \.userId) { Text($0.name).tag($0.userId) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            ListRow(Text("Paid by"), mark: ListMark(.person(payer.wrappedValue, name: name)), value: name) {
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HomeTheme.tertiary)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Paid by")
+        .accessibilityValue(name)
+        .sensoryFeedback(.selection, trigger: payer.wrappedValue)
+        .formCardRow(hasMark: true)
     }
 }
 

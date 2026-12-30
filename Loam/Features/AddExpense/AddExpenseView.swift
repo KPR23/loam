@@ -301,6 +301,10 @@ struct AddExpenseView: View {
                             }
                         }
                     }
+
+                    if isSplit {
+                        Section { PaidByRow(draft: $split, myUserId: userId, partners: splitPartners) }
+                    }
                 }
 
                 ExpenseItemsSection(
@@ -526,7 +530,7 @@ struct AddExpenseView: View {
         amountFocused = true
     }
 
-    /// Searching for people, adding friends and picking who paid, one step in from the form.
+    /// Searching for people and adding friends, one step in from the form.
     private func peoplePage(userId: UUID) -> some View {
         Form {
             SplitPeopleSections(
@@ -535,10 +539,6 @@ struct AddExpenseView: View {
                 recentPartners: recentSplitPartners,
                 keptPartnerIds: Set(existingExpense?.shares.map(\.userId) ?? []).subtracting([userId]),
                 selectedPartnerUserIds: $split.partnerIds,
-                paidByUserId: Binding(
-                    get: { split.payer(myUserId: userId) },
-                    set: { split.paidBy = $0 }
-                ),
                 showsPaywall: $showsSplitPaywall,
                 showsAddFriend: $showsAddFriend
             )
