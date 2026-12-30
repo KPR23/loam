@@ -14,6 +14,10 @@
 - Name every branch `kz/<short-feature-name>`, not `claude/...` or a bare description.
 - Put work on such a branch and open a PR. Push to `main` only when asked to push to `main`.
 
+## Friction log
+
+- When something blocks you, breaks, wastes time or surprises you, record it right away with the `friction-log` skill (`.agents/skills/friction-log/SKILL.md`). The log is a local file, so there is nothing to commit.
+
 ## Replies
 
 - End a task with a short report, under 600 characters: what changed, and what is left for the user to do. Skip how you investigated and what you left as it was.
