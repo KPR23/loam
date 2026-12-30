@@ -143,6 +143,7 @@ final class ToastCenter: ObservableObject {
 
     /// VoiceOver reads the toast before acting on it, so it stays longer.
     private func duration(for toast: Toast) -> TimeInterval {
+        if LaunchEnvironment.keepsToastsLonger { return 60 }
         let base = max(toast.duration, toast.action == nil ? 0 : 4)
         return UIAccessibility.isVoiceOverRunning ? base * 2 : base
     }

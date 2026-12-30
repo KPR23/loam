@@ -21,7 +21,7 @@ class ScreenshotTestCase: XCTestCase {
         // Every flow starts upright, whatever the last one left the simulator in.
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-resetLocalData"] + Self.languageArguments
+        app.launchArguments = ["-uiTesting", "-resetLocalData", "-keepToastsLonger"] + Self.languageArguments
         // The backend's address is only known once the workflow's tunnel is up, which is after the app is
         // built, so it reaches the app at launch (TEST_RUNNER_SCREENSHOT_BACKEND_URL / _ANON_KEY).
         let environment = ProcessInfo.processInfo.environment
