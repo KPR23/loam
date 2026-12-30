@@ -467,22 +467,22 @@
         }
       }
     },
-    "You undid Apple Intelligence’s merchant “%@” and restored “%@”": {
+    "You undid Loam AI’s merchant “%@” and restored “%@”": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cofasz sprzedawcę od Apple Intelligence „%1$@” i przywracasz „%2$@”"
+            "value": "Cofasz sprzedawcę od Loam AI „%1$@” i przywracasz „%2$@”"
           }
         }
       }
     },
-    "You undid Apple Intelligence’s category “%@” and restored “%@”": {
+    "You undid Loam AI’s category “%@” and restored “%@”": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cofasz kategorię od Apple Intelligence „%1$@” i przywracasz „%2$@”"
+            "value": "Cofasz kategorię od Loam AI „%1$@” i przywracasz „%2$@”"
           }
         }
       }
@@ -2985,32 +2985,32 @@
         }
       }
     },
-    "Apple Intelligence changed the category from “%@” to “%@”": {
+    "Loam AI changed the category from “%@” to “%@”": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence zmieniło kategorię z „%1$@” na „%2$@”"
+            "value": "Loam AI zmieniło kategorię z „%1$@” na „%2$@”"
           }
         }
       }
     },
-    "Apple Intelligence corrected the merchant from “%@” to “%@”": {
+    "Loam AI corrected the merchant from “%@” to “%@”": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence zmieniło sprzedawcę z „%1$@” na „%2$@”"
+            "value": "Loam AI zmieniło sprzedawcę z „%1$@” na „%2$@”"
           }
         }
       }
     },
-    "Apple Intelligence corrected the title from “%@” to “%@”": {
+    "Loam AI corrected the title from “%@” to “%@”": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Intelligence zmieniło tytuł z „%1$@” na „%2$@”"
+            "value": "Loam AI zmieniło tytuł z „%1$@” na „%2$@”"
           }
         }
       }
@@ -3447,12 +3447,12 @@
         }
       }
     },
-    "Category chosen by Apple Intelligence": {
+    "Category chosen by Loam AI": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kategoria wybrana przez Apple Intelligence"
+            "value": "Kategoria wybrana przez Loam AI"
           }
         }
       }
@@ -6769,12 +6769,12 @@
         }
       }
     },
-    "Merchant corrected by Apple Intelligence": {
+    "Merchant corrected by Loam AI": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprzedawca poprawiony przez Apple Intelligence"
+            "value": "Sprzedawca poprawiony przez Loam AI"
           }
         }
       }
@@ -10267,12 +10267,12 @@
         }
       }
     },
-    "Title corrected by Apple Intelligence": {
+    "Title corrected by Loam AI": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tytuł poprawiony przez Apple Intelligence"
+            "value": "Tytuł poprawiony przez Loam AI"
           }
         }
       }

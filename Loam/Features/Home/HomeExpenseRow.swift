@@ -212,8 +212,8 @@ struct HomeExpenseRow: View {
 
 /// Keeps the new title in place while the old one fades out and explains AI changes inline.
 struct ExpenseTitleLabel: View {
-    static var titleAILabel: LocalizedStringKey { "Title corrected by Apple Intelligence" }
-    static var merchantAILabel: LocalizedStringKey { "Merchant corrected by Apple Intelligence" }
+    static var titleAILabel: LocalizedStringKey { "Title corrected by Loam AI" }
+    static var merchantAILabel: LocalizedStringKey { "Merchant corrected by Loam AI" }
 
     let title: String
     let showsAI: Bool
