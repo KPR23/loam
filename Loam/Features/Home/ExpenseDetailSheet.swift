@@ -235,7 +235,7 @@ struct ExpenseDetailSheet: View {
                                     Image(systemName: "sparkles")
                                         .font(.system(.footnote, design: .rounded).weight(.semibold))
                                         .foregroundStyle(HomeTheme.secondary)
-                                        .accessibilityLabel("Category chosen by Apple Intelligence")
+                                        .accessibilityLabel("Category chosen by Loam AI")
                                 }
                             }
                             .foregroundStyle(viewerCategory.color)

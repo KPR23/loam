@@ -150,24 +150,24 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
         case .walletTitleCorrected:
             let previous = previousExpenseTitle ?? expenseTitle
             return usedAppleIntelligence == true
-                ? String(localized: "Apple Intelligence corrected the title from “\(previous)” to “\(expenseTitle)”")
+                ? String(localized: "Loam AI corrected the title from “\(previous)” to “\(expenseTitle)”")
                 : String(localized: "Title corrected automatically from “\(previous)” to “\(expenseTitle)”")
         case .walletMerchantCorrected:
             let previous = previousExpenseTitle ?? expenseTitle
             return usedAppleIntelligence == true
-                ? String(localized: "Apple Intelligence corrected the merchant from “\(previous)” to “\(expenseTitle)”")
+                ? String(localized: "Loam AI corrected the merchant from “\(previous)” to “\(expenseTitle)”")
                 : String(localized: "Merchant corrected automatically from “\(previous)” to “\(expenseTitle)”")
         case .walletCategoryCorrected:
             let previous = Self.categoryName(previousCategoryLabel ?? category.rawValue)
             let new = Self.categoryName(categoryLabel ?? category.rawValue)
-            return String(localized: "Apple Intelligence changed the category from “\(previous)” to “\(new)”")
+            return String(localized: "Loam AI changed the category from “\(previous)” to “\(new)”")
         case .walletMerchantReverted:
             let ai = previousExpenseTitle ?? expenseTitle
-            return String(localized: "You undid Apple Intelligence’s merchant “\(ai)” and restored “\(expenseTitle)”")
+            return String(localized: "You undid Loam AI’s merchant “\(ai)” and restored “\(expenseTitle)”")
         case .walletCategoryReverted:
             let ai = Self.categoryName(previousCategoryLabel ?? category.rawValue)
             let restored = Self.categoryName(categoryLabel ?? category.rawValue)
-            return String(localized: "You undid Apple Intelligence’s category “\(ai)” and restored “\(restored)”")
+            return String(localized: "You undid Loam AI’s category “\(ai)” and restored “\(restored)”")
         case .participantRemoved:
             // Remote rows only reach the removed people; local rows also reach the actor.
             if byViewer {
