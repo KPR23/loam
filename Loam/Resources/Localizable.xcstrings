@@ -1244,16 +1244,6 @@
         }
       }
     },
-    "Ask how much you spent in a month or a year, compare two periods, or limit it to a category.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zapytaj, ile wydano w danym miesiącu lub roku, porównaj dwa okresy albo ogranicz pytanie do kategorii."
-          }
-        }
-      }
-    },
     "Ask Loam AI": {
       "localizations": {
         "pl": {
@@ -1334,72 +1324,12 @@
         }
       }
     },
-    "How much did I spend this month?": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ile wydano w tym miesiącu?"
-          }
-        }
-      }
-    },
-    "How much did I spend this year?": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ile wydano w tym roku?"
-          }
-        }
-      }
-    },
-    "I can only answer for whole months or years, not for a single day.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mogę odpowiadać tylko za całe miesiące lub lata, nie za pojedynczy dzień."
-          }
-        }
-      }
-    },
-    "I can't find a category called “%@”.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie znajduję kategorii „%@”."
-          }
-        }
-      }
-    },
-    "I couldn't tell which month or year you mean. Try “December 2025 vs December 2024”.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nie wiem, o który miesiąc lub rok chodzi. Spróbuj: „grudzień 2025 vs grudzień 2024”."
-          }
-        }
-      }
-    },
     "Mark an expense as refunded. The other person gets a notification.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Oznacz wydatek jako zwrócony. Druga osoba dostanie powiadomienie."
-          }
-        }
-      }
-    },
-    "More than one category is called “%@”.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kilka kategorii nazywa się „%@”."
           }
         }
       }
@@ -9876,6 +9806,16 @@
         }
       }
     },
+    "The total leaves out some expenses in other currencies until exchange rates load.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suma pomija część wydatków w innych walutach, dopóki nie załadują się kursy walut."
+          }
+        }
+      }
+    },
     "There's nothing to settle that way. %@": {
       "localizations": {
         "pl": {
@@ -10086,16 +10026,6 @@
         }
       }
     },
-    "This month vs last month": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ten miesiąc a poprzedni miesiąc"
-          }
-        }
-      }
-    },
     "This payment isn't for you.": {
       "localizations": {
         "pl": {
@@ -10112,16 +10042,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ta płatność została cofnięta."
-          }
-        }
-      }
-    },
-    "This period isn't over yet, so the totals may still change.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ten okres jeszcze się nie skończył, więc kwoty mogą się jeszcze zmienić."
           }
         }
       }
@@ -14087,6 +14007,358 @@
           "stringUnit": {
             "state": "translated",
             "value": "Metka z ceną"
+          }
+        }
+      }
+    },
+    "Ask about any period, category or shop: totals, averages, top lists, changes and what's owed. Answers are worked out on this iPhone.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pytaj o dowolny okres, kategorię lub sklep: sumy, średnie, rankingi, zmiany i rozliczenia. Odpowiedzi powstają na tym iPhonie."
+          }
+        }
+      }
+    },
+    "I can't answer that one yet. I can add up, compare, rank and average your expenses for any period, category or shop.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na to pytanie jeszcze nie ma odpowiedzi. Loam AI sumuje, porównuje, układa w rankingi i uśrednia wydatki z dowolnego okresu, kategorii lub sklepu."
+          }
+        }
+      }
+    },
+    "I didn't get that. Try “Where do I spend the most?” or “Groceries in November”.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie rozumiem pytania. Spróbuj: „Gdzie wydaję najwięcej?” albo „Spożywcze w listopadzie”."
+          }
+        }
+      }
+    },
+    "I can look at up to three years at a time.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naraz można sprawdzić najwyżej trzy lata."
+          }
+        }
+      }
+    },
+    "You're settled up with everyone.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystko rozliczone."
+          }
+        }
+      }
+    },
+    "You're settled up with everyone else.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z pozostałymi osobami wszystko jest rozliczone."
+          }
+        }
+      }
+    },
+    "I found nothing to settle with “%@”.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak nierozliczonych kwot dla „%@”."
+          }
+        }
+      }
+    },
+    "No expenses found.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak wydatków."
+          }
+        }
+      }
+    },
+    "Without %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez: %@"
+          }
+        }
+      }
+    },
+    "Likely total, from what is spent so far and what usually comes later in the month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przewidywana suma: dotychczasowe wydatki i to, co zwykle dochodzi później w miesiącu"
+          }
+        }
+      }
+    },
+    "%@ in total": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Razem %@"
+          }
+        }
+      }
+    },
+    "in total": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "łącznie"
+          }
+        }
+      }
+    },
+    "a day on average": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "średnio dziennie"
+          }
+        }
+      }
+    },
+    "a week on average": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "średnio tygodniowo"
+          }
+        }
+      }
+    },
+    "a month on average": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "średnio miesięcznie"
+          }
+        }
+      }
+    },
+    "per expense on average": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "średnio na wydatek"
+          }
+        }
+      }
+    },
+    "Spent so far": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydano dotąd"
+          }
+        }
+      }
+    },
+    "Counted: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uwzględniono: %@"
+          }
+        }
+      }
+    },
+    "Summarize this month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podsumuj ten miesiąc"
+          }
+        }
+      }
+    },
+    "What changed since last month?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co się zmieniło od zeszłego miesiąca?"
+          }
+        }
+      }
+    },
+    "What will this month come to?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ile wyjdzie w tym miesiącu?"
+          }
+        }
+      }
+    },
+    "How did the last months go?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak wyglądały ostatnie miesiące?"
+          }
+        }
+      }
+    },
+    "Who owes whom?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kto komu jest winien?"
+          }
+        }
+      }
+    },
+    "By category": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Według kategorii"
+          }
+        }
+      }
+    },
+    "Where?": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gdzie?"
+          }
+        }
+      }
+    },
+    "Biggest expenses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Największe wydatki"
+          }
+        }
+      }
+    },
+    "Compared with %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porównanie: %@"
+          }
+        }
+      }
+    },
+    "Month by month": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miesiąc po miesiącu"
+          }
+        }
+      }
+    },
+    "Average per day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Średnio dziennie"
+          }
+        }
+      }
+    },
+    "%lld expenses": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld expense"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld expenses"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wydatek"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wydatki"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wydatków"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wydatku"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Counted: %@ and %lld more": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uwzględniono: %1$@ i jeszcze %2$lld"
           }
         }
       }
