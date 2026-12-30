@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -12,72 +12,93 @@
     <link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="../styles.css" />
+    <script defer src="../language.js"></script>
   </head>
   <body>
     <header>
       <a class="brand" href="../"><img src="../loam.svg" alt="Loam" /></a>
-      <a class="contact" href="mailto:support@loamspend.com">Email support</a>
+      <nav class="language" aria-label="Language">
+        <a lang="en" hreflang="en" aria-label="English" href="../delete-account/" aria-current="page">EN</a>
+        <a lang="pl" hreflang="pl" aria-label="Polski" href="../pl/delete-account/">PL</a>
+      </nav>
     </header>
     <main>
+      <a class="nav-back" href="../">← Help &amp; support</a>
       <h1>Delete Your Account</h1>
       <p class="lede">You can delete your Loam account and data directly in the app.</p>
 
       <div class="panel">
         <ul>
-          <li>Open Loam and go to <strong>Profile → Personal details → Delete account</strong>.</li>
+          <li>
+            Open Loam and go to
+            <strong>Profile → Personal details → Delete account</strong>.
+          </li>
           <li>Confirm with Sign in with Apple.</li>
-          <li>Access to your account closes immediately. Deletion usually finishes within a few minutes, and
-            the app shows when it’s complete.</li>
+          <li>Access to your account closes immediately. The app shows when deletion is complete.</li>
         </ul>
       </div>
+      <div class="article">
+        <nav class="contents" aria-label="On this page">
+          <strong>On this page</strong>
+          <a href="#removed">What gets deleted</a>
+          <a href="#retained">What stays</a>
+          <a href="#subscriptions">Subscriptions</a>
+          <a href="#access">Can’t access the app?</a>
+        </nav>
+        <div>
+          <h2 id="removed">What gets deleted</h2>
+          <div class="panel">
+            <p>
+              Loam removes your profile details, picture, private expenses, recurring schedules and
+              connections. It also deletes expenses and repayments involving only you and people you added
+              without accounts. Your Sign in with Apple authorization is revoked. Loam requests deletion of
+              your usage data from PostHog in the background.
+            </p>
+            <p>
+              Pending shares you owe or paid for are declined. Pending edits you proposed or had to review are
+              withdrawn. Other users’ recurring schedules that include you stop.
+            </p>
+          </div>
 
-      <h2>What gets deleted</h2>
-      <div class="panel">
-        <p>
-          Loam removes your profile details, picture, private expenses, recurring schedules and connections.
-          It also deletes expenses and repayments involving only you and people you added without accounts.
-          Your Sign in with Apple authorization is revoked. PostHog deletes your usage analytics in the
-          background, which can take a few days.
-        </p>
-        <p>
-          Pending shares you owe or paid for are declined. Pending edits you proposed or had to review
-          are withdrawn. Other users’ recurring schedules that include you stop.
-        </p>
+          <h2 id="retained">What stays</h2>
+          <div class="panel">
+            <p>
+              Other users keep shared expenses and repayments so their balances stay correct. This includes
+              shares and repayments involving people you added without accounts. Your name and those people’s
+              names appear as “Deleted user”.
+            </p>
+            <p>
+              A technical account ID remains in the database. Loam keeps a record of the deletion, including
+              your Apple user identifier, for 30 days after completion. See the
+              <a href="../privacy/">Privacy Policy</a>
+              for details.
+            </p>
+          </div>
+
+          <h2 id="subscriptions">Subscriptions</h2>
+          <div class="panel">
+            <p>
+              Deleting your account does not cancel a Loam Pro subscription. Cancel it in Settings → your name
+              → Subscriptions on your iPhone or iPad.
+            </p>
+          </div>
+
+          <h2 id="access">Can’t access the app?</h2>
+          <div class="panel">
+            <p>
+              Email
+              <a href="mailto:support@loamspend.com">support@loamspend.com</a>
+              for help. Deleting your account in Loam requires a new confirmation from Apple. If you used Hide
+              My Email, the address we have may be an Apple relay address, so your email alone may not
+              identify your account.
+            </p>
+          </div>
+        </div>
       </div>
-
-      <h2>What stays</h2>
-      <div class="panel">
-        <p>
-          Other users keep shared expenses and repayments so their balances stay correct. This includes
-          shares and repayments involving people you added without accounts. Your name and those
-          people’s names appear as “Deleted user”.
-        </p>
-        <p>
-          A technical account ID remains in the database. Loam keeps a record of the deletion, including
-          your Apple user identifier, for 30 days after completion. See the
-          <a href="../privacy/">Privacy Policy</a> for details.
-        </p>
-      </div>
-
-      <h2>Subscriptions</h2>
-      <div class="panel">
-        <p>
-          Deleting your account does not cancel a Loam Pro subscription. Cancel it in Settings → your name →
-          Subscriptions on your iPhone or iPad.
-        </p>
-      </div>
-
-      <h2>Can’t access the app?</h2>
-      <div class="panel">
-        <p>
-          Email <a href="mailto:support@loamspend.com">support@loamspend.com</a> for help. Deleting your
-          account in Loam requires a new confirmation from Apple. If you used Hide My Email, the address
-          we have may be an Apple relay address, so your email alone may not identify your account.
-        </p>
-      </div>
-
-      <a class="nav-back" href="../">← Help &amp; support</a>
     </main>
-    <footer>Kacper Zabłudowski / KPR's Lab</footer>
+    <footer>
+      <a class="contact" href="mailto:support@loamspend.com">Email support</a>
+      <span>Kacper Zabłudowski / KPR's Lab</span>
+    </footer>
   </body>
 </html>

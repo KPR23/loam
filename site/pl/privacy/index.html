@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Polityka prywatności — Loam</title>
+    <meta name="description" content="Jak Loam zbiera, wykorzystuje i przechowuje dane." />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="../../favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="../../favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="../../favicon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../apple-touch-icon.png" sizes="180x180" />
+    <link rel="stylesheet" href="../../styles.css" />
+    <script defer src="../../language.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../"><img src="../../loam.svg" alt="Loam" /></a>
+      <nav class="language" aria-label="Język">
+        <a lang="en" hreflang="en" aria-label="English" href="../../privacy/">EN</a>
+        <a lang="pl" hreflang="pl" aria-label="Polski" href="../../pl/privacy/" aria-current="page">PL</a>
+      </nav>
+    </header>
+    <main>
+      <a class="nav-back" href="../">← Centrum pomocy</a>
+      <h1>Polityka prywatności</h1>
+      <p class="updated">Ostatnia aktualizacja 30 grudnia 2026 r.</p>
+      <p>
+        Loam („aplikację”) udostępnia Kacper Zabłudowski / KPR's Lab („my”), administrator opisanych tu danych
+        osobowych. Możesz do nas napisać na
+        <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
+      </p>
+      <p>Gdy zmieniasz język tej strony pomocy, zapisujemy Twój wybór w przeglądarce.</p>
+      <div class="article">
+        <nav class="contents" aria-label="Na tej stronie">
+          <strong>Na tej stronie</strong>
+          <a href="#data">Jakie dane zbieramy?</a>
+          <a href="#expenses">Inne sposoby dodawania wydatków</a>
+          <a href="#diagnostics">Diagnostyka i statystyki użycia</a>
+          <a href="#purposes">Po co używamy danych?</a>
+          <a href="#sharing">Kto widzi Twoje dane?</a>
+          <a href="#retention">Jak długo przechowujemy dane?</a>
+          <a href="#rights">Twoje prawa</a>
+          <a href="#children">Dane dzieci</a>
+          <a href="#changes">Zmiany</a>
+        </nav>
+        <div>
+          <h2 id="data">Jakie dane zbieramy?</h2>
+          <ul>
+            <li>
+              <strong>Konto.</strong>
+              Gdy logujesz się przez Apple, otrzymujemy unikalny identyfikator użytkownika Apple. Prosimy też
+              o imię, nazwisko i adres e-mail, który może być adresem pośredniczącym Apple. Nazwę przekazaną
+              przez Apple zapisujemy na koncie jako początkową nazwę wyświetlaną. Jeśli jej nie otrzymamy,
+              możemy użyć części adresu e-mail przed znakiem @.
+            </li>
+            <li>
+              <strong>Profil.</strong>
+              Możesz zmienić wyświetlaną nazwę i dodać zdjęcie lub awatar z emoji, symbolu lub Memoji.
+              Przesyłamy tylko wybrany obraz.
+            </li>
+            <li>
+              <strong>Zdjęcia paragonów.</strong>
+              Loam odczytuje paragon na urządzeniu. Dopiero za Twoją zgodą na odczyt przez AI zdjęcie trafia
+              na nasz serwer, a następnie do modelu Gemini firmy Google. Model zwraca nazwę sklepu, datę, sumę
+              i pozycje paragonu. Loam zlicza skany na koncie, aby stosować dzienny limit. W zależności od
+              obowiązujących
+              <a href="https://ai.google.dev/gemini-api/terms">warunków korzystania z API Gemini</a>
+              Google może przechowywać zdjęcia lub wykorzystywać je do ulepszania modeli. Aby skanować tylko
+              na urządzeniu, wyłącz „Czytaj paragony za pomocą AI” w sekcji Profil → Ustawienia.
+            </li>
+            <li>
+              <strong>Wydatki.</strong>
+              Zapisujemy kwoty, waluty, sprzedawców, kategorie, tytuły, notatki, daty, harmonogramy wydatków
+              cyklicznych i zwroty. Dla każdej pozycji zapisujemy nazwę, kwotę, ilość, uczestników podziału i
+              informację, czy pochodzi ze skanu. Przechowujemy też własne kategorie, kolejność kategorii i
+              informację o tym, które ukrywasz.
+            </li>
+            <li>
+              <strong>Miejsca.</strong>
+              Starsze wydatki mogą zawierać nazwę, adres i współrzędne zapisanego miejsca. Obecna wersja
+              aplikacji nie pyta o lokalizację ani nie wyszukuje pobliskich miejsc.
+            </li>
+            <li>
+              <strong>Wspólne rozliczenia.</strong>
+              Zapisujemy połączenia z innymi użytkownikami Loam, wspólne wydatki, akceptacje podziałów lub
+              wybór automatycznej akceptacji, spłaty, propozycje zmian i historię zmian.
+            </li>
+            <li>
+              <strong>Osoby bez konta.</strong>
+              Jeśli dodasz osobę, która nie korzysta z Loam, zapiszemy nadaną jej nazwę oraz dotyczące jej
+              wydatki i spłaty. Pozostali uczestnicy wspólnego wydatku widzą jej nazwę i udział.
+            </li>
+            <li>
+              <strong>Powiadomienia.</strong>
+              Jeśli je włączysz, Apple nada urządzeniu token powiadomień push. Zapisujemy go na koncie razem z
+              preferencjami powiadomień, aby wysyłać informacje o aktywności. Rodzaje alertów wybierzesz w
+              sekcji Profil → Ustawienia → Powiadomienia. Aby je zatrzymać na urządzeniu, wyłącz powiadomienia
+              w jego ustawieniach lub wyloguj się.
+            </li>
+            <li>
+              <strong>Zakupy.</strong>
+              Zapisujemy stan subskrypcji Loam Pro i historię zakupów. Apple obsługuje płatności, a Loam
+              otrzymuje informacje o subskrypcji bez danych karty.
+            </li>
+          </ul>
+          <h2 id="expenses">Inne sposoby dodawania wydatków</h2>
+          <p>
+            Możesz dodawać wydatki przez Siri lub Skróty. Automatyzacja Apple Pay przekazuje do Loam kwotę,
+            walutę, sprzedawcę i opcjonalnie kategorię. Nie przekazuje danych karty.
+          </p>
+          <p>
+            Na obsługiwanych urządzeniach lokalny model Apple może poprawiać nazwę sprzedawcy lub kategorię.
+            Loam zapisuje, które pola poprawiono, i historię zmian. Domyślnie włączoną opcję „Inteligentne
+            podpowiedzi Apple Pay” możesz wyłączyć w sekcji Profil → Ustawienia.
+          </p>
+          <p>
+            Podczas importu ze Splitwise Loam odczytuje plik CSV na urządzeniu i zapisuje importowane wydatki,
+            spłaty oraz dodane przez Ciebie osoby bez konta.
+          </p>
+          <h2 id="diagnostics">Diagnostyka i statystyki użycia</h2>
+          <p>
+            <strong>Raporty o awariach.</strong>
+            Sentry otrzymuje dane techniczne, takie jak model urządzenia, wersje systemu i aplikacji oraz
+            ślady stosu wywołań. Raporty nie są powiązane z Twoim kontem. Opcję „Wysyłaj raporty o awariach”
+            możesz wyłączyć w sekcji Profil → Ustawienia.
+          </p>
+          <p>
+            <strong>Opcjonalna analityka.</strong>
+            Przesyłamy zdarzenia do PostHog tylko wtedy, gdy wyrazisz zgodę po zalogowaniu lub włączysz
+            „Udostępniaj dane analityczne” w sekcji Profil → Ustawienia. Zdarzenia zawierają losowy
+            identyfikator konta bez imienia i adresu e-mail, model urządzenia, wersje systemu i aplikacji,
+            ustawienia regionalne oraz informacje o następujących działaniach.
+          </p>
+          <ul>
+            <li>
+              Instalacja, aktualizacja, otwarcie lub przeniesienie aplikacji do tła, wyświetlone ekrany
+              wprowadzenia, czas ich otwarcia i pominięcie wprowadzenia.
+            </li>
+            <li>
+              Dodanie wydatku, jego podział i cykliczność, liczba uczestników i sposób dodania (w aplikacji,
+              przez Siri lub Apple Pay). Przy pierwszym wydatku zapisujemy też liczbę godzin od instalacji,
+              sposób dodania i informację o podziale.
+            </li>
+            <li>
+              Zapisanie spłaty, utworzenie zaproszenia, połączenie ze znajomym oraz to, czy i jak odpowiadasz
+              na pytanie o powiadomienia po pierwszym wspólnym wydatku lub połączeniu.
+            </li>
+            <li>Otwarcie Loam Pro, ekran, z którego przechodzisz do oferty, i zamknięcie jej bez zakupu.</li>
+            <li>
+              Otwarcie wprowadzenia do Apple Pay, postęp konfiguracji i wynik automatyzacji (dodanie
+              płatności, pytanie o zgodę, pominięcie lub błąd).
+            </li>
+          </ul>
+          <p>
+            Nie nagrywamy ekranu ani nie śledzimy automatycznie wyświetleń ekranów. Te zdarzenia nie zawierają
+            kwot, opisów, nazw ani lokalizacji.
+          </p>
+          <p>
+            <strong>Diagnostyka Apple Pay.</strong>
+            Przy włączonych raportach o awariach każde uruchomienie automatyzacji pozostawia w danych
+            diagnostycznych Sentry informację o trybie i wyniku. Jeśli nie można odczytać kwoty lub zapisać
+            płatności, Sentry i PostHog mogą otrzymać dodatkowe dane zgodnie z ustawieniami raportów i
+            analityki. Obejmują one rodzaj błędu kwoty, kod waluty, obecność informacji o sprzedawcy,
+            ustawienia regionalne i stan blokady urządzenia. Nie obejmują kwoty, nazwy sprzedawcy ani danych
+            karty.
+          </p>
+          <p>
+            <strong>Wewnętrzne statystyki kont.</strong>
+            Nawet przy wyłączonej analityce zliczamy aktywne konta na podstawie zapisów logowań, odświeżeń
+            sesji i wydatków jednorazowych. Tylko operator usługi ma dostęp do tych statystyk i danych
+            poszczególnych kont używanych do obliczeń. Nie wysyłamy tych statystyk do PostHog.
+          </p>
+          <h2 id="purposes">Po co używamy danych?</h2>
+          <ul>
+            <li>
+              Aby świadczyć usługę, zapisywać i synchronizować wydatki, obliczać salda i udostępniać wspólne
+              wydatki uczestnikom (wykonanie umowy).
+            </li>
+            <li>Aby zapewnić i zweryfikować dostęp do Loam Pro (wykonanie umowy).</li>
+            <li>
+              Aby wykrywać i usuwać błędy oraz awarie (nasz prawnie uzasadniony interes w zapewnieniu
+              niezawodności aplikacji).
+            </li>
+            <li>Aby wewnętrznie zliczać nowe i aktywne konta niezależnie od opcjonalnej analityki.</li>
+            <li>
+              Aby za Twoją zgodą analizować użycie aplikacji i ulepszać ją z pomocą PostHog. Zgodę możesz
+              wycofać w każdej chwili w sekcji Profil → Ustawienia → Udostępniaj dane analityczne.
+            </li>
+            <li>
+              Aby za Twoją zgodą odczytywać paragony za pomocą AI. Zgodę możesz wycofać w każdej chwili w
+              sekcji Profil → Ustawienia.
+            </li>
+            <li>Aby odpowiadać na e-maile do pomocy technicznej.</li>
+          </ul>
+          <h2 id="sharing">Kto widzi Twoje dane?</h2>
+          <p>
+            Prywatne wydatki widzisz tylko Ty. Każdy, kto wpisze Twój ważny kod zaproszenia, zobaczy Twoją
+            nazwę jeszcze przed połączeniem. Po połączeniu znajomi widzą Twoją nazwę, zdjęcie profilowe i
+            wspólne saldo, nawet przed pierwszym podziałem wydatku.
+          </p>
+          <p>
+            Każdy uczestnik widzi wspólny wydatek, nazwy i udziały uczestników oraz kategorię wybraną przez
+            autora, nawet jeśli jest to jego własna kategoria. Uczestnicy nie muszą być znajomymi. Zdjęcie
+            profilowe widzą tylko znajomi. Własna kategoria przypisana tylko do Twojego udziału jest prywatna.
+            Usunięcie znajomego nie usuwa Twojej nazwy z wcześniejszych wspólnych wydatków.
+          </p>
+          <p>
+            Wydatki dotyczące tylko Ciebie i dodanych przez Ciebie osób bez konta są prywatne. Jeśli inny
+            użytkownik Loam podzieli wydatek z taką osobą, może powstać między nimi saldo. Oboje je widzicie,
+            a ten użytkownik może zapisać spłatę.
+          </p>
+          <p>Loam korzysta z następujących usług.</p>
+          <ul>
+            <li>
+              <a href="https://supabase.com/privacy">Supabase</a>
+              — obsługa kont, baza danych i przechowywanie plików.
+            </li>
+            <li>
+              <a href="https://policies.google.com/privacy">Google</a>
+              — odczyt zdjęć paragonów przez API Gemini, tylko po włączeniu tej funkcji.
+            </li>
+            <li>
+              <a href="https://www.revenuecat.com/privacy">RevenueCat</a>
+              — zarządzanie subskrypcjami.
+            </li>
+            <li>
+              <a href="https://sentry.io/privacy/">Sentry</a>
+              — raportowanie awarii i błędów.
+            </li>
+            <li>
+              <a href="https://posthog.com/privacy">PostHog</a>
+              — opcjonalna analityka użycia.
+            </li>
+            <li>
+              <a href="https://www.apple.com/legal/privacy/">Apple</a>
+              — logowanie przez Apple, zakupy w aplikacji, zaproszenia do TestFlight i dostarczanie
+              powiadomień push. Powiadomienia przesyłane przez Apple mogą zawierać imiona, tytuły wydatków i
+              kwoty spłat.
+            </li>
+          </ul>
+          <p>
+            Do przeliczania wydatków w innych walutach aplikacja pobiera dzienne kursy Europejskiego Banku
+            Centralnego z bezpłatnego serwisu
+            <a href="https://frankfurter.dev">Frankfurter</a>. Zapytania dotyczą tylko kursów z danego okresu i nie zawierają danych konta ani wydatków. Serwis
+            może widzieć adres IP urządzenia.
+          </p>
+          <p>
+            Opcja „Podziel się opinią” w profilu otwiera wiadomość do
+            <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
+          </p>
+          <p>
+            Niektórzy dostawcy mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym. Szczegóły
+            znajdziesz w podlinkowanych wyżej politykach dostawców.
+          </p>
+          <h2 id="retention">Jak długo przechowujemy dane?</h2>
+          <p>
+            Przechowujemy dane, dopóki masz konto. Usunięcie konta usuwa dane profilu, zdjęcie, prywatne
+            wydatki, harmonogramy wydatków cyklicznych i połączenia oraz wycofuje autoryzację logowania przez
+            Apple. Usuwamy też wpisy dotyczące tylko Ciebie i dodanych przez Ciebie osób bez konta. Loam w tle
+            prosi PostHog o usunięcie danych analitycznych.
+          </p>
+          <p>
+            Inni użytkownicy zachowują wspólne wydatki i spłaty, aby ich salda pozostały poprawne. Twoją nazwę
+            i nazwy dodanych przez Ciebie osób bez konta zastępuje napis „Usunięte konto”. Loam odrzuca
+            oczekujące udziały, w których płacisz lub masz otrzymać zwrot, wycofuje zmiany zaproponowane przez
+            Ciebie lub wymagające Twojej oceny i zatrzymuje harmonogramy innych osób z Twoim udziałem.
+          </p>
+          <p>
+            W bazie pozostaje techniczny identyfikator konta. Zapis usunięcia konta, w tym identyfikator
+            użytkownika Apple, przechowujemy przez 30 dni od zakończenia operacji. Czas przechowywania
+            raportów o awariach, danych zakupów i danych testerów TestFlight zależy od zasad Sentry, Apple i
+            RevenueCat.
+          </p>
+          <p>
+            Więcej informacji znajdziesz na stronie
+            <a href="../delete-account/">Usuwanie konta</a>.
+          </p>
+          <h2 id="rights">Twoje prawa</h2>
+          <p>
+            W aplikacji możesz przeglądać i edytować swoje dane oraz w każdej chwili usunąć konto w sekcji
+            Profil → Dane osobowe → Usuń konto. W zależności od miejsca zamieszkania możesz też mieć prawo do
+            kopii danych, ich sprostowania, ograniczenia przetwarzania, przenoszenia danych lub sprzeciwu
+            wobec przetwarzania. Napisz na
+            <a href="mailto:support@loamspend.com">support@loamspend.com</a>. W UE możesz również złożyć skargę do organu ochrony danych osobowych (w Polsce do Prezesa Urzędu
+            Ochrony Danych Osobowych).
+          </p>
+          <h2 id="children">Dane dzieci</h2>
+          <p>
+            Jeśli masz pytania dotyczące danych dziecka w Loam, napisz na
+            <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
+          </p>
+          <h2 id="changes">Zmiany</h2>
+          <p>Data na początku strony wskazuje ostatnią aktualizację tej polityki.</p>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <a class="contact" href="mailto:support@loamspend.com">Napisz do nas</a>
+      <span>Kacper Zabłudowski / KPR's Lab</span>
+    </footer>
+  </body>
+</html>
