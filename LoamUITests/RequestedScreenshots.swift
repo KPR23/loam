@@ -93,6 +93,25 @@ enum RequestedScreens {
             test.closeForm()
             test.settle(1)
         },
+        // A number field selects its value when editing starts; both handles have to show in full.
+        "number-selection": { test in
+            let row = try test.ownSplitExpenseRow()
+            test.openMenu(of: row).tap()
+            let percent = test.app.segmentedControls.buttons["Percent"].firstMatch
+            XCTAssertTrue(percent.waitForExistence(timeout: 5), "Percent is missing")
+            for (method, name) in [("Percent", "number-selection-percent"), ("Amounts", "number-selection-amount")] {
+                let segment = test.app.segmentedControls.buttons[method].firstMatch
+                test.scrollToUpperPart(segment)
+                segment.tap()
+                test.settle(1)
+                let fields = test.app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH %@", "0"))
+                fields.element(boundBy: 0).tap()
+                test.settle(1.5)
+                try test.capture(name)
+            }
+            test.closeForm()
+            test.settle(1)
+        },
         "ask-loam": { test in
             let bar = test.app.buttons["Ask Loam"].firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 5), "Ask Loam bar is missing")
