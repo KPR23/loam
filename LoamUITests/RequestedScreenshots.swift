@@ -595,8 +595,36 @@ enum RequestedScreens {
             test.app.buttons["Record repayment"].firstMatch.tap()
             test.settle(2)
             try test.capture("repayment")
+            // Paying more than is owed: the caption says who owes the rest.
+            let amount = test.app.textFields.firstMatch
+            let typed = (amount.value as? String) ?? ""
+            let whole = Int(typed.prefix { $0.isNumber }) ?? 0
+            amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + "\(whole + 1)")
+            test.settle(1)
+            try test.capture("repayment-overpaid")
             test.app.buttons["Cancel"].firstMatch.tap()
             test.settle(1)
+            test.swipeBack()
+        },
+        // Records it for real, so what follows sees a changed balance.
+        "repayment-recorded": { test in
+            test.tab("Balances").tap()
+            test.settle(2)
+            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS 'Philip'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "Seeded balance with 'Philip' is missing")
+            row.tap()
+            test.settle(1.5)
+            test.app.buttons["Record repayment"].firstMatch.tap()
+            test.settle(2)
+            let amount = test.app.textFields.firstMatch
+            let typed = (amount.value as? String) ?? ""
+            let whole = Int(typed.prefix { $0.isNumber }) ?? 0
+            amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + "\(whole + 1)")
+            let save = test.app.buttons.matching(identifier: "Record repayment").allElementsBoundByIndex.last { $0.isHittable }
+            try XCTUnwrap(save, "The sheet has no button to save").tap()
+            XCTAssertTrue(test.app.buttons["Cancel"].waitForNonExistence(timeout: 10), "The repayment was not saved")
+            test.settle(2)
+            try test.capture("repayment-recorded")
             test.swipeBack()
         },
     ]
