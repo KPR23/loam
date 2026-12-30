@@ -202,6 +202,17 @@ final class UpdatingToastTests: XCTestCase {
         XCTAssertFalse(committed)
     }
 
+    func testToastsWithAnActionStaySevenSeconds() {
+        center.show(.undoable("Deleted", undo: {}, commit: {}))
+        XCTAssertEqual(center.currentDuration, 7)
+
+        center.showError("Couldn't save", action: Toast.Action(title: "Retry") {})
+        XCTAssertEqual(center.currentDuration, 7)
+
+        center.showError("Couldn't save the photo")
+        XCTAssertEqual(center.currentDuration, 4)
+    }
+
     func testItCanBeSwipedAway() throws {
         center.setUpdating(true)
 
