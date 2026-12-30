@@ -512,6 +512,15 @@ enum RequestedScreens {
             test.closeSheet(titled: ["Edit split", "Split expense"])
             test.closeSheet(titled: ["Details"])
         },
+        // The Undo toast over the expense's details, at the bottom of the sheet.
+        "toast-over-sheet": { test in
+            try test.openActionOverDetails(["Edit split", "Split expense"])
+            test.app.buttons["Save"].firstMatch.tap()
+            let toast = test.app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Split updated", "Expense split"])).firstMatch
+            XCTAssertTrue(toast.waitForExistence(timeout: 5), "The Undo toast is missing")
+            try test.capture("toast-over-sheet", isBrief: true)
+            test.closeSheet(titled: ["Details"])
+        },
         "friend-remove": { test in
             test.openProfile()
             test.openProfileRow("Friends")

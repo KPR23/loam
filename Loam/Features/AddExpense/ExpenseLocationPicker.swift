@@ -101,6 +101,7 @@ private struct PlacePickerSheet: View {
             .safeAreaInset(edge: .bottom) {
                 if let selected = search.selectedLocation {
                     selectedBanner(selected)
+                        .keepsToastsAbove()
                 }
             }
         }

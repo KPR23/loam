@@ -325,6 +325,7 @@ struct ExpenseDetailSheet: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let pendingActions {
                     pendingActionsBar(pendingActions)
+                        .keepsToastsAbove()
                 }
             }
             .onChange(of: expenseStore.knownExpense(id: initialExpense.id), initial: true) { _, latest in

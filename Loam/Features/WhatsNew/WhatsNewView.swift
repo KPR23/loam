@@ -55,6 +55,7 @@ struct WhatsNewView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
             .background(HomeTheme.background)
+            .keepsToastsAbove()
         }
         .background(HomeTheme.background)
         .presentationDetents([.large])

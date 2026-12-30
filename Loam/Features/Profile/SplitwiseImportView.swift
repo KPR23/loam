@@ -113,7 +113,7 @@ struct SplitwiseImportView: View {
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.commaSeparatedText, .plainText]) { picked in
             load(picked)
         }
-        .safeAreaInset(edge: .bottom) { importBar }
+        .safeAreaInset(edge: .bottom) { importBar.keepsToastsAbove() }
         .errorToast($error)
         .proPaywall(isPresented: $showsPaywall, source: "splitwise_import")
         .task { await connectionStore.refresh(userId: authSession.userId) }

@@ -482,7 +482,7 @@ private struct AskLoamAccessory: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Ask Loam AI")
-        .keepsToastsAbove()
+        .keepsToastsAbove(isInTabBar: placement == .inline)
     }
 }
 #endif
