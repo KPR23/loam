@@ -14,23 +14,15 @@ em:before { content:""; position:absolute; inset:auto 0 6% 0; height:.17em; back
 small { display:block; margin-top:.8rem; color:var(--muted); font-size:.86rem; }
 .visual { position:relative; display:grid; place-items:center; container-type:inline-size; }
 .visual:before { content:""; position:absolute; width:100%; aspect-ratio:1; background:var(--coral); border-radius:50%; }
-.phone { position:relative; width:56cqw; padding: 3cqw 2.5cqw; background:#f3f3f7; border:.95cqw solid #141314; box-shadow:0 0 0 .45cqw #767371,0 5cqw 8cqw -2cqw #35130e50; border-radius:8cqw; transform:rotate(5deg); font:600 2.4cqw/1.2 system-ui; }
-.status { display:flex; justify-content:space-between; margin:0 3cqw; font-size:2cqw; }
-.status:after { content:""; position:absolute; top:1.8cqw; left:34%; width:32%; height:4.5cqw; border-radius:4cqw; background:#121212; }
-.month,.today { color:#65636a; margin:9cqw 1cqw 1cqw; }
-.phone strong { font:750 10cqw/1 var(--heading); letter-spacing:-.05em; }
-.today { margin-top:6cqw; margin-bottom:2cqw; }
-.items,.balance { background:white; border-radius:3.3cqw; padding:0 2cqw; }
-.items div,.balance { display:flex; align-items:center; gap:1.4cqw; height:10cqw; }
-.items div+div { border-top:1px solid #eeedf0; }
-.items svg,.balance i { width:6cqw; height:6cqw; border-radius:50%; background:#ffeddc; padding:1.35cqw; fill:none; stroke:#b6460b; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.items div:nth-child(2) svg { background:#def6df; stroke:#126344; }
-.items div:nth-child(3) svg { background:#f7d8ec; stroke:#401e4a; }
-.phone b { margin-left:auto; font-variant-numeric:tabular-nums; }
-.balance { margin-top:2cqw; }
-.balance i { font-style:normal; text-align:center; background:#1479f7; color:white; }
-.balance b { color:#157949; }
-.plus { margin:5cqw auto 0; width:8cqw; background:#1479f7; color:white; border-radius:50%; font:500 6cqw/8cqw system-ui; text-align:center; }
+.phone {
+  position: relative;
+  width: 52cqw;
+  height: auto;
+  border: 1cqw solid #141314;
+  border-radius: 8cqw;
+  box-shadow: 0 0 0 .45cqw #767371, 0 5cqw 8cqw -2cqw #35130e50;
+  transform: rotate(5deg);
+}
 .split { padding:clamp(1.5rem,5vw,5rem); background:#123e39; color:var(--cream); border-radius:2.5rem; grid-template-columns:1fr 1.1fr; gap:6%; }
 .split h2 { font-size:clamp(2.5rem,5vw,4rem); }
 .shares { display:flex; justify-content:space-between; container-type:inline-size; color:#123e39; }
