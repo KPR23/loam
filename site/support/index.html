@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Support — Loam</title>
+    <title>Common questions — Loam</title>
     <meta name="description" content="Support and contact for the Loam iOS app by KPR's Lab." />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="../favicon-16.png" sizes="16x16" type="image/png" />
@@ -12,44 +12,54 @@
     <link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="../styles.css" />
+    <script defer src="../language.js"></script>
   </head>
   <body>
     <header>
       <a class="brand" href="../"><img src="../loam.svg" alt="Loam" /></a>
-      <a class="contact" href="mailto:support@loamspend.com">Email support</a>
+      <nav class="language" aria-label="Language">
+        <a lang="en" hreflang="en" aria-label="English" href="../support/" aria-current="page">EN</a>
+        <a lang="pl" hreflang="pl" aria-label="Polski" href="../pl/support/">PL</a>
+      </nav>
     </header>
     <main>
+      <a class="nav-back" href="../">← Help &amp; support</a>
       <h1>Common questions</h1>
+      <h2>Sharing expenses</h2>
       <details>
         <summary>How do I share expenses with someone?</summary>
         <p>
-          Go to <strong>Profile → Friends</strong>. Choose “Share my code” to invite someone or
-          “Enter a code” to accept their invitation. You can invite your first friend for free.
-          Once you have a connection, sending more invitations requires Loam Pro. Entering someone
-          else’s code is always free.
-        </p>
-        <p>
-          Add an expense and select who shares it. By default, friends review their shares before
-          they count toward your balance. Shares for people without accounts are accepted automatically,
-          as are zero shares for people who didn’t pay for the expense.
-        </p>
-        <p>
-          Turning on “Auto-accept expenses” in Profile → Settings immediately accepts all your pending
-          shares as well as future ones. Turning it off doesn’t undo previous approvals.
+          Go to
+          <strong>Profile → Friends</strong>. Choose “Share my code” to invite someone or “Enter a code” to accept their invitation. You can
+          invite your first friend for free. Once you have a connection, sending more invitations requires
+          Loam Pro. Entering someone else’s code is free.
         </p>
       </details>
       <details>
+        <summary>When does a split affect my balance?</summary>
+        <p>
+          Add an expense and select who shares it. By default, friends review their shares before they count
+          toward your balance. Shares for people without accounts are accepted automatically, as are zero
+          shares for people who didn’t pay for the expense.
+        </p>
+        <p>
+          Turning on “Auto-accept expenses” in Profile → Settings immediately accepts all your pending shares
+          as well as future ones. Turning it off doesn’t undo previous approvals.
+        </p>
+      </details>
+      <h2>Loam Pro</h2>
+      <details>
         <summary>How do I restore Loam Pro on a new device?</summary>
         <p>
-          Sign in to the same Loam account. If Pro isn’t active, check that you’re using the Apple
-          Account you purchased with, open Loam Pro and tap Restore Purchases.
+          Sign in to the same Loam account. If Pro isn’t active, check that you’re using the Apple Account you
+          purchased with, open Loam Pro and tap Restore Purchases.
         </p>
       </details>
       <details>
         <summary>How do I cancel Loam Pro?</summary>
         <p>
-          Open Settings → your name → Subscriptions on your iPhone or iPad and cancel Loam Pro.
-          See <a href="https://support.apple.com/118428">Apple’s guide</a>.
+          Open Settings → your name → Subscriptions on your iPhone or iPad and cancel Loam Pro. See
+          <a href="https://support.apple.com/118428">Apple’s guide</a>.
         </p>
       </details>
       <details>
@@ -59,6 +69,7 @@
           <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.
         </p>
       </details>
+      <h2>Account</h2>
       <details>
         <summary>How do I delete my account?</summary>
         <p>
@@ -69,12 +80,13 @@
 
       <h2>Support and feedback</h2>
       <p>
-        Email <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
-        We usually reply within a few days. If you’re reporting a bug, include your device model and iOS version.
+        Email
+        <a href="mailto:support@loamspend.com">support@loamspend.com</a>. If you’re reporting a bug, include your device model and iOS version.
       </p>
-
-      <a class="nav-back" href="../">← Help &amp; support</a>
     </main>
-    <footer>Kacper Zabłudowski / KPR's Lab</footer>
+    <footer>
+      <a class="contact" href="mailto:support@loamspend.com">Email support</a>
+      <span>Kacper Zabłudowski / KPR's Lab</span>
+    </footer>
   </body>
 </html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Usuwanie konta — Loam</title>
+    <meta name="description" content="Jak usunąć konto Loam i swoje dane." />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="../../favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="icon" href="../../favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="../../favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="../../favicon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../../apple-touch-icon.png" sizes="180x180" />
+    <link rel="stylesheet" href="../../styles.css" />
+    <script defer src="../../language.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../"><img src="../../loam.svg" alt="Loam" /></a>
+      <nav class="language" aria-label="Język">
+        <a lang="en" hreflang="en" aria-label="English" href="../../delete-account/">EN</a>
+        <a lang="pl" hreflang="pl" aria-label="Polski" href="../../pl/delete-account/" aria-current="page">
+          PL
+        </a>
+      </nav>
+    </header>
+    <main>
+      <a class="nav-back" href="../">← Centrum pomocy</a>
+      <h1>Usuwanie konta</h1>
+      <p class="lede">Konto Loam i swoje dane możesz usunąć w aplikacji.</p>
+      <ul>
+        <li>
+          Otwórz Loam i wybierz
+          <strong>Profil → Dane osobowe → Usuń konto</strong>.
+        </li>
+        <li>Potwierdź decyzję przez „Zaloguj się przez Apple”.</li>
+        <li>Od razu stracisz dostęp do konta. Aplikacja pokaże, kiedy usuwanie dobiegnie końca.</li>
+      </ul>
+      <div class="article">
+        <nav class="contents" aria-label="Na tej stronie">
+          <strong>Na tej stronie</strong>
+          <a href="#removed">Co zostanie usunięte?</a>
+          <a href="#retained">Co pozostanie?</a>
+          <a href="#subscriptions">Subskrypcje</a>
+          <a href="#access">Nie masz dostępu do aplikacji?</a>
+        </nav>
+        <div>
+          <h2 id="removed">Co zostanie usunięte?</h2>
+          <p>
+            Loam usuwa dane profilu, zdjęcie, prywatne wydatki, harmonogramy wydatków cyklicznych i połączenia
+            ze znajomymi. Usuwa też wydatki i spłaty dotyczące wyłącznie Ciebie i dodanych przez Ciebie osób
+            bez konta. Wycofuje autoryzację logowania przez Apple i w tle wysyła do PostHog prośbę o usunięcie
+            danych analitycznych.
+          </p>
+          <p>
+            Loam odrzuca oczekujące udziały, które masz opłacić lub za które zapłacono z Twoich środków.
+            Wycofuje oczekujące zmiany zaproponowane przez Ciebie lub wymagające Twojej oceny. Zatrzymuje
+            harmonogramy innych osób, w których uczestniczysz.
+          </p>
+          <h2 id="retained">Co pozostanie?</h2>
+          <p>
+            Inni użytkownicy zachowują wspólne wydatki i spłaty, aby ich salda pozostały poprawne. Dotyczy to
+            też udziałów i spłat osób bez konta dodanych przez Ciebie. Zamiast Twojej nazwy i nazw tych osób
+            pojawi się „Usunięte konto”.
+          </p>
+          <p>
+            W bazie pozostaje techniczny identyfikator konta. Przez 30 dni od zakończenia operacji Loam
+            przechowuje zapis usunięcia konta, w tym identyfikator użytkownika Apple. Szczegóły znajdziesz w
+            <a href="../privacy/">polityce prywatności</a>.
+          </p>
+          <h2 id="subscriptions">Subskrypcje</h2>
+          <p>
+            Usunięcie konta nie anuluje subskrypcji Loam Pro. Aby ją anulować, na iPhonie lub iPadzie wybierz
+            Ustawienia → Twoje imię i nazwisko → Subskrypcje.
+          </p>
+          <h2 id="access">Nie masz dostępu do aplikacji?</h2>
+          <p>
+            Napisz na
+            <a href="mailto:support@loamspend.com">support@loamspend.com</a>. Usunięcie konta wymaga ponownego potwierdzenia przez Apple. Jeśli korzystasz z funkcji „Ukryj
+            mój adres e-mail”, możemy znać tylko adres pośredniczący Apple. Sam adres e-mail może więc nie
+            wystarczyć do rozpoznania konta.
+          </p>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <a class="contact" href="mailto:support@loamspend.com">Napisz do nas</a>
+      <span>Kacper Zabłudowski / KPR's Lab</span>
+    </footer>
+  </body>
+</html>

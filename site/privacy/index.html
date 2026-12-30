@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -12,241 +12,320 @@
     <link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="../styles.css" />
+    <script defer src="../language.js"></script>
   </head>
   <body>
     <header>
       <a class="brand" href="../"><img src="../loam.svg" alt="Loam" /></a>
-      <a class="contact" href="mailto:support@loamspend.com">Email support</a>
+      <nav class="language" aria-label="Language">
+        <a lang="en" hreflang="en" aria-label="English" href="../privacy/" aria-current="page">EN</a>
+        <a lang="pl" hreflang="pl" aria-label="Polski" href="../pl/privacy/">PL</a>
+      </nav>
     </header>
     <main>
-      <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: December 29, 2026</p>
-
-      <div class="panel">
-        <p>
-          Loam (“the App”) is provided by Kacper Zabłudowski / KPR's Lab (“we”), who is the controller of
-          the personal data described here. Contact:
-          <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
-        </p>
-        <p>
-          We do not sell personal data, show ads, or track you across other companies’ apps or websites.
-        </p>
-      </div>
-
-      <h2>What we collect</h2>
-      <div class="panel">
-        <ul>
-          <li><strong>Account.</strong> Sign in with Apple gives us a unique Apple user identifier. We also
-            request your full name and email address, which may be an Apple private relay address.
-            We save the name Apple provides with your account and use it as your initial display name.
-            If no name is available, we may use the part of your email address before the @ sign.</li>
-          <li><strong>Profile.</strong> You can change your display name and add a photo or an avatar made
-            with an emoji, symbol or Memoji. Only the picture you choose is uploaded.</li>
-          <li><strong>Receipt photos (optional, off until you agree).</strong> When you scan a receipt, it is read
-            on your device. If you also choose to read receipts with AI, the photo is sent to our server and
-            from there to Google’s Gemini model, which returns the shop, date, total and items. We do not store
-            the photo, only how many you sent that day, to apply a daily limit. Google may keep it for a limited time to detect abuse and does not use it to improve its
-            products.</li>
-          <li><strong>Expenses.</strong> Amounts, currencies, merchants, categories, titles, notes, dates,
-            recurring schedules and refunds. For individual items we save the name, amount, quantity,
-            who shares the item and whether it came from a scan. We also store your custom categories,
-            which categories you hide and their order.</li>
-          <li><strong>Places.</strong> Older expenses may still include a place you saved (name, address
-            and coordinates). The current App doesn’t ask for your location or search for nearby places.</li>
-          <li><strong>Shared balances.</strong> Your connections with other Loam users, expenses you split
-            with them, their acceptance of those splits (or your choice to accept them automatically),
-            repayments, proposed edits and a history of changes.</li>
-          <li><strong>People without an account.</strong> If you add someone who doesn’t use Loam, the name
-            you give them and the expenses and repayments involving them. Their name and share are visible
-            to other participants in a group expense.</li>
-          <li><strong>Notifications.</strong> If you allow notifications, Apple issues a push token for your
-            device. We store it with your account, together with your notification choices, only to deliver
-            alerts about your Activity. Choose which alerts to receive in Profile → Settings → Notifications.
-            To stop them on a device, turn off notifications in its settings or sign out.</li>
-          <li><strong>Purchases.</strong> Your Loam Pro subscription status and purchase history. Payments are
-            processed by Apple; we never receive your payment details.</li>
-        </ul>
-      </div>
-
-      <h2>Other ways to add expenses</h2>
-      <div class="panel">
-        <p>
-          You can add expenses with Siri or Shortcuts. If you set up the Apple Pay automation, it passes
-          the amount, currency, merchant and optionally a category to Loam, not your card details.
-        </p>
-        <p>
-          On supported devices, Apple’s on-device model can correct the merchant name or category.
-          Loam saves which fields it corrected and the history of those changes. “Smart Apple Pay
-          suggestions” is on by default. You can turn it off in Profile → Settings.
-        </p>
-        <p>
-          If you import from Splitwise, Loam reads the CSV file on your device and saves the imported
-          expenses, repayments and any people you add without an account.
-        </p>
-      </div>
-
-      <h2>Diagnostics and usage statistics</h2>
-      <div class="panel">
-        <p>
-          <strong>Crash reports.</strong> Sentry receives technical diagnostics such as device model,
-          system and app versions and stack traces. These reports aren’t linked to your account.
-          You can turn off “Send crash reports” in Profile → Settings.
-        </p>
-        <p>
-          <strong>Optional usage analytics.</strong> We send events to PostHog only if you agree after
-          signing in or turn on “Share usage analytics” in Profile → Settings. Events use your random
-          account ID, not your name or email. They include device model, system and app versions,
-          regional settings and the following activity:
-        </p>
-        <ul>
-          <li>Installing, updating, opening or backgrounding the App, which onboarding pages you saw,
-            when you reached them and whether you skipped onboarding.</li>
-          <li>Creating an expense, whether it was shared or recurring, the participant count and how you
-            added it (in the App, Siri or Apple Pay). For your first expense we also record how many
-            hours passed since installation, whether you shared it and how you added it.</li>
-          <li>Recording a repayment, creating an invitation, connecting with a friend, and whether and how
-            you answered the notification prompt after your first shared expense or connection.</li>
-          <li>Opening Loam Pro, which screen you opened it from and closing it without buying.</li>
-          <li>Opening the Apple Pay introduction, progressing through setup and running the automation,
-            including whether it added a payment, asked first, skipped it or failed.</li>
-        </ul>
-        <p>
-          We don’t record your screen or automatically track screen views. Analytics never include
-          amounts, descriptions, names or locations.
-        </p>
-        <p>
-          <strong>Apple Pay diagnostics.</strong> With crash reports enabled, each automation run leaves
-          its mode and result in the diagnostic trail for Sentry. If an amount is unusable or a payment
-          fails to log, Sentry (crash reports) and PostHog (optional analytics) can each receive extra
-          details under their respective settings: the type of amount problem, currency code, whether a
-          merchant was supplied, regional settings and whether the device was locked. These diagnostics
-          don’t include the amount, merchant name or card details.
-        </p>
-        <p>
-          <strong>Internal account counts.</strong> Even when optional analytics are off, we use existing
-          records of sign-ins, session refreshes and non-recurring expenses to count active accounts.
-          Only the service operator can access these per-account records and totals. We don’t send
-          these statistics to PostHog.
-        </p>
-      </div>
-
-      <h2>Why we use it</h2>
-      <div class="panel">
-        <ul>
-          <li>To provide the App: store and sync your expenses, calculate balances and share split expenses
-            with the people involved (performance of our contract with you).</li>
-          <li>To provide and verify Loam Pro (performance of contract).</li>
-          <li>To find and fix crashes and errors (our legitimate interest in a reliable app).</li>
-          <li>To count new and active accounts internally, independently of optional analytics.</li>
-          <li>To understand usage and improve the App with PostHog, only if you opt in. Withdraw consent
-            at any time in Profile → Settings → Share usage analytics.</li>
-          <li>To read receipt photos with AI, only if you agree (your consent, which you can withdraw at any time
-            in Profile → Settings).</li>
-          <li>To answer your support emails.</li>
-        </ul>
-      </div>
-
-      <h2>Who can see your data</h2>
-      <div class="panel">
-        <p>
-          Only you see your private expenses. Anyone who enters your valid invitation code can see
-          your display name before connecting. Once connected, friends can see your name and profile
-          picture even before you split an expense, and your balance with them.
-        </p>
-        <p>
-          Everyone on a shared expense can see the expense, including participants’ names and shares
-          and the creator’s category, even a custom one. Participants don’t have to be friends with
-          each other. Only friends see your profile picture, and a custom category you assign just to
-          your own share is private. Removing a friend doesn’t remove your name from past shared expenses.
-        </p>
-        <p>
-          Expenses involving only you and people you added without accounts are private to you.
-          If another Loam user shares an expense with one of those people, a balance can arise between
-          them. You and that user can see the balance, and that user can record a repayment.
-        </p>
-        <p>We use these service providers, who process data on our behalf:</p>
-        <ul>
-          <li><a href="https://supabase.com/privacy">Supabase</a> — account, database and file storage.</li>
-          <li><a href="https://policies.google.com/privacy">Google</a> — reading receipt photos with the Gemini API,
-            only if you turn it on.</li>
-          <li><a href="https://www.revenuecat.com/privacy">RevenueCat</a> — subscription management.</li>
-          <li><a href="https://sentry.io/privacy/">Sentry</a> — crash and error reporting (EU region).</li>
-          <li><a href="https://posthog.com/privacy">PostHog</a> — optional usage analytics (EU region).</li>
-          <li><a href="https://www.apple.com/legal/privacy/">Apple</a> — Sign in with Apple, in-app purchases,
-            TestFlight invitations and push notification delivery. Alerts sent through Apple’s push
-            service can include names, expense titles and repayment amounts.</li>
-        </ul>
-        <p>
-          To convert expenses in other currencies, the App downloads daily European Central Bank exchange
-          rates from <a href="https://frankfurter.dev">Frankfurter</a>, a free public service. These requests
-          ask only for the rates of a date range and include no account details or expense data; like any
-          website, the service can see your device’s IP address.
-        </p>
-        <p>
-          “Give feedback” in Profile opens an email addressed to
-          <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
-        </p>
-        <p>
-          Some providers may process data outside the European Economic Area. Where they do, transfers rely
-          on appropriate safeguards such as the EU Standard Contractual Clauses.
-        </p>
-      </div>
-
-      <h2>How long we keep it</h2>
-      <div class="panel">
-        <p>
-          We keep your data while your account exists. Deleting your account removes your profile details,
-          picture, private expenses, recurring schedules and connections and revokes your Apple sign-in.
-          We also remove records involving only you and people you added without accounts. PostHog erases
-          your usage data in the background, which can take a few days.
-        </p>
-        <p>
-          Other users keep shared expenses and repayments so their balances stay correct. Your name and
-          the names of people you added without accounts are replaced with “Deleted user”. Pending shares
-          involving you as payer or recipient are declined, pending edits you proposed or had to review
-          are withdrawn, and other users’ recurring schedules that include you stop.
-        </p>
-        <p>
-          A technical account ID remains in the database. We keep the deletion record, including your
-          Apple user identifier, for 30 days after completion. Crash reports expire under Sentry’s
-          retention period. Purchase records may be retained by Apple and RevenueCat as required for
-          accounting and tax purposes.
-        </p>
-        <p>
-          Apple keeps TestFlight tester details under its own privacy policy.
-        </p>
-        <p>
-          See <a href="../delete-account/">Delete Your Account</a> for details.
-        </p>
-      </div>
-
-      <h2>Your rights</h2>
-      <div class="panel">
-        <p>
-          You can access and edit your data in the App and delete your account at any time from
-          Profile → Personal details → Delete account. Depending on where you live, you may also have the
-          right to request a copy of your data, correction, restriction, portability, or to object to
-          processing. Email <a href="mailto:support@loamspend.com">support@loamspend.com</a> and we will respond
-          within 30 days. If you are in the EU, you may also lodge a complaint with your data protection
-          authority (in Poland, the President of the Personal Data Protection Office, UODO).
-        </p>
-      </div>
-
-      <h2>Children</h2>
-      <div class="panel">
-        <p>Loam is not directed to children under 13, and we do not knowingly collect their data.</p>
-      </div>
-
-      <h2>Changes</h2>
-      <div class="panel">
-        <p>
-          If this policy changes, we will update the date above and, for significant changes, let you know
-          in the App.
-        </p>
-      </div>
-
       <a class="nav-back" href="../">← Help &amp; support</a>
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: December 30, 2026</p>
+
+      <div class="panel">
+        <p>
+          Loam (“the App”) is provided by Kacper Zabłudowski / KPR's Lab (“we”), who is the controller of the
+          personal data described here. Contact:
+          <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
+        </p>
+        <p>This help site stores your language choice in your browser when you switch languages.</p>
+      </div>
+      <div class="article">
+        <nav class="contents" aria-label="On this page">
+          <strong>On this page</strong>
+          <a href="#data">What we collect</a>
+          <a href="#expenses">Other ways to add expenses</a>
+          <a href="#diagnostics">Diagnostics and usage statistics</a>
+          <a href="#purposes">Why we use it</a>
+          <a href="#sharing">Who can see your data</a>
+          <a href="#retention">How long we keep it</a>
+          <a href="#rights">Your rights</a>
+          <a href="#children">Children</a>
+          <a href="#changes">Changes</a>
+        </nav>
+        <div>
+          <h2 id="data">What we collect</h2>
+          <div class="panel">
+            <ul>
+              <li>
+                <strong>Account.</strong>
+                Sign in with Apple gives us a unique Apple user identifier. We also request your full name and
+                email address, which may be an Apple private relay address. We save the name Apple provides
+                with your account and use it as your initial display name. If no name is available, we may use
+                the part of your email address before the @ sign.
+              </li>
+              <li>
+                <strong>Profile.</strong>
+                You can change your display name and add a photo or an avatar made with an emoji, symbol or
+                Memoji. Only the picture you choose is uploaded.
+              </li>
+              <li>
+                <strong>Receipt photos (optional, off until you agree).</strong>
+                When you scan a receipt, it is read on your device. If you also choose to read receipts with
+                AI, the photo is sent to our server and from there to Google’s Gemini model, which returns the
+                shop, date, total and items. Loam counts scans per account to apply a daily limit. Google may
+                retain photos or use them to improve its models, depending on the
+                <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>
+                that apply. To keep scans on your device, turn off “Read receipts with AI” in Profile →
+                Settings.
+              </li>
+              <li>
+                <strong>Expenses.</strong>
+                Amounts, currencies, merchants, categories, titles, notes, dates, recurring schedules and
+                refunds. For individual items we save the name, amount, quantity, who shares the item and
+                whether it came from a scan. We also store your custom categories, which categories you hide
+                and their order.
+              </li>
+              <li>
+                <strong>Places.</strong>
+                Older expenses may still include a place you saved (name, address and coordinates). The
+                current App doesn’t ask for your location or search for nearby places.
+              </li>
+              <li>
+                <strong>Shared balances.</strong>
+                Your connections with other Loam users, expenses you split with them, their acceptance of
+                those splits (or your choice to accept them automatically), repayments, proposed edits and a
+                history of changes.
+              </li>
+              <li>
+                <strong>People without an account.</strong>
+                If you add someone who doesn’t use Loam, the name you give them and the expenses and
+                repayments involving them. Their name and share are visible to other participants in a group
+                expense.
+              </li>
+              <li>
+                <strong>Notifications.</strong>
+                If you allow notifications, Apple issues a push token for your device. We store it with your
+                account, together with your notification choices, only to deliver alerts about your Activity.
+                Choose which alerts to receive in Profile → Settings → Notifications. To stop them on a
+                device, turn off notifications in its settings or sign out.
+              </li>
+              <li>
+                <strong>Purchases.</strong>
+                Your Loam Pro subscription status and purchase history. Payments are processed by Apple; Loam
+                receives subscription information without your card details.
+              </li>
+            </ul>
+          </div>
+
+          <h2 id="expenses">Other ways to add expenses</h2>
+          <div class="panel">
+            <p>
+              You can add expenses with Siri or Shortcuts. If you set up the Apple Pay automation, it passes
+              the amount, currency, merchant and optionally a category to Loam, not your card details.
+            </p>
+            <p>
+              On supported devices, Apple’s on-device model can correct the merchant name or category. Loam
+              saves which fields it corrected and the history of those changes. “Smart Apple Pay suggestions”
+              is on by default. You can turn it off in Profile → Settings.
+            </p>
+            <p>
+              If you import from Splitwise, Loam reads the CSV file on your device and saves the imported
+              expenses, repayments and any people you add without an account.
+            </p>
+          </div>
+
+          <h2 id="diagnostics">Diagnostics and usage statistics</h2>
+          <div class="panel">
+            <p>
+              <strong>Crash reports.</strong>
+              Sentry receives technical diagnostics such as device model, system and app versions and stack
+              traces. These reports aren’t linked to your account. You can turn off “Send crash reports” in
+              Profile → Settings.
+            </p>
+            <p>
+              <strong>Optional usage analytics.</strong>
+              We send events to PostHog only if you agree after signing in or turn on “Share usage analytics”
+              in Profile → Settings. Events use your random account ID, not your name or email. They include
+              device model, system and app versions, regional settings and the following activity:
+            </p>
+            <ul>
+              <li>
+                Installing, updating, opening or backgrounding the App, which onboarding pages you saw, when
+                you reached them and whether you skipped onboarding.
+              </li>
+              <li>
+                Creating an expense, whether it was shared or recurring, the participant count and how you
+                added it (in the App, Siri or Apple Pay). For your first expense we also record how many hours
+                passed since installation, whether you shared it and how you added it.
+              </li>
+              <li>
+                Recording a repayment, creating an invitation, connecting with a friend, and whether and how
+                you answered the notification prompt after your first shared expense or connection.
+              </li>
+              <li>Opening Loam Pro, which screen you opened it from and closing it without buying.</li>
+              <li>
+                Opening the Apple Pay introduction, progressing through setup and running the automation,
+                including whether it added a payment, asked first, skipped it or failed.
+              </li>
+            </ul>
+            <p>
+              We don’t record your screen or automatically track screen views. These events exclude amounts,
+              descriptions, names or locations.
+            </p>
+            <p>
+              <strong>Apple Pay diagnostics.</strong>
+              With crash reports enabled, each automation run leaves its mode and result in the diagnostic
+              trail for Sentry. If an amount is unusable or a payment fails to log, Sentry (crash reports) and
+              PostHog (optional analytics) can each receive extra details under their respective settings: the
+              type of amount problem, currency code, whether a merchant was supplied, regional settings and
+              whether the device was locked. These diagnostics don’t include the amount, merchant name or card
+              details.
+            </p>
+            <p>
+              <strong>Internal account counts.</strong>
+              Even when optional analytics are off, we use existing records of sign-ins, session refreshes and
+              non-recurring expenses to count active accounts. Only the service operator can access these
+              per-account records and totals. We don’t send these statistics to PostHog.
+            </p>
+          </div>
+
+          <h2 id="purposes">Why we use it</h2>
+          <div class="panel">
+            <ul>
+              <li>
+                To provide the App: store and sync your expenses, calculate balances and share split expenses
+                with the people involved (performance of our contract with you).
+              </li>
+              <li>To provide and verify Loam Pro (performance of contract).</li>
+              <li>To find and fix crashes and errors (our legitimate interest in a reliable app).</li>
+              <li>To count new and active accounts internally, independently of optional analytics.</li>
+              <li>
+                To understand usage and improve the App with PostHog, only if you opt in. Withdraw consent at
+                any time in Profile → Settings → Share usage analytics.
+              </li>
+              <li>
+                To read receipt photos with AI, only if you agree (your consent, which you can withdraw at any
+                time in Profile → Settings).
+              </li>
+              <li>To answer your support emails.</li>
+            </ul>
+          </div>
+
+          <h2 id="sharing">Who can see your data</h2>
+          <div class="panel">
+            <p>
+              Only you see your private expenses. Anyone who enters your valid invitation code can see your
+              display name before connecting. Once connected, friends can see your name and profile picture
+              even before you split an expense, and your balance with them.
+            </p>
+            <p>
+              Everyone on a shared expense can see the expense, including participants’ names and shares and
+              the creator’s category, even a custom one. Participants don’t have to be friends with each
+              other. Only friends see your profile picture, and a custom category you assign just to your own
+              share is private. Removing a friend doesn’t remove your name from past shared expenses.
+            </p>
+            <p>
+              Expenses involving only you and people you added without accounts are private to you. If another
+              Loam user shares an expense with one of those people, a balance can arise between them. You and
+              that user can see the balance, and that user can record a repayment.
+            </p>
+            <p>Loam uses the following services.</p>
+            <ul>
+              <li>
+                <a href="https://supabase.com/privacy">Supabase</a>
+                — account, database and file storage.
+              </li>
+              <li>
+                <a href="https://policies.google.com/privacy">Google</a>
+                — reading receipt photos with the Gemini API, only if you turn it on.
+              </li>
+              <li>
+                <a href="https://www.revenuecat.com/privacy">RevenueCat</a>
+                — subscription management.
+              </li>
+              <li>
+                <a href="https://sentry.io/privacy/">Sentry</a>
+                — crash and error reporting.
+              </li>
+              <li>
+                <a href="https://posthog.com/privacy">PostHog</a>
+                — optional usage analytics.
+              </li>
+              <li>
+                <a href="https://www.apple.com/legal/privacy/">Apple</a>
+                — Sign in with Apple, in-app purchases, TestFlight invitations and push notification delivery.
+                Alerts sent through Apple’s push service can include names, expense titles and repayment
+                amounts.
+              </li>
+            </ul>
+            <p>
+              To convert expenses in other currencies, the App downloads daily European Central Bank exchange
+              rates from
+              <a href="https://frankfurter.dev">Frankfurter</a>, a free public service. These requests ask only for the rates of a date range and include no
+              account details or expense data; like any website, the service can see your device’s IP address.
+            </p>
+            <p>
+              “Give feedback” in Profile opens an email addressed to
+              <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
+            </p>
+            <p>
+              Some providers may process data outside the European Economic Area. For details, see the
+              providers’ policies linked above.
+            </p>
+          </div>
+
+          <h2 id="retention">How long we keep it</h2>
+          <div class="panel">
+            <p>
+              We keep your data while your account exists. Deleting your account removes your profile details,
+              picture, private expenses, recurring schedules and connections and revokes your Apple sign-in.
+              We also remove records involving only you and people you added without accounts. Loam requests
+              deletion of your usage data from PostHog in the background.
+            </p>
+            <p>
+              Other users keep shared expenses and repayments so their balances stay correct. Your name and
+              the names of people you added without accounts are replaced with “Deleted user”. Pending shares
+              involving you as payer or recipient are declined, pending edits you proposed or had to review
+              are withdrawn, and other users’ recurring schedules that include you stop.
+            </p>
+            <p>
+              A technical account ID remains in the database. We keep the deletion record, including your
+              Apple user identifier, for 30 days after completion. The retention of crash reports, purchase
+              records and TestFlight details depends on the policies of Sentry, Apple and RevenueCat.
+            </p>
+            <p>
+              See
+              <a href="../delete-account/">Delete Your Account</a>
+              for details.
+            </p>
+          </div>
+
+          <h2 id="rights">Your rights</h2>
+          <div class="panel">
+            <p>
+              You can access and edit your data in the App and delete your account at any time from Profile →
+              Personal details → Delete account. Depending on where you live, you may also have the right to
+              request a copy of your data, correction, restriction, portability, or to object to processing.
+              Email
+              <a href="mailto:support@loamspend.com">support@loamspend.com</a>. If you are in the EU, you may also lodge a complaint with your data protection authority (in
+              Poland, the President of the Personal Data Protection Office, UODO).
+            </p>
+          </div>
+
+          <h2 id="children">Children</h2>
+          <div class="panel">
+            <p>
+              If you have questions about a child’s data in Loam, contact us at
+              <a href="mailto:support@loamspend.com">support@loamspend.com</a>.
+            </p>
+          </div>
+
+          <h2 id="changes">Changes</h2>
+          <div class="panel">
+            <p>The date above shows when this policy was last updated.</p>
+          </div>
+        </div>
+      </div>
     </main>
-    <footer>Kacper Zabłudowski / KPR's Lab</footer>
+    <footer>
+      <a class="contact" href="mailto:support@loamspend.com">Email support</a>
+      <span>Kacper Zabłudowski / KPR's Lab</span>
+    </footer>
   </body>
 </html>
