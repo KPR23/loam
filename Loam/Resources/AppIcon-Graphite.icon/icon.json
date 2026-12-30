@@ -1,0 +1,98 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:0.141176,0.113725,0.121569,1.000000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.141176,0.113725,0.121569,1.000000"
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "solid": "extended-gray:0.00000,1.00000"
+      }
+    },
+    {
+      "idiom": "watchOS",
+      "value": {
+        "solid": "srgb:0.141176,0.113725,0.121569,1.000000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "final.svg",
+          "name": "Loam",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.000000,0.976471,0.937255,1.000000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1.000000,0.976471,0.937255,1.000000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "extended-gray:1.00000,1.00000"
+              }
+            },
+            {
+              "idiom": "watchOS",
+              "value": {
+                "solid": "srgb:1.000000,0.976471,0.937255,1.000000"
+              }
+            }
+          ],
+          "position-specializations": [
+            {
+              "idiom": "square",
+              "value": {
+                "scale": 1.4453125,
+                "translation-in-points": [
+                  0,
+                  -72
+                ]
+              }
+            },
+            {
+              "idiom": "watchOS",
+              "value": {
+                "scale": 1.5234375,
+                "translation-in-points": [
+                  0,
+                  -105
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.12
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}
