@@ -273,7 +273,7 @@ private struct ProPaywallView: View {
         if let selected {
             VStack(spacing: 4) {
                 Text(headlinePrice(selected))
-                    .font(.title2.weight(.bold))
+                    .font(.system(.title2, design: .rounded).weight(.bold))
                     .contentTransition(.numericText())
                 Text(billingTerms(selected))
                     .font(.subheadline)
