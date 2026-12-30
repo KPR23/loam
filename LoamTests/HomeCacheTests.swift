@@ -27,11 +27,6 @@ final class HomeCacheTests: SlowStoreTestCase {
         await load.value
     }
 
-    func testTimeToFirstContentForASavedMonth() async throws {
-        try await saveCurrentMonth()
-        await timeToFirstContent("saved month, time to first content")
-    }
-
     func testTimeToFirstContentForAMonthNeverLoaded() async throws {
         _ = try await repository.create(expense(700, title: "Bread"))
         await timeToFirstContent("month never loaded, time to first content")
@@ -40,7 +35,10 @@ final class HomeCacheTests: SlowStoreTestCase {
     func testTimeToFirstContentForASavedMonthOf1000Expenses() async throws {
         let month = (1...1000).map { expense($0, title: "Expense \($0)") }
         try await saveCurrentMonth(month)
-        await timeToFirstContent("saved month of 1000 expenses, time to first content", fixedMonth: month)
+        await timeToFirstContent(
+            "saved month of 1000 expenses, time to first content",
+            hanging: Set(SlowExpenseRepository.Method.allCases), fixedMonth: month
+        )
     }
 
     func testTimeToFirstContentWhenNoRequestEverReturns() async throws {
