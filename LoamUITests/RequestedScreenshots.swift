@@ -348,6 +348,43 @@ enum RequestedScreens {
             try test.capture("pending-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
         },
+        // Needs `Scenario: multi-currency`: a private and a split expense in dollars, with złoty as the default currency.
+        "currency-details": { test in
+            for (title, name) in [("Lunch in New York", "currency-details"), ("Airport taxi", "currency-details-split")] {
+                let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 5), "The seeded expense '\(title)' is missing")
+                row.tap()
+                test.settle(1.5)
+                try test.capture(name)
+                test.closeSheet(titled: ["Details"])
+            }
+        },
+        "currency-edit": { test in
+            let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Lunch in New York")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "The seeded expense in dollars is missing")
+            row.tap()
+            test.chooseExpenseAction(["Edit"])
+            test.settle(1)
+            try test.capture("currency-edit")
+            test.closeSheet(titled: ["Edit expense"])
+            test.closeSheet(titled: ["Details"])
+        },
+        "currency-picker": { test in
+            test.app.buttons["Add expense"].firstMatch.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("42")
+            let currency = test.app.buttons["Currency"].firstMatch
+            XCTAssertTrue(currency.waitForExistence(timeout: 5), "The currency picker is missing")
+            currency.tap()
+            test.settle(1)
+            try test.capture("currency-picker")
+            test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "USD")).firstMatch.tap()
+            test.settle(1)
+            try test.capture("currency-picked")
+            test.closeForm()
+            test.settle(1)
+        },
         "expense-long-details": { test in
             // Seeded "Cinema night with the whole team ...": a title and merchant too long for one line.
             let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Cinema night with the whole team")).firstMatch
