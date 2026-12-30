@@ -548,11 +548,14 @@ private struct ProComparisonCard: View {
             GridRow {
                 Text("Features")
                     .frame(maxWidth: .infinity, alignment: .leading)
+                // The word sets the column's width: "Darmowy" is wider than the marks under it.
                 Text("Free")
-                    .frame(width: Self.columnWidth)
+                    .fixedSize()
+                    .frame(minWidth: Self.columnWidth)
                 Text("Pro")
                     .foregroundStyle(HomeTheme.accent)
-                    .frame(width: Self.columnWidth)
+                    .fixedSize()
+                    .frame(minWidth: Self.columnWidth)
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
