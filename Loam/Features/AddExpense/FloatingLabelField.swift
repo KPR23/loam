@@ -260,6 +260,8 @@ enum FieldTileMetrics {
     static let horizontalPadding: CGFloat = 16
     static let verticalPadding: CGFloat = 8
     static let spacing: CGFloat = 10
+    /// Between a field and the note under it.
+    static let noteSpacing: CGFloat = 6
     /// Between separate functions of a form, which space alone tells apart.
     static let groupSpacing: CGFloat = 28
     /// Footnote size next to body size.
@@ -334,6 +336,23 @@ extension View {
     /// Without it the list may start at an avatar's initials, or at the edge when the text is a `TextField`.
     func dividerStartsAfterLeading(width: CGFloat = ListMark.size, spacing: CGFloat = ListMark.spacing) -> some View {
         alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + width + spacing }
+    }
+
+    /// A line about a field, close under it and in line with its text, so the two read as one.
+    func fieldNote(_ note: LocalizedStringKey) -> some View { fieldNote(Text(note)) }
+
+    func fieldNote(_ note: Text) -> some View {
+        VStack(alignment: .leading, spacing: FieldTileMetrics.noteSpacing) {
+            self
+            note
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+        }
+        // Further from the next field than from its own.
+        .padding(.bottom, FieldTileMetrics.noteSpacing)
     }
 
     /// The rounded background of a field tile, with an accent ring while it is being edited.

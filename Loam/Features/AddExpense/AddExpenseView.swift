@@ -269,13 +269,10 @@ struct AddExpenseView: View {
                             RepeatFieldTile(schedule: $repeatSchedule, isPro: subscriptions.isPro) { showsPaywall = true }
                         }
                         if repeatSchedule.isRepeating {
-                            RepeatOptionFields(schedule: $repeatSchedule, startDate: spentAt)
-                            Text(repeatFooterText)
-                                .font(.footnote)
-                                .foregroundStyle(HomeTheme.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
-                                .padding(.bottom, 4)
+                            VStack(spacing: FieldTileMetrics.spacing) {
+                                RepeatOptionFields(schedule: $repeatSchedule, startDate: spentAt)
+                            }
+                            .fieldNote(Text(repeatFooterText))
                         }
                     }
 
