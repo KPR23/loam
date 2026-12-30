@@ -435,6 +435,7 @@ struct ExpenseDetailSheet: View {
                 Button("Mark as refund") {
                     onMarkRefunded?()
                 }
+                .keyboardShortcut(.defaultAction)
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(refundConfirmMessage)
@@ -956,6 +957,8 @@ private struct ExpenseActionsHost: ViewModifier {
                         expensePendingDelete = nil
                         handle(.split(expense))
                     }
+                    // Fills the button with the accent, so it doesn't look like Cancel. A tint on it is ignored.
+                    .keyboardShortcut(.defaultAction)
                 }
                 Button("Delete", role: .destructive) {
                     guard let expense = expensePendingDelete, let userId = authSession.userId else { return }
@@ -977,7 +980,7 @@ private struct ExpenseActionsHost: ViewModifier {
                     set: { if !$0 { expensePendingDelete = nil } }
                 )
             ) {
-                Button("Delete this occurrence only") {
+                Button("Delete this occurrence only", role: .destructive) {
                     deletePendingRecurringExpense(mode: .occurrenceOnly)
                 }
                 Button("Delete and stop repeating", role: .destructive) {

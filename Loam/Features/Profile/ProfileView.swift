@@ -1201,6 +1201,7 @@ private struct PersonalDetailsView: View {
         .alert("You have unsaved changes", isPresented: $showsDiscardConfirmation) {
             if canSave {
                 Button("Save") { save() }
+                    .keyboardShortcut(.defaultAction)
             }
             Button("Discard changes", role: .destructive) { dismiss() }
             Button("Cancel", role: .cancel) {}
