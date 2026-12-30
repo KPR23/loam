@@ -47,13 +47,13 @@ struct SplitExpenseSheet: View {
                     keptPartnerIds: Set(expense.shares.map(\.userId)).subtracting([myUserId]),
                     requiresPartner: true,
                     selectedPartnerUserIds: $draft.partnerIds,
-                    paidByUserId: Binding(
-                        get: { draft.payer(myUserId: myUserId) },
-                        set: { draft.paidBy = $0 }
-                    ),
                     showsPaywall: $showsPaywall,
                     showsAddFriend: $showsAddFriend
                 )
+
+                if draft.isSplit {
+                    Section { PaidByRow(draft: $draft, myUserId: myUserId, partners: splitPartners) }
+                }
 
                 ExpenseItemsSection(
                     totalMinor: expense.amountMinor,

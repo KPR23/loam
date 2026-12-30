@@ -64,6 +64,35 @@ enum RequestedScreens {
             test.closeForm()
             test.settle(1)
         },
+        "paid-by": { test in
+            test.app.buttons["Add expense"].firstMatch.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("42")
+            test.app.buttons["Add details"].tap()
+            test.settle(1)
+            let people = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "People")).firstMatch
+            for _ in 0..<3 where !people.isHittable { test.app.swipeUp() }
+            people.tap()
+            let philip = test.app.buttons["Philip"].firstMatch
+            XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
+            philip.tap()
+            test.app.navigationBars.buttons.element(boundBy: 0).tap()
+            test.settle(1)
+            let paidBy = test.app.buttons["Paid by"].firstMatch
+            XCTAssertTrue(paidBy.waitForExistence(timeout: 5), "Paid by is missing from the form")
+            try test.capture("paid-by")
+            paidBy.tap()
+            test.settle(1)
+            try test.capture("paid-by-menu")
+            test.app.buttons["Philip"].firstMatch.tap()
+            test.settle(1)
+            XCTAssertEqual(paidBy.value as? String, "Philip")
+            test.app.navigationBars.buttons.element(boundBy: 0).tap()
+            test.settle(1)
+            test.closeForm()
+            test.settle(1)
+        },
         "ask-loam": { test in
             let bar = test.app.buttons["Ask Loam AI"].firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 5), "Ask Loam bar is missing")
