@@ -4,13 +4,17 @@ import SwiftUI
 /// to the viewer by someone who owes them. Laid out like the amount step of
 /// Add expense: who it's for, a large amount, then actions.
 struct RepaymentSheet: View {
-    /// Open balances in either direction; each is one person in one currency.
+    /// Every open balance with one person, in either direction.
     let balances: [PersonBalance]
+    let defaultCurrency: String
 
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
+    @ObservedObject private var exchangeRates = ExchangeRateStore.shared
     @Environment(\.dismiss) private var dismiss
 
+    /// Kept from when the sheet opened, so the amount doesn't move while someone types it.
+    @State private var rates: ExchangeRates
     @State private var selectedId: String
     @State private var amountText = ""
     @State private var note = ""
@@ -20,39 +24,49 @@ struct RepaymentSheet: View {
     @State private var errorMessage: String?
     @FocusState private var amountFocused: Bool
 
-    init(balances: [PersonBalance]) {
+    init(balances: [PersonBalance], defaultCurrency: String, rates: ExchangeRates) {
         self.balances = balances
-        let initial = balances.first
+        self.defaultCurrency = defaultCurrency
+        let initial = RepaymentOption.options(for: balances, defaultCurrency: defaultCurrency, rates: rates).first
+        _rates = State(initialValue: rates)
         _selectedId = State(initialValue: initial?.id ?? "")
-        _amountText = State(initialValue: initial.map { MoneyFormatter.editableAmount(from: $0.money) } ?? "")
+        _amountText = State(initialValue: initial.map { MoneyFormatter.editableAmount(from: $0.owed.money) } ?? "")
     }
 
-    /// Nil once the chosen balance is gone (settled elsewhere, say). Never falls back to someone
-    /// else, or an amount typed for one person could be recorded against another.
-    private var target: PersonBalance? {
-        balances.first { $0.id == selectedId }
+    private var options: [RepaymentOption] {
+        RepaymentOption.options(for: balances, defaultCurrency: defaultCurrency, rates: rates)
+    }
+
+    /// Nil once everything is settled, elsewhere say. Another way to repay the same person takes over
+    /// from one that is gone.
+    private var target: RepaymentOption? {
+        options.first { $0.id == selectedId } ?? options.first
     }
 
     /// Settling usually means the whole balance, so that is where the amount starts.
     private var fullAmountText: String {
-        target.map { MoneyFormatter.editableAmount(from: $0.money) } ?? ""
+        target.map { MoneyFormatter.editableAmount(from: $0.owed.money) } ?? ""
     }
-
-    /// The other person owes the viewer, so the money came in rather than went out.
-    private var isReceiving: Bool { (target?.amountMinor ?? 0) > 0 }
 
     private var parsedMoney: Money? {
         guard let target else { return nil }
-        return Money(majorString: amountText, currencyCode: target.currencyCode)
+        return Money(majorString: amountText, currencyCode: target.owed.currencyCode)
     }
 
-    private var exceedsDebt: Bool {
+    private var exceedsLimit: Bool {
         guard let target, let parsedMoney else { return false }
-        return parsedMoney.amountMinor > target.money.amountMinor
+        return parsedMoney.amountMinor > target.maximumMinor
     }
+
+    private var isTooSmall: Bool {
+        guard let target, let parsedMoney else { return false }
+        return target.isTooSmall(parsedMoney.amountMinor)
+    }
+
+    private var isInvalid: Bool { exceedsLimit || isTooSmall }
 
     private var canSave: Bool {
-        (parsedMoney?.amountMinor ?? 0) > 0 && !exceedsDebt
+        (parsedMoney?.amountMinor ?? 0) > 0 && !isInvalid
     }
 
     var body: some View {
@@ -63,9 +77,9 @@ struct RepaymentSheet: View {
 
                     AmountEntryField(
                         text: $amountText,
-                        currencyCode: target.currencyCode,
+                        currencyCode: target.owed.currencyCode,
                         focus: $amountFocused,
-                        isInvalid: exceedsDebt
+                        isInvalid: isInvalid
                     )
                     debtCaption(target)
                         .padding(.top, 6)
@@ -80,23 +94,10 @@ struct RepaymentSheet: View {
                         .padding(.bottom, 16)
                 } else {
                     LoamEmptyState(
-                        title: balances.isEmpty ? String(localized: "Nothing left to settle") : String(localized: "That balance changed"),
-                        message: balances.isEmpty
-                            ? String(localized: "Nobody owes anything right now.")
-                            : String(localized: "It was settled or updated while you were away. Choose who it was with."),
-                        illustration: balances.isEmpty ? .emptySettled : .emptyBalances
-                    ) {
-                        if !balances.isEmpty {
-                            Menu {
-                                recipientOptions
-                            } label: {
-                                Label("Choose a person", systemImage: "person.crop.circle.fill")
-                                    .labelStyle(.iconAndText)
-                                    .fontWeight(.semibold)
-                            }
-                            .menuStyle(.button)
-                        }
-                    }
+                        title: String(localized: "Nothing left to settle"),
+                        message: String(localized: "Nobody owes anything right now."),
+                        illustration: .emptySettled
+                    )
                     .frame(maxHeight: .infinity)
                 }
             }
@@ -121,7 +122,8 @@ struct RepaymentSheet: View {
                 guard !Task.isCancelled else { return }
                 amountFocused = true
             }
-            // A new recipient or currency, or the old one disappearing, restarts at the full balance.
+            .task { await loadMissingRates() }
+            // Another currency, or the old one disappearing, restarts at the full balance.
             .onChange(of: target?.id) { _, _ in amountText = fullAmountText }
             .errorToast($errorMessage)
         }
@@ -130,18 +132,16 @@ struct RepaymentSheet: View {
         .hidesFloatingKeyboardButton()
     }
 
-    // MARK: - Recipient and date
+    // MARK: - Person and date
 
     /// One line under the amount that reads as a sentence, "Paid to Philip · Today, 24 Nov",
-    /// where the name and the date are tappable chips. Wraps onto two lines when it doesn't fit.
-    private func detailSentence(_ target: PersonBalance) -> some View {
-        let name = recipientMenu(target) {
-            sentenceToken(target.displayName, showsChevron: balances.count > 1) {
-                AvatarView(userId: target.personId, size: 22, name: target.displayName)
-            }
+    /// where the date is a tappable chip. Wraps onto two lines when it doesn't fit.
+    private func detailSentence(_ target: RepaymentOption) -> some View {
+        let name = sentenceToken(target.owed.displayName) {
+            AvatarView(userId: target.owed.personId, size: 22, name: target.owed.displayName)
         }
-        .buttonStyle(.plain)
-        let lead = Text(isReceiving ? "Received from" : "Paid to").foregroundStyle(HomeTheme.secondary)
+        .accessibilityElement(children: .combine)
+        let lead = Text(target.isReceiving ? "Received from" : "Paid to").foregroundStyle(HomeTheme.secondary)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 lead
@@ -157,20 +157,15 @@ struct RepaymentSheet: View {
         .font(.system(.body, design: .rounded).weight(.medium))
     }
 
-    /// A tinted capsule for the tappable parts of the sentence, led by the person's avatar or a calendar glyph.
+    /// A tinted capsule for the person and the date in the sentence, led by the person's avatar or a calendar glyph.
     private func sentenceToken<Leading: View>(
         _ title: String,
-        showsChevron: Bool,
         @ViewBuilder leading: () -> Leading
     ) -> some View {
         HStack(spacing: 8) {
             leading()
             Text(title)
                 .lineLimit(1)
-            if showsChevron {
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
-            }
         }
         .fontWeight(.semibold)
         .foregroundStyle(HomeTheme.accent)
@@ -181,55 +176,67 @@ struct RepaymentSheet: View {
         .contentShape(Capsule())
     }
 
-    /// Wraps a recipient label in the person picker when there is more than one open balance.
-    @ViewBuilder
-    private func recipientMenu<Label: View>(_ target: PersonBalance, @ViewBuilder label: () -> Label) -> some View {
-        if balances.count > 1 {
-            Menu {
-                recipientOptions
-            } label: {
-                label()
-            }
-            .accessibilityLabel(isReceiving
-                ? String(localized: "Received from \(target.displayName)")
-                : String(localized: "Paying \(target.displayName)"))
-            .accessibilityHint("Choose who the repayment was with")
-        } else {
-            label()
-                .accessibilityElement(children: .combine)
-        }
-    }
-
-    private var recipientOptions: some View {
-        Picker("Person", selection: $selectedId) {
-            ForEach(balances) { balance in
-                Text("\(balance.displayName) · \(balance.direction.lowercased()) \(MoneyFormatter.string(from: balance.money))").tag(balance.id)
-            }
-        }
-    }
-
     // MARK: - Amount context
 
-    private func debtCaption(_ target: PersonBalance) -> some View {
-        HStack(spacing: 8) {
-            if exceedsDebt {
-                Text(isReceiving ? "That’s more than they owe you" : "That’s more than you owe")
-                    .foregroundStyle(.red)
+    /// What is owed, or what the typed amount leaves open. It doubles as the menu of currencies to pay in.
+    @ViewBuilder
+    private func debtCaption(_ target: RepaymentOption) -> some View {
+        Group {
+            if options.count > 1 {
+                Menu {
+                    Picker("Currency", selection: $selectedId) {
+                        ForEach(options) { option in
+                            Text(owedText(option)).tag(option.id)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        captionText(target)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2.weight(.bold))
+                            .accessibilityHidden(true)
+                    }
+                    .foregroundStyle(isInvalid ? Color.red : HomeTheme.accent)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Choose the currency you settle in")
             } else {
-                Text("\(target.direction) \(MoneyFormatter.string(from: target.money))")
-                    .foregroundStyle(HomeTheme.secondary)
+                captionText(target)
+                    .foregroundStyle(isInvalid ? Color.red : HomeTheme.secondary)
             }
         }
         .font(.system(.footnote, design: .rounded).weight(.medium))
         .monospacedDigit()
-        .animation(.easeInOut(duration: 0.18), value: exceedsDebt)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 24)
+        .animation(.easeInOut(duration: 0.18), value: isInvalid)
+    }
+
+    private func captionText(_ target: RepaymentOption) -> Text {
+        if exceedsLimit {
+            return Text(target.isReceiving ? "That’s more than they owe you" : "That’s more than you owe")
+        }
+        if isTooSmall { return Text("That’s too little to record") }
+        let paidMinor = parsedMoney?.amountMinor ?? 0
+        let left = target.remainder(afterPaying: paidMinor)
+        guard paidMinor > 0, left != 0 else { return Text(owedText(target)) }
+        let amount = MoneyFormatter.string(from: Money(amountMinor: abs(left), currencyCode: target.owed.currencyCode))
+        return left > 0
+            ? Text("After this, \(target.owed.displayName) owes you \(amount)")
+            : Text("After this, you owe \(amount)")
+    }
+
+    private func owedText(_ option: RepaymentOption) -> String {
+        "\(option.owed.direction) \(ConvertedAmount.marked(MoneyFormatter.string(from: option.owed.money), isConverted: option.isConverted))"
     }
 
     // MARK: - Date
 
     private var dateToken: some View {
         Button(action: openDatePicker) {
-            sentenceToken(paidOnText, showsChevron: false) {
+            sentenceToken(paidOnText) {
                 Image(systemName: "calendar")
                     .font(.subheadline.weight(.semibold))
             }
@@ -276,34 +283,53 @@ struct RepaymentSheet: View {
         }
     }
 
+    /// Without today's rates some currencies are missing. Once they load they are offered too, and the
+    /// sheet starts over from the best guess unless the amount was already changed.
+    private func loadMissingRates() async {
+        await exchangeRates.ensureRates(for: .currentMonth)
+        guard !Task.isCancelled, !isSaving, exchangeRates.rates != rates, amountText == fullAmountText else { return }
+        let isBestGuess = selectedId == options.first?.id
+        rates = exchangeRates.rates
+        if isBestGuess { selectedId = options.first?.id ?? "" }
+        amountText = fullAmountText
+    }
+
     private func save() async {
         guard !isSaving, let target, let money = parsedMoney, let userId = authSession.userId else { return }
         isSaving = true
         defer { isSaving = false }
         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let personId = target.owed.personId
+        let savedNote = trimmedNote.isEmpty ? nil : trimmedNote
         do {
-            if isReceiving {
+            if let settlement = target.settlement(paying: money.amountMinor) {
+                try await balanceStore.settle(
+                    settlement, with: personId, isReceived: target.isReceiving, amountMinor: money.amountMinor,
+                    currencyCode: money.currencyCode, note: savedNote, paidAt: paidAt, userId: userId
+                )
+            } else if target.isReceiving {
                 try await balanceStore.receive(
-                    from: target.personId,
-                    amountMinor: money.amountMinor,
-                    currencyCode: target.currencyCode,
-                    note: trimmedNote.isEmpty ? nil : trimmedNote,
-                    paidAt: paidAt,
-                    userId: userId
+                    from: personId, amountMinor: money.amountMinor, currencyCode: money.currencyCode,
+                    note: savedNote, paidAt: paidAt, userId: userId
                 )
             } else {
                 try await balanceStore.repay(
-                    to: target.personId,
-                    amountMinor: money.amountMinor,
-                    currencyCode: target.currencyCode,
-                    note: trimmedNote.isEmpty ? nil : trimmedNote,
-                    paidAt: paidAt,
-                    userId: userId
+                    to: personId, amountMinor: money.amountMinor, currencyCode: money.currencyCode,
+                    note: savedNote, paidAt: paidAt, userId: userId
                 )
             }
             LoamFeedback.success()
             dismiss()
         } catch {
+            // A refused settlement reloads the balances. This view still holds the old ones, so read the
+            // store, and start over from the new amount if it moved.
+            let current = RepaymentOption.options(
+                for: balanceStore.snapshot.balances.filter { $0.personId == personId },
+                defaultCurrency: defaultCurrency, rates: rates
+            )
+            if let option = current.first(where: { $0.id == target.id }), option.owed != target.owed {
+                amountText = MoneyFormatter.editableAmount(from: option.owed.money)
+            }
             errorMessage = UserFacingError.message(for: error)
         }
     }

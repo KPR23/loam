@@ -38,6 +38,9 @@ struct PendingRepayment: Codable, Hashable, Sendable {
     var currencyCode: String
     var note: String?
     var paidAt: Date
+    /// Set when it settles every balance with the person at once. Optional, so queues saved before
+    /// this existed still load.
+    var settlement: Settlement?
 }
 
 struct PendingChangeEntry: Codable, Hashable, Identifiable, Sendable {
@@ -554,7 +557,9 @@ final class OfflineSync: ObservableObject {
         case let .repayment(repayment):
             let balances = makeBalanceRepository()
             do {
-                if repayment.isReceived {
+                if let settlement = repayment.settlement {
+                    try await balances.settle(repayment, settlement: settlement, userId: userId)
+                } else if repayment.isReceived {
                     try await balances.createReceivedRepayment(
                         from: repayment.personId, to: userId, amountMinor: repayment.amountMinor,
                         currencyCode: repayment.currencyCode, note: repayment.note, paidAt: repayment.paidAt,

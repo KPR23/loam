@@ -3609,16 +3609,6 @@
         }
       }
     },
-    "Choose a person": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wybierz osobę"
-          }
-        }
-      }
-    },
     "Choose a valid date.": {
       "localizations": {
         "pl": {
@@ -3685,16 +3675,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wybierz, czy usunąć tylko obciążenie z tego miesiąca, czy całkiem zatrzymać cykliczny wydatek."
-          }
-        }
-      }
-    },
-    "Choose who the repayment was with": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wybierz, z kim była spłata"
           }
         }
       }
@@ -6261,16 +6241,6 @@
         }
       }
     },
-    "It was settled or updated while you were away. Choose who it was with.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zostało rozliczone lub zmienione pod Twoją nieobecność. Wybierz, z kim była spłata."
-          }
-        }
-      }
-    },
     "Item": {
       "localizations": {
         "pl": {
@@ -7691,16 +7661,6 @@
         }
       }
     },
-    "Paying %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Płacisz: %@"
-          }
-        }
-      }
-    },
     "Pending Expenses": {
       "localizations": {
         "pl": {
@@ -7997,16 +7957,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Spłata od"
-          }
-        }
-      }
-    },
-    "Received from %@": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otrzymano od: %@"
           }
         }
       }
@@ -9566,16 +9516,6 @@
         }
       }
     },
-    "That balance changed": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To saldo się zmieniło"
-          }
-        }
-      }
-    },
     "That code is unavailable. Check it and try again.": {
       "localizations": {
         "pl": {
@@ -9662,6 +9602,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "To więcej, niż masz do oddania"
+          }
+        }
+      }
+    },
+    "That’s too little to record": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To za mało, żeby zapisać spłatę"
           }
         }
       }
@@ -14551,6 +14501,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "około %@"
+          }
+        }
+      }
+    },
+    "The balance changed in the meantime. Check it and try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saldo zmieniło się w międzyczasie. Sprawdź je i spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "That's far more than the debt. Check the amount.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To dużo więcej niż dług. Sprawdź kwotę."
+          }
+        }
+      }
+    },
+    "After this, %@ owes you %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potem %1$@ ma Ci do oddania %2$@"
+          }
+        }
+      }
+    },
+    "After this, you owe %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potem do oddania %@"
+          }
+        }
+      }
+    },
+    "Choose the currency you settle in": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz walutę rozliczenia"
+          }
+        }
+      }
+    },
+    "Currency": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waluta"
+          }
+        }
+      }
+    },
+    "An earlier repayment with this person hasn't synced yet. Try again once you're online.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wcześniejsza spłata z tą osobą jeszcze się nie zsynchronizowała. Spróbuj ponownie, gdy będziesz online."
+          }
+        }
+      }
+    },
+    "It counts toward everything you owe each other.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaliczy się na poczet wszystkiego, co jesteście sobie winni."
           }
         }
       }

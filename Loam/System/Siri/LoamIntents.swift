@@ -150,10 +150,13 @@ struct SettleUpIntent: AppIntent {
             requested = money
         }
         let snapshot = try await services.balances(userId: userId)
+        let balances = snapshot.balances.filter { $0.personId == friend.id }
+        if PersonBalance.areMutual(balances) { await ExchangeRateStore.shared.ensureRates(for: .currentMonth) }
         let plan = RepaymentPlan.make(
-            balances: snapshot.balances.filter { $0.personId == friend.id },
+            balances: balances,
             amount: requested,
-            direction: direction
+            direction: direction,
+            rates: ExchangeRateStore.shared.rates
         )
         switch plan {
         case .settledUp:
@@ -168,12 +171,27 @@ struct SettleUpIntent: AppIntent {
             let text = SiriText.repaymentLimit(direction, balance: balance, friend: friend.name)
             throw $amount.needsValueError("\(text)")
         case let .record(direction, money):
-            let prompt = SiriText.repaymentPrompt(direction, money: money, friend: friend.name)
-            try await requestConfirmation(result: .result(dialog: "\(prompt)"), confirmationActionName: .log)
-            try await Self.record(direction, money: money, with: friend.id, userId: userId)
-            let text = SiriText.repaymentRecorded(direction, money: money, friend: friend.name)
+            let text = try await confirmAndRecord(direction, money: money, settlement: nil, userId: userId)
+            return .result(dialog: "\(text)")
+        case let .settle(direction, money, settlement):
+            let text = try await confirmAndRecord(direction, money: money, settlement: settlement, userId: userId)
             return .result(dialog: "\(text)")
         }
+    }
+
+    @MainActor
+    private func confirmAndRecord(_ direction: RepaymentDirection, money: Money, settlement: Settlement?, userId: UUID) async throws -> String {
+        let prompt = SiriText.repaymentPrompt(direction, money: money, friend: friend.name, countsTowardAll: settlement != nil)
+        try await requestConfirmation(result: .result(dialog: "\(prompt)"), confirmationActionName: .log)
+        if let settlement {
+            try await AppServices.shared.balanceStore.settle(
+                settlement, with: friend.id, isReceived: direction == .theyPaidMe, amountMinor: money.amountMinor,
+                currencyCode: money.currencyCode, note: nil, paidAt: Date(), userId: userId
+            )
+        } else {
+            try await Self.record(direction, money: money, with: friend.id, userId: userId)
+        }
+        return SiriText.repaymentRecorded(direction, money: money, friend: friend.name)
     }
 
     /// Records the repayment once confirmed, the same way the Balances screen does.

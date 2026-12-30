@@ -23,10 +23,33 @@ struct PersonBalance: Identifiable, Codable, Hashable, Sendable {
     var id: String { "\(personId.uuidString)-\(currencyCode.uppercased())" }
     var money: Money { Money(amountMinor: abs(amountMinor), currencyCode: currencyCode) }
     var direction: String { amountMinor >= 0 ? String(localized: "Owes you") : String(localized: "You owe") }
+
+    /// Whether these balances with one person go in both directions.
+    static func areMutual(_ balances: [PersonBalance]) -> Bool {
+        balances.contains { $0.amountMinor > 0 } && balances.contains { $0.amountMinor < 0 }
+    }
+
+    /// One person's balances added up in `currency` at the rate of `date`. Nil without a rate for one of
+    /// them, or when they cancel out to nothing.
+    static func total(
+        of balances: [PersonBalance],
+        in currency: String,
+        rates: ExchangeRates,
+        on date: Date = Date(),
+        calendar: Calendar = AppPreferences.calendar
+    ) -> PersonBalance? {
+        let currency = currency.uppercased()
+        let amounts = balances.compactMap {
+            rates.convert($0.amountMinor, from: $0.currencyCode, to: currency, on: date, calendar: calendar)
+        }
+        let net = amounts.reduce(0, +)
+        guard let person = balances.first, amounts.count == balances.count, net != 0 else { return nil }
+        return PersonBalance(personId: person.personId, displayName: person.displayName, amountMinor: net, currencyCode: currency)
+    }
 }
 
 /// One line of Balances: a balance as it stands, or one person's debts in both directions offset into
-/// a single amount. Only for display: repayments still settle each currency on its own.
+/// a single amount. Only for display: the debts stay in their own currencies until a repayment settles them.
 struct NetBalance: Identifiable, Hashable, Sendable {
     let balance: PersonBalance
     /// The balances behind an offset amount; empty when the line is a balance as it stands.
@@ -34,6 +57,104 @@ struct NetBalance: Identifiable, Hashable, Sendable {
 
     var id: String { balance.id }
     var isConverted: Bool { !parts.isEmpty }
+}
+
+/// What a payment that settles every balance with someone was based on. The server records it only
+/// while those balances are still the same, so a debt can't be settled twice.
+struct Settlement: Codable, Hashable, Sendable {
+    /// Everything owed, in the currency of the payment. Positive means the other person owes the viewer.
+    let netMinor: Int
+    /// The open balances behind it, signed the same way.
+    let balances: [Money]
+
+    /// What a payment changes in each currency, the row that stands for it first. Positive rows are paid by
+    /// the viewer, negative ones to them. Paying part of the debt lowers each balance by the same share;
+    /// paying more is owed the other way. Empty when the payment is too small to change a balance, as the
+    /// server then refuses it.
+    func changes(paying paid: Money, isReceived: Bool) -> [Money] {
+        guard netMinor != 0 else { return [] }
+        let direction = isReceived ? -1 : 1
+        let owed = abs(netMinor)
+        let share = Double(max(owed - paid.amountMinor, 0)) / Double(owed)
+        let left = direction * max(paid.amountMinor - owed, 0)
+        let changes = Set(balances.map(\.currencyCode) + [paid.currencyCode]).map { currency in
+            let before = balances.first { $0.currencyCode == currency }?.amountMinor ?? 0
+            let after = Int((Double(before) * share).rounded()) + (currency == paid.currencyCode ? left : 0)
+            return Money(amountMinor: after - before, currencyCode: currency)
+        }
+        .filter { $0.amountMinor != 0 }
+        .sorted { $0.amountMinor * direction > $1.amountMinor * direction }
+        guard let lead = changes.first, lead.amountMinor * direction > 0 else { return [] }
+        return changes
+    }
+}
+
+/// One way to repay someone: a currency to pay in, and what is owed in it.
+struct RepaymentOption: Identifiable, Hashable, Sendable {
+    /// What is owed, in the currency of the payment.
+    let owed: PersonBalance
+    /// The balances the payment counts toward.
+    let parts: [PersonBalance]
+    /// Every open balance with the person counts. Only then may a payment be larger than the debt, as
+    /// the rest becomes a debt the other way.
+    let settlesEverything: Bool
+
+    var isConverted: Bool { parts != [owed] }
+    var id: String { "\(owed.id)-\(isConverted)" }
+    /// The other person owes the viewer, so the money comes in rather than goes out.
+    var isReceiving: Bool { owed.amountMinor > 0 }
+
+    /// The most that can be recorded. Rounding up is fine; much more than the debt is a typing mistake.
+    /// The server has the same limit.
+    var maximumMinor: Int {
+        let debt = owed.money.amountMinor
+        return settlesEverything ? debt + max(debt / 10, 100_00) : debt
+    }
+
+    /// What stays open after paying `amountMinor`, signed like a balance.
+    func remainder(afterPaying amountMinor: Int) -> Int {
+        owed.amountMinor + (isReceiving ? -amountMinor : amountMinor)
+    }
+
+    /// What the server needs to settle everything at once, or nil for a plain repayment in one currency.
+    func settlement(paying amountMinor: Int) -> Settlement? {
+        guard isConverted || amountMinor > owed.money.amountMinor else { return nil }
+        return Settlement(
+            netMinor: owed.amountMinor,
+            balances: parts.map { Money(amountMinor: $0.amountMinor, currencyCode: $0.currencyCode) }
+        )
+    }
+
+    /// A converted payment of a grosz or two can round to nothing in the currency of the debt.
+    func isTooSmall(_ amountMinor: Int) -> Bool {
+        guard amountMinor > 0, let settlement = settlement(paying: amountMinor) else { return false }
+        return settlement.changes(paying: Money(amountMinor: amountMinor, currencyCode: owed.currencyCode), isReceived: isReceiving).isEmpty
+    }
+
+    /// The ways to repay one person, the best guess first. Debts in both directions settle together, in
+    /// the default currency or one of their own. So do debts in one direction in several currencies, which
+    /// can also be settled one by one. A single debt starts in its own currency, like the screen shows it.
+    static func options(
+        for balances: [PersonBalance],
+        defaultCurrency: String,
+        rates: ExchangeRates,
+        on date: Date = Date(),
+        calendar: Calendar = AppPreferences.calendar
+    ) -> [RepaymentOption] {
+        func total(in currency: String) -> RepaymentOption? {
+            PersonBalance.total(of: balances, in: currency, rates: rates, on: date, calendar: calendar)
+                .map { RepaymentOption(owed: $0, parts: balances, settlesEverything: true) }
+        }
+        let separate = balances.map { RepaymentOption(owed: $0, parts: [$0], settlesEverything: balances.count == 1) }
+        if PersonBalance.areMutual(balances) {
+            let own = balances.map { $0.currencyCode.uppercased() }.filter { $0 != defaultCurrency.uppercased() }
+            let together = ([defaultCurrency] + own).compactMap(total(in:))
+            return together.isEmpty ? separate : together
+        }
+        let isAlreadyListed = balances.count == 1 && balances[0].currencyCode.uppercased() == defaultCurrency.uppercased()
+        let together = isAlreadyListed ? [] : [total(in: defaultCurrency)].compactMap { $0 }
+        return balances.count > 1 ? together + separate : separate + together
+    }
 }
 
 /// What someone owes the viewer for expenses the viewer paid that they haven't accepted yet.
@@ -81,12 +202,6 @@ struct BalanceSnapshot: Codable, Hashable, Sendable {
 
     static let empty = BalanceSnapshot(balances: [])
 
-    /// Whether the viewer and someone owe each other, which takes different currencies: the server
-    /// already offsets debts in the same one.
-    var hasMutualDebts: Bool {
-        Dictionary(grouping: balances, by: \.personId).values.contains(where: Self.isMutual)
-    }
-
     /// Balances with each person's mutual debts offset into one line in `currency`, converted at the
     /// rate of `date`. Debts whose rate isn't loaded, or that cancel out to
     /// nothing while both are still open, stay separate.
@@ -100,27 +215,12 @@ struct BalanceSnapshot: Codable, Hashable, Sendable {
         var offsetPeople: Set<UUID> = []
         return balances.compactMap { balance in
             guard !offsetPeople.contains(balance.personId) else { return nil }
-            guard let parts = byPerson[balance.personId], Self.isMutual(parts),
-                  let net = Self.offset(parts, in: currency.uppercased(), rates: rates, on: date, calendar: calendar)
+            guard let parts = byPerson[balance.personId], PersonBalance.areMutual(parts),
+                  let net = PersonBalance.total(of: parts, in: currency, rates: rates, on: date, calendar: calendar)
             else { return NetBalance(balance: balance) }
             offsetPeople.insert(balance.personId)
             return NetBalance(balance: net, parts: parts)
         }
-    }
-
-    private static func isMutual(_ balances: [PersonBalance]) -> Bool {
-        balances.contains { $0.amountMinor > 0 } && balances.contains { $0.amountMinor < 0 }
-    }
-
-    private static func offset(
-        _ parts: [PersonBalance], in currency: String, rates: ExchangeRates, on date: Date, calendar: Calendar
-    ) -> PersonBalance? {
-        let amounts = parts.compactMap {
-            rates.convert($0.amountMinor, from: $0.currencyCode, to: currency, on: date, calendar: calendar)
-        }
-        let net = amounts.reduce(0, +)
-        guard let person = parts.first, amounts.count == parts.count, net != 0 else { return nil }
-        return PersonBalance(personId: person.personId, displayName: person.displayName, amountMinor: net, currencyCode: currency)
     }
 
     var owedToYou: [Money] { totals(where: { $0.amountMinor > 0 }, sign: 1) }
@@ -161,6 +261,10 @@ struct RepaymentRecord: Identifiable, Codable, Hashable, Sendable {
     let paidAt: Date
     let createdAt: Date
     let reversedAt: Date?
+    /// Shared by the rows of one payment that settled several currencies.
+    var settlementId: UUID?
+    /// What was in fact paid, on the one row that stands for the settlement.
+    var settlementPaid: Money?
 
     var isReversed: Bool { reversedAt != nil }
 }

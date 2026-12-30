@@ -59,8 +59,9 @@ final class BalanceStore: ObservableObject {
             loadedEpoch = epoch
             staleHistoryIds = Set(historyCache.keys)
             if sync.isEnabled() { OfflineCache.save(fetched, key: Self.cacheKey, userId: userId) }
-            // Offsetting them needs today's rates. Balances don't wait: the lines merge once rates arrive.
-            if fetched.hasMutualDebts { Task { await ExchangeRateStore.shared.ensureRates(for: .currentMonth) } }
+            // Offsetting debts, and repaying them in the default currency, needs today's rates. Balances
+            // don't wait: the lines merge once rates arrive.
+            if fetched.balances.contains(where: { $0.currencyCode.uppercased() != AppPreferences.defaultCurrencyCode }) { Task { await ExchangeRateStore.shared.ensureRates(for: .currentMonth) } }
         } catch where sync.isEnabled() && Connectivity.isOfflineError(error) {
             guard accountId == userId else { return }
             showSavedCopy(userId: userId)
@@ -118,6 +119,37 @@ final class BalanceStore: ObservableObject {
         ReviewPrompt.standard.record(.repaymentRecorded)
         guard sent else { return }
         await recordLocalRepayment(kind: .repaymentReceived, userId: userId, personId: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note)
+        await refresh(userId: userId)
+    }
+
+    /// Records a payment that settles every balance with a person at once, whatever currencies they are in.
+    func settle(_ settlement: Settlement, with personId: UUID, isReceived: Bool, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, userId: UUID) async throws {
+        let repayment = PendingRepayment(personId: personId, isReceived: isReceived, amountMinor: amountMinor, currencyCode: currencyCode, note: note, paidAt: paidAt, settlement: settlement)
+        // It is based on the balances shown, which leave out what still waits to sync. The server would refuse it.
+        let isWaiting = sync.changes.contains {
+            if case let .repayment(earlier) = $0.change { return earlier.personId == personId }
+            return false
+        }
+        if isWaiting { throw BalanceRepositoryError.earlierRepaymentWaiting }
+        // Checked here too, so one recorded offline isn't refused only once it syncs.
+        let paid = Money(amountMinor: amountMinor, currencyCode: currencyCode)
+        if settlement.changes(paying: paid, isReceived: isReceived).isEmpty { throw BalanceRepositoryError.paymentTooSmall }
+        let sent: Bool
+        do {
+            sent = try await sendOrQueue(repayment, userId: userId) {
+                try await LoamErrorCapture.withCapture("balance.repayment_create_failed") {
+                    try await BalanceRepositoryFactory.make().settle(repayment, settlement: settlement, userId: userId)
+                }
+            }
+        } catch {
+            // Refused, most likely because the balances changed: show the current ones for the next try.
+            await refresh(userId: userId)
+            throw error
+        }
+        Telemetry.capture(.repaymentRecorded)
+        ReviewPrompt.standard.record(.repaymentRecorded)
+        guard sent else { return }
+        await recordLocalRepayment(kind: isReceived ? .repaymentReceived : .repaymentRecorded, userId: userId, personId: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note)
         await refresh(userId: userId)
     }
 
