@@ -188,6 +188,13 @@ begin
     perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(1), 20000, 'travel', 'Hotel in Berlin', p, 10000, 'EUR'), 'accept');
     perform pg_temp.respond(s, pg_temp.add(p, pg_temp.this_month(0), 10000, 'dining', 'Dinner out', s, 5000), 'accept');
 
+  when 'multi-currency' then
+    perform pg_temp.add(s, pg_temp.this_month(0), 2450, 'dining', 'Lunch in New York', null, 0, 'USD');
+    perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(0), 8600, 'transport', 'Airport taxi', p, 4300, 'USD'), 'accept');
+    perform pg_temp.add(s, pg_temp.this_month(0), 3200, 'groceries', 'Groceries');
+    perform pg_temp.add(s, pg_temp.this_month(1), 1290, 'entertainment', 'Museum in Berlin', null, 0, 'EUR');
+    perform pg_temp.add(s, pg_temp.this_month(1), 4500, 'transport', 'Train to the airport');
+
   else
     raise exception 'Unknown scenario %', scenario;
   end case;
