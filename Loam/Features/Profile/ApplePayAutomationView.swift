@@ -188,6 +188,7 @@ struct ApplePaySetupView: View {
         .hidesTabBar()
         .alert("Shortcuts isn't installed", isPresented: $shortcutsMissing) {
             Button("Get Shortcuts") { openURL(Self.shortcutsAppStoreURL) }
+                .keyboardShortcut(.defaultAction)
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Get Apple's Shortcuts app from the App Store to set this up.")

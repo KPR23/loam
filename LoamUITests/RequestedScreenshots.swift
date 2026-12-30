@@ -404,6 +404,16 @@ enum RequestedScreens {
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         },
         // The Undo toast over Home, above the Ask Loam bar. It lasts 5 seconds, so the capture comes right after the delete.
+        "delete-expense": { test in
+            let row = try test.ownSplitExpenseRow()
+            test.openMenu(of: row)
+            test.app.buttons["Delete"].firstMatch.tap()
+            XCTAssertTrue(test.app.alerts.buttons["Edit split"].waitForExistence(timeout: 5), "The delete confirmation is missing")
+            test.settle(1)
+            try test.capture("delete-expense")
+            test.app.alerts.buttons["Cancel"].tap()
+            test.settle(1)
+        },
         "toast-undo": { test in
             let row = try test.ownSplitExpenseRow()
             row.swipeLeft()
