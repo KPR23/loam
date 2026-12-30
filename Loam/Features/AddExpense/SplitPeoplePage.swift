@@ -193,8 +193,7 @@ struct SplitPeopleSections: View {
                 Button {
                     partnerSearchText = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
+                    ClearFieldIcon()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")

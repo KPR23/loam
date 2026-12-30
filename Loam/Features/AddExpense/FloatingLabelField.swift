@@ -48,9 +48,11 @@ struct FloatingLabelField: View {
 
             if isFocused, !text.isEmpty {
                 Button { text = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(HomeTheme.tertiary)
-                        .frame(width: 44, height: FieldTileMetrics.minHeight)
+                    ClearFieldIcon()
+                        // As far from the edge as the text on the other side, and the whole corner takes the tap.
+                        .padding(.leading, 12)
+                        .padding(.trailing, FieldTileMetrics.horizontalPadding)
+                        .frame(height: FieldTileMetrics.minHeight)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -71,6 +73,15 @@ struct FloatingLabelField: View {
             if focusesOnAppear, !hasBeenFocused { hasBeenFocused = true } else { LoamFeedback.selection() }
         }
         .onAppear { if focusesOnAppear { isFocused = true } }
+    }
+}
+
+/// The cross that empties a text or search field, a little larger than the field's text so it is easy to hit.
+struct ClearFieldIcon: View {
+    var body: some View {
+        Image(systemName: "xmark.circle.fill")
+            .font(.title3)
+            .foregroundStyle(HomeTheme.tertiary)
     }
 }
 
