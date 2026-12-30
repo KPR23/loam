@@ -1172,12 +1172,22 @@
         }
       }
     },
-    "Ask Loam": {
+    "Ask Loam AI": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapytaj Loam"
+            "value": "Zapytaj Loam AI"
+          }
+        }
+      }
+    },
+    "Loam AI is checking your expenses…": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam AI sprawdza Twoje wydatki…"
           }
         }
       }
