@@ -66,7 +66,7 @@ struct AnalyticsConsentSheet: View {
     }
 
     private func point(_ symbol: String, _ color: Color, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(color)

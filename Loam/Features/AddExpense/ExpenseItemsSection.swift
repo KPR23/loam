@@ -90,6 +90,7 @@ struct ExpenseItemsSection: View {
             } footer: {
                 if draft.losesItemsOnSave {
                     Label("Your items won't be saved with this split. Switch back to Items to keep them.", systemImage: "exclamationmark.triangle.fill")
+                        .labelStyle(.compactIconAndText)
                         .foregroundStyle(.orange)
                 }
             }
@@ -240,7 +241,7 @@ struct ExpenseItemsSection: View {
             actions {
                 Button(action: addItem) {
                     Label("Add item", systemImage: "plus.circle.fill")
-                        .labelStyle(.prominentButton)
+                        .labelStyle(.iconAndText)
                         .fontWeight(.medium)
                         .fieldTileHeight()
                         .contentShape(Rectangle())
@@ -250,7 +251,7 @@ struct ExpenseItemsSection: View {
                 if let onScanned, showsScanRow {
                     ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
                         Label("Scan receipt", systemImage: "doc.text.viewfinder")
-                            .labelStyle(.prominentButton)
+                            .labelStyle(.iconAndText)
                             .font(.subheadline)
                             .foregroundStyle(HomeTheme.secondary)
                             .frame(minHeight: 44)

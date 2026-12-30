@@ -450,7 +450,7 @@ struct HomeView: View {
             onAddExpense()
         } label: {
             Label("Add expense", systemImage: "plus")
-                .labelStyle(.titleAndIcon)
+                .labelStyle(.iconAndText)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
@@ -647,6 +647,7 @@ struct HomeView: View {
         if !isLoadingMonth, let note = conversionNote {
             Section {
                 Label(note, systemImage: "arrow.left.arrow.right")
+                    .labelStyle(.compactIconAndText)
                     .font(.footnote)
                     .foregroundStyle(HomeTheme.secondary)
                     .listRowBackground(Color.clear)
@@ -661,6 +662,7 @@ struct HomeView: View {
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }
+                    .labelStyle(.compactIconAndText)
                     .font(.footnote)
                     .foregroundStyle(.orange)
                 }
@@ -706,6 +708,7 @@ struct HomeView: View {
                     onAddExpense()
                 } label: {
                     Label("Add an expense", systemImage: "plus")
+                        .labelStyle(.iconAndText)
                         .fontWeight(.semibold)
                 }
             }

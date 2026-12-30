@@ -194,6 +194,7 @@ struct SplitPeopleSections: View {
                 if allowsAddingFriends {
                     Button(action: addFriend) {
                         Label("Add a friend", systemImage: "person.badge.plus")
+                            .labelStyle(.iconAndText)
                             .fontWeight(.semibold)
                     }
                     .buttonStyle(.borderedProminent)
