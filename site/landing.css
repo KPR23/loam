@@ -40,9 +40,9 @@ small { display:block; margin-top:.8rem; color:var(--muted); font-size:.86rem; }
 input { width:100%; margin:1.5rem 0 0; accent-color:var(--coral); height:2.75rem; cursor:pointer; }
 input:focus-visible { outline-color:var(--cream); }
 .features { margin:4rem 0 0; align-items:start; gap:3rem; grid-template-columns:1fr 1fr; }
-.features h2,#help { font-size:2.2rem; margin:0 0 1rem; }
-.closing { padding-bottom:4rem; margin-bottom:3rem; border-bottom:1px solid var(--rule); }
-.topics { max-width:46rem; }
+.features h2 { font-size:2.2rem; margin:0 0 1rem; }
+.closing { padding-bottom:4rem; border-bottom:1px solid var(--rule); }
+footer nav { display:flex; flex-wrap:wrap; gap:1.25rem; }
 @media(max-width: 48rem) {
   body { width:calc(100% - 2.5rem); }
   header { gap:.6rem; }
