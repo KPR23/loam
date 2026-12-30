@@ -5,6 +5,8 @@
 // side by side. Debug overrides these again.
 LOAM_BUNDLE_ID = app.loam.Loam.rc
 LOAM_APP_ICON = AppIcon-RC
+// Every other icon in AppIcon.swift, for Settings > App icon.
+LOAM_ALTERNATE_APP_ICONS = AppIcon AppIcon-Coral AppIcon-Graphite AppIcon-Lime AppIcon-Pink AppIcon-Forest AppIcon-Dev AppIcon-Confetti
 APP_DISPLAY_NAME = Loam RC
 LOAM_SIRI_NAME = Loam RC
 LOAM_SIRI_PRONUNCIATION = lohm R C

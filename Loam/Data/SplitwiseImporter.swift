@@ -48,6 +48,7 @@ final class SplitwiseImporter: ObservableObject {
             await balanceStore.refresh(userId: me)
             progress = nil
             finished = outcome
+            AppIconStore.shared.refreshSoon()
         }
     }
 

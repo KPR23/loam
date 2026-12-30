@@ -115,6 +115,9 @@ struct LoamApp: App {
             .task(id: accountId) {
                 await pushStore.activate(userId: accountId)
             }
+            .task(id: accountId) {
+                await AppIconStore.shared.refresh(userId: accountId)
+            }
             .task(id: pushBadge) {
                 await pushStore.updateBadge(unreadCount: activityStore.badgeCount)
             }
@@ -168,6 +171,7 @@ struct LoamApp: App {
                         await connectionStore.refresh(userId: authSession.userId)
                         await subscriptionStore.identify(userId: accountId)
                         await pushStore.refreshPermission()
+                        await AppIconStore.shared.refresh(userId: accountId)
                     }
                 }
             }
@@ -191,6 +195,7 @@ struct LoamApp: App {
         await activityStore.refresh(userId: userId)
         await connectionStore.refresh(userId: userId)
         await CustomCategoryStore.shared.load(userId: userId)
+        AppIconStore.shared.refreshSoon()
     }
 
     /// The badge follows the Activity count once iOS allows it.

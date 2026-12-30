@@ -1,6 +1,230 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld more expenses to unlock the next icon": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more expense to unlock the next icon"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more expenses to unlock the next icon"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeszcze %lld wydatek do kolejnej ikony"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeszcze %lld wydatki do kolejnej ikony"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeszcze %lld wydatków do kolejnej ikony"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeszcze %lld wydatku do kolejnej ikony"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "App icon": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ikona aplikacji"
+          }
+        }
+      }
+    },
+    "Blueprint": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blueprint"
+          }
+        }
+      }
+    },
+    "Charcoal": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafit"
+          }
+        }
+      }
+    },
+    "Confetti": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konfetti"
+          }
+        }
+      }
+    },
+    "Coral": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koral"
+          }
+        }
+      }
+    },
+    "Coral blueprint": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koralowy blueprint"
+          }
+        }
+      }
+    },
+    "Couldn’t change the app icon. Try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się zmienić ikony aplikacji. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "Cream": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krem"
+          }
+        }
+      }
+    },
+    "Forest": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las"
+          }
+        }
+      }
+    },
+    "Lime": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limonka"
+          }
+        }
+      }
+    },
+    "Locked until you have %lld expenses": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Locked until you have %lld expense"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Locked until you have %lld expenses"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zablokowana, potrzeba: %lld wydatek"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zablokowana, potrzeba: %lld wydatki"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zablokowana, potrzeba: %lld wydatków"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zablokowana, potrzeba: %lld wydatku"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "New app icon in Settings: %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa ikona aplikacji w Ustawieniach: %@"
+          }
+        }
+      }
+    },
+    "Rose": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Róż"
+          }
+        }
+      }
+    },
     "Short messages show at the bottom of the screen, and scrolling through days gives a light tap.": {
       "localizations": {
         "pl": {
@@ -10343,6 +10567,16 @@
         }
       }
     },
+    "Unlock all app icons": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj wszystkie ikony aplikacji"
+          }
+        }
+      }
+    },
     "Unlock Loam": {
       "localizations": {
         "pl": {
@@ -12305,6 +12539,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ty"
+          }
+        }
+      }
+    },
+    "You’ve unlocked every icon": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie ikony odblokowane"
           }
         }
       }
