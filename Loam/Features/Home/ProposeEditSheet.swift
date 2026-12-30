@@ -117,13 +117,15 @@ struct ProposeEditSheet: View {
                     requiresPartner: true,
                     allowsAddingFriends: false,
                     selectedPartnerUserIds: $formState.split.partnerIds,
-                    paidByUserId: Binding(
-                        get: { formState.split.payer(myUserId: myUserId) },
-                        set: { formState.split.paidBy = $0 }
-                    ),
                     showsPaywall: $showsPaywall,
                     showsAddFriend: .constant(false)
                 )
+
+                if formState.split.isSplit {
+                    Section {
+                        PaidByRow(draft: $formState.split, myUserId: myUserId, creatorId: expense.createdBy, partners: splitPartners)
+                    }
+                }
 
                 ExpenseItemsSection(
                     totalMinor: amountMinor,

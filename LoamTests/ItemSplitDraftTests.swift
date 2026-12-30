@@ -52,6 +52,25 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(draft.unlistedAssignees, [bob])
     }
 
+    // MARK: - Who paid
+
+    func testRemovingWhoeverPaidMakesItMe() {
+        var draft = draft()
+        draft.paidBy = bob
+        draft.partnerIds.remove(carol)
+        XCTAssertEqual(draft.payer(myUserId: me), bob, "Someone else leaving changes nothing")
+        draft.partnerIds.remove(bob)
+        XCTAssertEqual(draft.payer(myUserId: me), me)
+    }
+
+    func testAPayerWithoutAShareIsKept() {
+        var draft = draft()
+        let dan = UUID()
+        draft.paidBy = dan
+        draft.partnerIds.remove(bob)
+        XCTAssertEqual(draft.payer(myUserId: me), dan)
+    }
+
     // MARK: - Shares
 
     func testNobodyElseMeansTheWholeAmountIsMine() {

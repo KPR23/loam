@@ -5,8 +5,12 @@ import Foundation
 struct ItemSplitDraft: Equatable, Sendable {
     /// The people besides the one filling in the form.
     var partnerIds: Set<UUID> = [] {
-        // Someone who leaves and comes back is in the split again, like anyone new.
-        didSet { leftOutOfEqual.subtract(oldValue.subtracting(partnerIds)) }
+        didSet {
+            let removed = oldValue.subtracting(partnerIds)
+            // Someone who leaves and comes back is in the split again, like anyone new.
+            leftOutOfEqual.subtract(removed)
+            if let paidBy, removed.contains(paidBy) { self.paidBy = nil }
+        }
     }
     /// Nil until chosen, which means the person filling in the form.
     var paidBy: UUID?
