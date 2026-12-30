@@ -9,11 +9,7 @@ struct AskLoamView: View {
     @State private var draft = ""
     @FocusState private var isFocused: Bool
 
-    private let suggestions = [
-        String(localized: "How much did I spend this month?"),
-        String(localized: "This month vs last month"),
-        String(localized: "How much did I spend this year?"),
-    ]
+    private let starters = SpendingSuggestion.starters()
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("loam.appearance") private var appearance: AppAppearance = .system
@@ -31,6 +27,7 @@ struct AskLoamView: View {
                                 .id(message.id)
                                 .transition(arrival)
                         }
+                        if !model.suggestions.isEmpty { followUps.transition(.opacity) }
                         if model.isWorking { AskLoamThinking().transition(arrival) }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }
@@ -67,9 +64,9 @@ struct AskLoamView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Ask how much you spent in a month or a year, compare two periods, or limit it to a category.")
+            Text("Ask about any period, category or shop: totals, averages, top lists, changes and what's owed. Answers are worked out on this iPhone.")
                 .foregroundStyle(.secondary)
-            ForEach(suggestions, id: \.self) { suggestion in
+            ForEach(starters) { suggestion in
                 Button {
                     send(suggestion)
                 } label: {
@@ -77,7 +74,7 @@ struct AskLoamView: View {
                         Image(systemName: "sparkles")
                             .foregroundStyle(HomeTheme.accent)
                             .accessibilityHidden(true)
-                        Text(verbatim: suggestion)
+                        Text(verbatim: suggestion.title)
                             .multilineTextAlignment(.leading)
                     }
                     .padding(.horizontal, 16)
@@ -87,6 +84,28 @@ struct AskLoamView: View {
                 .buttonStyle(LoamPressStyle())
             }
         }
+    }
+
+    /// What to ask next, under the latest answer.
+    private var followUps: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(model.suggestions) { suggestion in
+                    Button {
+                        send(suggestion)
+                    } label: {
+                        Text(verbatim: suggestion.title)
+                            .font(.subheadline)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .background(.thinMaterial, in: Capsule())
+                    }
+                    .buttonStyle(LoamPressStyle())
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
     }
 
     @ViewBuilder
@@ -102,6 +121,8 @@ struct AskLoamView: View {
                 .padding(.leading, 48)
         case let .answer(answer):
             reply { AskLoamAnswerCard(answer: answer) }
+        case let .balances(balances):
+            reply { AskLoamBalancesCard(balances: balances) }
         case let .notice(text):
             reply { Text(text).foregroundStyle(.secondary) }
         }
@@ -159,6 +180,11 @@ struct AskLoamView: View {
         guard !model.isWorking else { return }
         draft = ""
         Task { await model.ask(text, userId: authSession.userId) }
+    }
+
+    private func send(_ suggestion: SpendingSuggestion) {
+        guard !model.isWorking else { return }
+        Task { await model.ask(suggestion, userId: authSession.userId) }
     }
 }
 
@@ -235,63 +261,4 @@ private extension View {
     }
 }
 
-private struct AskLoamAnswerCard: View {
-    let answer: SpendingAnswer
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let name = answer.categoryName {
-                Text(name).font(.subheadline).foregroundStyle(.secondary)
-            }
-            periodRow(answer.current)
-            if let comparison = answer.comparison {
-                periodRow(comparison)
-                if let line = differenceLine(comparison: comparison) {
-                    Text(line).font(.subheadline.weight(.medium))
-                }
-            }
-            if answer.comparison != nil, isInProgress {
-                Text("This period isn't over yet, so the totals may still change.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            if answer.current.unconvertedCount + (answer.comparison?.unconvertedCount ?? 0) > 0 {
-                Text("Some expenses in other currencies are left out until exchange rates load.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: HomeTheme.cardShape)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var isInProgress: Bool {
-        let now = Date()
-        return answer.current.period.contains(now) || (answer.comparison?.period.contains(now) ?? false)
-    }
-
-    private func periodRow(_ total: SpendingPeriodTotal) -> some View {
-        HStack {
-            Text(SpendingPeriodTitle.string(for: total.period))
-            Spacer()
-            Text(MoneyFormatter.string(from: total.total)).font(.headline).monospacedDigit()
-        }
-    }
-
-    private func differenceLine(comparison: SpendingPeriodTotal) -> String? {
-        guard let difference = answer.differenceMinor else { return nil }
-        let title = SpendingPeriodTitle.string(for: comparison.period)
-        let amount = MoneyFormatter.string(from: Money(amountMinor: abs(difference), currencyCode: answer.current.total.currencyCode))
-        if difference == 0 { return String(localized: "Same as \(title)") }
-        let percent = answer.differencePercent.map { (abs($0) / 100).formatted(.percent.precision(.fractionLength(0...1))) }
-        switch (difference > 0, percent) {
-        case let (true, percent?): return String(localized: "Up \(amount) (\(percent)) from \(title)")
-        case (true, nil): return String(localized: "Up \(amount) from \(title)")
-        case let (false, percent?): return String(localized: "Down \(amount) (\(percent)) from \(title)")
-        case (false, nil): return String(localized: "Down \(amount) from \(title)")
-        }
-    }
-}
 #endif

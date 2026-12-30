@@ -134,6 +134,27 @@ enum RequestedScreens {
             test.app.buttons["Done"].firstMatch.tap()
             test.settle(1)
         },
+        // One answer of each shape. Every question starts a new conversation, so its card is at the top.
+        "ask-loam-stats": { test in
+            let questions = [
+                ("summary", "Summarize this month"), ("changes", "What changed since last month?"),
+                ("forecast", "What will this month come to?"), ("months", "How did the last months go?"),
+                ("balances", "Who owes whom?"), ("shops", "Where do I spend the most this year?"), ("shop", "How much at Biedronka this year?"),
+            ]
+            for (name, question) in questions {
+                let bar = test.app.buttons["Ask Loam AI"].firstMatch
+                XCTAssertTrue(bar.waitForExistence(timeout: 5), "Ask Loam bar is missing")
+                bar.tap()
+                let field = test.app.textFields["Ask about your spending"].firstMatch
+                XCTAssertTrue(field.waitForExistence(timeout: 5), "Ask Loam field is missing")
+                let starter = test.app.buttons[question].firstMatch
+                if starter.exists, starter.isHittable { starter.tap() } else { field.typeText(question + "\n") }
+                test.settle(3)
+                try test.capture("ask-loam-\(name)")
+                test.app.buttons["Done"].firstMatch.tap()
+                test.settle(1)
+            }
+        },
         // The Ask Loam bar inside the tab bar, which minimizes on scrolling down.
         "ask-loam-collapsed": { test in
             test.minimizeTabBar()
