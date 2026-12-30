@@ -37,6 +37,7 @@ struct AddExpenseView: View {
     /// Set after a receipt scan or picking people, to bring what comes next into view once the details are showing.
     @State private var scrollTarget: String?
     private static let splitScrollId = "expense-split"
+    @State private var editedItem: ItemEditorTarget?
     @State private var isScanning = false
     @State private var scanTask: Task<Void, Never>?
     /// The date the form opened with: a scan may replace it only while it is still this one.
@@ -310,8 +311,9 @@ struct AddExpenseView: View {
                     totalMinor: parsedMoney?.amountMinor ?? 0,
                     currencyCode: currencyCode,
                     myUserId: userId,
-                    participants: ItemParticipant.list(split.participants(myUserId: userId), myUserId: userId, partners: splitPartners),
+                    participants: itemParticipants,
                     draft: $split,
+                    editedItem: $editedItem,
                     onScanned: applyScan,
                     onScanFailure: { errorMessage = $0 },
                     isScanning: $isScanning,
@@ -347,6 +349,13 @@ struct AddExpenseView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .keepsFieldsClearOfKeyboardButton()
         .proPaywall(isPresented: $showsPaywall, source: "add_expense")
+        .itemEditor(
+            $editedItem,
+            draft: $split,
+            totalMinor: parsedMoney?.amountMinor ?? 0,
+            currencyCode: currencyCode,
+            participants: itemParticipants
+        )
         .onAppear {
             // Never wipe partners while editing — Release has no partner picker, and clearing
             // would demote shared expenses to personal on Save.
@@ -447,6 +456,11 @@ struct AddExpenseView: View {
     private var splitPartners: [SplitPartnerOption] {
         guard let userId = authSession.userId else { return [] }
         return SplitPartnerOption.selectable(for: userId, connections: connectionStore.connections, authSession: authSession)
+    }
+
+    private var itemParticipants: [ItemParticipant] {
+        guard let userId = authSession.userId else { return [] }
+        return ItemParticipant.list(split.participants(myUserId: userId), myUserId: userId, partners: splitPartners)
     }
 
     private var recentSplitPartners: [SplitPartnerOption] {

@@ -10,6 +10,7 @@ struct SplitExpenseSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: ItemSplitDraft
+    @State private var editedItem: ItemEditorTarget?
     @State private var isSaving = false
     @State private var showsPaywall = false
     @State private var showsAddFriend = false
@@ -60,7 +61,8 @@ struct SplitExpenseSheet: View {
                     currencyCode: expense.currency,
                     myUserId: myUserId,
                     participants: participants,
-                    draft: $draft
+                    draft: $draft,
+                    editedItem: $editedItem
                 )
             }
             .listSectionSpacing(FieldTileMetrics.spacing)
@@ -73,6 +75,7 @@ struct SplitExpenseSheet: View {
                 showsPaywall: $showsPaywall,
                 showsAddFriend: $showsAddFriend
             )
+            .itemEditor($editedItem, draft: $draft, totalMinor: expense.amountMinor, currencyCode: expense.currency, participants: participants)
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
             .navigationTitle(expense.isShared ? "Edit split" : "Split expense")

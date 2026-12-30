@@ -36,6 +36,7 @@ struct ProposeEditSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var formState: ProposeEditFormState
+    @State private var editedItem: ItemEditorTarget?
     @State private var isSaving = false
     @State private var candidateIds: Set<UUID> = []
     @State private var showsPaywall = false
@@ -54,6 +55,14 @@ struct ProposeEditSheet: View {
             available: splitPartners,
             myUserId: myUserId,
             seedingFrom: expenseStore.expenses
+        )
+    }
+
+    private var participants: [ItemParticipant] {
+        ItemParticipant.list(
+            formState.split.participants(myUserId: myUserId, creatorId: expense.createdBy),
+            myUserId: myUserId,
+            partners: splitPartners
         )
     }
 
@@ -132,12 +141,9 @@ struct ProposeEditSheet: View {
                     currencyCode: expense.currency,
                     myUserId: myUserId,
                     creatorId: expense.createdBy,
-                    participants: ItemParticipant.list(
-                        formState.split.participants(myUserId: myUserId, creatorId: expense.createdBy),
-                        myUserId: myUserId,
-                        partners: splitPartners
-                    ),
-                    draft: $formState.split
+                    participants: participants,
+                    draft: $formState.split,
+                    editedItem: $editedItem
                 )
 
                 Section {
@@ -164,6 +170,7 @@ struct ProposeEditSheet: View {
                 showsPaywall: $showsPaywall,
                 showsAddFriend: .constant(false)
             )
+            .itemEditor($editedItem, draft: $formState.split, totalMinor: amountMinor, currencyCode: expense.currency, participants: participants)
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
             .navigationTitle("Suggest changes")

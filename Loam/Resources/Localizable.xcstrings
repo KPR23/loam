@@ -2813,17 +2813,6 @@
         }
       }
     },
-    "Only: %@": {
-      "comment": "Under an item only one person had. The placeholder is their name or “You”.",
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tylko: %@"
-          }
-        }
-      }
-    },
     "About %@ per person": {
       "localizations": {
         "pl": {
@@ -4867,6 +4856,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edytuj wydatek"
+          }
+        }
+      }
+    },
+    "Edit item": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edytuj pozycję"
           }
         }
       }
@@ -8221,6 +8220,16 @@
         }
       }
     },
+    "Remove item": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuń pozycję"
+          }
+        }
+      }
+    },
     "Removed": {
       "localizations": {
         "pl": {
@@ -9185,6 +9194,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Podziel"
+          }
+        }
+      }
+    },
+    "Split between": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podziel między"
           }
         }
       }
@@ -12891,6 +12910,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "nowa z Apple Pay"
+          }
+        }
+      }
+    },
+    "New item": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowa pozycja"
           }
         }
       }

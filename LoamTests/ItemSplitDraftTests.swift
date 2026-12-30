@@ -40,16 +40,15 @@ final class ItemSplitDraftTests: XCTestCase {
         XCTAssertEqual(ItemSplitDraft.toggled([me, bob], userId: bob, participants: [me, bob]), [bob])
     }
 
-    func testToggleAppliesToTheItemOrTheRemainder() {
-        let milk = ExpenseItemRecord(name: "Milk", amountMinor: 300)
+    func testSavingAnItemReplacesItOrAddsIt() {
+        var milk = ExpenseItemRecord(name: "Milk", amountMinor: 300)
         var draft = draft(items: [milk])
-        draft.toggleItem(milk.id, userId: carol, participants: people)
-        XCTAssertEqual(draft.items.first?.assigneeIds, [carol])
-        draft.assignItemToEveryone(milk.id)
-        XCTAssertNil(draft.items.first?.assigneeIds)
-
-        draft.toggleUnlisted(userId: bob, participants: people)
-        XCTAssertEqual(draft.unlistedAssignees, [bob])
+        milk.assigneeIds = [carol]
+        draft.saveItem(milk)
+        XCTAssertEqual(draft.items, [milk])
+        let bread = ExpenseItemRecord(name: "Bread", amountMinor: 200)
+        draft.saveItem(bread)
+        XCTAssertEqual(draft.items, [milk, bread])
     }
 
     // MARK: - Who paid
@@ -140,7 +139,7 @@ final class ItemSplitDraftTests: XCTestCase {
 
     func testWhoHasTheRestAndWhoSharesEquallyAreSeparate() {
         var draft = draft(items: [ExpenseItemRecord(name: "Beer", amountMinor: 600)])
-        draft.toggleUnlisted(userId: bob, participants: people)
+        draft.unlistedAssignees = [bob]
         draft.setMode(.equal, totalMinor: 900, myUserId: me)
         XCTAssertEqual(amounts(draft.shares(totalMinor: 900, myUserId: me)), [me: 300, bob: 300, carol: 300])
         draft.setMode(.items, totalMinor: 900, myUserId: me)
@@ -174,9 +173,7 @@ final class ItemSplitDraftTests: XCTestCase {
 
     func testItemsListedBeforeAddingPeopleStayTheWayToSplit() {
         var draft = ItemSplitDraft()
-        let id = draft.addItem()
-        XCTAssertEqual(draft.items.map(\.id), [id])
-        draft.items[0] = ExpenseItemRecord(id: id, name: "Beer", amountMinor: 400)
+        draft.saveItem(ExpenseItemRecord(name: "Beer", amountMinor: 400))
         draft.partnerIds = [bob]
         XCTAssertEqual(draft.mode, .items)
         XCTAssertEqual(draft.savedItems(myUserId: me).map(\.name), ["Beer"])

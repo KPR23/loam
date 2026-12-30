@@ -14,6 +14,8 @@ struct FloatingLabelField: View {
     var axis: Axis = .horizontal
     /// Starts editing as soon as the field appears.
     var focusesOnAppear = false
+    /// Raising it starts editing, to move on here from the field before.
+    var focusRequests = 0
 
     @FocusState private var isFocused: Bool
     @State private var hasBeenFocused = false
@@ -73,6 +75,7 @@ struct FloatingLabelField: View {
             if focusesOnAppear, !hasBeenFocused { hasBeenFocused = true } else { LoamFeedback.selection() }
         }
         .onAppear { if focusesOnAppear { isFocused = true } }
+        .onChange(of: focusRequests) { _, _ in isFocused = true }
     }
 }
 

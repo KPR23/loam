@@ -229,10 +229,7 @@ struct SplitPeopleSections: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(isSelected ? HomeTheme.accentFill : HomeTheme.tertiary)
-                    .accessibilityHidden(true)
+                SelectionCircle(isSelected: isSelected)
             }
             .fieldTileHeight()
             .contentShape(Rectangle())
@@ -259,6 +256,18 @@ struct SplitPeopleSections: View {
         } else {
             LoamMotion.animate { _ = selectedPartnerUserIds.insert(userId) }
         }
+    }
+}
+
+/// The round checkbox at the end of a row that can be picked along with others.
+struct SelectionCircle: View {
+    let isSelected: Bool
+
+    var body: some View {
+        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+            .font(.title3)
+            .foregroundStyle(isSelected ? HomeTheme.accentFill : HomeTheme.tertiary)
+            .accessibilityHidden(true)
     }
 }
 

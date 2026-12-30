@@ -466,6 +466,51 @@ enum RequestedScreens {
             test.closeSheet(titled: ["Edit expense"])
             test.closeSheet(titled: ["Details"])
         },
+        // A new expense split by items: before the first one, the sheet that adds it, and the list.
+        "expense-items-new": { test in
+            test.app.buttons["Add expense"].firstMatch.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("66")
+            test.app.buttons["Add details"].tap()
+            test.settle(1)
+            let people = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "People")).firstMatch
+            for _ in 0..<3 where !people.isHittable { test.app.swipeUp() }
+            people.tap()
+            let philip = test.app.buttons["Philip"].firstMatch
+            XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
+            philip.tap()
+            test.app.buttons["Choose how to split"].firstMatch.tap()
+            test.settle(1.5)
+            test.app.segmentedControls.buttons["Items"].firstMatch.tap()
+            test.settle(1)
+            try test.capture("expense-items-empty")
+            for (name, amount, isPhilips) in [("Pizza", "24", false), ("Lemonade", "12", true)] {
+                let add = test.app.buttons["Add item"].firstMatch
+                for _ in 0..<3 where !add.isHittable { test.app.swipeUp() }
+                add.tap()
+                let item = test.app.textFields["Item"].firstMatch
+                XCTAssertTrue(item.waitForExistence(timeout: 5), "The item sheet didn't open")
+                test.settle(1)
+                item.typeText("\(name)\n")
+                test.settle(1)
+                test.app.textFields["Amount"].firstMatch.typeText(amount)
+                if isPhilips {
+                    test.app.swipeDown()
+                    test.settle(1)
+                    test.app.buttons["Philip"].firstMatch.tap()
+                    test.settle(1)
+                    try test.capture("expense-items-sheet")
+                }
+                test.app.navigationBars.buttons["Done"].firstMatch.tap()
+                test.settle(1)
+            }
+            try test.capture("expense-items-list")
+            test.app.navigationBars.buttons.element(boundBy: 0).tap()
+            test.settle(1)
+            test.closeForm()
+            test.settle(1)
+        },
         // The four ways to split, from an equal split and from the itemised one, which warns about its items.
         "split-method": { test in
             let own = try test.ownSplitExpenseRow()

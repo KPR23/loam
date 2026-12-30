@@ -219,15 +219,6 @@ struct ItemSplitDraft: Equatable, Sendable {
         return ItemSplit.normalized(participants.filter(chosen.contains), participants: participants)
     }
 
-    mutating func toggleItem(_ itemId: UUID, userId: UUID, participants: [UUID]) {
-        guard let index = items.firstIndex(where: { $0.id == itemId }) else { return }
-        items[index].assigneeIds = Self.toggled(items[index].assigneeIds, userId: userId, participants: participants)
-    }
-
-    mutating func toggleUnlisted(userId: UUID, participants: [UUID]) {
-        unlistedAssignees = Self.toggled(unlistedAssignees, userId: userId, participants: participants)
-    }
-
     /// Adds someone to an equal split or takes them out of it. The last person stays: someone has to pay.
     mutating func toggleEqual(userId: UUID, participants: [UUID]) {
         var sharers = Set(equalSharers(among: participants))
@@ -240,25 +231,14 @@ struct ItemSplitDraft: Equatable, Sendable {
         leftOutOfEqual = Set(participants).subtracting(sharers)
     }
 
-    mutating func assignItemToEveryone(_ itemId: UUID) {
-        guard let index = items.firstIndex(where: { $0.id == itemId }) else { return }
-        items[index].assigneeIds = nil
-    }
-
-    mutating func assignUnlistedToEveryone() {
-        unlistedAssignees = nil
-    }
-
     // MARK: - Items
 
-    /// Adds an empty item to fill in and returns its id. Items belong to `.items`, so someone who lists
+    /// Puts a changed item back, or adds it when it is new. Items belong to `.items`, so someone who lists
     /// them before adding people finds them there.
-    mutating func addItem() -> UUID {
-        let item = ExpenseItemRecord(name: "", amountMinor: 0)
-        items.append(item)
+    mutating func saveItem(_ item: ExpenseItemRecord) {
+        if let index = items.firstIndex(where: { $0.id == item.id }) { items[index] = item } else { items.append(item) }
         mode = .items
         clearsItemsOnSave = false
-        return item.id
     }
 
     /// Removes items. With none left there is no rest to give anyone, and an expense that is only mine
