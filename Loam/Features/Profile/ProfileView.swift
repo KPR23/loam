@@ -857,8 +857,11 @@ private struct AppSettingsView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     AppLockFooter()
-                    if analyticsUserId(authSession) != nil || Telemetry.isCrashReportingAvailable {
-                        Text("Analytics and crash reports never include amounts, descriptions or names.")
+                    if analyticsUserId(authSession) != nil {
+                        Text("The usage analytics setting does not control subscription events sent by RevenueCat to PostHog.")
+                    }
+                    if Telemetry.isCrashReportingAvailable {
+                        Text("Crash reports can include an installation ID.")
                     }
                 }
             }

@@ -81,12 +81,12 @@
             </li>
             <li>
               <strong>Miejsca.</strong>
-              Starsze wydatki mogą zawierać nazwę, adres i współrzędne zapisanego miejsca. Obecna wersja
-              aplikacji nie pyta o lokalizację ani nie wyszukuje pobliskich miejsc.
+              Loam nie prosi o dostęp do GPS. PostHog może oszacować region na podstawie adresu IP.
+              Szczegóły znajdziesz w sekcji „Diagnostyka i statystyki użycia”.
             </li>
             <li>
               <strong>Wspólne rozliczenia.</strong>
-              Zapisujemy połączenia z innymi użytkownikami Loam, wspólne wydatki, akceptacje podziałów lub
+              Nie odczytujemy książki adresowej telefonu. Zapisujemy połączenia z innymi użytkownikami Loam, wspólne wydatki, akceptacje podziałów lub
               wybór automatycznej akceptacji, spłaty, propozycje zmian i historię zmian.
             </li>
             <li>
@@ -125,14 +125,14 @@
           <p>
             <strong>Raporty o awariach.</strong>
             Sentry otrzymuje dane techniczne, takie jak model urządzenia, wersje systemu i aplikacji oraz
-            ślady stosu wywołań. Raporty nie są powiązane z Twoim kontem. Opcję „Wysyłaj raporty o awariach”
+            ślady stosu wywołań. Loam nie wysyła do Sentry identyfikatora konta. Sentry może grupować raporty według identyfikatora instalacji. Opcję „Wysyłaj raporty o awariach”
             możesz wyłączyć w sekcji Profil → Ustawienia.
           </p>
           <p>
             <strong>Opcjonalna analityka.</strong>
-            Przesyłamy zdarzenia do PostHog tylko wtedy, gdy wyrazisz zgodę po zalogowaniu lub włączysz
+            Aplikacja przesyła zdarzenia użycia do PostHog tylko wtedy, gdy wyrazisz zgodę po zalogowaniu lub włączysz
             „Udostępniaj dane analityczne” w sekcji Profil → Ustawienia. Zdarzenia zawierają losowy
-            identyfikator konta bez imienia i adresu e-mail, model urządzenia, wersje systemu i aplikacji,
+            identyfikator konta bez imienia i adresu e-mail, identyfikator i model urządzenia, wersje systemu i aplikacji,
             ustawienia regionalne oraz informacje o następujących działaniach.
           </p>
           <ul>
@@ -157,7 +157,16 @@
           </ul>
           <p>
             Nie nagrywamy ekranu ani nie śledzimy automatycznie wyświetleń ekranów. Te zdarzenia nie zawierają
-            kwot, opisów, nazw ani lokalizacji.
+            kwot wydatków, opisów, nazw ani współrzędnych GPS. Na podstawie adresu IP PostHog może
+            oszacować kraj lub miasto. Od wersji 1.3.0 aplikacja prosi PostHog o pominięcie tego kroku
+            dla zdarzeń użycia.
+          </p>
+          <p>
+            <strong>Statystyki subskrypcji.</strong>
+            RevenueCat osobno wysyła do PostHog zmiany subskrypcji, np. rozpoczęcie lub wygaśnięcie okresu
+            próbnego. Dane mogą obejmować identyfikator użytkownika aplikacji, produktu i transakcji,
+            przychód, walutę oraz status subskrypcji. Służą do pomiaru liczby i wartości subskrypcji.
+            Ustawienie analityki użycia w Loam dotyczy zdarzeń z aplikacji i nie steruje tą integracją.
           </p>
           <p>
             <strong>Diagnostyka Apple Pay.</strong>
@@ -233,7 +242,7 @@
             </li>
             <li>
               <a href="https://posthog.com/privacy">PostHog</a>
-              — opcjonalna analityka użycia.
+              — opcjonalna analityka użycia aplikacji i osobne statystyki subskrypcji.
             </li>
             <li>
               <a href="https://www.apple.com/legal/privacy/">Apple</a>

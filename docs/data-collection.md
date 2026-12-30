@@ -5,15 +5,37 @@ What Loam's analytics, crash tools and receipt reading receive. Keep this in syn
 
 ## Identity
 
-PostHog gets only the Supabase account ID: a random UUID. Sentry gets no user identity. No email, name, phone or other
-person properties are ever sent. It is *pseudonymous*, not anonymous: the same ID ties one
-account's events together (needed for funnels and retention), and it can be matched to an
-account in our database. Deleting the account erases the PostHog person
-(`supabase/functions/_shared/posthog_delete.ts`).
+PostHog can associate opted-in app events with a random Supabase account UUID and a device ID.
+This is pseudonymous. Account deletion requests removal through `supabase/functions/_shared/posthog_delete.ts`.
+Sentry uses a separate installation ID. Loam does not supply the account UUID to Sentry.
+
+## App Store disclosure checklist
+
+Use Linked = Yes and Tracking = No for these flows. The app does not use this data to target ads
+or share it with brokers. Recheck third-party integrations before publishing.
+Compare the archived privacy report including the SDK manifests with App Store Connect.
+
+| Purpose | Types |
+| --- | --- |
+| App Functionality | Name, Email Address, Contacts, Other Financial Info, Photos or Videos, Other User Content, Crash Data, Performance Data |
+| Analytics | Coarse Location, Product Interaction, Other Usage Data |
+| Both | Device ID, User ID, Purchase History, Other Diagnostic Data |
+
+Contacts covers friend relationships and manually entered participants, not access to the phone address book.
+Place selection is disabled in 1.2.4 and 1.3.0. No stored places were found on expenses, recurring rules or edit proposals in the production check on 2026-12-30. Reassess before enabling places.
+Coarse Location covers historical and deployed PostHog IP enrichment. Version 1.3.0 requests
+`$geoip_disable` for SDK events. Verify new events separately from older builds and server events.
+Device ID includes push tokens and SDK identifiers. Apple Pay failure diagnostics can reach both providers.
+
+RevenueCat subscription events in PostHog include app user and transaction identifiers, product,
+status and revenue fields. The SDK consent toggle cannot stop that server path.
+Before release verify the integration settings, lawful basis and deletion handling for those records.
+If analytics must be opt-in only, disable forwarding at the source until it can honor consent.
+Do not infer consent from the presence of a subscription.
 
 ## PostHog (usage analytics)
 
-Opt-in per account, App Store builds only, nothing sent before consent. No session replay, no
+Opt-in per account for usage events from the iOS SDK, App Store builds only. No session replay, no
 autocapture, no automatic screen views. The only screen events are the two Apple Pay automation
 setup screens below, sent by hand.
 
@@ -46,7 +68,7 @@ time PostHog flushes, so they can arrive late.
 ## Sentry (crashes and errors)
 
 Every TestFlight and App Store user who has not turned crash reports off. Crash diagnostics (device model, iOS and app version, stack
-traces), not tied to an account (no `setUser`, `sendDefaultPii` off). The SDK only adds its own random per-install ID, so the privacy manifest and the App Store label declare Crash, Performance and Other Diagnostic Data as not linked to the user. Settings > "Send crash reports" turns them off (stored as `loam.crashReports.enabled`, on by default). No PII, no session replay.
+traces), not tied to an account (no `setUser`, `sendDefaultPii` off). The SDK only adds its own random per-install ID, so the privacy manifest and the App Store label declare Crash, Performance and Other Diagnostic Data as linked through the installation ID. Settings > "Send crash reports" turns them off (stored as `loam.crashReports.enabled`, on by default). No PII, no session replay.
 
 The Apple Pay automation also leaves a breadcrumb per run (`mode`, `result`) and, when a payment arrives without a usable amount or fails, a warning event with the diagnostic fields listed under `apple pay payment received`. Never the amount, merchant or card. These go through the same crash-report setting.
 
@@ -81,7 +103,7 @@ created, friend connected), where onboarding ended, weekly retention, expenses p
 
 ## Account counts without consent
 
-PostHog cannot count people who declined analytics. For the real number of accounts, use the views
+App usage events exclude accounts that declined the SDK analytics prompt. For the real number of accounts, use the views
 `private.account_activity` and `private.account_activity_summary` (accounts after exclusions, active in 1/7/30 days, with an
 expense, new in 7 days). They come from tables the app already needs (last sign-in, session refresh, expenses added by hand; recurring ones don't count) and
 send nothing anywhere; only `postgres` and `service_role` can read them. Placeholder friends, deleted and

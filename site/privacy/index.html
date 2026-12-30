@@ -85,12 +85,12 @@
               </li>
               <li>
                 <strong>Places.</strong>
-                Older expenses may still include a place you saved (name, address and coordinates). The
-                current App doesn’t ask for your location or search for nearby places.
+                Loam does not request GPS access. PostHog may estimate a region from your IP address
+                as described under diagnostics and usage statistics.
               </li>
               <li>
                 <strong>Shared balances.</strong>
-                Your connections with other Loam users, expenses you split with them, their acceptance of
+                We do not read your phone contacts. We store your connections with other Loam users, expenses you split with them, their acceptance of
                 those splits (or your choice to accept them automatically), repayments, proposed edits and a
                 history of changes.
               </li>
@@ -137,13 +137,13 @@
             <p>
               <strong>Crash reports.</strong>
               Sentry receives technical diagnostics such as device model, system and app versions and stack
-              traces. These reports aren’t linked to your account. You can turn off “Send crash reports” in
+              traces. Loam does not send your account ID to Sentry. Sentry may use an installation ID to group reports from the same installation. You can turn off “Send crash reports” in
               Profile → Settings.
             </p>
             <p>
               <strong>Optional usage analytics.</strong>
-              We send events to PostHog only if you agree after signing in or turn on “Share usage analytics”
-              in Profile → Settings. Events use your random account ID, not your name or email. They include
+              The app sends usage events to PostHog only if you agree after signing in or turn on “Share usage analytics”
+              in Profile → Settings. Events use a device identifier and your random account ID, not your name or email. They include
               device model, system and app versions, regional settings and the following activity:
             </p>
             <ul>
@@ -168,7 +168,15 @@
             </ul>
             <p>
               We don’t record your screen or automatically track screen views. These events exclude amounts,
-              descriptions, names or locations.
+              expense descriptions, names and GPS coordinates. PostHog can estimate your country or city
+              from the IP address of a request. Starting with version 1.3.0, the app requests that PostHog skip this step for usage events.
+            </p>
+            <p>
+              <strong>Subscription analytics.</strong>
+              RevenueCat separately sends subscription changes, such as a trial starting or expiring, to
+              PostHog. These records can include the app user ID, product and transaction IDs, revenue,
+              currency and subscription status. We use them to measure subscriptions. The usage analytics
+              switch in Loam controls events from the app and does not control this integration.
             </p>
             <p>
               <strong>Apple Pay diagnostics.</strong>
@@ -198,7 +206,7 @@
               <li>To find and fix crashes and errors (our legitimate interest in a reliable app).</li>
               <li>To count new and active accounts internally, independently of optional analytics.</li>
               <li>
-                To understand usage and improve the App with PostHog, only if you opt in. Withdraw consent at
+                To measure how you use the App with the PostHog SDK, only if you opt in. Withdraw consent at
                 any time in Profile → Settings → Share usage analytics.
               </li>
               <li>
@@ -247,7 +255,7 @@
               </li>
               <li>
                 <a href="https://posthog.com/privacy">PostHog</a>
-                — optional usage analytics.
+                — optional app usage analytics and separate subscription analytics.
               </li>
               <li>
                 <a href="https://www.apple.com/legal/privacy/">Apple</a>

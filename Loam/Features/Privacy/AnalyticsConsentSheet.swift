@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Asked once per account after sign-in, before anything reaches PostHog. Both answers are
+/// Asked once per account after sign-in, before sharing app usage events. Both answers are
 /// one tap and the same size, nothing is pre-selected, and Profile > Settings changes it later.
 struct AnalyticsConsentSheet: View {
     let onAnswer: (Bool) -> Void
@@ -47,7 +47,7 @@ struct AnalyticsConsentSheet: View {
             VStack(spacing: 8) {
                 Text("Help improve Loam")
                     .font(.system(.title2, design: .rounded).weight(.semibold))
-                Text("Share a few usage counts tied to a random account ID so we can see how people get started and what they use.")
+                Text("Share usage events with PostHog to help improve Loam. Events include a random account ID and a device identifier.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -55,7 +55,7 @@ struct AnalyticsConsentSheet: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 point("checkmark.circle.fill", .green, "When you open the app, how onboarding went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.")
-                point("xmark.circle.fill", .red, "Never amounts, descriptions, notes, names or photos.")
+                point("xmark.circle.fill", .red, "Usage events exclude expense amounts, notes, names and photos. RevenueCat reports subscription changes to PostHog separately.")
                 point("slider.horizontal.3", .secondary, "Change your mind any time in Settings. Crash reports (device model, iOS and app version, never your expenses) are sent unless you turn them off there.")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
