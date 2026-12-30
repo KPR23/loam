@@ -139,6 +139,11 @@ struct LoamApp: App {
                 // Totals follow the new currency; expenses keep the one they were added in.
                 expenseStore.recomputeSummary()
             }
+            // Rates can arrive after the month did, and a row or the details can be what asked for them.
+            // Published before they are set, so this waits a turn.
+            .onReceive(ExchangeRateStore.shared.$rates.dropFirst().receive(on: DispatchQueue.main)) { _ in
+                expenseStore.recomputeSummary()
+            }
             .onChange(of: timeZoneIdentifier) { oldIdentifier, _ in
                 Task {
                     await expenseStore.timeZoneDidChange(

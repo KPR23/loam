@@ -15,9 +15,15 @@ struct ExchangeRates: Codable, Equatable, Sendable {
     /// an earlier day's rate only stands in once the date's month has been downloaded, or a later
     /// rate shows nothing was published in between, and never from more than `fallbackDays` before.
     func convert(_ amountMinor: Int, from source: String, to target: String, on date: Date, calendar: Calendar) -> Int? {
+        if source.uppercased() == target.uppercased() { return amountMinor }
+        return rate(from: source, to: target, on: date, calendar: calendar)
+            .map { Int((Double(amountMinor) * $0).rounded()) }
+    }
+
+    /// How much of `target` one unit of `source` was worth, as `convert` uses it.
+    func rate(from source: String, to target: String, on date: Date, calendar: Calendar = AppPreferences.calendar) -> Double? {
         let from = source.uppercased()
         let to = target.uppercased()
-        if from == to { return amountMinor }
         let day = Self.dayKey(for: date, calendar: calendar)
         let earliest = calendar.date(byAdding: .day, value: -Self.fallbackDays, to: date).map { Self.dayKey(for: $0, calendar: calendar) } ?? day
         guard fetchedAt[String(day.prefix(7))] != nil || days.keys.contains(where: { $0 > day }),
@@ -28,7 +34,15 @@ struct ExchangeRates: Codable, Equatable, Sendable {
               let toRate = to == "EUR" ? 1.0 : table[to],
               fromRate > 0
         else { return nil }
-        return Int((Double(amountMinor) * toRate / fromRate).rounded())
+        return toRate / fromRate
+    }
+
+    /// `money` in another currency, for showing next to the original. Nil when it is already in that
+    /// currency, is nothing, or can't be converted yet.
+    func converted(_ money: Money, to target: String, on date: Date, calendar: Calendar = AppPreferences.calendar) -> Money? {
+        guard money.amountMinor != 0, money.currencyCode != target.uppercased() else { return nil }
+        return convert(money.amountMinor, from: money.currencyCode, to: target, on: date, calendar: calendar)
+            .map { Money(amountMinor: $0, currencyCode: target) }
     }
 
     /// Longer than any run of ECB closing days (Easter is four), shorter than a missing month.

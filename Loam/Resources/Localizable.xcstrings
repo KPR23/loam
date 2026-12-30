@@ -14584,6 +14584,36 @@
           }
         }
       }
+    },
+    "Rate that day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurs z tego dnia"
+          }
+        }
+      }
+    },
+    "Your share in %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twoja część w %@"
+          }
+        }
+      }
+    },
+    "In %@": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
