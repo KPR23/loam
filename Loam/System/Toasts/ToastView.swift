@@ -401,23 +401,22 @@ struct ToastCard: View {
     }
 }
 
-/// White in light mode and the gray of a Home expense row in dark mode. From iOS 26 that color tints Liquid Glass,
-/// like the tab bar and the Ask Loam bar, strongly enough that the rows underneath don't show through the message.
+/// White in light mode and a step lighter than cards in dark mode, with an outline and a shadow: a toast often lies
+/// on cards of its own color, which would otherwise run into it.
 private struct ToastSurface: ViewModifier {
     let shape: RoundedRectangle
     let isDark: Bool
 
-    private var fill: Color { isDark ? HomeTheme.surface : .white }
+    private var fill: Color { isDark ? Color(UIColor(hex: 0x3A3D46)) : .white }
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.tint(fill.opacity(0.8)), in: shape)
-        } else {
-            content
-                .background(shape.fill(fill))
-                .overlay(shape.strokeBorder(Color.primary.opacity(isDark ? 0.14 : 0.05), lineWidth: 1))
-                .shadow(color: .black.opacity(isDark ? 0.45 : 0.10), radius: 24, y: 8)
-        }
+        content
+            .background {
+                shape.fill(fill)
+                    .shadow(color: .black.opacity(isDark ? 0.3 : 0.08), radius: 3, y: 1)
+                    .shadow(color: .black.opacity(isDark ? 0.5 : 0.2), radius: 20, y: 8)
+            }
+            .overlay(shape.strokeBorder(Color.primary.opacity(isDark ? 0.16 : 0.08), lineWidth: 1))
     }
 }
 
