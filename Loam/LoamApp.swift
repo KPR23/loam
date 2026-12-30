@@ -223,6 +223,9 @@ enum LaunchEnvironment {
     /// UI tests pass this to start from empty demo storage (Debug builds only).
     static let resetsLocalData = ProcessInfo.processInfo.arguments.contains("-resetLocalData")
 
+    /// Screenshot runs pass this so a toast is still up when its dark screenshot is taken, after the light one.
+    static let keepsToastsLonger = ProcessInfo.processInfo.arguments.contains("-keepToastsLonger")
+
     static var isAutomatedTest: Bool { isUnitTestHost || isUITesting }
 }
 

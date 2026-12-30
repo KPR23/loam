@@ -405,7 +405,7 @@ enum RequestedScreens {
             try test.capture("expense-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         },
-        // The Undo toast over Home, above the Ask Loam bar. It lasts 5 seconds, so the capture comes right after the delete.
+        // The Undo toast over Home, above the Ask Loam bar. Swiping it away saves the delete.
         "delete-expense": { test in
             let row = try test.ownSplitExpenseRow()
             test.openMenu(of: row)
@@ -425,17 +425,32 @@ enum RequestedScreens {
             let confirm = test.app.alerts["Delete this expense?"]
             XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The delete confirmation is missing")
             confirm.buttons["Delete"].tap()
+            let toast = test.app.staticTexts["Expense deleted"].firstMatch
+            // A change to this expense from an earlier step is saved first, which takes a while over the tunnel.
+            XCTAssertTrue(toast.waitForExistence(timeout: 20), "The Undo toast is missing")
             try test.capture("toast-undo", isBrief: true)
+            // The tab bar minimizes under the toast, which follows it down.
+            test.minimizeTabBar()
+            try test.capture("toast-undo-minimized", isBrief: true)
+            test.swipeAway(toast)
+            test.app.swipeDown()
+            test.settle(1)
         },
         // An error toast over a sheet: a friend code nobody has.
         "toast-error": { test in
             test.openAddFriend()
+            // On the free plan the field starts folded under its title.
             let field = test.app.textFields["Code"].firstMatch
+            if !field.waitForExistence(timeout: 2) {
+                test.app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Friend’s code")).firstMatch.tap()
+            }
+            XCTAssertTrue(field.waitForExistence(timeout: 5), "The code field is missing")
             field.tap()
             field.typeText("ZZZZZZZZ")
             let toast = test.app.staticTexts["That code is unavailable. Check it and try again."].firstMatch
             XCTAssertTrue(toast.waitForExistence(timeout: 5), "The error toast is missing")
             try test.capture("toast-error", isBrief: true)
+            test.swipeAway(toast)
             test.closeForm()
             test.settle(1)
             test.swipeBack()
@@ -519,6 +534,7 @@ enum RequestedScreens {
             let toast = test.app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Split updated", "Expense split"])).firstMatch
             XCTAssertTrue(toast.waitForExistence(timeout: 5), "The Undo toast is missing")
             try test.capture("toast-over-sheet", isBrief: true)
+            test.swipeAway(toast)
             test.closeSheet(titled: ["Details"])
         },
         "friend-remove": { test in
@@ -741,6 +757,12 @@ private extension ScreenshotTestCase {
         let bar = app.navigationBars.matching(NSPredicate(format: "identifier IN %@", titles)).firstMatch
         // "Cancel" before iOS 26; the system close button (×, labelled "Close") from iOS 26.
         bar.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "Close"])).firstMatch.tap()
+        settle(1)
+    }
+
+    /// Toasts stay up longer in these runs, so one has to go before the next step.
+    func swipeAway(_ toast: XCUIElement) {
+        if toast.exists { toast.swipeDown() }
         settle(1)
     }
 
