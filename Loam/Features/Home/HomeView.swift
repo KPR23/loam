@@ -381,7 +381,7 @@ struct HomeView: View {
                     }
                 }
                 .padding(.horizontal, 14)
-                .frame(minHeight: 52)
+                .frame(minHeight: FieldTileMetrics.searchHeight)
                 .background(HomeTheme.surface, in: HomeTheme.cardShape)
 
                 Button("Cancel", action: closeSearch)

@@ -200,7 +200,12 @@ struct SplitPeopleSections: View {
             }
         }
         .padding(.horizontal, FieldTileMetrics.horizontalPadding)
-        .fieldTileSurface(isFocused: isSearchFocused)
+        .padding(.vertical, FieldTileMetrics.verticalPadding)
+        // Lower than the people under it: with nothing but a line of text, the same height looks taller.
+        .frame(minHeight: FieldTileMetrics.searchHeight)
+        .background(HomeTheme.surface, in: HomeTheme.cardShape)
+        .overlay { HomeTheme.cardShape.strokeBorder(HomeTheme.accent, lineWidth: isSearchFocused ? 2 : 0) }
+        .contentShape(HomeTheme.cardShape)
         .onTapGesture { isSearchFocused = true }
     }
 
