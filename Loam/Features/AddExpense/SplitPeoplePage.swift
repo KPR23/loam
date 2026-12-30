@@ -262,6 +262,29 @@ struct SplitPeopleSections: View {
     }
 }
 
+/// Leads from the People page back to the form, where who paid and how to split wait. Shown once someone is picked,
+/// since going back doesn't say that there is more to choose.
+struct SplitNextButton: View {
+    let onTap: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button {
+            LoamFeedback.tap()
+            Keyboard.dismiss()
+            onTap()
+            dismiss()
+        } label: {
+            Text("Choose how to split")
+        }
+        .buttonStyle(.loamPrimary)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
+        .background(HomeTheme.background)
+    }
+}
+
 /// Who paid, under the people an expense is split between and above how it is split. Shown once there is someone to
 /// split with. Picks from everyone in the split.
 struct PaidByRow: View {

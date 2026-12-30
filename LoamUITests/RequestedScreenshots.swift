@@ -56,11 +56,18 @@ enum RequestedScreens {
             people.tap()
             test.settle(1.5)
             try test.capture("expense-people")
-            // Back to the details, then to the amount, which has the button that closes the form.
-            for _ in 0..<2 {
-                test.app.navigationBars.buttons.element(boundBy: 0).tap()
-                test.settle(1)
-            }
+            test.app.buttons["Philip"].firstMatch.tap()
+            let next = test.app.buttons["Choose how to split"].firstMatch
+            XCTAssertTrue(next.waitForExistence(timeout: 5), "Nothing leads on after picking someone")
+            test.settle(1)
+            try test.capture("expense-people-picked")
+            next.tap()
+            XCTAssertTrue(test.app.buttons["Paid by"].firstMatch.waitForExistence(timeout: 5), "The split isn't in view")
+            test.settle(1.5)
+            try test.capture("expense-people-next")
+            // Back to the amount, which has the button that closes the form.
+            test.app.navigationBars.buttons.element(boundBy: 0).tap()
+            test.settle(1)
             test.closeForm()
             test.settle(1)
         },

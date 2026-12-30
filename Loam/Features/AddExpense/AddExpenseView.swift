@@ -34,8 +34,9 @@ struct AddExpenseView: View {
     /// Items are part of a split, so an expense that is only mine lists them only when it was saved with some,
     /// or when they have to be fixed before saving. Once listed they stay, so fixing one doesn't hide them.
     @State private var showsSoloItems = false
-    /// Set after a receipt scan, to bring the items into view once the details are showing.
-    @State private var scrollsToItems = false
+    /// Set after a receipt scan or picking people, to bring what comes next into view once the details are showing.
+    @State private var scrollTarget: String?
+    private static let splitScrollId = "expense-split"
     @State private var isScanning = false
     @State private var scanTask: Task<Void, Never>?
     /// The date the form opened with: a scan may replace it only while it is still this one.
@@ -232,11 +233,11 @@ struct AddExpenseView: View {
     private var detailsStep: some View {
         ScrollViewReader { proxy in
             detailsForm
-                .task(id: scrollsToItems) {
-                    guard scrollsToItems else { return }
+                .task(id: scrollTarget) {
+                    guard let scrollTarget else { return }
                     try? await Task.sleep(for: .milliseconds(250))
-                    withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(ExpenseItemsSection.scrollId, anchor: .top) }
-                    scrollsToItems = false
+                    withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(scrollTarget, anchor: .top) }
+                    self.scrollTarget = nil
                 }
         }
     }
@@ -291,6 +292,7 @@ struct AddExpenseView: View {
                             ListRow("People", symbol: splitRowSystemImage, value: splitSummaryText)
                         }
                         .formCardRow(hasMark: true)
+                        .id(Self.splitScrollId)
                     } header: {
                         Text("split-noun", comment: "Section title for how an expense is divided; a noun, unlike the Split button")
                     } footer: {
@@ -507,7 +509,7 @@ struct AddExpenseView: View {
         }
         amountFocused = false
         step = .details
-        scrollsToItems = true
+        scrollTarget = ExpenseItemsSection.scrollId
     }
 
     private var canContinue: Bool {
@@ -550,6 +552,12 @@ struct AddExpenseView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("People")
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isSplit {
+                SplitNextButton { scrollTarget = Self.splitScrollId }
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+        }
         // It would cover a checkbox; scrolling the list hides the keyboard too.
         .hidesFloatingKeyboardButton()
         .splitPeopleSheets(

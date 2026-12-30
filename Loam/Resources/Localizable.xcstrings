@@ -3637,6 +3637,16 @@
         }
       }
     },
+    "Choose how to split": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz sposób podziału"
+          }
+        }
+      }
+    },
     "Choose month": {
       "localizations": {
         "pl": {
