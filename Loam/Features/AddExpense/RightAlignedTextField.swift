@@ -25,22 +25,26 @@ struct RightAlignedTextField: View {
     }
 
     var body: some View {
-        TextField(title, text: $shown, prompt: prompt, axis: axis)
+        TextField(title, text: typed, prompt: prompt, axis: axis)
             .multilineTextAlignment(.trailing)
             // VoiceOver would otherwise read the stand-in character.
             .accessibilityValue(text)
-            .onChange(of: shown) { _, new in
-                let value = Self.value(new)
-                if value != text { text = value }
-                // Only rewrite the field when its trailing spaces change, so the caret
-                // isn't moved while typing in the middle of the text.
-                let display = Self.display(value)
-                if display != new { shown = display }
+            .onChange(of: text) {
+                // Reads both as they are now: typing may already be ahead of the change that got us here.
+                if Self.value(shown) != text { shown = Self.display(text) }
             }
-            .onChange(of: text) { _, new in
-                let display = Self.display(new)
-                if display != shown { shown = display }
-            }
+    }
+
+    /// Swaps trailing spaces as each character is typed. Rewriting the field later, from
+    /// `onChange`, dropped whatever was typed in between, such as the letters after a space.
+    private var typed: Binding<String> {
+        Binding {
+            shown
+        } set: { new in
+            let value = Self.value(new)
+            shown = Self.display(value)
+            if value != text { text = value }
+        }
     }
 
     private static func display(_ value: String) -> String {
