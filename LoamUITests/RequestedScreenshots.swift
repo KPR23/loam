@@ -48,7 +48,7 @@ enum RequestedScreens {
             test.settle(1)
         },
         "ask-loam": { test in
-            let bar = test.app.buttons["Ask Loam"].firstMatch
+            let bar = test.app.buttons["Ask Loam AI"].firstMatch
             XCTAssertTrue(bar.waitForExistence(timeout: 5), "Ask Loam bar is missing")
             try test.capture("ask-loam-bar")
             bar.tap()

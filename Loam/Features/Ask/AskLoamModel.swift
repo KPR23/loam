@@ -38,6 +38,8 @@ final class AskLoamModel {
         }
         isWorking = true
         defer { isWorking = false }
+        // Most answers take a moment at most; showing the loading state this long keeps it from flashing.
+        let shortestWait = ContinuousClock.now.advanced(by: .milliseconds(600))
 
         let categories = ExpenseCategory.allCases.map(SpendCategory.builtIn)
             + CustomCategoryStore.shared.categories.map(SpendCategory.custom)
@@ -64,6 +66,7 @@ final class AskLoamModel {
                 categories: categories,
                 rates: ExchangeRateStore.shared.rates
             )
+            try? await Task.sleep(until: shortestWait, clock: .continuous)
             messages.append(AskLoamMessage(content: .answer(answer)))
         } catch SpendingQueryError.unknownCategory(let name) {
             messages.append(AskLoamMessage(content: .notice(String(localized: "I can't find a category called “\(name)”."))))

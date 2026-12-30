@@ -69,8 +69,29 @@ extension View {
     }
 }
 
+extension View {
+    /// For a screen that is all typing: no hide button, and a tap outside the field leaves the keyboard up.
+    func keepsKeyboardUp() -> some View {
+        hidesFloatingKeyboardButton()
+            .background(KeyboardKeeper())
+    }
+}
+
 enum FloatingKeyboardButton {
     @MainActor static var suppressionCount = 0
+    /// Markers of the screens that keep the keyboard up; each counts only in the window it is in.
+    @MainActor static let keyboardKeepers = NSHashTable<UIView>.weakObjects()
+}
+
+private struct KeyboardKeeper: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        FloatingKeyboardButton.keyboardKeepers.add(view)
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
 }
 
 /// Install once per window so presented sheets receive the same behavior.
@@ -201,6 +222,9 @@ private final class KeyboardDismissalView: UIView, UIGestureRecognizerDelegate {
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         // Controls perform their own actions. In particular, this prevents the keyboard
         // toolbar's Hide button from triggering a second, competing keyboard dismissal.
+        guard !FloatingKeyboardButton.keyboardKeepers.allObjects.contains(where: { $0.window === window }) else {
+            return false
+        }
         var view = touch.view
         while let current = view {
             if current is UIControl || current is UITextField || current is UITextView {

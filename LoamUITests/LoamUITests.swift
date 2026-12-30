@@ -85,7 +85,7 @@ final class LoamUITests: XCTestCase {
     func testAskLoamBarShowsWithTheTabBar() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("The Ask Loam bar needs iOS 26") }
         signInToDemo()
-        let bar = app.buttons["Ask Loam"].firstMatch
+        let bar = app.buttons["Ask Loam AI"].firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Expenses")
 
         app.buttons["Search expenses"].firstMatch.tap()

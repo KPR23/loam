@@ -466,7 +466,7 @@ private struct AskLoamAccessory: View {
                     .scaledToFit()
                     .frame(width: 22, height: 22)
                 if placement == .inline {
-                    Text("Ask Loam")
+                    Text("Ask Loam AI")
                         .fontWeight(.medium)
                 } else {
                     Text("Ask about your spending")
@@ -481,7 +481,7 @@ private struct AskLoamAccessory: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Ask Loam")
+        .accessibilityLabel("Ask Loam AI")
         .keepsToastsAbove()
     }
 }
