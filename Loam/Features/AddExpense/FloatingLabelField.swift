@@ -14,6 +14,8 @@ struct FloatingLabelField: View {
     var axis: Axis = .horizontal
     /// Starts editing as soon as the field appears.
     var focusesOnAppear = false
+    /// Raising it starts editing, to move on here from the field before.
+    var focusRequests = 0
 
     @FocusState private var isFocused: Bool
     @State private var hasBeenFocused = false
@@ -72,7 +74,17 @@ struct FloatingLabelField: View {
             // Opening a form that starts in this field isn't a tap.
             if focusesOnAppear, !hasBeenFocused { hasBeenFocused = true } else { LoamFeedback.selection() }
         }
-        .onAppear { if focusesOnAppear { isFocused = true } }
+        .task { if focusesOnAppear { await focusOnceShown() } }
+        .onChange(of: focusRequests) { _, _ in isFocused = true }
+    }
+
+    /// A row of a `Form` appears before it can take the focus, and a request made that early is dropped.
+    private func focusOnceShown() async {
+        for _ in 0..<10 where !Task.isCancelled {
+            isFocused = true
+            try? await Task.sleep(for: .milliseconds(100))
+            if isFocused { return }
+        }
     }
 }
 

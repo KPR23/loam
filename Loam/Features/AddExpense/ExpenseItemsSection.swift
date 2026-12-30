@@ -46,6 +46,8 @@ struct ExpenseItemsSection: View {
     /// Everyone in the expense, in the order `ItemSplitDraft.participants` gives.
     let participants: [ItemParticipant]
     @Binding var draft: ItemSplitDraft
+    /// The item to open. The host shows it with `itemEditor`: a sheet attached to a row is torn down with the row.
+    @Binding var editedItem: ItemEditorTarget?
     /// Where a scanned receipt's items go. Without it the section has no scan row.
     var onScanned: ((ParsedReceipt) -> Void)?
     var onScanFailure: (String) -> Void = { _ in }
@@ -59,7 +61,6 @@ struct ExpenseItemsSection: View {
 
     static let scrollId = "expense-items"
 
-    @FocusState private var focusedItem: UUID?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var participantIds: [UUID] { participants.map(\.userId) }
@@ -216,111 +217,142 @@ struct ExpenseItemsSection: View {
 
     // MARK: - Items
 
+    /// Every item on a line of its own: what it is, who had it and how much. Tapping one opens it to change.
+    @ViewBuilder
     private var itemsSection: some View {
+        if !draft.items.isEmpty {
+            Section {
+                ForEach(draft.items) { item in
+                    itemRow(
+                        item.name.isEmpty ? Text("Item") : Text(verbatim: item.name),
+                        amountMinor: item.amountMinor,
+                        assignees: item.assigneeIds,
+                        opens: .item(item)
+                    )
+                }
+                .onDelete { offsets in
+                    LoamFeedback.tap()
+                    draft.removeItems(atOffsets: offsets)
+                }
+
+                if showsRestRow {
+                    // Who shares the rest is all there is to change, and a personal expense has nobody to pick.
+                    itemRow(
+                        Text("The rest"),
+                        amountMinor: unlistedMinor,
+                        assignees: draft.unlistedAssignees,
+                        opens: canAssign ? .rest : nil
+                    )
+                }
+            } header: {
+                // In a split the selector right above already says these are the items.
+                if !canAssign { Text("Items") }
+            } footer: {
+                if overTotal {
+                    Text("The items add up to more than the expense total.")
+                        .foregroundStyle(.red)
+                }
+            }
+            .id(Self.scrollId)
+        }
+
         Section {
-            ForEach($draft.items) { $item in
-                ExpenseItemRow(
-                    item: $item,
-                    currencyCode: currencyCode,
-                    participants: participants,
-                    focus: $focusedItem,
-                    onToggle: { userId in LoamMotion.animate { draft.toggleItem(item.id, userId: userId, participants: participantIds) } },
-                    onEveryone: { LoamMotion.animate { draft.assignItemToEveryone(item.id) } }
-                )
-                .itemCardRow()
-            }
-            .onDelete { offsets in
+            Button {
                 LoamFeedback.tap()
-                draft.removeItems(atOffsets: offsets)
+                editedItem = .new
+            } label: {
+                ListRow("Add item", symbol: "plus")
             }
+            .buttonStyle(.plain)
+            .disabled(draft.items.count >= ItemSplitDraft.maxItems)
+            .formCardRow(hasMark: true)
 
-            // Side by side the two don't fit once the text is large.
-            let actions = dynamicTypeSize >= .xxLarge
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-                : AnyLayout(HStackLayout(spacing: 16))
-            actions {
-                Button(action: addItem) {
-                    Label("Add item", systemImage: "plus.circle.fill")
-                        .labelStyle(.iconAndText)
-                        .fontWeight(.medium)
-                        .fieldTileHeight()
-                        .contentShape(Rectangle())
+            if let onScanned, showsScanRow {
+                ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
+                    ListRow("Scan receipt", symbol: "doc.text.viewfinder")
                 }
-                .disabled(draft.items.count >= ItemSplitDraft.maxItems)
-
-                if let onScanned, showsScanRow {
-                    ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
-                        Label("Scan receipt", systemImage: "doc.text.viewfinder")
-                            .labelStyle(.iconAndText)
-                            .font(.subheadline)
-                            .foregroundStyle(HomeTheme.secondary)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                }
+                .buttonStyle(.plain)
+                .formCardRow(hasMark: true)
             }
-            .foregroundStyle(HomeTheme.accent)
-            // Without a style of its own a tap anywhere in the row would press both.
-            .buttonStyle(.borderless)
-            .dividerStartsAfterLeading(width: 0, spacing: 0)
-            .formCardRow(fillsHeight: true)
-
-            if showsRestRow {
-                restRow
-                    .itemCardRow()
-            }
-        } header: {
-            // In a split the selector right above already says these are the items.
-            if !canAssign { Text("Items") }
         } footer: {
             // One view, so the note sits under the hint instead of being dropped.
             VStack(alignment: .leading, spacing: 6) {
-                itemsFooter
+                if !canAssign {
+                    Text("Add people to split the items between them.")
+                } else if draft.items.isEmpty {
+                    Text("Add what's on the receipt, then pick who had each item.")
+                }
                 if let scanNote {
                     Text(verbatim: scanNote)
                 }
             }
         }
-        .id(Self.scrollId)
     }
 
-    /// What no item covers, split like any item.
-    private var restRow: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text("The rest")
-                Spacer()
-                Text(format(unlistedMinor))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+    private func itemRow(_ title: Text, amountMinor: Int, assignees: [UUID]?, opens target: ItemEditorTarget?) -> some View {
+        Group {
+            if let target {
+                Button {
+                    LoamFeedback.tap()
+                    editedItem = target
+                } label: {
+                    itemRowContent(title, amountMinor: amountMinor, assignees: assignees, opensEditor: true)
+                }
+                .buttonStyle(.plain)
+            } else {
+                itemRowContent(title, amountMinor: amountMinor, assignees: assignees, opensEditor: false)
+                    .accessibilityElement(children: .combine)
             }
-            .padding(.vertical, 6)
+        }
+        .formCardRow(hasMark: true)
+    }
+
+    /// Laid out like an expense on Home: the amount keeps its width and a long name wraps beside it.
+    private func itemRowContent(_ title: Text, amountMinor: Int, assignees: [UUID]?, opensEditor: Bool) -> some View {
+        let sharing = ItemSplit.normalized(assignees, participants: participantIds)
+        return ListRowLayout {
+            mark(for: sharing)
+        } content: {
+            title
+                .font(.system(.body, design: .rounded))
+                .foregroundStyle(HomeTheme.text)
+                .lineLimit(2)
             if canAssign {
-                AssigneePicker(
-                    participants: participants,
-                    assignees: draft.unlistedAssignees,
-                    amountMinor: unlistedMinor,
-                    currencyCode: currencyCode,
-                    onEveryone: { LoamMotion.animate { draft.assignUnlistedToEveryone() } },
-                    onToggle: { userId in LoamMotion.animate { draft.toggleUnlisted(userId: userId, participants: participantIds) } }
-                )
+                names(of: sharing)
+                    .font(.system(.caption, design: .rounded))
+                    .foregroundStyle(HomeTheme.secondary)
+            }
+        } trailing: {
+            HStack(spacing: 8) {
+                Text(format(amountMinor))
+                    .font(.system(.body, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(HomeTheme.secondary)
+                    .lineLimit(1)
+                if opensEditor {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HomeTheme.tertiary)
+                        .accessibilityHidden(true)
+                }
             }
         }
-        .accessibilityElement(children: .contain)
+        .multilineTextAlignment(.leading)
     }
 
-    @ViewBuilder
-    private var itemsFooter: some View {
-        if overTotal {
-            Text("The items add up to more than the expense total.")
-                .foregroundStyle(.red)
-        } else if showsRestRow {
-            Text("The rest is what the items don't cover, like a tip.")
-        } else if !canAssign {
-            Text("Add people to split the items between them.")
-        } else if draft.items.isEmpty {
-            Text("Add what's on the receipt, then pick who had each item.")
+    /// The person's own photo when only one had it, so whose it is shows at a glance.
+    private func mark(for sharing: [UUID]?) -> ListMark {
+        guard canAssign else { return ListMark(.icon("bag")) }
+        if let sharing, sharing.count == 1, let userId = sharing.first {
+            return ListMark(.person(userId, name: name(of: userId)))
         }
+        return ListMark(.icon("person.2.fill"))
+    }
+
+    private func names(of sharing: [UUID]?) -> Text {
+        guard let sharing else { return Text("Everyone") }
+        let short = ItemParticipant.shortNames(of: participants)
+        return Text(verbatim: sharing.map { short[$0] ?? name(of: $0) }.formatted(.list(type: .and)))
     }
 
     // MARK: - Per person
@@ -331,7 +363,8 @@ struct ExpenseItemsSection: View {
         switch draft.mode {
         case .equal, .amounts: return false
         case .percentages: return draft.completePercentages(participants: participantIds) != nil
-        case .items: return !overTotal
+        // Until there is an item everyone pays the same, which needs no list.
+        case .items: return !draft.items.isEmpty && !overTotal
         }
     }
 
@@ -366,20 +399,6 @@ struct ExpenseItemsSection: View {
 
     private func format(_ minor: Int) -> String {
         MoneyFormatter.string(from: Money(amountMinor: minor, currencyCode: currencyCode))
-    }
-
-    private func addItem() {
-        LoamFeedback.tap()
-        LoamMotion.animate { focusedItem = draft.addItem() }
-    }
-}
-
-private extension View {
-    /// A receipt line in the items' card, taller than a one-line row, with a divider across the whole text.
-    func itemCardRow() -> some View {
-        padding(.vertical, 4)
-            .dividerStartsAfterLeading(width: 0, spacing: 0)
-            .formCardRow()
     }
 }
 
@@ -510,76 +529,187 @@ private struct PercentageRow: View {
     }
 }
 
-/// One item: its name and amount, and who shares it.
-private struct ExpenseItemRow: View {
-    @Binding var item: ExpenseItemRecord
+/// What the item sheet opens: a new item, one of the expense's items, or what no item covers.
+enum ItemEditorTarget: Identifiable {
+    case new
+    case item(ExpenseItemRecord)
+    case rest
+
+    var id: String {
+        switch self {
+        case .new: "new"
+        case let .item(item): item.id.uuidString
+        case .rest: "rest"
+        }
+    }
+}
+
+/// One item on its own: what it is, how much it was and who had it. The rest only has who shares it.
+/// Everyone is the default; tapping a person makes the item theirs alone, and tapping more people
+/// shares it between them.
+private struct ItemEditorSheet: View {
+    let target: ItemEditorTarget
+    let restMinor: Int
     let currencyCode: String
     let participants: [ItemParticipant]
-    var focus: FocusState<UUID?>.Binding
-    let onToggle: (UUID) -> Void
-    let onEveryone: () -> Void
+    let onSave: (ExpenseItemRecord) -> Void
+    let onRemove: () -> Void
 
+    @State private var item: ExpenseItemRecord
     @State private var amountText: String
-    @FocusState private var amountFocused: Bool
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var amountFocusRequests = 0
+    /// State like `item`: the sheet is initialized again while open, and a new record would get another id.
+    @State private var original: ExpenseItemRecord
+    @Environment(\.dismiss) private var dismiss
 
     init(
-        item: Binding<ExpenseItemRecord>,
+        target: ItemEditorTarget,
+        restMinor: Int,
+        restAssignees: [UUID]?,
         currencyCode: String,
         participants: [ItemParticipant],
-        focus: FocusState<UUID?>.Binding,
-        onToggle: @escaping (UUID) -> Void,
-        onEveryone: @escaping () -> Void
+        onSave: @escaping (ExpenseItemRecord) -> Void,
+        onRemove: @escaping () -> Void
     ) {
-        _item = item
+        self.target = target
+        self.restMinor = restMinor
         self.currencyCode = currencyCode
         self.participants = participants
-        self.focus = focus
-        self.onToggle = onToggle
-        self.onEveryone = onEveryone
-        let minor = item.wrappedValue.amountMinor
-        _amountText = State(initialValue: minor > 0
-            ? MoneyFormatter.editableAmount(from: Money(amountMinor: minor, currencyCode: currencyCode))
+        self.onSave = onSave
+        self.onRemove = onRemove
+        let opened = switch target {
+        case .new: ExpenseItemRecord(name: "", amountMinor: 0)
+        case let .item(item): item
+        case .rest: ExpenseItemRecord(name: "", amountMinor: restMinor, assigneeIds: restAssignees)
+        }
+        _original = State(initialValue: opened)
+        _item = State(initialValue: opened)
+        _amountText = State(initialValue: opened.amountMinor > 0
+            ? MoneyFormatter.editableAmount(from: Money(amountMinor: opened.amountMinor, currencyCode: currencyCode))
             : "")
     }
 
+    private var isRest: Bool { if case .rest = target { true } else { false } }
+    private var isNew: Bool { if case .new = target { true } else { false } }
+
+    private var title: LocalizedStringKey {
+        switch target {
+        case .new: "New item"
+        case .item: "Edit item"
+        case .rest: "The rest"
+        }
+    }
+
+    private var participantIds: [UUID] { participants.map(\.userId) }
+    /// Nil for everyone, also when someone who had it has left the expense.
+    private var picked: [UUID]? { ItemSplit.normalized(item.assigneeIds, participants: participantIds) }
+
+    private var canSave: Bool {
+        isRest || (item.amountMinor > 0 && !item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            // At accessibility text sizes a line of its own keeps both readable.
-            let fields = dynamicTypeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                : AnyLayout(HStackLayout(spacing: 12))
-            fields {
-                TextField("Item", text: $item.name)
-                    .textInputAutocapitalization(.sentences)
-                    .focused(focus, equals: item.id)
-                    .submitLabel(.next)
-                    .onSubmit { amountFocused = true }
-                HStack(spacing: 12) {
-                    TextField("0,00", text: amountBinding)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .monospacedDigit()
-                        .focused($amountFocused)
-                        .selectsAllOnFocus()
-                        .frame(maxWidth: dynamicTypeSize.isAccessibilitySize ? .infinity : 84)
-                    Text(currencyCode)
-                        .foregroundStyle(.secondary)
+        NavigationStack {
+            Form {
+                if !isRest {
+                    Section {
+                        FieldTileStack(endsGroup: true) {
+                            FloatingLabelField(title: "Item", text: $item.name, focusesOnAppear: isNew)
+                                .textInputAutocapitalization(.sentences)
+                                .submitLabel(.next)
+                                .onSubmit { amountFocusRequests += 1 }
+                            FloatingLabelField(title: "Amount", label: "Amount (\(currencyCode))", text: amountBinding, focusRequests: amountFocusRequests)
+                                .keyboardType(.decimalPad)
+                                .monospacedDigit()
+                                .selectsAllOnFocus()
+                        }
+                    }
                 }
-                .padding(.vertical, 6)
-                .tapsToFocus($amountFocused)
+
+                if participants.count > 1 { peopleSection }
+
+                if case .item = target {
+                    Section {
+                        Button {
+                            LoamFeedback.tap()
+                            onRemove()
+                            dismiss()
+                        } label: {
+                            ListRow("Remove item", symbol: "trash", destructive: true)
+                        }
+                        .buttonStyle(.plain)
+                        .formCardRow(hasMark: true)
+                    }
+                }
             }
-            if participants.count > 1 {
-                AssigneePicker(
-                    participants: participants,
-                    assignees: item.assigneeIds,
-                    amountMinor: item.amountMinor,
-                    currencyCode: currencyCode,
-                    onEveryone: onEveryone,
-                    onToggle: onToggle
-                )
+            .listSectionSpacing(FieldTileMetrics.spacing)
+            .contentMargins(.top, 8, for: .scrollContent)
+            .scrollDismissesKeyboard(.interactively)
+            .scrollContentBackground(.hidden)
+            .readableContentWidth(AdaptiveLayout.formColumnWidth)
+            .background(HomeTheme.background.ignoresSafeArea())
+            .keepsFieldsClearOfKeyboardButton()
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { LoamFeedback.tap(); dismiss() }
+                        .tint(HomeTheme.text)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        LoamFeedback.tap()
+                        onSave(item)
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(!canSave)
+                }
             }
         }
+        .interactiveDismissDisabled(item != original)
+        .presentationDetents(isRest ? [.medium, .large] : [.large])
+        .adaptiveSheetSizing(.form)
+    }
+
+    private var peopleSection: some View {
+        Section {
+            pickRow(Text("Everyone"), mark: ListMark(.icon("person.2.fill")), isPicked: picked == nil) {
+                item.assigneeIds = nil
+            }
+            ForEach(participants) { person in
+                pickRow(Text(verbatim: person.name), mark: ListMark(.person(person.userId, name: person.name)), isPicked: picked?.contains(person.userId) == true) {
+                    item.assigneeIds = ItemSplitDraft.toggled(item.assigneeIds, userId: person.userId, participants: participantIds)
+                }
+            }
+        } header: {
+            Text("Split between")
+        } footer: {
+            VStack(alignment: .leading, spacing: 6) {
+                if let perPerson { perPerson }
+                if isRest { Text("The rest is what the items don't cover, like a tip.") }
+            }
+        }
+    }
+
+    private func pickRow(_ title: Text, mark: ListMark, isPicked: Bool, onPick: @escaping () -> Void) -> some View {
+        Button {
+            LoamMotion.animate(onPick)
+        } label: {
+            ListRow(title, mark: mark) { SelectionCircle(isSelected: isPicked) }
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isPicked)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
+        .formCardRow(hasMark: true)
+    }
+
+    /// What it comes to for each of the people sharing it.
+    private var perPerson: Text? {
+        let count = picked?.count ?? participants.count
+        guard count > 1, item.amountMinor >= count else { return nil }
+        let each = MoneyFormatter.string(from: Money(amountMinor: item.amountMinor / count, currencyCode: currencyCode))
+        return item.amountMinor.isMultiple(of: count) ? Text("\(each) per person") : Text("About \(each) per person")
     }
 
     private var amountBinding: Binding<String> {
@@ -593,112 +723,30 @@ private struct ExpenseItemRow: View {
     }
 }
 
-/// An "Everyone" chip and an avatar per person, the picked ones checked, with what it comes to beside them.
-/// Everyone is the default; tapping a person makes the item theirs alone, and tapping more people
-/// shares it between them.
-struct AssigneePicker: View {
-    let participants: [ItemParticipant]
-    /// Nil for everyone.
-    let assignees: [UUID]?
-    let amountMinor: Int
-    let currencyCode: String
-    let onEveryone: () -> Void
-    let onToggle: (UUID) -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    /// Who it is split among, by the same rule the shares use.
-    private var sharing: [ItemParticipant] {
-        let ids = Set(ItemSplit.assigned(assignees, among: participants.map(\.userId)))
-        return participants.filter { ids.contains($0.userId) }
-    }
-
-    private var isEveryone: Bool { sharing.count == participants.count }
-
-    private var shortNames: [UUID: String] { ItemParticipant.shortNames(of: participants) }
-
-    var body: some View {
-        let layout = dynamicTypeSize >= .xxLarge
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(spacing: 12))
-        layout {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 4) {
-                    everyoneChip
-                    ForEach(participants, content: personButton)
+extension View {
+    /// Shows the item an `ExpenseItemsSection` of this form asks to open.
+    func itemEditor(
+        _ target: Binding<ItemEditorTarget?>,
+        draft: Binding<ItemSplitDraft>,
+        totalMinor: Int,
+        currencyCode: String,
+        participants: [ItemParticipant]
+    ) -> some View {
+        sheet(item: target) { opened in
+            ItemEditorSheet(
+                target: opened,
+                restMinor: draft.wrappedValue.unlistedMinor(totalMinor: totalMinor),
+                restAssignees: draft.wrappedValue.unlistedAssignees,
+                currencyCode: currencyCode,
+                participants: participants
+            ) { item in
+                LoamMotion.animate {
+                    if case .rest = opened { draft.wrappedValue.unlistedAssignees = item.assigneeIds } else { draft.wrappedValue.saveItem(item) }
                 }
-                // Room for the checkmark of the last person.
-                .padding(.trailing, 4)
+            } onRemove: {
+                guard case let .item(item) = opened, let index = draft.wrappedValue.items.firstIndex(where: { $0.id == item.id }) else { return }
+                LoamMotion.animate { draft.wrappedValue.removeItems(atOffsets: IndexSet(integer: index)) }
             }
-            if amountMinor >= sharing.count {
-                caption
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .contentTransition(.opacity)
-                    .frame(maxWidth: dynamicTypeSize >= .xxLarge ? nil : 150, alignment: .trailing)
-                    .fixedSize(horizontal: true, vertical: false)
-            }
-        }
-    }
-
-    private static var chipSize: CGFloat { 32 }
-
-    private var everyoneChip: some View {
-        Button {
-            LoamFeedback.selection()
-            onEveryone()
-        } label: {
-            Text("Everyone")
-                .font(.footnote.weight(.semibold))
-                .lineLimit(1)
-                .padding(.horizontal, 12)
-                .frame(minHeight: Self.chipSize)
-                .foregroundStyle(isEveryone ? Color.white : Color.secondary)
-                .background(isEveryone ? HomeTheme.accentFill : HomeTheme.tileEmpty, in: Capsule())
-                .padding(.vertical, 4)
-                .frame(minHeight: 44, alignment: .top)
-                .padding(.trailing, 4)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isEveryone ? .isSelected : [])
-    }
-
-    private func personButton(_ person: ItemParticipant) -> some View {
-        let isPicked = !isEveryone && sharing.contains(person)
-        return Button {
-            LoamFeedback.selection()
-            onToggle(person.userId)
-        } label: {
-            VStack(spacing: 4) {
-                SelectableAvatar(userId: person.userId, name: person.name, isSelected: isPicked, isDimmed: !isEveryone && !isPicked, size: Self.chipSize)
-                // Initials and colors can match, so the name tells people apart.
-                Text(shortNames[person.userId] ?? person.name)
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundStyle(isPicked ? HomeTheme.text : HomeTheme.secondary)
-                    .lineLimit(1)
-            }
-            .frame(minWidth: 40, maxWidth: 72)
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(person.name)
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
-    }
-
-    @ViewBuilder
-    private var caption: some View {
-        if sharing.count > 1 {
-            let each = MoneyFormatter.string(from: Money(amountMinor: amountMinor / sharing.count, currencyCode: currencyCode))
-            if amountMinor.isMultiple(of: sharing.count) {
-                Text("\(each) per person")
-            } else {
-                Text("About \(each) per person")
-            }
-        } else if let person = sharing.first {
-            Text("Only: \(person.name)")
         }
     }
 }
