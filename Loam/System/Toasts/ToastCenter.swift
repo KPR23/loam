@@ -23,7 +23,8 @@ struct Toast: Identifiable {
     /// was swiped away, or another toast replaced it. Undoable changes commit here.
     var onExpire: (@MainActor () -> Void)?
 
-    static let undoDuration: TimeInterval = 5
+    /// How long a toast with a button stays: long enough to read it, decide and tap.
+    static let actionDuration: TimeInterval = 7
 
     static func success(_ message: String) -> Toast {
         Toast(style: .success, message: message, duration: 2.5)
@@ -46,7 +47,7 @@ struct Toast: Identifiable {
         Toast(style: .progress, message: message, duration: 0)
     }
 
-    /// A finished change the person can take back for `undoDuration` seconds.
+    /// A finished change the person can take back for `actionDuration` seconds.
     static func undoable(
         _ message: String,
         undo: @escaping @MainActor () -> Void,
@@ -56,7 +57,7 @@ struct Toast: Identifiable {
             style: .success,
             message: message,
             action: Action(title: String(localized: "Undo"), perform: undo),
-            duration: undoDuration,
+            duration: actionDuration,
             onExpire: commit
         )
     }
@@ -144,7 +145,7 @@ final class ToastCenter: ObservableObject {
     /// VoiceOver reads the toast before acting on it, so it stays longer.
     private func duration(for toast: Toast) -> TimeInterval {
         if LaunchEnvironment.keepsToastsLonger { return 60 }
-        let base = max(toast.duration, toast.action == nil ? 0 : 4)
+        let base = max(toast.duration, toast.action == nil ? 0 : Toast.actionDuration)
         return UIAccessibility.isVoiceOverRunning ? base * 2 : base
     }
 
