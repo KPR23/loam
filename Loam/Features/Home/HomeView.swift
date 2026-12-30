@@ -374,8 +374,7 @@ struct HomeView: View {
                         Button {
                             searchText = ""
                         } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(HomeTheme.tertiary)
+                            ClearFieldIcon()
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Clear search")
