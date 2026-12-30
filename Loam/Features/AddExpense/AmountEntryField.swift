@@ -5,48 +5,104 @@ import SwiftUI
 struct AmountEntryField: View {
     @Binding var text: String
     let currencyCode: String
+    /// Set when the currency can be changed: a tap on it then opens a menu with the others.
+    var currencySelection: Binding<String>? = nil
     var focus: FocusState<Bool>.Binding
     /// Draws the amount in red, e.g. when it exceeds what can be paid.
     var isInvalid = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Keeps the middle of the text field off the currency, which sits past the middle while the amount is short.
+    private static let currencyClearance: CGFloat = 80
+
     var body: some View {
         ZStack {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(displayText)
-                    .font(.system(size: 64, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(amountStyle)
-                    .contentTransition(.numericText(value: displayValue))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+            ZStack {
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    amountLabel
+                    currencyLabel
+                }
+                .frame(maxWidth: .infinity)
 
-                Text(currencyCode)
-                    .font(.system(size: 22, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.secondary)
+                TextField("", text: $text.sanitizingAmountInput)
+                    .keyboardType(.decimalPad)
+                    .focused(focus)
+                    .opacity(0.015)
+                    .accessibilityLabel("Amount")
+                    .multilineTextAlignment(.center)
+                    // A repayment opens with the debt filled in; typing should replace it, not extend it.
+                    .selectsAllOnFocus()
+                    .padding(.trailing, currencySelection == nil ? 0 : Self.currencyClearance)
             }
-            .frame(maxWidth: .infinity)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: displayValue)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isInvalid)
+            .padding(.horizontal, 28)
+            .contentShape(Rectangle())
+            .simultaneousGesture(
+                TapGesture().onEnded {
+                    focus.wrappedValue = true
+                }
+            )
 
-            TextField("", text: $text.sanitizingAmountInput)
-                .keyboardType(.decimalPad)
-                .focused(focus)
-                .opacity(0.015)
-                .accessibilityLabel("Amount")
-                .multilineTextAlignment(.center)
-                // A repayment opens with the debt filled in; typing should replace it, not extend it.
-                .selectsAllOnFocus()
+            if let currencySelection {
+                currencyMenu(currencySelection)
+                    .padding(.horizontal, 28)
+            }
         }
-        .padding(.horizontal, 28)
-        .contentShape(Rectangle())
-        .simultaneousGesture(
-            TapGesture().onEnded {
-                focus.wrappedValue = true
-            }
-        )
+        .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: displayValue)
+        // Codes differ in width, so the amount slides to its new place instead of jumping there.
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: currencyCode)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isInvalid)
         .sensoryFeedback(.selection, trigger: text)
+        .sensoryFeedback(.selection, trigger: currencyCode)
+    }
+
+    private var amountLabel: some View {
+        Text(displayText)
+            .font(.system(size: 64, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(amountStyle)
+            .contentTransition(.numericText(value: displayValue))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+    }
+
+    /// The chevron is an overlay, so the code alone sets the baseline that lines up with the amount's.
+    private var currencyLabel: some View {
+        Text(currencyCode)
+            .font(.system(size: 22, weight: .semibold, design: .rounded))
+            .foregroundStyle(.secondary)
+            .contentTransition(.opacity)
+            .padding(.trailing, currencySelection == nil ? 0 : 20)
+            .overlay(alignment: .trailing) {
+                if currencySelection != nil {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .fixedSize()
+    }
+
+    /// Lies above the text field, exactly over the currency: the hidden labels only put it there. It reaches past
+    /// them to give the finger 44 pt.
+    private func currencyMenu(_ selection: Binding<String>) -> some View {
+        HStack(alignment: .lastTextBaseline, spacing: 8) {
+            amountLabel.hidden()
+            currencyLabel.hidden()
+                .overlay {
+                    Menu {
+                        CurrencyOptions(currencyCode: selection)
+                    } label: {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.vertical, -10)
+                    .padding(.trailing, -12)
+                    .accessibilityLabel("Currency")
+                    .accessibilityValue(AppPreferences.currencyName(currencyCode))
+                }
+        }
     }
 
     private var parsedMoney: Money? {
@@ -75,6 +131,19 @@ struct AmountEntryField: View {
             return MoneyFormatter.typingAmount(from: money)
         }
         return text
+    }
+}
+
+/// The currencies an expense can be paid in, which can differ from the one totals are shown in.
+struct CurrencyOptions: View {
+    @Binding var currencyCode: String
+
+    var body: some View {
+        Picker("Currency", selection: $currencyCode) {
+            ForEach(AppPreferences.supportedCurrencies, id: \.self) { code in
+                Text(verbatim: "\(code) · \(AppPreferences.currencyName(code))").tag(code)
+            }
+        }
     }
 }
 

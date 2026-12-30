@@ -539,7 +539,8 @@ final class OfflineSync: ObservableObject {
                   let share = current.shareRecord(for: userId),
                   share.status == .pending else { return }
             // An answer covers the amount it was given for, never a changed one.
-            guard share.amountMinor == expense.shareRecord(for: userId)?.amountMinor else {
+            guard share.amountMinor == expense.shareRecord(for: userId)?.amountMinor,
+                  current.currency.uppercased() == expense.currency.uppercased() else {
                 throw PendingChangeError.changedBeforeSync
             }
             try await repository.respondToShare(expenseId: expense.id, userId: userId, action: action)

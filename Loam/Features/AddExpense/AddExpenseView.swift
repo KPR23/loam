@@ -22,6 +22,8 @@ struct AddExpenseView: View {
 
     @State private var step: AddExpenseStep = .amount
     @State private var amountText = ""
+    /// Nil until picked, so a new expense follows the default currency and an edit keeps its own.
+    @State private var pickedCurrency: String?
     @State private var category: SpendCategory = .builtIn(.groceries)
     @State private var title = ""
     @State private var merchant = ""
@@ -37,6 +39,7 @@ struct AddExpenseView: View {
     /// Set after a receipt scan or picking people, to bring what comes next into view once the details are showing.
     @State private var scrollTarget: String?
     private static let splitScrollId = "expense-split"
+    @State private var hasScannedReceipt = false
     @State private var isScanning = false
     @State private var scanTask: Task<Void, Never>?
     /// The date the form opened with: a scan may replace it only while it is still this one.
@@ -56,7 +59,13 @@ struct AddExpenseView: View {
 
     private var isEditing: Bool { existingExpense != nil }
     private var isSplit: Bool { split.isSplit }
-    private var currencyCode: String { existingExpense?.currency ?? AppPreferences.defaultCurrencyCode }
+    private var currencyCode: String { pickedCurrency ?? existingExpense?.currency ?? AppPreferences.defaultCurrencyCode }
+    private var currencySelection: Binding<String> {
+        Binding(
+            get: { currencyCode },
+            set: { pickedCurrency = $0 }
+        )
+    }
 
     /// `partner` starts a new expense already split with them.
     init(
@@ -140,6 +149,8 @@ struct AddExpenseView: View {
         .overlay { savedConfirmation }
         // The amount step's buttons sit right above the keyboard, where it would cover them.
         .hidesFloatingKeyboardButton(step == .amount)
+        // Without the keypad the amount and the buttons would drop, and climb back for the next digit.
+        .keepsKeyboardOnTap(step == .amount)
         .adaptiveSheetSizing(.form)
     }
 
@@ -201,7 +212,7 @@ struct AddExpenseView: View {
     }
 
     private var amountDisplay: some View {
-        AmountEntryField(text: $amountText, currencyCode: currencyCode, focus: $amountFocused)
+        AmountEntryField(text: $amountText, currencyCode: currencyCode, currencySelection: currencySelection, focus: $amountFocused)
             .scaleEffect(isShown ? 1 : 0.9)
             .opacity(isShown ? 1 : 0)
             .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: isShown)
@@ -254,14 +265,21 @@ struct AddExpenseView: View {
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
 
-                    if isEditing {
+                    // A scan skips the amount step, and a receipt from abroad says its total but not its currency.
+                    if isEditing || hasScannedReceipt {
                         FieldTilePair {
-                            FloatingLabelField(title: "Amount", label: "Amount (\(currencyCode))", text: $amountText.sanitizingAmountInput)
+                            FloatingLabelField(title: "Amount", text: $amountText.sanitizingAmountInput)
                                 .keyboardType(.decimalPad)
                                 .monospacedDigit()
                                 .selectsAllOnFocus()
-                            DateFieldTile(title: "Date", date: $spentAt)
+                            MenuFieldTile(title: "Currency", value: currencyCode) {
+                                CurrencyOptions(currencyCode: currencySelection)
+                            }
                         }
+                    }
+
+                    if isEditing {
+                        DateFieldTile(title: "Date", date: $spentAt)
                         ExpenseCategoryPicker(category: $category, style: .field)
                     } else {
                         FieldTilePair {
@@ -494,7 +512,7 @@ struct AddExpenseView: View {
         let items = split.items.reduce(0) { $0 + $1.amountMinor }
         // What the member typed stays. Otherwise the amount is the receipt's total, on top of items
         // already there. It is never less than the items, even when the total was misread: the
-        // details step has no field to correct it, and the form couldn't be saved.
+        // form couldn't be saved.
         let total = max(typed > 0 ? typed : receipt.totalMinor.map { $0 + kept } ?? 0, items)
         if total > 0 {
             amountText = MoneyFormatter.editableAmount(from: Money(amountMinor: total, currencyCode: currencyCode))
@@ -505,6 +523,7 @@ struct AddExpenseView: View {
             errorMessage = String(localized: "An expense can have at most 100 items. Left out from the receipt: \(omitted)")
         }
         amountFocused = false
+        hasScannedReceipt = true
         step = .details
         scrollTarget = ExpenseItemsSection.scrollId
     }
@@ -685,6 +704,7 @@ struct AddExpenseView: View {
         try await expenseStore.update(
             expenseId: expense.id,
             amountMinor: money.amountMinor,
+            currency: money.currencyCode,
             category: category.builtInCategory,
             customCategory: category.customCategory,
             title: ExpenseName.trimmed(title),
