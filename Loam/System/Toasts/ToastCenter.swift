@@ -113,6 +113,7 @@ final class ToastCenter: ObservableObject {
         guard let toast = current, toast.id == id else { return }
         expiry?.cancel()
         current = nil
+        LoamFeedback.leave()
         toast.action?.perform()
     }
 
@@ -120,6 +121,7 @@ final class ToastCenter: ObservableObject {
     func dismiss(_ id: Toast.ID) {
         if updating?.id == id { updating = nil }
         guard current?.id == id else { return }
+        LoamFeedback.leave()
         expireCurrent()
     }
 

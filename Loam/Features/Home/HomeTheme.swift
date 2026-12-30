@@ -158,6 +158,11 @@ enum LoamFeedback {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6)
     }
 
+    /// Something leaving the screen. Crisper than `tap`, which is too faint to notice here.
+    static func leave() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 1)
+    }
+
     static func error() {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
     }
