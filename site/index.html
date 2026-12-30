@@ -3,13 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Help &amp; support — Loam</title>
-    <meta
-      name="description"
-      content="Get help with Loam for iOS, contact support, and find account and privacy information."
-    />
-    <meta property="og:title" content="Loam support" />
-    <meta property="og:description" content="Help, contact and account information for Loam on iOS." />
+    <title>Loam — Expense tracker &amp; shared bills for iPhone</title>
+    <meta name="description" content="Track everyday expenses and split bills with friends. Only your share counts toward your monthly total." />
+    <meta property="og:title" content="Loam — Expense tracker &amp; shared bills for iPhone" />
+    <meta property="og:description" content="Track everyday expenses and split bills with friends. Only your share counts toward your monthly total." />
+    <link rel="alternate" hreflang="pl" href="https://loamspend.com/pl/" />
+    <link rel="alternate" hreflang="en" href="https://loamspend.com/" />
     <meta name="twitter:card" content="summary" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="./favicon-16.png" sizes="16x16" type="image/png" />
@@ -19,17 +18,60 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180" />
     <link rel="stylesheet" href="./styles.css" />
     <script defer src="./language.js"></script>
+  <link rel="stylesheet" href="./landing.css" />
+    <script defer src="./split.js"></script>
   </head>
   <body>
     <header>
       <a class="brand" href="./"><img src="./loam.svg" alt="Loam" /></a>
+      <a class="help" href="#help">Help</a>
       <nav class="language" aria-label="Language">
         <a lang="en" hreflang="en" aria-label="English" href="./" aria-current="page">EN</a>
         <a lang="pl" hreflang="pl" aria-label="Polski" href="./pl/">PL</a>
       </nav>
     </header>
     <main>
-      <h1>Help &amp; support</h1>
+      <section class="hero">
+        <div>
+          <h1>Your spending.<br>Your <em>share.</em></h1>
+          <p>Track everyday expenses and split bills with friends. Only your share counts toward your monthly total.</p>
+          <a class="store" href="https://apps.apple.com/app/id6809904711">Download for iPhone <span aria-hidden="true">↗</span></a>
+          <small>Free to start · Optional Loam Pro</small>
+        </div>
+        <div class="visual" aria-hidden="true">
+          <div class="phone">
+            <div class="status">9:41 <span>▮▮▮</span></div>
+            <div class="month">This month</div>
+            <strong>$80</strong>
+            <div class="today">Today</div>
+            <div class="items"><div><svg viewBox="0 0 24 24"><path d="M5 3v6a3 3 0 0 0 6 0V3M8 3v18M19 21V3q-5 3-4 11h4"/></svg>Dinner with Julia<b>$32</b></div>
+<div><svg viewBox="0 0 24 24"><path d="M3 9h18l-2 11H5zM7 9l3-6m7 6-3-6M9 13v3m6-3v3"/></svg>Groceries<b>$42</b></div>
+<div><svg viewBox="0 0 24 24"><path d="M4 8h13v6a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M7 3v1m4-1v1"/></svg>Coffee<b>$6</b></div>
+</div>
+            <div class="balance"><i>J</i>Julia owes you<b>$32</b></div>
+            <div class="plus">+</div>
+          </div>
+        </div>
+      </section>
+      <section class="split">
+        <div>
+          <h2>One dinner.<br>Two shares.</h2>
+          <p>You paid $64. Move the slider to split the bill. Once Julia accepts, her share shows up in your balance.</p>
+        </div>
+        <div>
+          <div class="shares" aria-live="polite">
+            <div>Your spending<b id="mine">$32</b></div>
+            <div>Julia owes you<b id="hers">$32</b></div>
+          </div>
+          <input type="range" min="1" max="63" value="32" data-total="64" aria-label="Your share in dollars" />
+        </div>
+      </section>
+      <section class="features">
+        <div><h2>Just for you</h2><p>Add a coffee, a train ticket or your rent. Pick a category and date, then look back through any month.</p></div>
+        <div><h2>Better together</h2><p>Connect with a code. Split by amount or percentage, then record repayments without adding to your spending.</p></div>
+      </section>
+      <div class="closing"><a class="store" href="https://apps.apple.com/app/id6809904711">Download for iPhone <span aria-hidden="true">↗</span></a></div>
+      <h2 id="help">Help &amp; support</h2>
       <nav class="topics" aria-label="Support topics">
         <h2>App and account</h2>
         <a href="support/">

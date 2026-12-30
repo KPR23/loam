@@ -1,0 +1,56 @@
+body { width: min(74rem, 100% - 3rem); }
+.help { margin-left:auto; font-size:1rem; text-decoration:none; font-weight:600; }
+.help:hover { text-decoration:underline; }
+.hero,.split,.features { display:grid; grid-template-columns: 1.1fr 1fr; align-items:center; gap:4%; }
+.hero { padding: clamp(2rem,4vw,4rem) 0 5rem; }
+h1,.split h2 { font: 750 clamp(3rem,6.6vw,5.25rem)/1 var(--heading); letter-spacing:-.055em; margin:0 0 1.5rem; text-wrap:initial; }
+em { font-style:normal; position:relative; white-space:nowrap; }
+em:before { content:""; position:absolute; inset:auto 0 6% 0; height:.17em; background:var(--coral); transform:rotate(-3deg); z-index:-1; }
+.hero p,.split p,.features p { font-size:clamp(1.05rem,1.6vw,1.32rem); line-height:1.5; max-width:26em; margin:0; }
+.hero p,.features p { color:var(--muted); }
+.store { display:inline-flex; align-items:center; gap:1.5rem; color:var(--cream); background:var(--ink); padding:1rem 1.55rem; font:650 1.22rem var(--heading); border-radius:3rem; text-decoration:none; margin-top:2rem; }
+.store:hover { background:#123e39; }
+.store span { color:var(--coral); font-size:1.4em; line-height:1; }
+small { display:block; margin-top:.8rem; color:var(--muted); font-size:.86rem; }
+.visual { position:relative; display:grid; place-items:center; container-type:inline-size; }
+.visual:before { content:""; position:absolute; width:100%; aspect-ratio:1; background:var(--coral); border-radius:50%; }
+.phone { position:relative; width:56cqw; padding: 3cqw 2.5cqw; background:#f3f3f7; border:.95cqw solid #141314; box-shadow:0 0 0 .45cqw #767371,0 5cqw 8cqw -2cqw #35130e50; border-radius:8cqw; transform:rotate(5deg); font:600 2.4cqw/1.2 system-ui; }
+.status { display:flex; justify-content:space-between; margin:0 3cqw; font-size:2cqw; }
+.status:after { content:""; position:absolute; top:1.8cqw; left:34%; width:32%; height:4.5cqw; border-radius:4cqw; background:#121212; }
+.month,.today { color:#65636a; margin:9cqw 1cqw 1cqw; }
+.phone strong { font:750 10cqw/1 var(--heading); letter-spacing:-.05em; }
+.today { margin-top:6cqw; margin-bottom:2cqw; }
+.items,.balance { background:white; border-radius:3.3cqw; padding:0 2cqw; }
+.items div,.balance { display:flex; align-items:center; gap:1.4cqw; height:10cqw; }
+.items div+div { border-top:1px solid #eeedf0; }
+.items svg,.balance i { width:6cqw; height:6cqw; border-radius:50%; background:#ffeddc; padding:1.35cqw; fill:none; stroke:#b6460b; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.items div:nth-child(2) svg { background:#def6df; stroke:#126344; }
+.items div:nth-child(3) svg { background:#f7d8ec; stroke:#401e4a; }
+.phone b { margin-left:auto; font-variant-numeric:tabular-nums; }
+.balance { margin-top:2cqw; }
+.balance i { font-style:normal; text-align:center; background:#1479f7; color:white; }
+.balance b { color:#157949; }
+.plus { margin:5cqw auto 0; width:8cqw; background:#1479f7; color:white; border-radius:50%; font:500 6cqw/8cqw system-ui; text-align:center; }
+.split { padding:clamp(1.5rem,5vw,5rem); background:#123e39; color:var(--cream); border-radius:2.5rem; grid-template-columns:1fr 1.1fr; gap:6%; }
+.split h2 { font-size:clamp(2.5rem,5vw,4rem); }
+.shares { display:flex; justify-content:space-between; container-type:inline-size; color:#123e39; }
+.shares div { width:48%; aspect-ratio:1; border-radius:50%; display:grid; place-content:center; text-align:center; background:#f7d8ec; font:600 4cqw var(--heading); }
+.shares div+div { background:#daf582; }
+.shares b { font-size:10cqw; letter-spacing:-.045em; }
+input { width:100%; margin:1.5rem 0 0; accent-color:var(--coral); height:2.75rem; cursor:pointer; }
+input:focus-visible { outline-color:var(--cream); }
+.features { margin:4rem 0 0; align-items:start; gap:3rem; grid-template-columns:1fr 1fr; }
+.features h2,#help { font-size:2.2rem; margin:0 0 1rem; }
+.closing { padding-bottom:4rem; margin-bottom:3rem; border-bottom:1px solid var(--rule); }
+.topics { max-width:46rem; }
+@media(max-width: 48rem) {
+  body { width:calc(100% - 2.5rem); }
+  header { gap:.6rem; }
+  .hero,.split,.features { grid-template-columns:1fr; gap:2.5rem; }
+  .hero { text-align:center; padding-bottom:3.5rem; }
+  h1 { font-size:clamp(2rem,11.3vw,4.6rem); }
+  .hero p { margin:auto; }
+  .visual { width:min(100%,26rem); margin:auto; }
+  .split { border-radius:1.75rem; }
+  .shares { max-width:26rem; margin:auto; }
+}
