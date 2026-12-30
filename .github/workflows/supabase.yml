@@ -235,6 +235,18 @@ jobs:
           if ! supabase secrets list --project-ref "$PROJECT_REF" | grep -qw GEMINI_API_KEY; then
             echo "::warning::GEMINI_API_KEY is not set on this Supabase project, so receipt scanning is unavailable."
           fi
+      # Open branches try their migrations on staging before they merge (.claude/skills/staging-backend), and
+      # `db push` refuses to run while the database has a version without a local file. An empty file stands in
+      # for each one here. Its version is already recorded, so it never runs, and neither does the real file
+      # once it merges. Production gets no such migrations, so there the refusal stays.
+      - name: Allow migrations that open branches applied to staging
+        if: github.ref_name == 'main'
+        run: |
+          versions="$(supabase migration list --linked --password "$SUPABASE_DB_PASSWORD")"
+          awk -F'|' '$1 ~ /^ *$/ && $2 ~ /^ *[0-9]+ *$/ { gsub(/ /, "", $2); print $2 }' <<< "$versions" | while read -r version; do
+            echo "::notice::Staging has migration $version from an unmerged branch"
+            touch "supabase/migrations/${version}_only_on_staging.sql"
+          done
       # Secrets are checked first so a missing one stops the deploy before any migration runs.
       # --include-all also applies a migration older than the newest one already on the database, which a
       # release branch needs when a later fix's migration reached an environment before an earlier one did.
