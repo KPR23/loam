@@ -230,6 +230,20 @@ final class OfflineSyncTests: LocalStorageTestCase {
         XCTAssertTrue(sync.changes.isEmpty)
     }
 
+    func testAnEditCanChangeTheCurrencyAndOtherwiseKeepsIt() async throws {
+        let store = makeStore()
+        try await store.addPersonal(amountMinor: 1000, currency: "PLN", category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me)
+        let id = try XCTUnwrap(store.expenses.first?.id)
+
+        try await store.update(expenseId: id, amountMinor: 1000, currency: "USD", category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
+        var stored = try await repository.fetchExpenses(ids: [id])
+        XCTAssertEqual(stored.first?.money, Money(amountMinor: 1000, currencyCode: "USD"))
+
+        try await store.update(expenseId: id, amountMinor: 1200, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
+        stored = try await repository.fetchExpenses(ids: [id])
+        XCTAssertEqual(stored.first?.money, Money(amountMinor: 1200, currencyCode: "USD"))
+    }
+
     func testASecondOfflineEditAfterAnOnlineEditStartsFromTheCurrentVersion() async throws {
         let store = makeStore()
         try await store.addPersonal(amountMinor: 1000, category: .groceries, title: "Shop", note: nil, spentAt: Date(), userId: me)
@@ -312,6 +326,28 @@ final class OfflineSyncTests: LocalStorageTestCase {
         ]
         _ = try await repository.update(expense)
 
+        online = true
+        await store.refresh(userId: me)
+
+        XCTAssertEqual(sync.notice?.kind, .failed)
+        let stored = try await repository.fetchExpenses(ids: [expense.id])
+        XCTAssertEqual(stored.first?.shareStatus(for: me), .pending)
+    }
+
+    func testAnAnswerGivenOfflineIsNotSentWhenTheCurrencyChangedMeanwhile() async throws {
+        var expense = sharedExpense(1000, createdBy: partner, shares: [
+            ExpenseShareRecord(userId: partner, amountMinor: 500),
+            ExpenseShareRecord(userId: me, amountMinor: 500, status: .pending)
+        ])
+        expense = try await repository.create(expense)
+        let store = makeStore()
+        await store.refresh(userId: me)
+        online = false
+        await store.respondToShare(expenseId: expense.id, userId: me, action: .accept)
+
+        // The same number, in another currency.
+        expense.currency = expense.currency == "USD" ? "EUR" : "USD"
+        _ = try await repository.update(expense)
         online = true
         await store.refresh(userId: me)
 

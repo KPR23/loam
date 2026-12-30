@@ -77,7 +77,14 @@ extension View {
     /// For a screen that is all typing: no hide button, and a tap outside the field leaves the keyboard up.
     func keepsKeyboardUp() -> some View {
         hidesFloatingKeyboardButton()
-            .background(KeyboardKeeper())
+            .keepsKeyboardOnTap()
+    }
+
+    /// Leaves the keyboard up when something other than a field is tapped, for a step that is typed on from start to end.
+    func keepsKeyboardOnTap(_ isKept: Bool = true) -> some View {
+        background {
+            if isKept { KeyboardKeeper() }
+        }
     }
 }
 
