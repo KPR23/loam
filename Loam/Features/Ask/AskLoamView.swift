@@ -42,7 +42,7 @@ struct AskLoamView: View {
                 .onChange(of: model.messages.count) { scrollToBottom(proxy) }
                 .onChange(of: model.isWorking) { scrollToBottom(proxy) }
             }
-            .safeAreaInset(edge: .bottom) { composer }
+            .safeAreaInset(edge: .bottom) { composer.keepsToastsAbove() }
             .navigationTitle(Text(verbatim: "Loam AI"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

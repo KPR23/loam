@@ -235,38 +235,162 @@ final class ToastWindowTests: XCTestCase {
 final class ToastPlacementTests: XCTestCase {
     /// An iPhone screen without its safe areas.
     private let area = CGRect(x: 0, y: 59, width: 393, height: 759)
+    private let aboveKeyboard = CGRect(x: 0, y: 59, width: 393, height: 423)
+
+    private func padding(in area: CGRect? = nil, bar: CGRect? = nil, isOverSheet: Bool = false, dialog: CGRect? = nil) -> CGFloat {
+        ToastPlacement.bottomPadding(
+            in: area ?? self.area,
+            around: .init(bar: bar, isOverSheet: isOverSheet, dialog: dialog, windowBottom: 852, bottomSafeArea: 34)
+        )
+    }
 
     func testItClearsTheTabBarWhenNoBarShows() {
-        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, above: nil), 64)
+        XCTAssertEqual(padding(), 64)
     }
 
     func testItSitsAboveTheAskLoamBar() {
         // 22 points of content centered in a 48-point bar that starts at 700.
         let bar = CGRect(x: 21, y: 713, width: 351, height: 22)
-        XCTAssertEqual(area.maxY - ToastPlacement.bottomPadding(in: area, above: bar), 692)
+        XCTAssertEqual(area.maxY - padding(bar: bar), 692)
+    }
+
+    func testItFollowsTheAskLoamBarIntoTheMinimizedTabBar() {
+        // The frame is still the one from before the bar slid in.
+        let reading = ToastSurroundings.Reading(
+            bar: CGRect(x: 21, y: 713, width: 351, height: 22), isBarInTabBar: true, windowBottom: 852, bottomSafeArea: 34
+        )
+        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, around: reading), 50)
     }
 
     func testABarBehindTheKeyboardDoesNotRaiseIt() {
-        let aboveKeyboard = CGRect(x: 0, y: 59, width: 393, height: 423)
-        let bar = CGRect(x: 21, y: 700, width: 351, height: 48)
-        XCTAssertEqual(ToastPlacement.bottomPadding(in: aboveKeyboard, above: bar), 64)
+        XCTAssertEqual(padding(in: aboveKeyboard, bar: CGRect(x: 21, y: 700, width: 351, height: 48)), 64)
     }
 
     func testABarNotLaidOutYetIsIgnored() {
-        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, above: .zero), 64)
+        XCTAssertEqual(padding(bar: .zero), 64)
+        XCTAssertEqual(padding(bar: .zero, isOverSheet: true), 8)
     }
 
-    func testAReplacedBarDoesNotClearTheNewOne() {
-        let obstacle = ToastObstacle()
-        let old = UUID(), new = UUID()
-        let frame = CGRect(x: 21, y: 700, width: 351, height: 48)
-        obstacle.report(.zero, from: old)
-        obstacle.report(frame, from: new)
+    func testOverASheetItGoesDownToTheEdge() {
+        XCTAssertEqual(padding(isOverSheet: true), 8)
+    }
 
-        obstacle.clear(from: old)
-        XCTAssertEqual(obstacle.frame, frame)
+    func testOverASheetItKeepsItsMarginWithoutAHomeIndicator() {
+        let area = CGRect(x: 0, y: 20, width: 375, height: 647)
+        let reading = ToastSurroundings.Reading(isOverSheet: true, windowBottom: 667, bottomSafeArea: 0)
+        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, around: reading), 20)
+    }
 
-        obstacle.clear(from: new)
-        XCTAssertNil(obstacle.frame)
+    func testOverASheetItSitsAboveTheSheetsBar() {
+        let bar = CGRect(x: 0, y: 738, width: 393, height: 80)
+        XCTAssertEqual(area.maxY - padding(bar: bar, isOverSheet: true), 730)
+    }
+
+    func testOverASheetItClearsTheHideKeyboardButton() {
+        XCTAssertEqual(padding(in: aboveKeyboard, isOverSheet: true), 72)
+    }
+
+    func testOnlyADialogInTheWayRaisesIt() {
+        XCTAssertEqual(padding(dialog: CGRect(x: 60, y: 340, width: 273, height: 170)), 64)
+        XCTAssertEqual(area.maxY - padding(dialog: CGRect(x: 8, y: 600, width: 377, height: 218)), 592)
+    }
+
+    func testATallToastMovesAboveACenteredAlertOnlyIfItFits() {
+        let reading = ToastSurroundings.Reading(
+            dialog: CGRect(x: 60, y: 340, width: 273, height: 170), windowBottom: 852, bottomSafeArea: 34
+        )
+        XCTAssertEqual(area.maxY - ToastPlacement.bottomPadding(in: area, around: reading, toastHeight: 260), 332)
+        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, around: reading, toastHeight: 300), 64)
+    }
+}
+
+@MainActor
+final class ToastSurroundingsTests: XCTestCase {
+    /// Presents without the animation and the window scene the real thing needs.
+    private final class Screen: UIViewController {
+        var presented: UIViewController?
+        var isLeaving = false
+        override var presentedViewController: UIViewController? { presented }
+        override var isBeingDismissed: Bool { isLeaving }
+    }
+
+    private let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+    private let root = Screen()
+    private let surroundings = ToastSurroundings()
+
+    override func setUp() async throws {
+        window.rootViewController = root
+        window.addSubview(root.view)
+        surroundings.appWindow = window
+    }
+
+    @discardableResult
+    private func addBar(at y: CGFloat, to screen: UIViewController) -> UUID {
+        let bar = UIView(frame: CGRect(x: 0, y: y, width: 393, height: 48))
+        screen.view.addSubview(bar)
+        let id = UUID()
+        surroundings.attach(bar, as: id)
+        surroundings.setBar(id, isShown: true)
+        return id
+    }
+
+    private func present(_ screen: UIViewController, from presenter: Screen) {
+        presenter.presented = screen
+        window.addSubview(screen.view)
+    }
+
+    func testABarUnderASheetDoesNotCount() {
+        addBar(at: 700, to: root)
+        XCTAssertEqual(surroundings.read().bar?.minY, 700)
+        XCTAssertFalse(surroundings.read().isOverSheet)
+
+        let sheet = Screen()
+        present(sheet, from: root)
+        XCTAssertNil(surroundings.read().bar)
+        XCTAssertTrue(surroundings.read().isOverSheet)
+
+        addBar(at: 760, to: sheet)
+        XCTAssertEqual(surroundings.read().bar?.minY, 760)
+
+        present(Screen(), from: sheet)
+        XCTAssertNil(surroundings.read().bar)
+    }
+
+    func testAClosingSheetNoLongerCounts() {
+        addBar(at: 700, to: root)
+        let sheet = Screen()
+        present(sheet, from: root)
+        sheet.isLeaving = true
+
+        XCTAssertFalse(surroundings.read().isOverSheet)
+        XCTAssertEqual(surroundings.read().bar?.minY, 700)
+    }
+
+    func testAnAlertLeavesTheScreenUnderItInCharge() {
+        addBar(at: 700, to: root)
+        present(UIAlertController(title: "Delete?", message: nil, preferredStyle: .alert), from: root)
+
+        XCTAssertFalse(surroundings.read().isOverSheet)
+        XCTAssertNotNil(surroundings.read().dialog)
+        XCTAssertEqual(surroundings.read().bar?.minY, 700)
+    }
+
+    func testABarSlidingIntoTheTabBarIsReported() {
+        let bar = addBar(at: 700, to: root)
+        XCTAssertFalse(surroundings.read().isBarInTabBar)
+
+        surroundings.setBar(bar, isShown: true, isInTabBar: true)
+        XCTAssertTrue(surroundings.read().isBarInTabBar)
+    }
+
+    func testAReplacedBarDoesNotHideTheNewOne() {
+        let old = addBar(at: 600, to: root)
+        let new = addBar(at: 700, to: root)
+
+        surroundings.setBar(old, isShown: false)
+        XCTAssertEqual(surroundings.read().bar?.minY, 700)
+
+        surroundings.setBar(new, isShown: false)
+        XCTAssertNil(surroundings.read().bar)
     }
 }

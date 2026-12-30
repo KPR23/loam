@@ -1,51 +1,91 @@
 import SwiftUI
 import UIKit
 
-/// A bar floating above the tab bar, such as Ask Loam, which toasts stay clear of.
-/// One per app window, since each window has its own bar.
+/// What a toast has to stay clear of in one app window: the sheet or dialog on top, and the bars at the bottom of it.
+/// Read from UIKit whenever the toast lays out, since SwiftUI doesn't say what else is presented.
 @MainActor
-final class ToastObstacle: ObservableObject {
-    /// The bar's frame in window coordinates, or nil when no bar is showing.
-    @Published private(set) var frame: CGRect?
-    private var owner: UUID?
-
-    func report(_ frame: CGRect, from owner: UUID) {
-        self.owner = owner
-        if self.frame != frame { self.frame = frame }
+final class ToastSurroundings: ObservableObject {
+    struct Reading {
+        /// The bar at the bottom of the front screen, in window coordinates.
+        var bar: CGRect?
+        /// Whether that bar slid into the minimized tab bar.
+        var isBarInTabBar = false
+        /// Whether a sheet or a full-screen cover hides the tab bar.
+        var isOverSheet = false
+        /// A system dialog in front of that screen, in window coordinates.
+        var dialog: CGRect?
+        /// The window's bottom edge, and how much of it the home indicator takes.
+        var windowBottom: CGFloat = 0
+        var bottomSafeArea: CGFloat = 0
     }
 
-    /// A bar rebuilt for another window width can appear before the old one leaves, so each clears only its own frame.
-    func clear(from owner: UUID) {
-        guard self.owner == owner else { return }
-        self.owner = nil
-        frame = nil
+    weak var appWindow: UIWindow?
+    private let bars = NSMapTable<NSUUID, UIView>.strongToWeakObjects()
+    /// In the order they appeared. Published, so a toast moves as soon as the tab bar minimizes under it.
+    @Published private var shownBars: [(id: UUID, isInTabBar: Bool)] = []
+
+    func attach(_ view: UIView, as id: UUID) {
+        bars.setObject(view, forKey: id as NSUUID)
+    }
+
+    /// A bar rebuilt for another window width can appear before the old one leaves, so each hides only itself.
+    func setBar(_ id: UUID, isShown: Bool, isInTabBar: Bool = false) {
+        var bars = shownBars.filter { $0.id != id }
+        if isShown { bars.append((id, isInTabBar)) }
+        shownBars = bars
+    }
+
+    func read() -> Reading {
+        guard let appWindow, let root = appWindow.rootViewController else { return Reading() }
+        var reading = Reading(windowBottom: appWindow.bounds.maxY, bottomSafeArea: appWindow.safeAreaInsets.bottom)
+        var front = root
+        var next = root.presentedViewController
+        while let controller = next, !controller.isBeingDismissed {
+            if controller is UIAlertController {
+                reading.dialog = controller.view.convert(controller.view.bounds, to: nil)
+            } else if controller.modalPresentationStyle != .popover, !(controller is UISearchController) {
+                front = controller
+                reading.isOverSheet = true
+                reading.dialog = nil
+            }
+            next = controller.presentedViewController
+        }
+        // A bar under the sheet doesn't count.
+        for shown in shownBars.reversed() {
+            guard let bar = bars.object(forKey: shown.id as NSUUID), bar.window === appWindow,
+                  !reading.isOverSheet || bar.isDescendant(of: front.view) else { continue }
+            reading.bar = bar.convert(bar.bounds, to: nil)
+            reading.isBarInTabBar = shown.isInTabBar
+            break
+        }
+        return reading
     }
 }
 
-private struct ToastObstacleKey: EnvironmentKey {
-    static let defaultValue: ToastObstacle? = nil
+private struct ToastSurroundingsKey: EnvironmentKey {
+    static let defaultValue: ToastSurroundings? = nil
 }
 
 private extension EnvironmentValues {
-    var toastObstacle: ToastObstacle? {
-        get { self[ToastObstacleKey.self] }
-        set { self[ToastObstacleKey.self] = newValue }
+    var toastSurroundings: ToastSurroundings? {
+        get { self[ToastSurroundingsKey.self] }
+        set { self[ToastSurroundingsKey.self] = newValue }
     }
 }
 
-/// Shows toasts over one app window and lets the bars in it report where they are.
+/// Shows toasts over one app window and lets the bars in it say where they are.
 struct ToastHost: ViewModifier {
     let center: ToastCenter
     let colorScheme: ColorScheme?
     let tint: Color
-    @StateObject private var obstacle = ToastObstacle()
+    @State private var surroundings = ToastSurroundings()
 
     func body(content: Content) -> some View {
         content
-            .environment(\.toastObstacle, obstacle)
+            .environment(\.toastSurroundings, surroundings)
             .background(
-                ToastWindowInstaller(center: center) { onFrameChange in
-                    ToastOverlay(center: center, obstacle: obstacle, onFrameChange: onFrameChange)
+                ToastWindowInstaller(center: center, surroundings: surroundings) { onFrameChange in
+                    ToastOverlay(center: center, surroundings: surroundings, onFrameChange: onFrameChange)
                         .preferredColorScheme(colorScheme)
                         .tint(tint)
                 }
@@ -53,58 +93,128 @@ struct ToastHost: ViewModifier {
     }
 }
 
-private struct ToastObstacleReporter: ViewModifier {
-    @Environment(\.toastObstacle) private var obstacle
+private struct ToastBarReporter: ViewModifier {
+    let isInTabBar: Bool
+    @Environment(\.toastSurroundings) private var surroundings
     @State private var id = UUID()
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { obstacle?.report($0, from: id) }
-            .onDisappear { obstacle?.clear(from: id) }
+            .background {
+                if let surroundings { ToastBarMarker(surroundings: surroundings, id: id) }
+            }
+            .onAppear { surroundings?.setBar(id, isShown: true, isInTabBar: isInTabBar) }
+            .onChange(of: isInTabBar) { _, isInTabBar in surroundings?.setBar(id, isShown: true, isInTabBar: isInTabBar) }
+            .onDisappear { surroundings?.setBar(id, isShown: false) }
+    }
+}
+
+/// An empty view as large as the bar, which tells where the bar is and which sheet it belongs to.
+private struct ToastBarMarker: UIViewRepresentable {
+    let surroundings: ToastSurroundings
+    let id: UUID
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        surroundings.attach(uiView, as: id)
     }
 }
 
 extension View {
-    /// Toasts show above this bar while it's on screen.
-    func keepsToastsAbove() -> some View {
-        modifier(ToastObstacleReporter())
+    /// Toasts show above this bar while it's on screen. For bars at the bottom of a tab or a sheet.
+    /// `isInTabBar` is for a bar that slid into the minimized tab bar.
+    func keepsToastsAbove(isInTabBar: Bool = false) -> some View {
+        modifier(ToastBarReporter(isInTabBar: isInTabBar))
     }
 }
 
 /// Where the toast sits above the bottom edge.
+@MainActor
 enum ToastPlacement {
     /// The window has no tab bar of its own, so this clears the app's.
     static let tabBarClearance: CGFloat = 64
+    /// The minimized tab bar reaches this far above the safe area, which is less than the full one.
+    private static let minimizedTabBarHeight: CGFloat = 42
     private static let gap: CGFloat = 8
-    /// The system draws the bar this tall around content that can be shorter.
+    /// The system draws the Ask Loam bar this tall around content that can be shorter.
     private static let barHeight: CGFloat = 48
+    /// The least space under a toast over a sheet, the same as at its sides.
+    private static let sheetMargin: CGFloat = 20
+    /// A one-line toast, until the real one is measured.
+    nonisolated static let usualToastHeight: CGFloat = 56
 
     /// The space under the toast, measured up from the bottom of `area`: the window without its safe areas and keyboard.
-    static func bottomPadding(in area: CGRect, above bar: CGRect?) -> CGFloat {
+    static func bottomPadding(
+        in area: CGRect,
+        around surroundings: ToastSurroundings.Reading,
+        toastHeight: CGFloat = usualToastHeight
+    ) -> CGFloat {
+        let resting = surroundings.isOverSheet
+            ? sheetPadding(in: area, around: surroundings, toastHeight: toastHeight)
+            : tabPadding(in: area, around: surroundings)
+        return clearing(surroundings.dialog, from: resting, in: area, toastHeight: toastHeight)
+    }
+
+    private static func tabPadding(in area: CGRect, around surroundings: ToastSurroundings.Reading) -> CGFloat {
+        // The system can report the bar where it was before it slid in, so its frame doesn't count here.
+        if surroundings.isBarInTabBar { return minimizedTabBarHeight + gap }
         // A frame outside the lower half is from a bar that isn't laid out yet.
-        guard let bar, bar.midY > area.midY else { return tabBarClearance }
+        guard let bar = surroundings.bar, bar.midY > area.midY else { return tabBarClearance }
         let barTop = min(bar.minY, bar.midY - barHeight / 2)
         return max(tabBarClearance, area.maxY - barTop + gap)
+    }
+
+    /// No tab bar to clear here, so the toast goes down to the edge.
+    private static func sheetPadding(in area: CGRect, around surroundings: ToastSurroundings.Reading, toastHeight: CGFloat) -> CGFloat {
+        let isKeyboardShown = area.maxY < surroundings.windowBottom - surroundings.bottomSafeArea - 1
+        let resting = isKeyboardShown
+            ? FloatingKeyboardButton.keyboardGap + FloatingKeyboardButton.size + gap
+            : max(gap, sheetMargin - surroundings.bottomSafeArea)
+        return clearing(surroundings.bar, from: resting, in: area, toastHeight: toastHeight)
+    }
+
+    /// Raises the toast over something that is in its way, as long as it fits on screen there.
+    private static func clearing(_ obstacle: CGRect?, from padding: CGFloat, in area: CGRect, toastHeight: CGFloat) -> CGFloat {
+        guard let obstacle, obstacle.maxY > area.maxY - padding - toastHeight else { return padding }
+        let raised = area.maxY - obstacle.minY + gap
+        return raised + toastHeight <= area.height ? max(padding, raised) : padding
     }
 }
 
 /// The toast card and its rise from the bottom edge.
 struct ToastOverlay: View {
     @ObservedObject var center: ToastCenter
-    @ObservedObject var obstacle: ToastObstacle
+    @ObservedObject var surroundings: ToastSurroundings
     /// Reports each card's frame in window coordinates, or nil once it's gone,
     /// so touches elsewhere pass through.
     let onFrameChange: (Toast.ID, CGRect?) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dragOffset: CGFloat = 0
+    /// Large text and an action under it make the card several times taller.
+    @State private var toastHeight = ToastPlacement.usualToastHeight
 
     var body: some View {
         GeometryReader { proxy in
-            toasts(bottomPadding: ToastPlacement.bottomPadding(in: proxy.frame(in: .global), above: obstacle.frame))
+            // Looks again while a toast is up, so it moves when a sheet under it opens or closes. The reading happens
+            // right here: SwiftUI can skip a nested closure that doesn't use the timeline's date.
+            TimelineView(.animation(minimumInterval: 0.1, paused: center.visible == nil)) { _ in
+                let reading = surroundings.read()
+                toasts(
+                    bottomPadding: ToastPlacement.bottomPadding(
+                        in: proxy.frame(in: .global), around: reading, toastHeight: toastHeight
+                    ),
+                    followsBarDown: reading.isBarInTabBar
+                )
+            }
         }
     }
 
-    private func toasts(bottomPadding: CGFloat) -> some View {
+    private func toasts(bottomPadding: CGFloat, followsBarDown: Bool) -> some View {
         VStack {
             Spacer(minLength: 0)
             // Stacked, so a replaced card leaves in place while the next one arrives over it.
@@ -118,6 +228,7 @@ struct ToastOverlay: View {
                         center.performAction(of: toast.id)
                     }
                     .id(toast.id)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toastHeight = $0 }
                     .offset(y: max(dragOffset, 0) + min(dragOffset, 0) * 0.15)
                     // Swipe down to dismiss. No tap-to-dismiss: on the card it took taps meant for Undo.
                     .simultaneousGesture(dismissGesture(for: toast.id))
@@ -140,9 +251,15 @@ struct ToastOverlay: View {
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.visible?.id)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: bottomPadding)
+        .animation(
+            reduceMotion ? nil : followsBarDown ? Self.afterBar : .smooth(duration: 0.3),
+            value: bottomPadding
+        )
         .onChange(of: center.visible?.id) { _, _ in dragOffset = 0 }
     }
+
+    /// Waits for the Ask Loam bar to drop into the minimized tab bar, or the toast would cover it on the way down.
+    private static let afterBar = Animation.smooth(duration: 0.35).delay(0.2)
 
     /// Rises from above the tab bar with a little settle, and drops away quicker than it came.
     private static let drop = AnyTransition.asymmetric(
@@ -352,10 +469,11 @@ extension Toast.Style {
 /// Below the lock screen, which covers everything.
 struct ToastWindowInstaller<Content: View>: UIViewRepresentable {
     @ObservedObject var center: ToastCenter
+    let surroundings: ToastSurroundings
     @ViewBuilder let content: (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content
 
     func makeUIView(context: Context) -> ToastAnchorView<Content> {
-        ToastAnchorView(makeContent: content)
+        ToastAnchorView(surroundings: surroundings, makeContent: content)
     }
 
     func updateUIView(_ uiView: ToastAnchorView<Content>, context: Context) {
@@ -372,8 +490,10 @@ final class ToastAnchorView<Content: View>: UIView {
     private var host: UIHostingController<Content>?
     private var makeContent: (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content
     private var hideWork: DispatchWorkItem?
+    private let surroundings: ToastSurroundings
 
-    init(makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
+    init(surroundings: ToastSurroundings, makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
+        self.surroundings = surroundings
         self.makeContent = makeContent
         super.init(frame: .zero)
         isUserInteractionEnabled = false
@@ -384,6 +504,7 @@ final class ToastAnchorView<Content: View>: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if let window { surroundings.appWindow = window }
         installIfNeeded()
     }
 

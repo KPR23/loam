@@ -84,7 +84,7 @@ private struct ProPaywallView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .safeAreaInset(edge: .top, spacing: 0) { topFade }
-            .safeAreaInset(edge: .bottom) { purchaseBar }
+            .safeAreaInset(edge: .bottom) { purchaseBar.keepsToastsAbove() }
             .background(HomeTheme.background)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
