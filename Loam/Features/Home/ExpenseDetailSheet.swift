@@ -23,6 +23,8 @@ struct ExpenseDetailSheet: View {
     @EnvironmentObject private var activityStore: ActivityStore
     /// Names everyone on the expense, so the sheet updates when they load.
     @EnvironmentObject private var connectionStore: ConnectionStore
+    @ObservedObject private var exchangeRates = ExchangeRateStore.shared
+    @AppStorage(AppPreferences.defaultCurrencyKey) private var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @Environment(\.dismiss) private var dismiss
 
     @State private var recurringRule: RecurringRuleRecord?
@@ -89,6 +91,19 @@ struct ExpenseDetailSheet: View {
     private var myShare: Money {
         guard let myUserId else { return expense.money }
         return expense.share(for: myUserId)
+    }
+
+    /// The amount from the top in the default currency, when it was paid in another one.
+    private var convertedAmount: Money? {
+        guard !expense.isRefunded else { return nil }
+        return exchangeRates.rates.converted(expense.isShared ? myShare : expense.money, to: defaultCurrency, on: expense.spentAt)
+    }
+
+    /// The rate `convertedAmount` uses, e.g. `1 USD = 3.6512 PLN`.
+    private var exchangeRate: String? {
+        exchangeRates.rates.rate(from: expense.currency, to: defaultCurrency, on: expense.spentAt).map { rate in
+            "1 \(expense.currency) = \(rate.formatted(.number.precision(.fractionLength(4)))) \(defaultCurrency)"
+        }
     }
 
     /// The category this person sees: their own for their share, else the expense's.
@@ -215,6 +230,18 @@ struct ExpenseDetailSheet: View {
                     }
                 }
                 .listCardRow()
+
+                if let convertedAmount, let exchangeRate {
+                    Section {
+                        InfoRow(
+                            expense.isShared ? "Your share in \(defaultCurrency)" : "In \(defaultCurrency)",
+                            value: "≈ \(MoneyFormatter.string(from: convertedAmount))"
+                        )
+                        InfoRow("Rate that day", value: exchangeRate)
+                    }
+                    .monospacedDigit()
+                    .listCardRow()
+                }
 
                 if let recurringRule {
                     Section {
@@ -350,6 +377,10 @@ struct ExpenseDetailSheet: View {
             }
             .task(id: expense.shares.map(\.userId)) {
                 await connectionStore.loadMissingNames(for: expense.shares.map(\.userId))
+            }
+            // An expense opened from Activity or a notification can be from a month that isn't loaded.
+            .task(id: DatePeriod(from: expense.spentAt)) {
+                await ExchangeRateStore.shared.ensureRates(for: DatePeriod(from: expense.spentAt))
             }
             .task(id: historyReloadKey) {
                 await loadHistory()

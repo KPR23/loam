@@ -151,6 +151,20 @@ final class ExpenseSummaryTests: XCTestCase {
         XCTAssertNil(gap.convert(100, from: "EUR", to: "PLN", on: calendar.date(from: DateComponents(year: 2026, month: 10, day: 10))!, calendar: calendar))
     }
 
+    func testAnAmountIsConvertedOnlyWhenItIsInAnotherCurrencyWithARate() {
+        let calendar = AppPreferences.calendar
+        let day = calendar.date(from: DateComponents(year: 2026, month: 10, day: 5))!
+        let rates = ExchangeRates(days: ["2026-10-05": ["PLN": 4.0, "USD": 1.25]], fetchedAt: ["2026-10": Date()])
+        let dollars = Money(amountMinor: 1_000, currencyCode: "USD")
+
+        XCTAssertEqual(rates.converted(dollars, to: "PLN", on: day, calendar: calendar), Money(amountMinor: 3_200, currencyCode: "PLN"))
+        XCTAssertNil(rates.converted(dollars, to: "usd", on: day, calendar: calendar))
+        XCTAssertNil(rates.converted(Money(amountMinor: 0, currencyCode: "USD"), to: "PLN", on: day, calendar: calendar))
+        XCTAssertNil(ExchangeRates.empty.converted(dollars, to: "PLN", on: day, calendar: calendar))
+        XCTAssertEqual(rates.rate(from: "USD", to: "PLN", on: day, calendar: calendar) ?? 0, 3.2, accuracy: 0.0001)
+        XCTAssertNil(ExchangeRates.empty.rate(from: "USD", to: "PLN", on: day, calendar: calendar))
+    }
+
     func testChangingTheCurrencyOfASplitAsksForAnAnswerAgain() {
         let friend = UUID()
         let accepted = ExpenseShareRecord(userId: friend, amountMinor: 500, status: .accepted)
