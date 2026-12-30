@@ -255,6 +255,8 @@ struct FieldTileStack<Content: View>: View {
 
 enum FieldTileMetrics {
     static let minHeight: CGFloat = 62
+    /// A search over a list, on Expenses and People.
+    static let searchHeight: CGFloat = 52
     static let horizontalPadding: CGFloat = 16
     static let verticalPadding: CGFloat = 8
     static let spacing: CGFloat = 10
