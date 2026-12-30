@@ -237,7 +237,7 @@ struct ExpenseDetailSheet: View {
                             expense.isShared ? "Your share in \(defaultCurrency)" : "In \(defaultCurrency)",
                             value: "≈ \(MoneyFormatter.string(from: convertedAmount))"
                         )
-                        InfoRow("Rate that day", value: exchangeRate)
+                        InfoRow(expense.spentAt > Date() ? "Today’s rate" : "Rate that day", value: exchangeRate)
                     }
                     .monospacedDigit()
                     .listCardRow()
