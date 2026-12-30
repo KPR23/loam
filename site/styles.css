@@ -273,21 +273,13 @@ main:has(details) h2 {
   line-height: 1.375;
 }
 
-@media (min-width: 68rem) {
-  body:has(.article) {
-    width: min(62rem, 100% - 4rem);
-  }
-
-  main > .panel,
-  main > p,
-  main > ul {
-    max-width: 42rem;
-  }
-
+/* Keep the article in the body column. The sidebar fits in the right margin
+   once each side has 19rem (2rem gap, 15rem navigation and 2rem clearance). */
+@media (min-width: 80rem) {
   .article {
     display: grid;
-    grid-template-columns: 42rem 1fr;
-    gap: 4rem;
+    grid-template-columns: 100% 15rem;
+    gap: 2rem;
     margin-top: 2.25rem;
   }
 
