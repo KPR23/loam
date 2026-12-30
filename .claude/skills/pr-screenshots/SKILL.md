@@ -5,13 +5,13 @@ description: Gets simulator screenshots for a Loam UI PR from CI. Use when a PR 
 
 # PR screenshots
 
-CI runs when someone adds the `screenshots` label to a same-repo PR, or when `scripts/screenshots/ci.sh <pr>` starts it by hand (below). `scripts/screenshots/capture.sh` on a Mac is the fallback when CI can't (it loads the Mac heavily).
+CI runs when someone adds the `screenshots` label to a same-repo PR, or when `scripts/screenshots/ci.sh <pr>` starts it by hand (below). `scripts/screenshots/capture.sh` on a Mac loads the Mac heavily (Docker, a build and a simulator), so run it only when Kacper asks for a local capture. If CI is stuck, wait for it.
 
 ## One command, no agent needed
 
 `scripts/screenshots/ci.sh <pr> [screen ...]` starts the Screenshots workflow for that PR (`workflow_dispatch`, no label needed), waits for it, puts the screenshots in the PR description like a labeled run, and downloads the PNGs to `build/screenshots/out`. Named screens override the PR's `Screenshots:` line for that run. `--no-wait` only starts the run. It needs `gh` signed in; nothing builds on the Mac. Manual runs restore main's caches but don't save their own.
 
-## Locally (macOS)
+## Locally (macOS, only when asked)
 
 `scripts/screenshots/capture.sh [screen ...]` starts the local Supabase stack if it isn't running, loads the sample data, builds once into `build/screenshots` (later runs are incremental), and runs the same `LoamUITests` flows in light and dark on a dedicated "Loam Screenshots" simulator. PNGs land in `build/screenshots/out/<name>-light.png` and `-dark.png`. With no arguments it takes the standard set; naming screens captures just those (`--list` shows them). `--reseed` resets the database. To keep the Mac usable it builds with `nice` on half the cores (`--jobs N` to change) and stops the backend and simulator it started when done (`--keep` leaves them running for a faster next run). Then `scripts/screenshots/upload.sh <pr>` puts them in the PR description like CI does (`--print` shows the markdown instead; needs a `gh` whose `pr comment` has `--attach`). Needs Xcode, Docker and the Supabase CLI.
 
@@ -48,4 +48,4 @@ Seed data changes go in `scripts/screenshots/seed.sql`. It goes through `save_ex
 
 ## Debugging a run
 
-A failed capture uploads its `.xcresult` as an artifact. To try the backend locally: `supabase start`, then `scripts/screenshots/seed-backend.sh`.
+A failed capture uploads its `.xcresult` as an artifact. To try sample data by hand, load it into loam-demo with `scripts/seed-staging.sh` (above) instead of starting a local backend.

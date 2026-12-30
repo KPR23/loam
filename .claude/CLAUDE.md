@@ -20,12 +20,13 @@
 
 ## Building and testing
 
-- Build and test with `scripts/xcb.sh build`, `scripts/xcb.sh test -only-testing:…` and, to run tests again without rebuilding, `scripts/xcb.sh retest -only-testing:…`. Don't call `xcodebuild` with your own `-derivedDataPath`: a new path means a cold build.
-- Only one `xcb.sh` runs at a time on the Mac, so a call can wait for another session's build first. Start it in the background rather than under a short timeout, and don't call `xcodebuild` directly to skip the wait.
-- Locally, test only what the change touches: pass `-only-testing:` with the test classes or methods that cover it, and re-run only what failed while fixing it. Leave the whole unit suite and the UI tests to CI, which runs them on every PR. Run a UI test locally only to write it or to reproduce its failure, and only that one.
-- Don't create or clone simulators for a task. `xcb.sh` uses the existing one, and a test run shuts it down again if it booted it. Shut down any simulator you boot yourself once you're done with it.
+- Keep work off the Mac. The only thing to run there is a build for the phone: `XCB_DESTINATION="id=<phone udid>" scripts/xcb.sh build`. Everything below runs in the cloud.
+- Tests run in CI: push the branch and open a (draft) PR, which builds the app and runs the unit and UI tests. Don't run `scripts/xcb.sh test`, `scripts/run-sim.sh` or `scripts/dual-sim.sh` on the Mac unless asked to.
+- Don't start Docker or `supabase start` on the Mac. The `Supabase migrations` workflow replays the migrations on a clean database and runs `supabase/tests` on every PR that touches the backend. To try an unmerged backend change in the app, put it on `loam-demo` (the `staging-backend` skill). Never test on `loam-prod`.
+- For screenshots use CI (the `pr-screenshots` skill). Don't write one-off build, test or screenshot runner scripts.
+- Only one `xcb.sh` runs at a time on the Mac, so a call can wait for another session's build first. Start it in the background rather than under a short timeout, and don't call `xcodebuild` directly to skip the wait or with your own `-derivedDataPath`: a new path means a cold build.
 - Don't pipe its output through `grep`, `tail` or `head`; it already prints only errors and the result, and a pipe hides the exit code.
-- Don't write one-off build, test or screenshot runner scripts. For PR screenshots use CI (the `pr-screenshots` skill).
+- When asked for a local test or simulator run, pass `-only-testing:` with what the change touches, and `retest` instead of `test` when nothing changed. Don't create or clone simulators, and shut down any you boot.
 
 ## Migrations
 
@@ -33,7 +34,7 @@
 
 ## Simulator
 
-- Take screenshots with `scripts/sim-shot.sh out.png [udid]`, which waits for the screen to settle. Don't chain `sleep` and `simctl io screenshot`.
+- When a local simulator run was asked for, take screenshots with `scripts/sim-shot.sh out.png [udid]`, which waits for the screen to settle. Don't chain `sleep` and `simctl io screenshot`.
 
 ## Localization
 
