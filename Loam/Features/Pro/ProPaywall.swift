@@ -83,6 +83,7 @@ private struct ProPaywallView: View {
                 .adaptiveColumn()
             }
             .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .top, spacing: 0) { topFade }
             .safeAreaInset(edge: .bottom) { purchaseBar }
             .background(HomeTheme.background)
             .toolbar {
@@ -102,6 +103,27 @@ private struct ProPaywallView: View {
     }
 
     // MARK: Sections
+
+    /// Fades the content out under the close button, as `purchaseBar` does at the bottom. The bar has no title or
+    /// background of its own, so the heading was cut off at the sheet's edge.
+    private var topFade: some View {
+        Color.clear
+            .frame(height: 1)
+            .background {
+                LinearGradient(
+                    stops: [
+                        .init(color: HomeTheme.background, location: 0),
+                        .init(color: HomeTheme.background, location: 0.4),
+                        .init(color: HomeTheme.background.opacity(0), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
 
     private var header: some View {
         VStack(spacing: 10) {
