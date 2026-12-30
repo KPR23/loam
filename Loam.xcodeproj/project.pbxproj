@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E2E0B11DF00DCAFE00000001 /* EndToEndTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E0F11EF00DCAFE00000002 /* EndToEndTests.swift */; };
 		A1B2C3D4E5F60718293A4B02 /* ReviewPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B01 /* ReviewPrompt.swift */; };
 		A1B2C3D4E5F60718293A4B05 /* ReviewPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B04 /* ReviewPromptTests.swift */; };
 		071863A1B7D76BD82B7CD264 /* OnboardingTrackingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32151FAE850158773D772266 /* OnboardingTrackingTests.swift */; };
@@ -300,6 +301,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E2E0F11EF00DCAFE00000002 /* EndToEndTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndToEndTests.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B01 /* ReviewPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompt.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B04 /* ReviewPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptTests.swift; sourceTree = "<group>"; };
 		32151FAE850158773D772266 /* OnboardingTrackingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingTrackingTests.swift; sourceTree = "<group>"; };
@@ -853,6 +855,7 @@
 		7B47F43276E11DEDE59ECF19 /* LoamUITests */ = {
 			isa = PBXGroup;
 			children = (
+				E2E0F11EF00DCAFE00000002 /* EndToEndTests.swift */,
 				0074DD56D78CF70693398156 /* LoamUITests.swift */,
 				54D8DC19B4D128549FC40CCC /* MainTabs.swift */,
 				1128F4FADC309071A8DF7A25 /* RequestedScreenshots.swift */,
@@ -1425,6 +1428,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E2E0B11DF00DCAFE00000001 /* EndToEndTests.swift in Sources */,
 				A3D3837FCD2233B631CAD203 /* LoamUITests.swift in Sources */,
 				84DE230B66DF93DCF13E2DB9 /* MainTabs.swift in Sources */,
 				4987F03D42FCA85BA161A0E3 /* RequestedScreenshots.swift in Sources */,

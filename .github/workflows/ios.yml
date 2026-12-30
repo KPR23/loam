@@ -93,14 +93,14 @@ jobs:
       # Picked here, on Linux, so the test Macs don't spend a minute checking out the repository. The first
       # shard runs the unit tests, which take about as long as two UI tests. The UI test methods in
       # LoamUITests.swift, sorted, each go to the shard with the least work so far, so a new test joins a
-      # shard on its own. The screenshot classes skip themselves outside their workflow, so they're left out.
+      # shard on its own. The screenshot and end-to-end classes skip themselves outside their workflows, so they're left out.
       - name: Pick the tests for each shard
         id: tests
         run: |
           tests="$(grep -hoE '^    func (test[A-Za-z0-9_]+)\(' LoamUITests/LoamUITests.swift | sed -E 's/^    func (test[A-Za-z0-9_]+)\(/\1/' | sort)"
           [[ -n $tests ]] || { echo "No UI tests found in LoamUITests/LoamUITests.swift" >&2; exit 1; }
           # Only LoamUITests.swift is split. A UI test anywhere else would run in no shard, so it stops the run.
-          others="$(grep -lE 'func test' LoamUITests/*.swift | grep -v '/LoamUITests\.swift$' | xargs -r grep -L 'ScreenshotTestCase' || true)"
+          others="$(grep -lE 'func test' LoamUITests/*.swift | grep -v '/LoamUITests\.swift$' | xargs -r grep -LE 'ScreenshotTestCase|E2E_BACKEND_URL' || true)"
           [[ -z $others ]] || { echo "UI tests outside LoamUITests.swift aren't split between the shards: $others" >&2; exit 1; }
           [[ "$(grep -cE 'func test' LoamUITests/LoamUITests.swift)" == "$(wc -l <<< "$tests" | tr -d ' ')" ]] \
             || { echo "Some tests in LoamUITests.swift aren't written as '    func testName(': update this step" >&2; exit 1; }
