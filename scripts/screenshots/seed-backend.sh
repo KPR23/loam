@@ -24,6 +24,11 @@ create_user 00000000-0000-4000-8000-0000000000b2 philip@screenshots.invalid scre
 psql "$DB_URL" --quiet --file scripts/screenshots/seed.sql
 echo "Seeded Julia and Philip."
 
+# The end-to-end flow (LoamUITests/EndToEndTests) gets a pair of its own: friends with nothing between them.
+create_user 00000000-0000-4000-8000-0000000000c1 e2e-julia@screenshots.invalid e2e-julia Julia
+create_user 00000000-0000-4000-8000-0000000000c2 e2e-philip@screenshots.invalid e2e-philip Philip
+psql "$DB_URL" --quiet --file scripts/screenshots/e2e-seed.sql
+
 while IFS=$'\t' read -r name id _; do
   case "$name" in ''|'#'*) continue ;; esac
   create_user "$id" "$name@screenshots.invalid" "screenshot-$name" Julia
