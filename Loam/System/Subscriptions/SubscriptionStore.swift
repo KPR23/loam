@@ -1,5 +1,6 @@
 import Foundation
 import RevenueCat
+import StoreKit
 import Supabase
 
 /// Loam Pro through RevenueCat. Apple processes the payment; RevenueCat validates
@@ -94,6 +95,20 @@ final class SubscriptionStore: ObservableObject {
         } catch {
             LoamErrorCapture.capture("subscriptions.backend_sync_failed")
         }
+    }
+
+    /// The subscription this Apple Account bought for a group, if any. People invited to one
+    /// have a transaction of their own that isn't `.purchased`, so they can't invite.
+    func ownedGroupProduct() async -> StoreProduct? {
+        guard isAvailable else { return nil }
+        for await result in StoreKit.Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result,
+                  transaction.ownershipType == .purchased,
+                  transaction.purchasedQuantity > 1
+            else { continue }
+            return await Purchases.shared.products([transaction.productID]).first
+        }
+        return nil
     }
 
     /// Opens Apple's offer code sheet. Once the code is redeemed, RevenueCat reports the

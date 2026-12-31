@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import class RevenueCat.StoreProduct
 import RevenueCatUI
 import SafariServices
 import Supabase
@@ -1057,6 +1058,7 @@ private struct SubscriptionView: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var showsPaywall = false
     @State private var showsCustomerCenter = false
+    @State private var groupProduct: StoreProduct?
 
     var body: some View {
         List {
@@ -1086,6 +1088,9 @@ private struct SubscriptionView: View {
                     Button { showsCustomerCenter = true } label: {
                         ListRow("Manage subscription", symbol: "gearshape")
                     }
+                    if #available(iOS 27.3, *), let groupProduct {
+                        GroupInviteButton(product: groupProduct)
+                    }
                 } else {
                     Button { showsPaywall = true } label: {
                         ListRow("Upgrade to Loam Pro", symbol: "arrow.up.circle")
@@ -1105,6 +1110,7 @@ private struct SubscriptionView: View {
         .navigationBarTitleDisplayMode(.inline)
         .proPaywall(isPresented: $showsPaywall, source: "profile_subscription")
         .presentCustomerCenter(isPresented: $showsCustomerCenter)
+        .task(id: subscriptions.isPro) { groupProduct = await subscriptions.ownedGroupProduct() }
     }
 
     private var statusDetail: String {

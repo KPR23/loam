@@ -133,6 +133,16 @@
         }
       }
     },
+    "Couldn't open invitations. Try again.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się otworzyć zaproszeń. Spróbuj ponownie."
+          }
+        }
+      }
+    },
     "Couldn’t change the app icon. Try again.": {
       "localizations": {
         "pl": {
@@ -159,6 +169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las"
+          }
+        }
+      }
+    },
+    "Invite to your group": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaproś do grupy"
           }
         }
       }
@@ -483,6 +503,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie masz nic do oddania i nikt nie ma nic do oddania Tobie."
+          }
+        }
+      }
+    },
+    "You pay for everyone and invite them after buying. Their App Store must be in the same country as yours.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płacisz za wszystkich, a zaproszenia wysyłasz po zakupie. Każda osoba musi mieć App Store w tym samym kraju co Ty."
           }
         }
       }
