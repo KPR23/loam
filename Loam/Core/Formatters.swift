@@ -197,3 +197,12 @@ enum DaySectionTitle {
         return String(localized: "\(prefix), \(dayMonth)", comment: "Day section title: a day name, then the date")
     }
 }
+
+extension Date {
+    /// `formatted(_:)` in the time zone chosen in Settings, which can differ from the phone's.
+    func formattedInAppTimeZone(_ style: Date.FormatStyle, timeZone: TimeZone = AppPreferences.timeZone) -> String {
+        var style = style
+        style.timeZone = timeZone
+        return formatted(style)
+    }
+}

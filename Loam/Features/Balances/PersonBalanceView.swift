@@ -316,7 +316,7 @@ private struct BalanceHistoryRow: View {
                 .font(.system(.body, design: .rounded))
                 .foregroundStyle(HomeTheme.text)
                 .lineLimit(2)
-            Text(entry.occurredAt.formatted(.dateTime.day().month(.abbreviated)))
+            Text(entry.occurredAt.formattedInAppTimeZone(.dateTime.day().month(.abbreviated)))
                 .font(.system(.caption, design: .rounded))
                 .foregroundStyle(HomeTheme.secondary)
         } trailing: {

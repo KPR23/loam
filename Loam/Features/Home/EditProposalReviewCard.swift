@@ -58,8 +58,8 @@ struct EditProposalReviewCard: View {
                 if expense.spentAt != proposal.spentAt {
                     changeRow(
                         label: String(localized: "Date"),
-                        from: expense.spentAt.formatted(date: .abbreviated, time: .omitted),
-                        to: proposal.spentAt.formatted(date: .abbreviated, time: .omitted)
+                        from: expense.spentAt.formattedInAppTimeZone(.init(date: .abbreviated, time: .omitted)),
+                        to: proposal.spentAt.formattedInAppTimeZone(.init(date: .abbreviated, time: .omitted))
                     )
                 }
                 if Self.normalizedNote(expense.note) != Self.normalizedNote(proposal.note) {

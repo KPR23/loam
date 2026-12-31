@@ -9,4 +9,12 @@ final class DatePeriodHeaderTitleTests: XCTestCase {
         XCTAssertFalse(thisYear.isEmpty)
         XCTAssertEqual(DatePeriod.month(year: 2025, month: 9).headerTitle(now: now), DatePeriod.month(year: 2025, month: 9).displayTitle)
     }
+
+    func testDatesUseTheGivenTimeZoneAndNotThePhones() {
+        let time = Date(timeIntervalSince1970: 1_798_754_400) // 2026-12-31 22:00 UTC
+        let style = Date.FormatStyle(locale: Locale(identifier: "en_US")).day()
+        XCTAssertEqual(time.formattedInAppTimeZone(style, timeZone: TimeZone(identifier: "America/New_York")!), "31")
+        XCTAssertEqual(time.formattedInAppTimeZone(style, timeZone: TimeZone(identifier: "Europe/Warsaw")!), "31")
+        XCTAssertEqual(time.formattedInAppTimeZone(style, timeZone: TimeZone(identifier: "Asia/Tokyo")!), "1")
+    }
 }

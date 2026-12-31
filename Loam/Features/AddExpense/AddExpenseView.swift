@@ -550,7 +550,8 @@ struct AddExpenseView: View {
         let schedule = (repeatSchedule.description ?? "").lowercased()
         var text = String(localized: "Creates a recurring expense like a subscription. Repeats \(schedule), starting from the date above.")
         if let endDate = repeatSchedule.endDate {
-            text += " " + String(localized: "Ends on \(endDate.formatted(date: .abbreviated, time: .omitted)).")
+            let end = endDate.formattedInAppTimeZone(.init(date: .abbreviated, time: .omitted))
+            text += " " + String(localized: "Ends on \(end).")
         }
         return text
     }
