@@ -1,6 +1,7 @@
 import SwiftUI
 import CoreMotion
-import RevenueCat
+// Experimental covers buying a subscription for several people.
+@_spi(Experimental) import RevenueCat
 
 extension View {
     /// Presents the Loam Pro paywall. Its packages (yearly, monthly) and prices
@@ -41,6 +42,8 @@ private struct ProPaywallView: View {
 
     @State private var packages: [Package] = []
     @State private var selectedId: String?
+    /// How many people the subscription is for, the buyer included.
+    @State private var chosenSeats = 1
     /// Packages whose introductory offer (free trial or pay up front) this Apple Account hasn't used yet.
     @State private var introEligibleIds: Set<String> = []
     @State private var isLoading = true
@@ -52,6 +55,15 @@ private struct ProPaywallView: View {
     private var selected: Package? {
         packages.first { $0.identifier == selectedId }
     }
+
+    /// Seats sell only where the App Store allows it, which needs iOS 27.3 and "multiseat purchases" on in
+    /// App Store Connect. Volume prices would need their own copy, so a plan that has them sells singly.
+    private var sellsSeats: Bool {
+        guard #available(iOS 27.3, *), let product = selected?.storeProduct else { return false }
+        return product.supportsMultiSeatPurchase && product.multiSeatTieredPricing == nil && product.priceFormatter != nil
+    }
+
+    private var seats: Int { sellsSeats ? chosenSeats : 1 }
 
     private var isBusy: Bool { isPurchasing || isRestoring }
 
@@ -76,6 +88,11 @@ private struct ProPaywallView: View {
                     }
 
                     ProComparisonCard()
+
+                    // Last, since few people buy for a group.
+                    if sellsSeats {
+                        seatPicker
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 8)
@@ -194,6 +211,21 @@ private struct ProPaywallView: View {
         }
     }
 
+    private var seatPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Apple's limit for one group is 100 people.
+            Stepper(value: $chosenSeats, in: 1...100) {
+                Text("\(chosenSeats) people")
+                    .font(.body.weight(.semibold))
+                    .contentTransition(.numericText())
+            }
+            .disabled(isBusy)
+            Text("You pay for everyone and invite them after buying. Their App Store must be in the same country as yours.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     private var purchaseBar: some View {
         VStack(spacing: 12) {
             priceSummary
@@ -297,9 +329,20 @@ private struct ProPaywallView: View {
         return selectedIntro?.paymentMode == .freeTrial ? String(localized: "Start Free Trial") : String(localized: "Subscribe")
     }
 
+    /// The price for everyone the plan is bought for.
+    private func totalPrice(_ product: StoreProduct) -> String {
+        groupPrice(product.price, of: product) ?? product.localizedPriceString
+    }
+
+    /// `nil` for one person, whose price the App Store already formats.
+    private func groupPrice(_ price: Decimal, of product: StoreProduct) -> String? {
+        guard seats > 1 else { return nil }
+        return product.priceFormatter?.string(from: NSDecimalNumber(decimal: price * Decimal(seats)))
+    }
+
     /// "99,99 zł/year": what each renewal charges.
     private func billedPrice(_ package: Package) -> String {
-        let price = package.storeProduct.localizedPriceString
+        let price = totalPrice(package.storeProduct)
         guard let period = package.billingPeriod else { return price }
         return String(localized: "\(price)/\(period)", comment: "A price and how often it's billed, e.g. 99,99 zł/year")
     }
@@ -308,7 +351,8 @@ private struct ProPaywallView: View {
     private func headlinePrice(_ package: Package) -> String {
         if let intro = selectedIntro, intro.paymentMode == .payUpFront {
             let duration = intro.durationText
-            return String(localized: "\(intro.localizedPriceString) for \(duration)", comment: "An introductory price and how long it lasts, e.g. 59,99 zł for 1 year")
+            let price = groupPrice(intro.price, of: package.storeProduct) ?? intro.localizedPriceString
+            return String(localized: "\(price) for \(duration)", comment: "An introductory price and how long it lasts, e.g. 59,99 zł for 1 year")
         }
         return billedPrice(package)
     }
@@ -316,7 +360,7 @@ private struct ProPaywallView: View {
     private func billingTerms(_ package: Package) -> String {
         let product = package.storeProduct
         if let intro = selectedIntro {
-            let price = product.localizedPriceString
+            let price = totalPrice(product)
             let then = package.billingPeriod.map { String(localized: "\(price)/\($0)", comment: "A price and how often it's billed, e.g. 99,99 zł/year") } ?? price
             if intro.paymentMode == .payUpFront {
                 return String(localized: "Then \(then). Renews until cancelled.", comment: "Under an introductory price: what each renewal charges")
@@ -328,7 +372,7 @@ private struct ProPaywallView: View {
         case .monthly:
             return String(localized: "Renews monthly until cancelled.")
         case .annual:
-            if let perMonth = product.localizedPricePerMonth {
+            if seats == 1, let perMonth = product.localizedPricePerMonth {
                 return String(localized: "Billed yearly, about \(perMonth)/month. Renews until cancelled.")
             }
             return String(localized: "Renews yearly until cancelled.")
@@ -384,7 +428,10 @@ private struct ProPaywallView: View {
         isPurchasing = true
         defer { isPurchasing = false }
         do {
-            let result = try await Purchases.shared.purchase(package: package)
+            // With more than one seat, the App Store then offers to invite the others.
+            let result = seats > 1
+                ? try await Purchases.shared.purchase(PurchaseParams.Builder(package: package).with(seats: seats).build())
+                : try await Purchases.shared.purchase(package: package)
             guard !result.userCancelled else { return }
             LoamFeedback.success()
             didUnlockPro = true
@@ -724,6 +771,24 @@ private extension PackageType {
         case .monthly: 0
         case .annual: 1
         default: 2
+        }
+    }
+}
+
+/// Opens Apple's invitation sheet for a group subscription this Apple Account bought.
+@available(iOS 27.3, *)
+struct GroupInviteButton: View {
+    let product: StoreProduct
+    @State private var invitationProduct: StoreProduct?
+
+    var body: some View {
+        Button { invitationProduct = product } label: {
+            ProfileRow("Invite to your group", symbol: "person.badge.plus")
+        }
+        .multiSeatInvitationSheet(storeProduct: $invitationProduct) { result in
+            guard case .failure = result else { return }
+            LoamErrorCapture.capture("subscriptions.group_invite_failed")
+            ToastCenter.shared.showError(String(localized: "Couldn't open invitations. Try again."))
         }
     }
 }
