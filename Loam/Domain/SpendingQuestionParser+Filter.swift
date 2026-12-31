@@ -92,7 +92,6 @@ extension SpendingQuestionParser {
         ("rozryw*|entertainment", [.entertainment]), ("podroz*|wakacj*|wyjazd*|travel|traveling|travelling|vacation*|holidays", [.travel]),
     ]
 
-    /// The single words of `kindRules`.
     private static let kindWords = kindRules.flatMap(\.1).joined().flatMap { $0.split(separator: " ").map(String.init) }
     private static let beforeNames: Set<String> = [
         "at", "in", "from", "on", "w", "we", "z", "ze", "u", "na", "with", "without", "except", "bez", "oprocz",

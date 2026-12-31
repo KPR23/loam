@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Shown while an account deletion request is being processed.
 struct AccountDeletionSection: View {
     @EnvironmentObject private var authSession: AuthSession
 

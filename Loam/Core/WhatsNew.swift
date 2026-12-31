@@ -11,7 +11,6 @@ struct WhatsNewItem: Identifiable {
 struct WhatsNewRelease: Identifiable {
     let version: String
     let items: [WhatsNewItem]
-    /// Adds a line about fixes and polish under the list.
     var mentionsFixes = true
 
     var id: String { version }
@@ -129,7 +128,6 @@ enum WhatsNew {
         ])
     ]
 
-    /// The version in Info.plist, such as "1.2.2".
     static var currentVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     }
@@ -147,7 +145,6 @@ enum WhatsNew {
             .sorted { isOrdered($1.version, before: $0.version, orEqual: false) }
     }
 
-    /// The releases to show now, if any.
     static func pendingUpdate(defaults: UserDefaults = .standard) -> WhatsNewUpdate? {
         WhatsNewUpdate(releases: unseenReleases(lastSeen: defaults.string(forKey: lastSeenKey), current: currentVersion))
     }

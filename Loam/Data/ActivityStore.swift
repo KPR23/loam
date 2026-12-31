@@ -47,7 +47,6 @@ final class ActivityStore: ObservableObject {
         await refreshBadgeCount(userId: userId)
     }
 
-    /// Loads the inbox only if it hasn't been loaded for this account yet.
     func loadIfNeeded(userId: UUID?) async {
         guard !(hasLoaded && accountId == userId && userId != nil) else { return }
         await refresh(userId: userId)

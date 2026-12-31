@@ -259,7 +259,6 @@ struct SplitPeopleSections: View {
     }
 }
 
-/// The round checkbox at the end of a row that can be picked along with others.
 struct SelectionCircle: View {
     let isSelected: Bool
 

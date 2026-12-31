@@ -12,7 +12,6 @@ struct FloatingLabelField: View {
     /// Shown in place of an empty value. The title stays above it, so it isn't mistaken for the title.
     var prompt: String?
     var axis: Axis = .horizontal
-    /// Starts editing as soon as the field appears.
     var focusesOnAppear = false
     /// Raising it starts editing, to move on here from the field before.
     var focusRequests = 0
@@ -150,7 +149,6 @@ struct ReadOnlyFieldTile: View {
     }
 }
 
-/// A day on a field tile; tapping it opens a calendar.
 struct DateFieldTile: View {
     let title: LocalizedStringKey
     @Binding var date: Date
@@ -182,7 +180,6 @@ struct DateFieldTile: View {
     }
 }
 
-/// A choice from a menu on a field tile.
 struct MenuFieldTile<Items: View>: View {
     let title: LocalizedStringKey
     let value: String

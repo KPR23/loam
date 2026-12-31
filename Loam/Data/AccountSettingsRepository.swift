@@ -1,7 +1,6 @@
 import Foundation
 import Supabase
 
-/// Settings the server keeps for the signed-in account.
 struct AccountSettingsRepository: Sendable {
     let client: SupabaseClient
 

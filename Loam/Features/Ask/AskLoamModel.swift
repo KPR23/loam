@@ -21,7 +21,6 @@ struct AskLoamMessage: Identifiable {
 final class AskLoamModel {
     private(set) var messages: [AskLoamMessage] = []
     private(set) var isWorking = false
-    /// What to ask next, offered under the latest answer.
     private(set) var suggestions: [SpendingSuggestion] = []
     /// The question answered last, which "and in November?" goes on from.
     private var lastQuery: SpendingQuery?

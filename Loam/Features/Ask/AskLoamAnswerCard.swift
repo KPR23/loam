@@ -1,7 +1,6 @@
 #if ASK_LOAM
 import SwiftUI
 
-/// An answer as a card: what it covers, the number asked for, then what it is made of.
 struct AskLoamAnswerCard: View {
     let answer: SpendingAnswer
 
@@ -225,7 +224,6 @@ private struct AskLoamComparison: View {
     }
 }
 
-/// A name with its category's icon, and an amount.
 private struct AskLoamRow: View {
     let row: SpendingRow
     let amount: String
@@ -249,7 +247,6 @@ private struct AskLoamRow: View {
     }
 }
 
-/// How much of the total a row is.
 private struct AskLoamBar: View {
     let fraction: Double
     let color: Color

@@ -4,9 +4,7 @@ import SwiftUI
 /// The short promo clips shipped inside the app. A clip that isn't bundled (or no clip for the
 /// person's language) is nil, and the screens fall back to the Loam mark.
 enum LoamVideo {
-    /// Shown on the first onboarding page.
     static var onboardingPreview: URL? { url("onboarding-preview") }
-    /// Plays quietly behind the sign-in screen.
     static var signInLoop: URL? { url("sign-in-loop") }
 
     /// `name-pl.mp4` for Polish and `name-en.mp4` otherwise, in the app bundle.

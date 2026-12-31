@@ -17,7 +17,6 @@ struct WalletPayment: Equatable, Codable, Sendable {
         customCategory.map(SpendCategory.custom) ?? .builtIn(category)
     }
 
-    /// The same payment filed under `category`.
     func filed(under category: SpendCategory, modelPending: Bool = false) -> WalletPayment {
         WalletPayment(
             money: money, merchant: merchant, category: category.builtInCategory, customCategory: category.customCategory,
@@ -240,7 +239,6 @@ enum MerchantCategory {
     }
 }
 
-/// What the notifications and Shortcuts say about a Wallet payment.
 enum WalletPaymentText {
     static func title(_ payment: WalletPayment) -> String {
         "\(MoneyFormatter.string(from: payment.money)) · \(payment.merchant ?? payment.spendCategory.displayName)"

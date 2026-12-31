@@ -9,7 +9,6 @@ private enum ApplePaySample {
     static let category = ExpenseCategory.dining
 }
 
-/// Loam's notification for a logged payment.
 private struct ApplePayNotificationMock: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -36,7 +35,6 @@ private struct ApplePayNotificationMock: View {
     }
 }
 
-/// A stand-in for Loam's icon inside the drawings.
 private struct ApplePayLoamGlyph: View {
     let size: CGFloat
 

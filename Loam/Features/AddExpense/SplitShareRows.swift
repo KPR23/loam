@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// What one person owes, typed as an amount.
 struct AmountRow: View {
     let person: ItemParticipant
     let currencyCode: String
@@ -42,7 +41,6 @@ struct AmountRow: View {
     }
 }
 
-/// What share of the amount one person pays, as a whole percentage.
 struct PercentageRow: View {
     let person: ItemParticipant
     @Binding var percentage: Int?

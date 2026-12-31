@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Someone an item can be assigned to.
 struct ItemParticipant: Identifiable, Hashable {
     let userId: UUID
     let name: String

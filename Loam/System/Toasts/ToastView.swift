@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// The toast card near the bottom edge.
 struct ToastOverlay: View {
     @ObservedObject var center: ToastCenter
     @ObservedObject var surroundings: ToastSurroundings

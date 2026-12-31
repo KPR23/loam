@@ -275,7 +275,6 @@ struct EditProposalSummaryCard: View {
     }
 }
 
-/// The Decline and Apply changes pair under a suggestion.
 private struct ProposalDecisionButtons: View {
     let onAccept: () -> Void
     let onReject: () -> Void

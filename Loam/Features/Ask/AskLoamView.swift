@@ -1,7 +1,6 @@
 #if ASK_LOAM
 import SwiftUI
 
-/// The Ask Loam chat: a question box, a few starting questions, and answers as small cards.
 struct AskLoamView: View {
     @EnvironmentObject private var authSession: AuthSession
     @Environment(\.dismiss) private var dismiss
@@ -88,7 +87,6 @@ struct AskLoamView: View {
         }
     }
 
-    /// What to ask next, under the latest answer.
     private var followUps: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {

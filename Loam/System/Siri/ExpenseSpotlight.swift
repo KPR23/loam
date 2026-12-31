@@ -33,7 +33,6 @@ enum ExpenseSpotlight {
         return switchedOn && !defaults.bool(forKey: AppLock.enabledKey)
     }
 
-    /// Replaces what Search knows about `period` with `expenses`.
     static func replace(_ expenses: [ExpenseRecord], userId: UUID, period: DatePeriod) {
         // A refresh that was still loading when its account signed out must not list that account again.
         guard userId == activeUserId else { return }
@@ -87,13 +86,13 @@ enum ExpenseSpotlight {
         }
     }
 
-    /// Loam only indexes expenses, so signing out, locking the app or turning the switch off clears the lot.
     /// The account signed out or was deleted: nothing of it stays listed, even from a refresh still in flight.
     static func accountEnded() {
         activeUserId = nil
         removeAll()
     }
 
+    /// Loam only indexes expenses, so signing out, locking the app or turning the switch off clears the lot.
     static func removeAll() {
         guard !LaunchEnvironment.isAutomatedTest else { return }
         markCleanupNeeded()

@@ -81,7 +81,6 @@ enum HomeTheme {
     /// Blue tint for the first recurring expense indicator on Home.
     static let recurringHighlight = Color(hex: "219FFB") ?? .blue
 
-    /// Unfilled arc tiles.
     static let tileEmpty = Color(.quaternaryLabel).opacity(0.45)
 
     /// Corner radius of the grouped-list card an expense row sits in.

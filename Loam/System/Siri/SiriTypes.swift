@@ -17,7 +17,6 @@ extension ExpenseCategory: AppEnum {
     ]
 }
 
-/// Screens Siri can open.
 enum LoamScreen: String, AppEnum {
     case expenses
     case newExpense
@@ -35,7 +34,6 @@ enum LoamScreen: String, AppEnum {
     ]
 }
 
-/// Who paid whom when settling up.
 enum RepaymentDirection: String, AppEnum {
     case iPaidThem
     case theyPaidMe
@@ -47,7 +45,6 @@ enum RepaymentDirection: String, AppEnum {
     ]
 }
 
-/// Someone the account can split with.
 struct LoamFriendEntity: AppEntity, Hashable {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Friend"
     static var defaultQuery = LoamFriendQuery()

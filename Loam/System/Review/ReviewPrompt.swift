@@ -48,7 +48,6 @@ struct ReviewPrompt {
         defaults.set(now, forKey: Self.lastErrorKey)
     }
 
-    /// True when it is a good time to ask for this version of the app.
     func shouldAsk(version: String, now: Date = Date()) -> Bool {
         guard defaults.string(forKey: Self.lastVersionKey) != version else { return false }
         guard let firstSeen = defaults.object(forKey: Self.firstSeenKey) as? Date,

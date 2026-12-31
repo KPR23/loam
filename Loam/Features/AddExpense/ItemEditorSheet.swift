@@ -175,7 +175,6 @@ private struct ItemEditorSheet: View {
         .formCardRow(hasMark: true)
     }
 
-    /// What it comes to for each of the people sharing it.
     private var perPerson: Text? {
         let count = picked?.count ?? participants.count
         guard count > 1, item.amountMinor >= count else { return nil }

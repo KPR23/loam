@@ -68,7 +68,6 @@ enum SplitCalculator {
         return shares
     }
 
-    /// Private expense: single 100% share.
     static func personal(totalMinor: Int, userId: UUID) -> [Share] {
         [Share(userId: userId, amountMinor: totalMinor)]
     }

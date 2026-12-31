@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The photo, name and e-mail at the top of Profile.
 private struct ProfileHeader: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var subscriptions: SubscriptionStore

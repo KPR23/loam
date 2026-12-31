@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// The screen that covers Loam while it's locked.
 struct AppLockView: View {
     @EnvironmentObject private var appLock: AppLock
     /// On screen with the app active. The window stays in place while hidden, so this gates
