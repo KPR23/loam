@@ -152,7 +152,7 @@ class ScreenshotTestCase: XCTestCase {
             shownAppearance = appearance
             return
         }
-        throw AppearanceDidNotChange()
+        throw AppearanceDidNotChange(appState: app.state)
     }
 
     /// The switch can be caught halfway: a sheet's navigation bar restyles after its content, which left a light
@@ -212,5 +212,10 @@ class ScreenshotTestCase: XCTestCase {
 }
 
 private struct AppearanceDidNotChange: Error, CustomStringConvertible {
-    let description = "The app never switched between light and dark, so the screenshot would show the wrong one"
+    /// Tells an app that crashed (`notRunning`, 1) from one that hangs or ignores the switch (`runningForeground`, 4).
+    let appState: XCUIApplication.State
+
+    var description: String {
+        "The app never switched between light and dark, so the screenshot would show the wrong one (app state \(appState.rawValue))"
+    }
 }
