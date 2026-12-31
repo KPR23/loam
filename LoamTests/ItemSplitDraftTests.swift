@@ -1,7 +1,7 @@
 import XCTest
 @testable import Loam
 
-final class ItemSplitDraftTests: XCTestCase {
+final class ItemSplitDraftTests: XCTestCase { // swiftlint:disable:this type_body_length - Older than the limit.
     let me = TestUser.alice
     let bob = TestUser.bob
     let carol = TestUser.carol

@@ -18,7 +18,7 @@ extension ExpenseStore {
         )
     }
 
-    func addSplit(
+    func addSplit( // swiftlint:disable:this function_parameter_count - Names every field of the form.
         amountMinor: Int, currency: String = AppPreferences.defaultCurrencyCode, category: ExpenseCategory,
         title: String? = nil, note: String?, spentAt: Date, userId: UUID, paidBy: UUID, partnerUserIds: [UUID],
         calculatedShares: [SplitCalculator.Share]? = nil, recurring: RecurringRuleRecord? = nil
@@ -33,7 +33,7 @@ extension ExpenseStore {
         )
     }
 
-    func update(
+    func update( // swiftlint:disable:this function_parameter_count - Names every field of the form.
         expenseId: UUID, amountMinor: Int, currency: String? = nil, category: ExpenseCategory, title: String? = nil,
         merchant: String? = nil, note: String?, spentAt: Date, userId: UUID, paidBy: UUID, partnerUserIds: [UUID],
         undoable: Bool = false

@@ -103,7 +103,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
 
     /// Each case spells out who did what to whom, so every language can phrase "you" and
     /// another person's name its own way.
-    func sentence(viewerId: UUID) -> String {
+    func sentence(viewerId: UUID) -> String { // swiftlint:disable:this function_body_length - Older than the limit.
         let byViewer = actorId == viewerId
         let toViewer = recipientId == viewerId
         let actor = actorDisplayName
@@ -231,7 +231,7 @@ struct ActivityEvent: Identifiable, Codable, Hashable, Sendable {
 
     /// Feed sentence that names the expense in bold, e.g. "Anna accepted **Dinner**".
     /// `sentence(viewerId:)` stays title-free for the expense's own history.
-    func headline(viewerId: UUID) -> AttributedString {
+    func headline(viewerId: UUID) -> AttributedString { // swiftlint:disable:this function_body_length - Older than the limit.
         let byViewer = actorId == viewerId
         let toViewer = recipientId == viewerId
         let actor = actorDisplayName

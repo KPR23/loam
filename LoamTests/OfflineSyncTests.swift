@@ -5,7 +5,7 @@ import UIKit
 
 /// Changes made offline stay on the device, show at once, and reach storage once back online.
 @MainActor
-final class OfflineSyncTests: LocalStorageTestCase {
+final class OfflineSyncTests: LocalStorageTestCase { // swiftlint:disable:this type_body_length - Older than the limit.
     let me = TestUser.alice
     let partner = TestUser.bob
 

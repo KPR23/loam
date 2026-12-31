@@ -1,3 +1,4 @@
+// swiftlint:disable file_length - Older than the limit.
 import XCTest
 
 /// Screens a PR can ask for by name. The workflow reads a `Screenshots:` line in the PR description
@@ -5,7 +6,7 @@ import XCTest
 /// SCREENSHOT_SCREENS. A PR that needs a screen no one has captured yet adds an entry below: the closure
 /// starts on the Expenses tab, does whatever setup the screen needs (open a sheet, pull down for search,
 /// long-press a row) and calls `capture`. It should leave the app on a tab screen again.
-enum RequestedScreens {
+enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than the limit.
     /// Names that run a whole flow of their own instead of one screen, such as `polish`.
     static let flows = ["polish", "whats-new"]
 

@@ -5,7 +5,7 @@ private enum AddExpenseStep {
     case details
 }
 
-struct AddExpenseView: View {
+struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older than the limit.
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var connectionStore: ConnectionStore

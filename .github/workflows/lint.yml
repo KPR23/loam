@@ -32,7 +32,7 @@ jobs:
           # A new branch or a force push has no usable base, so it lints.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
             || git diff --name-only "$BASE"...HEAD \
-              | grep -qE '(\.swift$|^\.swiftlint\.yml$|^\.github/workflows/lint\.yml$)'; then
+              | grep -qE '(\.swift$|^\.swiftlint(-baseline\.json|\.yml)$|^\.github/workflows/lint\.yml$)'; then
             echo swift=true >> "$GITHUB_OUTPUT"
           else
             echo swift=false >> "$GITHUB_OUTPUT"

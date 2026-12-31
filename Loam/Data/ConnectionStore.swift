@@ -15,7 +15,7 @@ final class ConnectionStore: ObservableObject {
     private var accountId: UUID?
     private var requestID = UUID()
 
-    func refresh(userId: UUID?) async {
+    func refresh(userId: UUID?) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         if accountId != userId {
             connections = []
             sharedPeople = []

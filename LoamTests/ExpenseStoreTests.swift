@@ -1,9 +1,10 @@
+// swiftlint:disable file_length - Older than the limit.
 import XCTest
 @testable import Loam
 
 /// Drives the store the way the screens do, against demo (local) storage.
 @MainActor
-final class ExpenseStoreTests: LocalStorageTestCase {
+final class ExpenseStoreTests: LocalStorageTestCase { // swiftlint:disable:this type_body_length - Older than the limit.
     let me = TestUser.alice
     let partner = TestUser.bob
     let calendar = AppPreferences.calendar

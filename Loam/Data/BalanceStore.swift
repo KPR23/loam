@@ -40,7 +40,7 @@ final class BalanceStore: ObservableObject {
 
     func isHistoryStale(for personId: UUID) -> Bool { staleHistoryIds.contains(personId) }
 
-    func refresh(userId: UUID?) async {
+    func refresh(userId: UUID?) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         // Never show one account's balances to the next one on this device.
         if userId != accountId { snapshot = .empty; hasLoaded = false; lastError = nil; accountId = userId; historyCache = [:] }
         guard let userId else { return }

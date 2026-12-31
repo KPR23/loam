@@ -1,9 +1,10 @@
+// swiftlint:disable file_length - Older than the limit.
 import XCTest
 @testable import Loam
 
 /// The Apple Pay "Transaction" automation action and how it reads what Wallet sends.
 @MainActor
-final class WalletPaymentTests: LocalStorageTestCase {
+final class WalletPaymentTests: LocalStorageTestCase { // swiftlint:disable:this type_body_length - Older than the limit.
     private var services: AppServices { AppServices.shared }
 
     private func signIn() -> UUID {
