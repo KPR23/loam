@@ -46,6 +46,7 @@ Always go through the script. Never create rc/v tags, release branches or versio
 
 ## Checking status
 
+- An rc's tests: `gh run list --workflow iOS --event push --limit 5`. Every test must have passed on the rc before `cut`.
 - Deploys: `gh run list --workflow "Supabase migrations" --limit 5`
 - Open release branch: `git ls-remote --heads origin 'release/*'`
 - Latest tags: `git tag --list 'rc/*' 'v*' --sort=-creatordate | head`
