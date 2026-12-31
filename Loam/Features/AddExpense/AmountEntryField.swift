@@ -10,6 +10,10 @@ struct AmountEntryField: View {
     var focus: FocusState<Bool>.Binding
     /// Draws the amount in red, e.g. when it exceeds what can be paid.
     var isInvalid = false
+    /// Typed on `AmountKeypad` instead of the system's, so there is no text field and nothing to focus.
+    var usesKeypad = false
+    /// Small and at the end of a row, instead of large in the middle of the screen.
+    var isCompact = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,29 +27,33 @@ struct AmountEntryField: View {
                     amountLabel
                     currencyLabel
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: isCompact ? .trailing : .center)
 
-                TextField("", text: $text.sanitizingAmountInput)
-                    .keyboardType(.decimalPad)
-                    .focused(focus)
-                    .opacity(0.015)
-                    .accessibilityLabel("Amount")
-                    .multilineTextAlignment(.center)
-                    // A repayment opens with the debt filled in; typing should replace it, not extend it.
-                    .selectsAllOnFocus()
-                    .padding(.trailing, currencySelection == nil ? 0 : Self.currencyClearance)
+                if !usesKeypad {
+                    TextField("", text: $text.sanitizingAmountInput)
+                        .keyboardType(.decimalPad)
+                        .focused(focus)
+                        .opacity(0.015)
+                        .accessibilityLabel("Amount")
+                        .multilineTextAlignment(.center)
+                        // A repayment opens with the debt filled in; typing should replace it, not extend it.
+                        .selectsAllOnFocus()
+                        .padding(.trailing, currencySelection == nil ? 0 : Self.currencyClearance)
+                }
             }
-            .padding(.horizontal, 28)
+            .padding(.horizontal, isCompact ? 0 : 28)
             .contentShape(Rectangle())
             .simultaneousGesture(
                 TapGesture().onEnded {
+                    guard !usesKeypad else { return }
                     focus.wrappedValue = true
                 }
             )
 
             if let currencySelection {
                 currencyMenu(currencySelection)
-                    .padding(.horizontal, 28)
+                    .frame(maxWidth: .infinity, alignment: isCompact ? .trailing : .center)
+                    .padding(.horizontal, isCompact ? 0 : 28)
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: displayValue)
@@ -58,7 +66,7 @@ struct AmountEntryField: View {
 
     private var amountLabel: some View {
         Text(displayText)
-            .font(.system(size: 64, weight: .bold, design: .rounded))
+            .font(.system(size: isCompact ? 36 : 64, weight: .bold, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(amountStyle)
             .contentTransition(.numericText(value: displayValue))
@@ -69,7 +77,7 @@ struct AmountEntryField: View {
     /// The chevron is an overlay, so the code alone sets the baseline that lines up with the amount's.
     private var currencyLabel: some View {
         Text(currencyCode)
-            .font(.system(size: 22, weight: .semibold, design: .rounded))
+            .font(.system(size: isCompact ? 17 : 22, weight: .semibold, design: .rounded))
             .foregroundStyle(.secondary)
             .contentTransition(.opacity)
             .padding(.trailing, currencySelection == nil ? 0 : 20)
@@ -131,6 +139,54 @@ struct AmountEntryField: View {
             return MoneyFormatter.typingAmount(from: money)
         }
         return text
+    }
+}
+
+/// Digits drawn by the app. They stay put while a menu is open, which makes the system's keypad turn into letters.
+struct AmountKeypad: View {
+    @Binding var text: String
+
+    private static let separator = Locale.current.decimalSeparator ?? ","
+    private static let rows = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]]
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ForEach(Self.rows, id: \.self) { row in
+                HStack(spacing: 4) {
+                    ForEach(row, id: \.self) { digit in key(digit) }
+                }
+            }
+            HStack(spacing: 4) {
+                key(Self.separator)
+                key("0")
+                Button { text = String(text.dropLast()) } label: {
+                    Image(systemName: "delete.left")
+                        .font(.system(size: 22, weight: .medium))
+                }
+                .buttonStyle(AmountKeyStyle())
+                .buttonRepeatBehavior(.enabled)
+                .accessibilityLabel("Delete")
+            }
+        }
+    }
+
+    private func key(_ character: String) -> some View {
+        Button { text = Money.sanitizeTypingInput(text + character) } label: {
+            Text(verbatim: character)
+                .font(.system(size: 28, weight: .medium, design: .rounded))
+        }
+        .buttonStyle(AmountKeyStyle())
+    }
+}
+
+private struct AmountKeyStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(HomeTheme.text)
+            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 56)
+            .background(HomeTheme.text.opacity(configuration.isPressed ? 0.1 : 0), in: Capsule())
+            .contentShape(Rectangle())
+            .animation(.easeOut(duration: configuration.isPressed ? 0 : 0.2), value: configuration.isPressed)
     }
 }
 

@@ -10,6 +10,12 @@ struct ExpenseCategoryPicker: View {
         case field
         /// Compact chip for the amount step bottom bar.
         case chip
+        /// Capsule as wide as its text, under a large amount.
+        case pill
+        /// Row of a list, with the name as its value.
+        case row
+        /// The mark and the name without a background, at the start of a card.
+        case inline
     }
 
     @Binding var category: SpendCategory
@@ -34,6 +40,45 @@ struct ExpenseCategoryPicker: View {
             field
         case .chip:
             chip
+        case .pill:
+            menuLabel {
+                HStack(spacing: 8) {
+                    categoryIcon
+                    Text(category.displayName)
+                        .font(.system(.body, design: .rounded).weight(.medium))
+                        .foregroundStyle(HomeTheme.text)
+                        .lineLimit(1)
+                    chevron
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .background(HomeTheme.surface, in: Capsule())
+                .contentShape(Capsule())
+            }
+            .accessibilityLabel("Category")
+            .accessibilityValue(category.displayName)
+        case .row:
+            menuLabel {
+                ListRow(Text("Category"), mark: ListMark(.icon(category.systemImage, color: category.color)), value: category.displayName) { chevron }
+            }
+            .accessibilityLabel("Category")
+            .accessibilityValue(category.displayName)
+        case .inline:
+            menuLabel {
+                HStack(spacing: 8) {
+                    ListMark(.icon(category.systemImage, color: category.color))
+                    Text(category.displayName)
+                        .font(.system(.body, design: .rounded))
+                        .foregroundStyle(HomeTheme.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    chevron
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Category")
+            .accessibilityValue(category.displayName)
         }
     }
 

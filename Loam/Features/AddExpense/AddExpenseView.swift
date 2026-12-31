@@ -5,6 +5,18 @@ private enum AddExpenseStep {
     case details
 }
 
+/// Arrangements of the first step to choose from. Only the picked one stays; the rest goes before merging.
+/// All but the current one draw their own keypad and have a single main button.
+private enum AmountStepLayout: String, CaseIterable {
+    case current
+    /// Only the amount, with the category under it.
+    case g
+    /// The amount over a list of what else is worth filling in.
+    case h
+    /// The app's field tiles, with the category and the amount sharing the first.
+    case i
+}
+
 struct AddExpenseView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -56,9 +68,14 @@ struct AddExpenseView: View {
     /// A tab has no dismiss animation of its own, so a saved expense gets a short checkmark before the tab closes.
     @State private var showsSavedConfirmation = false
     @FocusState private var amountFocused: Bool
+    @FocusState private var titleFocused: Bool
+    @AppStorage("addExpenseLayout") private var layout: AmountStepLayout = .current
 
     private var isEditing: Bool { existingExpense != nil }
     private var isSplit: Bool { split.isSplit }
+    private var usesKeypad: Bool { layout != .current }
+    /// The room the first step has without a keyboard.
+    @State private var fullStepSize = CGSize.zero
     private var currencyCode: String { pickedCurrency ?? existingExpense?.currency ?? AppPreferences.defaultCurrencyCode }
     private var currencySelection: Binding<String> {
         Binding(
@@ -137,7 +154,7 @@ struct AddExpenseView: View {
         .onAppear {
             guard isTab else { return }
             isShown = true
-            if step == .amount { amountFocused = true }
+            if step == .amount, !usesKeypad { amountFocused = true }
         }
         .onDisappear {
             // A receipt still being read has no form left to fill.
@@ -150,7 +167,7 @@ struct AddExpenseView: View {
         // The amount step's buttons sit right above the keyboard, where it would cover them.
         .hidesFloatingKeyboardButton(step == .amount)
         // Without the keypad the amount and the buttons would drop, and climb back for the next digit.
-        .keepsKeyboardOnTap(step == .amount)
+        .keepsKeyboardOnTap(step == .amount && !usesKeypad)
         .adaptiveSheetSizing(.form)
     }
 
@@ -167,52 +184,239 @@ struct AddExpenseView: View {
 
     private var amountStep: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
+            layoutPicker
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
 
-            amountDisplay
-
-            Spacer(minLength: 0)
-
-            VStack(spacing: 10) {
-                ExpenseCategoryPicker(category: $category, style: .chip)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(spacing: 10) {
-                    if !isEditing {
-                        Button {
-                            amountFocused = false
-                            Task { await save() }
-                        } label: {
-                            Label("Add now", systemImage: "checkmark")
-                        }
-                        .buttonStyle(.loamSecondary)
-                        .accessibilityHint("Saves this expense without opening details")
-                    }
-
-                    Button {
-                        LoamFeedback.tap()
-                        step = .details
-                        amountFocused = false
-                    } label: {
-                        Label("Next", systemImage: "arrow.right")
-                    }
-                    .buttonStyle(.loamPrimary)
-                    .accessibilityLabel("Add details")
+            VStack(spacing: 0) {
+                switch layout {
+                case .current: currentLayout
+                case .g: amountLayout
+                case .h: listLayout
+                case .i: tilesLayout
                 }
-                .disabled(!canContinue || isScanning)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
         // On wide windows the amount and its buttons stay together in a centred column.
         .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
-        .frame(maxHeight: .infinity)
+        // The keyboard for the title covers the keypad instead of squeezing everything into what is left.
+        .frame(height: usesKeypad && fullStepSize.height > 0 ? fullStepSize.height : nil)
+        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            if size.width != fullStepSize.width || size.height > fullStepSize.height { fullStepSize = size }
+        }
         .background(HomeTheme.background.ignoresSafeArea())
     }
 
+    /// Lets the arrangements be compared on a phone.
+    @ViewBuilder
+    private var layoutPicker: some View {
+        if !LaunchEnvironment.isUITesting, !isEditing {
+            Picker(selection: $layout) {
+                ForEach(AmountStepLayout.allCases, id: \.self) { option in
+                    Text(verbatim: option == .current ? "0" : option.rawValue.uppercased()).tag(option)
+                }
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+            .onChange(of: layout) { _, _ in amountFocused = !usesKeypad }
+        }
+    }
+
+    @ViewBuilder
+    private var currentLayout: some View {
+        Spacer(minLength: 0)
+        amountDisplay
+        Spacer(minLength: 0)
+        VStack(spacing: 10) {
+            ExpenseCategoryPicker(category: $category, style: .chip)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 10) {
+                if !isEditing {
+                    Button {
+                        amountFocused = false
+                        Task { await save() }
+                    } label: {
+                        Label("Add now", systemImage: "checkmark")
+                    }
+                    .buttonStyle(.loamSecondary)
+                    .accessibilityHint("Saves this expense without opening details")
+                }
+
+                Button {
+                    LoamFeedback.tap()
+                    step = .details
+                    amountFocused = false
+                } label: {
+                    Label("Next", systemImage: "arrow.right")
+                }
+                .buttonStyle(.loamPrimary)
+                .accessibilityLabel("Add details")
+            }
+            .disabled(!canContinue || isScanning)
+        }
+    }
+
+    @ViewBuilder
+    private var amountLayout: some View {
+        Spacer(minLength: 0)
+        amountDisplay
+        HStack(spacing: 8) {
+            ExpenseCategoryPicker(category: $category, style: .pill)
+            Button { openDetails() } label: {
+                Text("Details")
+                    .font(.system(.body, design: .rounded).weight(.medium))
+                    .foregroundStyle(HomeTheme.text)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 44)
+                    .background(HomeTheme.surface, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Add details")
+        }
+        .padding(.top, 12)
+        Spacer(minLength: 0)
+        AmountKeypad(text: $amountText)
+        addButton
+            .padding(.top, 12)
+    }
+
+    @ViewBuilder
+    private var listLayout: some View {
+        Spacer(minLength: 0)
+        amountDisplay
+        Spacer(minLength: 0)
+        VStack(spacing: 0) {
+            listLayoutRow {
+                ListRowLayout {
+                    ListMark(.icon("pencil"))
+                } content: {
+                    titleTextField
+                } trailing: {
+                    EmptyView()
+                }
+                .onTapGesture { titleFocused = true }
+            }
+            listLayoutRow { ExpenseCategoryPicker(category: $category, style: .row) }
+            if canShowSplitRow, let userId = authSession.userId {
+                listLayoutRow {
+                    NavigationLink { peoplePage(userId: userId) } label: {
+                        ListRow("People", symbol: splitRowSystemImage, value: splitSummaryText) { rowChevron }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            listLayoutRow(isLast: true) {
+                Button { openDetails() } label: {
+                    ListRow("Details", symbol: "ellipsis") { rowChevron }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Add details")
+            }
+        }
+        .background(HomeTheme.surface, in: HomeTheme.cardShape)
+        AmountKeypad(text: $amountText)
+            .padding(.top, 8)
+        addButton
+            .padding(.top, 8)
+    }
+
+    private func listLayoutRow<Row: View>(isLast: Bool = false, @ViewBuilder row: () -> Row) -> some View {
+        row()
+            .padding(.horizontal, HomeTheme.rowPadding)
+            .padding(.vertical, 8)
+            .overlay(alignment: .bottom) {
+                if !isLast {
+                    Divider()
+                        .padding(.leading, HomeTheme.rowPadding + ListMark.size + ListMark.spacing)
+                        .padding(.trailing, FieldTileMetrics.horizontalPadding)
+                }
+            }
+    }
+
+    private var rowChevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private var tilesLayout: some View {
+        VStack(spacing: FieldTileMetrics.spacing) {
+            HStack(spacing: 12) {
+                ExpenseCategoryPicker(category: $category, style: .inline)
+                AmountEntryField(
+                    text: $amountText, currencyCode: currencyCode, currencySelection: currencySelection,
+                    focus: $amountFocused, usesKeypad: true, isCompact: true
+                )
+            }
+            .padding(.leading, HomeTheme.rowPadding)
+            .padding(.trailing, FieldTileMetrics.horizontalPadding)
+            .frame(minHeight: 88)
+            .background(HomeTheme.surface, in: HomeTheme.cardShape)
+
+            FloatingLabelField(title: "Title", text: $title, prompt: ExpenseName.trimmed(merchant))
+                .textInputAutocapitalization(.sentences)
+                .submitLabel(.done)
+
+            FieldTilePair {
+                DateFieldTile(title: "Date", date: $spentAt)
+                if canShowSplitRow, let userId = authSession.userId {
+                    NavigationLink { peoplePage(userId: userId) } label: {
+                        FieldTileLabel(title: "People") { Text(splitSummaryText).minimumScaleFactor(0.75) }
+                            .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+                            .fieldTileSurface()
+                    }
+                    .buttonStyle(LoamPressStyle())
+                }
+            }
+        }
+        .padding(.top, 12)
+        Spacer(minLength: 12)
+        AmountKeypad(text: $amountText)
+        HStack(spacing: 10) {
+            Button { openDetails() } label: { Text("Details") }
+                .buttonStyle(LoamCapsuleButtonStyle(isPrimary: false, fillsWidth: false))
+                .accessibilityLabel("Add details")
+            addButton
+        }
+        .padding(.top, 12)
+    }
+
+    private var titleTextField: some View {
+        TextField("Title", text: $title)
+            .font(.system(.body, design: .rounded))
+            .focused($titleFocused)
+            .textInputAutocapitalization(.sentences)
+            .submitLabel(.done)
+    }
+
+    private var addButton: some View {
+        Button {
+            titleFocused = false
+            Task { await save() }
+        } label: {
+            Text("Add expense")
+        }
+        .buttonStyle(.loamPrimary)
+        .disabled(!canContinue || isScanning)
+    }
+
+    private func openDetails() {
+        LoamFeedback.tap()
+        titleFocused = false
+        step = .details
+    }
+
     private var amountDisplay: some View {
-        AmountEntryField(text: $amountText, currencyCode: currencyCode, currencySelection: currencySelection, focus: $amountFocused)
+        AmountEntryField(text: $amountText, currencyCode: currencyCode, currencySelection: currencySelection, focus: $amountFocused, usesKeypad: usesKeypad)
             .scaleEffect(isShown ? 1 : 0.9)
             .opacity(isShown ? 1 : 0)
             .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: isShown)
@@ -542,6 +746,7 @@ struct AddExpenseView: View {
     }
 
     private func focusAmountField() async {
+        guard !usesKeypad else { return }
         // A sheet waits for its presentation to settle; a tab is already in place.
         if !isTab { try? await Task.sleep(for: .milliseconds(400)) }
         guard !Task.isCancelled else { return }
@@ -570,7 +775,7 @@ struct AddExpenseView: View {
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isSplit {
-                SplitNextButton { scrollTarget = Self.splitScrollId }
+                SplitNextButton { if step == .details { scrollTarget = Self.splitScrollId } }
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
         }

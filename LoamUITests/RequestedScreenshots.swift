@@ -26,6 +26,46 @@ enum RequestedScreens {
             test.closeForm()
             test.settle(1)
         },
+        // Each arrangement of the first step; the app starts again to pick it.
+        "add-expense-layouts": { test in
+            let arguments = test.app.launchArguments
+            for layout in ["current", "g", "h", "i"] {
+                test.app.launchArguments = arguments + ["-addExpenseLayout", layout]
+                test.signIn()
+                test.app.buttons["Add expense"].firstMatch.tap()
+                if layout == "current" {
+                    let amount = test.app.textFields["Amount"]
+                    XCTAssertTrue(amount.waitForExistence(timeout: 5))
+                    amount.tap()
+                    amount.typeText("42")
+                } else {
+                    XCTAssertTrue(test.app.buttons["4"].waitForExistence(timeout: 5))
+                    test.settle(1)
+                    test.app.buttons["4"].tap()
+                    test.app.buttons["2"].tap()
+                }
+                test.settle(1)
+                try test.capture("add-expense-layout-\(layout)")
+                if layout == "current" || layout == "g" {
+                    test.app.buttons["Currency"].firstMatch.tap()
+                    test.settle(1)
+                    try test.capture("add-expense-currency-menu-\(layout)")
+                    test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "USD")).firstMatch.tap()
+                    test.settle(1)
+                    try test.capture("add-expense-currency-picked-\(layout)")
+                }
+                if layout == "h" || layout == "i" {
+                    let title = test.app.textFields["Title"].firstMatch
+                    title.tap()
+                    title.typeText("Coffee with Ola")
+                    test.settle(1)
+                    try test.capture("add-expense-layout-\(layout)-title")
+                }
+                test.closeForm()
+                test.settle(1)
+            }
+            test.app.launchArguments = arguments
+        },
         "add-expense-details": { test in
             test.app.buttons["Add expense"].firstMatch.tap()
             XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
