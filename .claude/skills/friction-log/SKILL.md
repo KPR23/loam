@@ -12,8 +12,8 @@ The file is local: it sits in the root of the main checkout on the owner's Mac a
 ## Add an entry
 
 ```sh
-.agents/skills/friction-log/friction.sh show    # read the log first
-.agents/skills/friction-log/friction.sh add "Short title" "Claude, cloud thread" <<'END'
+.claude/skills/friction-log/friction.sh show    # read the log first
+.claude/skills/friction-log/friction.sh add "Short title" "Claude, cloud thread" <<'END'
 - Problem: what happened, with the PR, run or error message.
 - Skutek: what it blocked or how much time it took.
 - Obejście: what got you past it, or "brak".

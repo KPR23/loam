@@ -26,16 +26,14 @@ supabase/.temp
 
 # Editor / agent tooling (not part of the app)
 .agents/*
-!.agents/skills/
-.agents/skills/*
-!.agents/skills/friction-log/
+!.agents/skills
 .cursor/
 .claude/worktrees/
 .claude/settings.local.json
 
 .sentryclirc
 
-# The local friction log (.agents/skills/friction-log)
+# The local friction log (.claude/skills/friction-log)
 /friction.md
 
 # Python
