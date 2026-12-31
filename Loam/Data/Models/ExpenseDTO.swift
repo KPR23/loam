@@ -130,13 +130,14 @@ struct ExpenseInsertDTO: Encodable, Sendable {
     var currency: String
     var category: ExpenseCategory
     var title: String?
-    var merchant: String?
+    /// Always sent, as null when there is none: the server keeps the current value only when the key is missing (older builds).
+    @ExplicitNull var merchant: String?
     var note: String?
     var location: ExpenseLocation?
     var spentAt: String
     var paidBy: UUID
     var recurringId: UUID?
-    var customCategoryId: UUID?
+    @ExplicitNull var customCategoryId: UUID?
     var shares: [ProposalShareDTO]
     var items: [ExpenseItemDTO]
     enum CodingKeys: String, CodingKey {
@@ -151,25 +152,5 @@ struct ExpenseInsertDTO: Encodable, Sendable {
         spentAt = CalendarDateCodec.string(from: record.spentAt); paidBy = record.paidBy; recurringId = record.recurringId
         shares = record.shares.map { ProposalShareDTO(userId: $0.userId, amountMinor: $0.amountMinor) }
         items = record.items.map(ExpenseItemDTO.init)
-    }
-
-    /// `custom_category_id`, `merchant` and `items` are always sent, as null or empty when there
-    /// is none: the server keeps the current value only when the key is missing (older builds).
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(id, forKey: .id)
-        try container.encode(amountMinor, forKey: .amountMinor)
-        try container.encode(currency, forKey: .currency)
-        try container.encode(category, forKey: .category)
-        try container.encodeIfPresent(title, forKey: .title)
-        try container.encode(merchant, forKey: .merchant)
-        try container.encodeIfPresent(note, forKey: .note)
-        try container.encodeIfPresent(location, forKey: .location)
-        try container.encode(spentAt, forKey: .spentAt)
-        try container.encode(paidBy, forKey: .paidBy)
-        try container.encodeIfPresent(recurringId, forKey: .recurringId)
-        try container.encode(customCategoryId, forKey: .customCategoryId)
-        try container.encode(shares, forKey: .shares)
-        try container.encode(items, forKey: .items)
     }
 }
