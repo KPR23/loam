@@ -126,8 +126,8 @@ private struct ToastBarMarker: UIViewRepresentable {
 }
 
 extension View {
-    /// Toasts show above this bar while it's on screen. For bars at the bottom of a tab or a sheet.
-    /// `isInTabBar` is for a bar that slid into the minimized tab bar.
+    /// Toasts show above this bar while it's on screen. For bars at the bottom of a sheet, and for the Ask Loam bar,
+    /// whose place they take instead. `isInTabBar` is for a bar that slid into the minimized tab bar.
     func keepsToastsAbove(isInTabBar: Bool = false) -> some View {
         modifier(ToastBarReporter(isInTabBar: isInTabBar))
     }
@@ -143,6 +143,8 @@ enum ToastPlacement {
     private static let gap: CGFloat = 8
     /// The system draws the Ask Loam bar this tall around content that can be shorter.
     private static let barHeight: CGFloat = 48
+    /// The widest bar a toast covers from side to side. A wider one, on an iPad, stays in view under it.
+    private static let widestCoveredBar: CGFloat = 480
     /// The least space under a toast over a sheet, the same as at its sides.
     private static let sheetMargin: CGFloat = 20
     /// A one-line toast, until the real one is measured.
@@ -163,10 +165,19 @@ enum ToastPlacement {
     private static func tabPadding(in area: CGRect, around surroundings: ToastSurroundings.Reading) -> CGFloat {
         // The system can report the bar where it was before it slid in, so its frame doesn't count here.
         if surroundings.isBarInTabBar { return minimizedTabBarHeight + gap }
-        // A frame outside the lower half is from a bar that isn't laid out yet.
-        guard let bar = surroundings.bar, bar.midY > area.midY else { return tabBarClearance }
+        // A frame outside the lower half is from a bar that isn't laid out yet, one below `area` is behind the keyboard.
+        guard let bar = surroundings.bar, bar.midY > area.midY, bar.midY < area.maxY else { return tabBarClearance }
+        // A one-line toast lies centered on the bar, and a taller one grows up from there.
+        if takesPlaceOfBar(surroundings) { return area.maxY - bar.midY - usualToastHeight / 2 }
         let barTop = min(bar.minY, bar.midY - barHeight / 2)
         return max(tabBarClearance, area.maxY - barTop + gap)
+    }
+
+    /// Whether a toast covers the Ask Loam bar rather than add a third row above it and the tab bar. Inside the
+    /// minimized tab bar there is no room for a toast, so there it goes above.
+    static func takesPlaceOfBar(_ surroundings: ToastSurroundings.Reading) -> Bool {
+        guard let bar = surroundings.bar else { return false }
+        return !surroundings.isOverSheet && !surroundings.isBarInTabBar && bar.width <= widestCoveredBar
     }
 
     /// No tab bar to clear here, so the toast goes down to the edge.
@@ -207,13 +218,13 @@ struct ToastOverlay: View {
                     bottomPadding: ToastPlacement.bottomPadding(
                         in: proxy.frame(in: .global), around: reading, toastHeight: toastHeight
                     ),
-                    followsBarDown: reading.isBarInTabBar
+                    takesPlaceOfBar: ToastPlacement.takesPlaceOfBar(reading)
                 )
             }
         }
     }
 
-    private func toasts(bottomPadding: CGFloat, followsBarDown: Bool) -> some View {
+    private func toasts(bottomPadding: CGFloat, takesPlaceOfBar: Bool) -> some View {
         VStack {
             Spacer(minLength: 0)
             // Stacked, so a replaced card leaves in place while the next one arrives over it.
@@ -238,7 +249,7 @@ struct ToastOverlay: View {
                     // A replaced card can leave after the next one arrives, so each clears only its own frame.
                     .onDisappear { onFrameChange(toast.id, nil) }
                     .id(toast.id)
-                    .transition(reduceMotion ? Self.fade : Self.growAndDissolve)
+                    .transition(reduceMotion ? Self.fade : takesPlaceOfBar ? Self.coverAndReveal : Self.growAndDissolve)
                 }
             }
         }
@@ -248,17 +259,20 @@ struct ToastOverlay: View {
         .frame(maxWidth: 520)
         .frame(maxWidth: .infinity)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.visible?.id)
-        .animation(
-            reduceMotion ? nil : followsBarDown ? Self.afterBar : .smooth(duration: 0.3),
-            value: bottomPadding
-        )
+        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: bottomPadding)
     }
 
-    /// Waits for the Ask Loam bar to drop into the minimized tab bar, or the toast would cover it on the way down.
-    private static let afterBar = Animation.smooth(duration: 0.35).delay(0.2)
+    /// Over the Ask Loam bar it keeps its size, or the bar would stick out around it. It blurs into the bar and back.
+    private static let coverAndReveal = AnyTransition.asymmetric(
+        insertion: .modifier(active: ToastMotion(blur: 6), identity: ToastMotion())
+            .combined(with: .opacity)
+            .animation(.easeOut(duration: 0.25)),
+        removal: .modifier(active: ToastMotion(blur: 8), identity: ToastMotion())
+            .combined(with: .opacity)
+            .animation(.easeInOut(duration: 0.4))
+    )
 
-    /// Grows in place with a little settle, and shrinks away in place. It never moves down: just under it is the
-    /// Ask Loam bar, which it would cover on the way.
+    /// Grows in place with a little settle, and shrinks away in place. It never moves down, over what is under it.
     private static let growAndDissolve = AnyTransition.asymmetric(
         insertion: .modifier(active: ToastMotion(scale: 0.85), identity: ToastMotion())
             .animation(.spring(duration: 0.45, bounce: 0.25))

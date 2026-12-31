@@ -259,10 +259,16 @@ final class ToastPlacementTests: XCTestCase {
         XCTAssertEqual(padding(), 64)
     }
 
-    func testItSitsAboveTheAskLoamBar() {
-        // 22 points of content centered in a 48-point bar that starts at 700.
+    func testItTakesThePlaceOfTheAskLoamBar() {
+        // 22 points of content centered in a 48-point bar that starts at 700, so a 56-point toast reaches 4 points past it.
         let bar = CGRect(x: 21, y: 713, width: 351, height: 22)
-        XCTAssertEqual(area.maxY - padding(bar: bar), 692)
+        XCTAssertEqual(area.maxY - padding(bar: bar), 752)
+    }
+
+    func testItSitsAboveABarTooWideToCover() {
+        let area = CGRect(x: 0, y: 24, width: 1024, height: 1000)
+        let bar = CGRect(x: 100, y: 913, width: 824, height: 22)
+        XCTAssertEqual(area.maxY - padding(in: area, bar: bar), 892)
     }
 
     func testItFollowsTheAskLoamBarIntoTheMinimizedTabBar() {
