@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "A new version of Loam is available.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jest dostępna nowa wersja Loam."
+          }
+        }
+      }
+    },
+    "Update": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaktualizuj"
+          }
+        }
+      }
+    },
     "You can add up to eight friends.": {
       "localizations": {
         "pl": {
