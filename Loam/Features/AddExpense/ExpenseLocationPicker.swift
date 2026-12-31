@@ -1,7 +1,6 @@
 import SwiftUI
 import MapKit
 
-/// Form row that opens a map sheet for picking a store / restaurant via Apple Maps.
 struct ExpenseLocationPicker: View {
     @Binding var location: ExpenseLocation?
     @State private var isPresented = false

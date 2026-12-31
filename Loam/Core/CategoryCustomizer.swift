@@ -100,7 +100,6 @@ final class CategoryCustomizer: @unchecked Sendable {
     }
 }
 
-/// The choices the category editor offers.
 enum CategoryStyleOptions {
     static let colors: [(name: String, hex: String)] = [
         (String(localized: "Green"), "2DCB5A"), (String(localized: "Orange"), "FF7A00"), (String(localized: "Blue"), "1A8CFF"), (String(localized: "Indigo"), "3D47E0"),

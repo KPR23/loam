@@ -214,10 +214,8 @@ struct SpendingQuery: Equatable, Sendable {
         case summary
         /// Where, on what or when the most went.
         case ranking(Grouping)
-        /// The biggest single expenses.
         case largest
         case average(AverageUnit)
-        /// How many expenses there were.
         case count
         /// What went up or down by category since `comparison`.
         case changes

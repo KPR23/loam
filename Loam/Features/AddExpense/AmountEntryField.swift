@@ -148,7 +148,6 @@ struct CurrencyOptions: View {
 }
 
 extension Binding where Value == String {
-    /// The same amount text, cleaned up as it is typed.
     var sanitizingAmountInput: Binding<String> {
         Binding(
             get: { wrappedValue },

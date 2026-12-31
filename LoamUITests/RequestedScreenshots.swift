@@ -796,7 +796,6 @@ private struct MissingSampleData: Error, CustomStringConvertible {
 }
 
 private extension ScreenshotTestCase {
-    /// Taps a Profile row by its title and waits for the screen it opens.
     func openProfileRow(_ title: String) {
         let row = app.buttons[title].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "\(title) row is missing")
@@ -811,7 +810,6 @@ private extension ScreenshotTestCase {
         settle(1.5)
     }
 
-    /// Opens the add-friend sheet from Profile > Friends.
     func openAddFriend() {
         openProfile()
         openProfileRow("Friends")

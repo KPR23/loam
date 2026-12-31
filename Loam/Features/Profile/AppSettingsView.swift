@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Every app preference, one tap below Profile.
 struct AppSettingsView: View {
     @EnvironmentObject private var authSession: AuthSession
 
@@ -88,7 +87,6 @@ struct AppSettingsView: View {
     }
 }
 
-/// The light, dark or system appearance picker.
 private struct AppearancePicker: View {
     @AppStorage("loam.appearance") private var appearance: AppAppearance = .system
 
@@ -233,7 +231,6 @@ private struct AppLockToggle: View {
     }
 }
 
-/// Explains the app lock for the footer under it.
 private struct AppLockFooter: View {
     @EnvironmentObject private var appLock: AppLock
 

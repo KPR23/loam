@@ -1,7 +1,6 @@
 import Foundation
 
 #if DEBUG
-/// Preset test personas for switching accounts and split testing in debug builds.
 enum TestAccount: String, CaseIterable, Identifiable {
     case julia
     case philip

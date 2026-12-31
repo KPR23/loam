@@ -79,7 +79,6 @@ final class ToastCenter: ObservableObject {
 
     private var expiry: Task<Void, Never>?
 
-    /// The toast on screen.
     var visible: Toast? { current ?? updating }
 
     func setUpdating(_ isUpdating: Bool) {

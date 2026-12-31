@@ -1,7 +1,6 @@
 import Foundation
 import MapKit
 
-/// Debounced Apple Maps place search for the location picker sheet.
 @MainActor
 final class PlaceSearchController: NSObject, ObservableObject {
     @Published var query = "" {

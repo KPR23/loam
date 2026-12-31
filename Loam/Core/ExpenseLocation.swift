@@ -1,7 +1,6 @@
 import Foundation
 import CoreLocation
 
-/// A place attached to an expense, typically resolved from Apple Maps search.
 struct ExpenseLocation: Codable, Hashable, Sendable {
     var name: String
     var address: String?

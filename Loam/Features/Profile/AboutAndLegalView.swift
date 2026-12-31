@@ -1,7 +1,6 @@
 import SafariServices
 import SwiftUI
 
-/// The app's version and the legal pages.
 struct AboutAndLegalView: View {
     @State private var webDestination: WebDestination?
 
@@ -53,7 +52,6 @@ private struct SafariView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
 }
 
-/// The app's version screen.
 private struct AboutAppView: View {
     var body: some View {
         ScrollView {
@@ -80,7 +78,6 @@ private struct AboutAppView: View {
     }
 }
 
-/// Pages Profile opens in an in-app browser.
 private enum WebDestination: String, Identifiable {
     case privacyPolicy
     case termsOfUse

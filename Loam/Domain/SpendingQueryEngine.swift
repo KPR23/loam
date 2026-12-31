@@ -1,7 +1,6 @@
 #if ASK_LOAM
 import Foundation
 
-/// What one period came to.
 struct SpendingPeriodTotal: Equatable, Sendable {
     var period: SpendingPeriod
     var total: Money

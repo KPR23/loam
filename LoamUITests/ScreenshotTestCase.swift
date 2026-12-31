@@ -72,7 +72,6 @@ class ScreenshotTestCase: XCTestCase {
         app.mainTab(name)
     }
 
-    /// Opens the Profile tab at its top and lets it settle.
     func openProfile() {
         tab("Profile").tap()
         settle(1.5)

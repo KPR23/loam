@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Shared expense row for Home list + pending acceptance preview.
 struct HomeExpenseRow: View {
     struct AcceptanceActions {
         let creatorName: String
@@ -196,7 +195,6 @@ struct HomeExpenseRow: View {
             }
     }
 
-    /// Shared size/weight/spacing chrome for every glyph beside the amount.
     private func amountAccessoryIcon(_ systemName: String, color: Color) -> some View {
         Image(systemName: systemName)
             .font(.system(size: 14, weight: .semibold))

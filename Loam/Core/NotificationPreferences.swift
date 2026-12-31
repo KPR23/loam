@@ -74,7 +74,6 @@ struct NotificationPreferences: Equatable, Codable, Sendable {
     }
 }
 
-/// Where tapping a notification should land.
 struct NotificationRoute: Equatable, Sendable {
     struct RecurringReminder: Equatable, Sendable {
         let ruleId: UUID

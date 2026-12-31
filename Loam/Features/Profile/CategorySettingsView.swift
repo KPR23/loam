@@ -128,7 +128,6 @@ struct CategorySettingsView: View {
     }
 }
 
-/// Drag categories into the order the picker lists them.
 private struct CategoryOrderView: View {
     @State private var options = CustomCategoryStore.shared.pickerOptions(isPro: true)
     @State private var error: String?
@@ -160,7 +159,6 @@ private func categoryRow(name: String, symbol: String, color: Color, value: Stri
     ListRow(Text(name), mark: ListMark(.icon(symbol, color: color)), value: value)
 }
 
-/// Creates or edits one of the member's own categories.
 private struct CustomCategoryEditorView: View {
     let category: CustomCategory?
 

@@ -4,9 +4,7 @@ import SwiftUI
 /// content lands without the layout jumping.
 struct SkeletonRows: View {
     var count = 5
-    /// Whether rows carry a trailing amount.
     var showsAmount = true
-    /// Whether rows have a second line under the title.
     var showsCaption = true
 
     /// Varied so the placeholder reads as text rather than a grid of identical bars.

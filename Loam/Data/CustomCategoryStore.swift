@@ -62,7 +62,6 @@ final class CustomCategoryStore {
         apply(loaded)
     }
 
-    /// Loads this account's categories unless they are already in memory.
     func loadIfNeeded(userId: UUID) async {
         guard self.userId != userId || !categoriesLoaded else { return }
         await load(userId: userId)

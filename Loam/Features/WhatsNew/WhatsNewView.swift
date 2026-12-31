@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Shown once after an update. Plain list of what changed, one tap to continue.
 struct WhatsNewView: View {
     let update: WhatsNewUpdate
     let onContinue: () -> Void

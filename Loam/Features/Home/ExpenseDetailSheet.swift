@@ -42,7 +42,6 @@ struct ExpenseDetailSheet: View {
     @State var historyState: HistoryState = .loading
     @State var respondingProposalId: UUID?
     @State var confirmRefund = false
-    /// The name in the bar didn't fit two lines, so the details show it whole.
     /// The last version the store had, shown while an expense an edit moved out
     /// of the loaded month is loaded back.
     @State private var lastKnownExpense: ExpenseRecord?

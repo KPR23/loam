@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Free vs. Pro, one row per gated feature.
 struct ProComparisonCard: View {
     private static let columnWidth: CGFloat = 52
 

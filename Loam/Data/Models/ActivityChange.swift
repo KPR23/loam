@@ -89,10 +89,8 @@ struct ActivityChange: Decodable, Hashable, Sendable {
 
     // MARK: - Display
 
-    /// The old value as the history shows it.
     var fromText: String { display(from, currency: fromCurrency, people: fromPeople) }
 
-    /// The new value as the history shows it.
     var toText: String { display(to, currency: toCurrency, people: toPeople) }
 
     private func display(_ value: String?, currency: String?, people: [Person]) -> String {

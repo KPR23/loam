@@ -33,7 +33,6 @@ struct ConnectionCodeCells: View {
     private static let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
 }
 
-/// A titled card of the add-friend sheet.
 struct AddFriendCard<Accessory: View, Content: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder let accessory: Accessory

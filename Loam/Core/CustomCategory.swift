@@ -22,7 +22,6 @@ struct CustomCategory: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// What an expense is filed under: a built-in category or a custom one.
 enum SpendCategory: Hashable, Identifiable, Sendable {
     case builtIn(ExpenseCategory)
     case custom(CustomCategory)
