@@ -325,7 +325,7 @@ struct AddFriendSheet: View {
 /// Sizes a sheet to its content through UIKit. SwiftUI holds a changed `presentationDetents` back until some later
 /// update, which left a step shorter than the one before it in a sheet too tall for it.
 @MainActor
-private final class FittedSheet {
+final class FittedSheet {
     /// Whether the next fit also brings back a sheet that was pulled all the way up.
     var returnsToFit = false
     fileprivate weak var view: UIView?

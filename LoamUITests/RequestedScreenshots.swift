@@ -371,7 +371,13 @@ enum RequestedScreens {
         },
         // Needs `Scenario: multi-currency`: a private and a split expense in dollars, with złoty as the default currency.
         "currency-details": { test in
-            for (title, name) in [("Lunch in New York", "currency-details"), ("Airport taxi", "currency-details-split")] {
+            for (title, name) in [
+                ("Lunch in New York", "currency-details"),
+                ("Airport taxi", "currency-details-split"),
+                // Someone else's expense: suggesting changes in place of editing, and a category of your own.
+                ("Car rental", "currency-details-from-friend"),
+                ("Groceries", "details-own-currency")
+            ] {
                 let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
                 XCTAssertTrue(row.waitForExistence(timeout: 5), "The seeded expense '\(title)' is missing")
                 row.tap()
@@ -841,11 +847,10 @@ private extension ScreenshotTestCase {
 
     /// Picks an action from the open expense details; its sheet stacks over them.
     func chooseExpenseAction(_ labels: [String]) {
-        let menu = app.buttons["Expense actions"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 5), "Expense actions menu is missing")
-        menu.tap()
         let action = app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
-        XCTAssertTrue(action.waitForExistence(timeout: 5), "None of \(labels) is in the expense actions menu")
+        // The actions scroll away with the top of the details, and the list may then drop them.
+        if !action.waitForExistence(timeout: 3) || !action.isHittable { app.swipeDown() }
+        XCTAssertTrue(action.waitForExistence(timeout: 5), "None of \(labels) is in the expense details")
         action.tap()
         settle(1.5)
     }
