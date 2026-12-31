@@ -1,0 +1,3 @@
+# What a released version's code names but its users never reach, so a migration may break it.
+# scripts/check-released-apps.py reads: kind name last-version reason. A line covers that version and older ones.
+function reverse_repayment v1.2.4 No screen ever offered undoing a repayment.
