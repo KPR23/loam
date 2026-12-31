@@ -1,0 +1,107 @@
+import SwiftUI
+
+extension ExpenseDetailSheet {
+    @ViewBuilder
+    var historySection: some View {
+        Section {
+            if !history.isEmpty {
+                ForEach(Array(history.reversed())) { event in
+                    historyRow(event)
+                }
+            } else if historyState == .loading {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                    Spacer()
+                }
+            } else if historyState == .failed {
+                Text("History isn't available right now.")
+                    .foregroundStyle(HomeTheme.secondary)
+            } else {
+                Text("No history yet.")
+                    .foregroundStyle(HomeTheme.secondary)
+            }
+        } header: {
+            markSectionHeader("History")
+        }
+        .listRowCard()
+    }
+
+    private func historyRow(_ event: ActivityEvent) -> some View {
+        ListRowLayout {
+            ListMark(.icon(event.symbolName, color: event.kind.tint))
+        } content: {
+            Text(event.sentence(viewerId: myUserId ?? event.actorId))
+                .font(.system(.subheadline, design: .rounded))
+            Text(event.occurredAt.formattedInAppTimeZone(.init(date: .abbreviated, time: .shortened)))
+                .font(.caption)
+                .foregroundStyle(HomeTheme.secondary)
+            if let summary = event.changeSummary {
+                Button {
+                    changesEvent = event
+                } label: {
+                    HStack(spacing: IconAndTextLabelStyle.compactSpacing) {
+                        Text("Changed: \(summary)")
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                    }
+                }
+                .font(.system(.footnote, design: .rounded))
+                .buttonStyle(.borderless)
+                .padding(.top, 2)
+                .accessibilityHint("Shows what changed")
+            }
+            if let field = revertableField(for: event) {
+                Button("Revert", systemImage: "arrow.uturn.backward") {
+                    Task { await revert(field) }
+                }
+                .labelStyle(.compactIconAndText)
+                .font(.system(.footnote, design: .rounded).weight(.semibold))
+                .buttonStyle(.borderless)
+                .disabled(isReverting)
+                .padding(.top, 2)
+            }
+        } trailing: {
+            EmptyView()
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    /// The AI change this entry records, while it is still what the expense shows. A manual edit
+    /// clears it, and a newer AI change of the same field takes over the button.
+    private func revertableField(for event: ActivityEvent) -> WalletCorrectionField? {
+        // The server refuses to change a refunded expense.
+        guard !expense.isRefunded, expense.createdBy == myUserId, history.last(where: { $0.kind == event.kind })?.id == event.id else { return nil }
+        switch event.kind {
+        case .walletMerchantCorrected: return expense.merchantCorrectedByAI == true ? .merchant : nil
+        case .walletCategoryCorrected: return expense.categoryCorrectedByAI == true ? .category : nil
+        default: return nil
+        }
+    }
+
+    private func revert(_ field: WalletCorrectionField) async {
+        guard let myUserId, !isReverting else { return }
+        isReverting = true
+        defer { isReverting = false }
+        if await expenseStore.revertWalletCorrection(id: expense.id, userId: myUserId, field: field) {
+            LoamFeedback.success()
+        }
+        await loadHistory()
+    }
+
+    func loadHistory() async {
+        guard let myUserId else { return }
+        if history.isEmpty { historyState = .loading }
+        do {
+            let events = try await activityStore.history(forExpense: expense.id, userId: myUserId)
+            guard !Task.isCancelled else { return }
+            history = events
+            historyState = .loaded
+        } catch {
+            // A newer load replaces a cancelled one.
+            guard !Task.isCancelled else { return }
+            historyState = .failed
+        }
+    }
+}
