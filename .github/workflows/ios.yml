@@ -9,8 +9,10 @@ on:
   # main does too: a pull request can only restore caches saved on the base branch, so these
   # runs are what give every PR a warm Swift package cache.
   # Path-filtered so non-app pushes don't supersede a pending app build on main.
+  # An rc tag must have passed every test before it can become a release. GitHub ignores the paths for tags.
   push:
     branches: [main, "release/**"]
+    tags: ["rc/*"]
     paths:
       - Loam/**
       - LoamMessages/**
@@ -43,12 +45,16 @@ jobs:
       tested: ${{ steps.tested.outputs.tested }}
       hash: ${{ steps.tested.outputs.hash }}
       shards: ${{ steps.tests.outputs.shards }}
+      shard_ids: ${{ steps.tests.outputs.shard_ids }}
+      full: ${{ steps.tests.outputs.full }}
     permissions:
       contents: read
       actions: read
     env:
-      # Test shards. Keep in step with the test job's matrix.
+      # Macs that share a full run's tests.
       SHARDS: 3
+      # The one UI test a pull request to main runs: it adds an expense with details and checks the month's total.
+      SMOKE_TEST: testAddingWithDetailsUsesTheTitle
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,10 +74,10 @@ jobs:
           fi
 
       # A hash of the files that feed the app build (the same paths as on.push.paths), as checked out: on a
-      # pull request that is the merge with the base, which is what its tests run. A passing run records it
-      # (Build & Test, below). A rebase merge often lands exactly those files, so main then only builds, to
-      # save the build products for later runs, and leaves the test Macs to open pull requests. Release
-      # branches, and anything unclear, run the tests. Fork runs' records don't count.
+      # pull request that is the merge with the base, which is what its tests run. A run that passed every test
+      # records it (Build & Test, below). An rc tag usually marks files that main already tested, so it then only
+      # builds, and so does main after a pull request that ran everything. Release branches, and anything
+      # unclear, run the tests. Fork runs' records don't count.
       - name: Check whether these files already passed the tests
         id: tested
         env:
@@ -80,7 +86,7 @@ jobs:
           files="$(git ls-tree HEAD -- Loam LoamMessages LoamTests LoamUITests Loam.xcodeproj project.yml scripts/check-localizations.py .github/workflows/ios.yml)"
           hash="$(git hash-object --stdin <<< "$files")"
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
-          [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF == refs/heads/main ]] || exit 0
+          [[ $GITHUB_EVENT_NAME == push && ( $GITHUB_REF == refs/heads/main || $GITHUB_REF == refs/tags/rc/* ) ]] || exit 0
           passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ios-tested-$hash&per_page=100" \
             --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length' || true)"
           if [[ $passed =~ ^[1-9] ]]; then
@@ -94,8 +100,14 @@ jobs:
       # shard runs the unit tests, which take about as long as two UI tests. The UI test methods in
       # LoamUITests.swift, sorted, each go to the shard with the least work so far, so a new test joins a
       # shard on its own. The screenshot and end-to-end classes skip themselves outside their workflows, so they're left out.
+      #
+      # A pull request to main runs the unit tests and one UI test on a single Mac: the UI tests take about 10
+      # minutes across three Macs, and pull requests waited longer than that for one to be free. main and rc tags
+      # run them all, and so does a pull request that changes the UI tests or targets a release branch.
       - name: Pick the tests for each shard
         id: tests
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
           tests="$(grep -hoE '^    func (test[A-Za-z0-9_]+)\(' LoamUITests/LoamUITests.swift | sed -E 's/^    func (test[A-Za-z0-9_]+)\(/\1/' | sort)"
           [[ -n $tests ]] || { echo "No UI tests found in LoamUITests/LoamUITests.swift" >&2; exit 1; }
@@ -104,6 +116,15 @@ jobs:
           [[ -z $others ]] || { echo "UI tests outside LoamUITests.swift aren't split between the shards: $others" >&2; exit 1; }
           [[ "$(grep -cE 'func test' LoamUITests/LoamUITests.swift)" == "$(wc -l <<< "$tests" | tr -d ' ')" ]] \
             || { echo "Some tests in LoamUITests.swift aren't written as '    func testName(': update this step" >&2; exit 1; }
+          grep -qx "$SMOKE_TEST" <<< "$tests" || { echo "SMOKE_TEST names no test in LoamUITests.swift: $SMOKE_TEST" >&2; exit 1; }
+          if [[ $BASE_REF == main ]] && git diff --quiet "origin/main...HEAD" -- LoamUITests; then
+            echo "Running the unit tests and $SMOKE_TEST. main runs every test after the merge."
+            echo "shards=$(jq -cn --arg only "-only-testing:LoamTests -only-testing:LoamUITests/LoamUITests/$SMOKE_TEST" '{"1": $only}')" >> "$GITHUB_OUTPUT"
+            echo 'shard_ids=["1"]' >> "$GITHUB_OUTPUT"
+            echo full=false >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo full=true >> "$GITHUB_OUTPUT"
           shards="$(awk -v n="$SHARDS" '
             BEGIN { load[1] = 2; only[1] = "-only-testing:LoamTests"; for (i = 2; i <= n; i++) load[i] = 0 }
             {
@@ -122,9 +143,10 @@ jobs:
             }' <<< "$tests")"
           echo "$shards" | jq .
           echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          echo "shard_ids=$(jq -c keys <<< "$shards")" >> "$GITHUB_OUTPUT"
 
-  # Every PR touching the app builds and tests it, so a broken build or test never reaches an rc tag.
-  # One Mac builds, then the unit tests and each UI test shard run on their own Mac from the same build.
+  # Every PR touching the app builds it and runs the tests picked above, and main and rc tags run them all.
+  # One Mac builds, then each shard runs on its own Mac from the same build.
   # Build & Test (below) is the one check main requires and sums them up.
   build:
     name: Build
@@ -288,7 +310,7 @@ jobs:
   # They start once the build is shared, never before it: the account has five macOS runners, and test jobs
   # waiting for a build held them all while the builds they waited for sat in the queue, until they timed out.
   test:
-    name: Tests (${{ matrix.shard }}/3)
+    name: Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: [changes, build]
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.tested != 'true'
     runs-on: macos-26
@@ -300,7 +322,7 @@ jobs:
       fail-fast: false
       matrix:
         # Keep in step with SHARDS in the changes job.
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON(needs.changes.outputs.shard_ids) }}
     steps:
       - name: Start the simulator
         id: simulator
@@ -418,13 +440,13 @@ jobs:
             [[ $BUILD == success && $TEST == success ]]
           fi
 
-      # Recorded only after the tests actually ran and passed, for main's check in the changes job.
+      # Recorded only after every test ran and passed, for main's check in the changes job.
       - name: Note the tested files
-        if: needs.changes.outputs.app == 'true' && needs.test.result == 'success'
+        if: needs.changes.outputs.full == 'true' && needs.changes.outputs.app == 'true' && needs.test.result == 'success'
         run: echo "${{ github.sha }}" > tested.txt
 
       - name: Record the tested files
-        if: needs.changes.outputs.app == 'true' && needs.test.result == 'success'
+        if: needs.changes.outputs.full == 'true' && needs.changes.outputs.app == 'true' && needs.test.result == 'success'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-tested-${{ needs.changes.outputs.hash }}
