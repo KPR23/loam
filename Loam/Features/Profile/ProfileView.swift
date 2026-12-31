@@ -653,21 +653,21 @@ private struct SignOutSection: View {
                 }
             }
             .disabled(isSigningOut)
+            .confirmationDialog("Sign out of Loam?", isPresented: $showsSignOut, titleVisibility: .visible) {
+                Button("Sign out", role: .destructive) {
+                    isSigningOut = true
+                    Task {
+                        await authSession.signOut()
+                        // The next person to sign in here starts without the lock.
+                        if authSession.state == .signedOut { appLock.reset() }
+                        isSigningOut = false
+                    }
+                }
+            } message: {
+                Text("You can sign back in whenever you’re ready.")
+            }
         }
         .listRowCard()
-        .confirmationDialog("Sign out of Loam?", isPresented: $showsSignOut, titleVisibility: .visible) {
-            Button("Sign out", role: .destructive) {
-                isSigningOut = true
-                Task {
-                    await authSession.signOut()
-                    // The next person to sign in here starts without the lock.
-                    if authSession.state == .signedOut { appLock.reset() }
-                    isSigningOut = false
-                }
-            }
-        } message: {
-            Text("You can sign back in whenever you’re ready.")
-        }
     }
 }
 
@@ -1186,6 +1186,29 @@ private struct PersonalDetailsView: View {
                         if isDeletingAccount { ProgressView() }
                     }
                 }
+                // On the button, so the dialog points at it.
+                .confirmationDialog("Delete your account?", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
+                    Button("Delete account", role: .destructive) {
+                        isDeletingAccount = true
+                        error = nil
+                        Task {
+                            do {
+                                // Cancelling this system prompt exits without touching the account.
+                                let credential = try await deletionAuthorization.request()
+                                try await authSession.deleteAccount(credential: credential)
+                                // Whoever signs up next on this device starts without the lock.
+                                appLock.reset()
+                            } catch {
+                                self.error = UserFacingError.message(for: error)
+                            }
+                            isDeletingAccount = false
+                        }
+                    }
+                } message: {
+                    Text(authSession.usesDemoMode
+                         ? "This permanently removes your on-device demo data. This can’t be undone."
+                         : "Your sign-in, profile photo, private expenses and usage analytics will be removed. Shared expenses and balances remain for other participants under the name Deleted user. This can’t be undone.")
+                }
             }
             .listRowCard()
         }
@@ -1238,28 +1261,6 @@ private struct PersonalDetailsView: View {
         }
         .errorToast($photoError)
         .errorToast($error)
-        .confirmationDialog("Delete your account?", isPresented: $showsDeleteConfirmation, titleVisibility: .visible) {
-            Button("Delete account", role: .destructive) {
-                isDeletingAccount = true
-                error = nil
-                Task {
-                    do {
-                        // Cancelling this system prompt exits without touching the account.
-                        let credential = try await deletionAuthorization.request()
-                        try await authSession.deleteAccount(credential: credential)
-                        // Whoever signs up next on this device starts without the lock.
-                        appLock.reset()
-                    } catch {
-                        self.error = UserFacingError.message(for: error)
-                    }
-                    isDeletingAccount = false
-                }
-            }
-        } message: {
-            Text(authSession.usesDemoMode
-                 ? "This permanently removes your on-device demo data. This can’t be undone."
-                 : "Your sign-in, profile photo, private expenses and usage analytics will be removed. Shared expenses and balances remain for other participants under the name Deleted user. This can’t be undone.")
-        }
         .toolbar {
             if hasUnsavedChanges {
                 ToolbarItem(placement: .topBarLeading) {
