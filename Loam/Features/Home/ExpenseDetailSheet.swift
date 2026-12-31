@@ -197,11 +197,11 @@ struct ExpenseDetailSheet: View {
                 if let recurringRule {
                     Section {
                         InfoRow("Frequency", value: recurringRule.scheduleDescription)
-                        InfoRow("Started", value: recurringRule.startDate.formatted(date: .complete, time: .omitted))
+                        InfoRow("Started", value: recurringRule.startDate.formattedInAppTimeZone(.init(date: .complete, time: .omitted)))
                         InfoRow("Ends", value: recurringRule.endDateDisplay)
 
                         if recurringRule.isActive, !recurringRule.hasEnded {
-                            InfoRow("Next charge", value: recurringRule.nextOccurrence.formatted(date: .complete, time: .omitted))
+                            InfoRow("Next charge", value: recurringRule.nextOccurrence.formattedInAppTimeZone(.init(date: .complete, time: .omitted)))
                         }
 
                         InfoRow(label: "Status") { _ in
@@ -406,7 +406,7 @@ struct ExpenseDetailSheet: View {
 
     @ViewBuilder
     private var categoryAndDate: some View {
-        let date = expense.spentAt.formatted(date: .abbreviated, time: .omitted)
+        let date = expense.spentAt.formattedInAppTimeZone(.init(date: .abbreviated, time: .omitted))
         Group {
             if canFileOwnCategory {
                 VStack(spacing: 0) {
@@ -767,7 +767,7 @@ struct ExpenseDetailSheet: View {
         } content: {
             Text(event.sentence(viewerId: myUserId ?? event.actorId))
                 .font(.system(.subheadline, design: .rounded))
-            Text(event.occurredAt.formatted(date: .abbreviated, time: .shortened))
+            Text(event.occurredAt.formattedInAppTimeZone(.init(date: .abbreviated, time: .shortened)))
                 .font(.caption)
                 .foregroundStyle(HomeTheme.secondary)
             if let summary = event.changeSummary {

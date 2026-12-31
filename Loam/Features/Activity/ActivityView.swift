@@ -275,11 +275,11 @@ struct ActivityView: View {
     /// title is already in the headline.
     private func subtitle(for event: ActivityEvent, request: ActivityRequestKind?) -> String {
         // Requests sit outside the day sections, so older ones carry their date.
-        let showsDate = request != nil && !Calendar.current.isDateInToday(event.occurredAt)
+        let showsDate = request != nil && !AppPreferences.calendar.isDateInToday(event.occurredAt)
         var parts: [String] = []
         if let request { parts.append(request.title) }
         if event.kind.isRepayment, event.expenseTitle != "Repayment", event.expenseTitle != String(localized: "Repayment") { parts.append(event.expenseTitle) }
-        parts.append(event.occurredAt.formatted(date: showsDate ? .abbreviated : .omitted, time: .shortened))
+        parts.append(event.occurredAt.formattedInAppTimeZone(.init(date: showsDate ? .abbreviated : .omitted, time: .shortened)))
         return parts.joined(separator: " · ")
     }
 

@@ -202,7 +202,7 @@ struct RecurringRuleRecord: Identifiable, Codable, Hashable, Sendable {
 
     var endDateDisplay: String {
         guard let endDate else { return String(localized: "Never") }
-        return endDate.formatted(date: .abbreviated, time: .omitted)
+        return endDate.formattedInAppTimeZone(.init(date: .abbreviated, time: .omitted))
     }
 
     /// First scheduled date strictly after `date`.
