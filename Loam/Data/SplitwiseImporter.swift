@@ -92,14 +92,13 @@ final class SplitwiseImporter: ObservableObject {
             for (index, (_, _, step)) in steps.enumerated() {
                 switch step {
                 case .expense(let expense):
-                    do { try await expenses.createDiscardingResult(expense); created += 1 } catch { failedExpenses += 1 }
+                    do { try await expenses.create(expense); created += 1 } catch { failedExpenses += 1 }
                 case .payment(let payment):
                     do {
-                        if payment.isReceived {
-                            try await balances.createReceivedRepayment(from: payment.personId, to: me, amountMinor: payment.amountMinor, currencyCode: payment.currency, note: payment.note, paidAt: payment.date, operationId: payment.operationId)
-                        } else {
-                            try await balances.createRepayment(from: me, to: payment.personId, amountMinor: payment.amountMinor, currencyCode: payment.currency, note: payment.note, paidAt: payment.date, operationId: payment.operationId)
-                        }
+                        try await balances.record(PendingRepayment(
+                            operationId: payment.operationId, personId: payment.personId, isReceived: payment.isReceived,
+                            amountMinor: payment.amountMinor, currencyCode: payment.currency, note: payment.note, paidAt: payment.date
+                        ), userId: me)
                         payments += 1
                     } catch { failedPayments += 1 }
                 }

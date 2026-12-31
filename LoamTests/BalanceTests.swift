@@ -1,6 +1,20 @@
 import XCTest
 @testable import Loam
 
+/// Refuses every repayment, after whatever happens while it is being sent.
+private struct RefusingBalanceRepository: BalanceRepository {
+    let meanwhile: @MainActor @Sendable () async -> Void
+
+    func fetchBalances(for userId: UUID) async throws -> BalanceSnapshot { try await LocalBalanceRepository().fetchBalances(for: userId) }
+
+    func fetchHistory(for _: UUID, personId _: UUID) async throws -> [BalanceHistoryEntry] { [] }
+
+    func record(_: PendingRepayment, userId _: UUID) async throws {
+        await meanwhile()
+        throw BalanceRepositoryError.balanceChanged
+    }
+}
+
 final class LocalBalanceRepositoryTests: LocalStorageTestCase {
     let me = TestUser.alice
     let friend = TestUser.bob
@@ -28,6 +42,27 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
     private func balance(for userId: UUID, with person: UUID, currency: String = "PLN") async throws -> Int? {
         try await LocalBalanceRepository().fetchBalances(for: userId).balances
             .first { $0.personId == person && $0.currencyCode == currency }?.amountMinor
+    }
+
+    @MainActor
+    func testARefusedRepaymentDoesNotBringBackAnAccountLeftMeanwhile() async throws {
+        try await store(dinner(paidBy: friend, owed: 1500))
+        let balances = BalanceStore()
+        balances.sync = OfflineSync()
+        balances.sync.isEnabled = { false }
+        let stranger = UUID()
+        balances.sync.makeBalanceRepository = { RefusingBalanceRepository { await balances.refresh(userId: stranger) } }
+        await balances.refresh(userId: me)
+        XCTAssertEqual(balances.snapshot.balances.count, 1)
+
+        do {
+            try await balances.record(PendingRepayment(
+                personId: friend, isReceived: false, amountMinor: 500, currencyCode: "PLN", paidAt: Date()
+            ), userId: me)
+            XCTFail("The repayment should have been refused")
+        } catch BalanceRepositoryError.balanceChanged {}
+
+        XCTAssertTrue(balances.snapshot.balances.isEmpty)
     }
 
     func testAcceptedSharesOweThePayerFromBothSides() async throws {
@@ -74,7 +109,9 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         let repository = LocalBalanceRepository()
         let operation = UUID()
 
-        try await repository.createRepayment(from: me, to: friend, amountMinor: 1200, currencyCode: "pln", note: nil, paidAt: Date(), operationId: operation)
+        try await repository.record(PendingRepayment(
+                operationId: operation, personId: friend, isReceived: false, amountMinor: 1200, currencyCode: "pln", note: nil, paidAt: Date()
+            ), userId: me)
         let afterPayment = try await balance(for: me, with: friend)
         let creditorView = try await balance(for: friend, with: me)
         XCTAssertEqual(afterPayment, -800)
@@ -92,7 +129,9 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
     func testHistoryListsSharesAndRepaymentsSignedForTheViewer() async throws {
         try await store(dinner(paidBy: friend, owed: 2000, currency: "EUR"))
         let repository = LocalBalanceRepository()
-        try await repository.createRepayment(from: me, to: friend, amountMinor: 500, currencyCode: "EUR", note: "Cash", paidAt: Date().addingTimeInterval(60), operationId: UUID())
+        try await repository.record(PendingRepayment(
+                personId: friend, isReceived: false, amountMinor: 500, currencyCode: "EUR", note: "Cash", paidAt: Date().addingTimeInterval(60)
+            ), userId: me)
 
         let mine = try await repository.fetchHistory(for: me, personId: friend)
         XCTAssertEqual(mine.map(\.kind), [.repayment, .purchase])
@@ -109,15 +148,21 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         let repository = LocalBalanceRepository()
 
         do {
-            try await repository.createRepayment(from: me, to: friend, amountMinor: 1001, currencyCode: "PLN", note: nil, paidAt: Date(), operationId: UUID())
+            try await repository.record(PendingRepayment(
+                personId: friend, isReceived: false, amountMinor: 1001, currencyCode: "PLN", note: nil, paidAt: Date()
+            ), userId: me)
             XCTFail("Recorded a repayment larger than the debt")
         } catch BalanceRepositoryError.exceedsDebt {}
         do {
-            try await repository.createRepayment(from: me, to: friend, amountMinor: 0, currencyCode: "PLN", note: nil, paidAt: Date(), operationId: UUID())
+            try await repository.record(PendingRepayment(
+                personId: friend, isReceived: false, amountMinor: 0, currencyCode: "PLN", note: nil, paidAt: Date()
+            ), userId: me)
             XCTFail("Recorded an empty repayment")
         } catch BalanceRepositoryError.invalidAmount {}
         do {
-            try await repository.createRepayment(from: me, to: friend, amountMinor: 100, currencyCode: "EUR", note: nil, paidAt: Date(), operationId: UUID())
+            try await repository.record(PendingRepayment(
+                personId: friend, isReceived: false, amountMinor: 100, currencyCode: "EUR", note: nil, paidAt: Date()
+            ), userId: me)
             XCTFail("Repaid a debt in the wrong currency")
         } catch BalanceRepositoryError.exceedsDebt {}
     }
@@ -126,9 +171,9 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         let user = user ?? me
         let repayment = PendingRepayment(
             operationId: operationId, personId: user == me ? friend : me, isReceived: isReceived,
-            amountMinor: amountMinor, currencyCode: currency, note: "Transfer", paidAt: Date()
+            amountMinor: amountMinor, currencyCode: currency, note: "Transfer", paidAt: Date(), settlement: settlement
         )
-        try await LocalBalanceRepository().settle(repayment, settlement: settlement, userId: user)
+        try await LocalBalanceRepository().record(repayment, userId: user)
     }
 
     func testOnePaymentSettlesDebtsInBothCurrenciesAndTheRestIsOwedBack() async throws {
@@ -166,7 +211,9 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
     func testCreditorCannotRecordARepaymentToTheDebtor() async throws {
         try await store(dinner(paidBy: me, owed: 1000))
         do {
-            try await LocalBalanceRepository().createRepayment(from: me, to: friend, amountMinor: 100, currencyCode: "PLN", note: nil, paidAt: Date(), operationId: UUID())
+            try await LocalBalanceRepository().record(PendingRepayment(
+                personId: friend, isReceived: false, amountMinor: 100, currencyCode: "PLN", note: nil, paidAt: Date()
+            ), userId: me)
             XCTFail("Paid someone who owes me")
         } catch BalanceRepositoryError.exceedsDebt {}
     }
@@ -190,9 +237,9 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         let expense = dinner(paidBy: me, owed: 2000)
         try await store(expense)
         let balances = LocalBalanceRepository()
-        try await balances.createReceivedRepayment(
-            from: friend, to: me, amountMinor: 2000, currencyCode: "PLN", note: nil, paidAt: Date(), operationId: UUID()
-        )
+        try await balances.record(PendingRepayment(
+            personId: friend, isReceived: true, amountMinor: 2000, currencyCode: "PLN", paidAt: Date()
+        ), userId: me)
         let settled = try await balance(for: me, with: friend)
         XCTAssertNil(settled)
 
@@ -219,9 +266,9 @@ final class LocalBalanceRepositoryTests: LocalStorageTestCase {
         let expense = dinner(paidBy: me, owed: 5000)
         try await store(expense)
         let balances = LocalBalanceRepository()
-        try await balances.createReceivedRepayment(
-            from: friend, to: me, amountMinor: 2000, currencyCode: "PLN", note: nil, paidAt: Date(), operationId: UUID()
-        )
+        try await balances.record(PendingRepayment(
+            personId: friend, isReceived: true, amountMinor: 2000, currencyCode: "PLN", paidAt: Date()
+        ), userId: me)
         let remaining = try await balance(for: me, with: friend)
         XCTAssertEqual(remaining, 3000)
 

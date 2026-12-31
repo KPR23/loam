@@ -3,12 +3,10 @@ import Foundation
 protocol BalanceRepository: Sendable {
     func fetchBalances(for userId: UUID) async throws -> BalanceSnapshot
     func fetchHistory(for userId: UUID, personId: UUID) async throws -> [BalanceHistoryEntry]
-    func createRepayment(from userId: UUID, to personId: UUID, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, operationId: UUID) async throws
-    /// The person owed records that `personId` paid them.
-    func createReceivedRepayment(from personId: UUID, to userId: UUID, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, operationId: UUID) async throws
-    /// Records a payment that counts toward every open balance with a person. Paying part of the total
-    /// lowers each by the same share; paying more leaves the rest owed the other way, in the currency paid.
-    func settle(_ repayment: PendingRepayment, settlement: Settlement, userId: UUID) async throws
+    /// Records a payment one way or the other. One with a settlement counts toward every open balance with
+    /// the person: paying part of the total lowers each by the same share, and paying more leaves the rest
+    /// owed the other way, in the currency paid.
+    func record(_ repayment: PendingRepayment, userId: UUID) async throws
 }
 
 enum BalanceRepositoryError: LocalizedError {

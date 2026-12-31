@@ -38,36 +38,19 @@ struct AddExpenseIntent: AppIntent {
             throw $amount.needsValueError(SiriAmount.askAgain)
         }
         let category = category ?? .other
-        let spentAt = date ?? Date()
 
+        var draft = ExpenseDraft(
+            amountMinor: money.amountMinor, currency: money.currencyCode, category: .builtIn(category), title: title, spentAt: date ?? Date()
+        )
         if let friend {
             guard await services.friends(userId: userId).contains(where: { $0.userId == friend.id }) else {
                 throw services.friendsFailedToLoad ? LoamIntentError.loadFailed : LoamIntentError.noFriend
             }
-            try await services.expenseStore.addSplit(
-                amountMinor: money.amountMinor,
-                currency: money.currencyCode,
-                category: category,
-                title: title,
-                note: nil,
-                spentAt: spentAt,
-                userId: userId,
-                paidBy: userId,
-                partnerUserIds: [friend.id],
-                source: .siri
-            )
-        } else {
-            try await services.expenseStore.addPersonal(
-                amountMinor: money.amountMinor,
-                currency: money.currencyCode,
-                category: category,
-                title: title,
-                note: nil,
-                spentAt: spentAt,
-                userId: userId,
-                source: .siri
-            )
+            draft.split = .shared(paidBy: userId, shares: SplitCalculator.equal(
+                totalMinor: money.amountMinor, participants: [userId, friend.id], paidByUserId: userId
+            ))
         }
+        try await services.expenseStore.add(draft, userId: userId, source: .siri)
         let text = SiriText.expenseAdded(money, category: category, title: title, splitWith: friend?.name)
         return .result(dialog: "\(text)")
     }
@@ -183,27 +166,17 @@ struct SettleUpIntent: AppIntent {
     private func confirmAndRecord(_ direction: RepaymentDirection, money: Money, settlement: Settlement?, userId: UUID) async throws -> String {
         let prompt = SiriText.repaymentPrompt(direction, money: money, friend: friend.name, countsTowardAll: settlement != nil)
         try await requestConfirmation(result: .result(dialog: "\(prompt)"), confirmationActionName: .log)
-        if let settlement {
-            try await AppServices.shared.balanceStore.settle(
-                settlement, with: friend.id, isReceived: direction == .theyPaidMe, amountMinor: money.amountMinor,
-                currencyCode: money.currencyCode, note: nil, paidAt: Date(), userId: userId
-            )
-        } else {
-            try await Self.record(direction, money: money, with: friend.id, userId: userId)
-        }
+        try await Self.record(direction, money: money, settlement: settlement, with: friend.id, userId: userId)
         return SiriText.repaymentRecorded(direction, money: money, friend: friend.name)
     }
 
     /// Records the repayment once confirmed, the same way the Balances screen does.
     @MainActor
-    static func record(_ direction: RepaymentDirection, money: Money, with friendId: UUID, userId: UUID) async throws {
-        let balanceStore = AppServices.shared.balanceStore
-        switch direction {
-        case .iPaidThem:
-            try await balanceStore.repay(to: friendId, amountMinor: money.amountMinor, currencyCode: money.currencyCode, note: nil, paidAt: Date(), userId: userId)
-        case .theyPaidMe:
-            try await balanceStore.receive(from: friendId, amountMinor: money.amountMinor, currencyCode: money.currencyCode, note: nil, paidAt: Date(), userId: userId)
-        }
+    static func record(_ direction: RepaymentDirection, money: Money, settlement: Settlement? = nil, with friendId: UUID, userId: UUID) async throws {
+        try await AppServices.shared.balanceStore.record(PendingRepayment(
+            personId: friendId, isReceived: direction == .theyPaidMe, amountMinor: money.amountMinor, currencyCode: money.currencyCode,
+            paidAt: Date(), settlement: settlement
+        ), userId: userId)
     }
 }
 

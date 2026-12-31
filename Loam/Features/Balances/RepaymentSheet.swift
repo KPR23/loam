@@ -298,26 +298,12 @@ struct RepaymentSheet: View {
         guard !isSaving, let target, let money = parsedMoney, let userId = authSession.userId else { return }
         isSaving = true
         defer { isSaving = false }
-        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         let personId = target.owed.personId
-        let savedNote = trimmedNote.isEmpty ? nil : trimmedNote
         do {
-            if let settlement = target.settlement(paying: money.amountMinor) {
-                try await balanceStore.settle(
-                    settlement, with: personId, isReceived: target.isReceiving, amountMinor: money.amountMinor,
-                    currencyCode: money.currencyCode, note: savedNote, paidAt: paidAt, userId: userId
-                )
-            } else if target.isReceiving {
-                try await balanceStore.receive(
-                    from: personId, amountMinor: money.amountMinor, currencyCode: money.currencyCode,
-                    note: savedNote, paidAt: paidAt, userId: userId
-                )
-            } else {
-                try await balanceStore.repay(
-                    to: personId, amountMinor: money.amountMinor, currencyCode: money.currencyCode,
-                    note: savedNote, paidAt: paidAt, userId: userId
-                )
-            }
+            try await balanceStore.record(PendingRepayment(
+                personId: personId, isReceived: target.isReceiving, amountMinor: money.amountMinor, currencyCode: money.currencyCode,
+                note: ExpenseName.trimmed(note), paidAt: paidAt, settlement: target.settlement(paying: money.amountMinor)
+            ), userId: userId)
             LoamFeedback.success()
             dismiss()
         } catch {

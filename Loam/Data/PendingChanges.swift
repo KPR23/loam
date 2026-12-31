@@ -13,17 +13,46 @@ enum PendingChange: Codable, Hashable, Sendable {
     case markRefunded(ExpenseRecord, refunded: Bool)
     case repayment(PendingRepayment)
 
-    var expenseId: UUID? {
+    /// The expense it is about, as it was when the change was made.
+    var expense: ExpenseRecord? {
         switch self {
-        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _), let .markRefunded(expense, _): expense.id
+        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _), let .markRefunded(expense, _): expense
         case .repayment: nil
         }
     }
 
+    var expenseId: UUID? { expense?.id }
+
     var title: String {
         switch self {
-        case let .saveExpense(expense, _, _), let .deleteExpense(expense, _), let .respondToShare(expense, _), let .markRefunded(expense, _): expense.displayTitle
-        case let .repayment(repayment): repayment.note?.isEmpty == false ? repayment.note! : String(localized: "Repayment")
+        case let .repayment(repayment): ExpenseName.trimmed(repayment.note) ?? String(localized: "Repayment")
+        default: expense?.displayTitle ?? ""
+        }
+    }
+
+    /// Writes it to the server, as it was made.
+    func send(to expenses: any ExpenseRepository, _ balances: any BalanceRepository, userId: UUID) async throws {
+        switch self {
+        case let .saveExpense(expense, true, rule?): try await expenses.createRecurringExpense(expense, rule: rule)
+        case let .saveExpense(expense, true, nil): try await expenses.create(expense)
+        case let .saveExpense(expense, false, _): try await expenses.update(expense)
+        case let .deleteExpense(expense, recurringMode):
+            try await expenses.delete(id: expense.id)
+            if let recurringMode { try await expenses.endRecurrence(of: expense, mode: recurringMode) }
+        case let .respondToShare(expense, action): try await expenses.respondToShare(expenseId: expense.id, userId: userId, action: action)
+        case let .markRefunded(expense, refunded): try await expenses.markRefunded(id: expense.id, refunded: refunded, expectedVersion: expense.version ?? 1)
+        case let .repayment(repayment): try await balances.record(repayment, userId: userId)
+        }
+    }
+
+    /// The same change, expecting the version an earlier one from this device produced.
+    func expecting(version: Int?) -> PendingChange {
+        guard let version, var expense else { return self }
+        expense.version = version
+        switch self {
+        case let .saveExpense(_, isNew, rule): return .saveExpense(expense, isNew: isNew, rule: rule)
+        case let .markRefunded(_, refunded): return .markRefunded(expense, refunded: refunded)
+        case .deleteExpense, .respondToShare, .repayment: return self
         }
     }
 }
@@ -139,6 +168,7 @@ extension PendingChange {
     /// disappears before it syncs. Applying a change twice gives the same list. Lists that hold
     /// only expenses opened elsewhere pass `addsMissing: false`, so they only update their own.
     static func apply(_ changes: [PendingChange], to expenses: [ExpenseRecord], userId: UUID, period: DatePeriod?, addsMissing: Bool = true) -> [ExpenseRecord] {
+        guard !changes.isEmpty else { return expenses }
         var expenses = expenses
         for change in changes {
             switch change {
@@ -208,10 +238,7 @@ extension PendingChange {
 extension ExpenseRecord {
     /// Same amounts, details and split, whatever the version or timestamps.
     func hasSameContent(as other: ExpenseRecord) -> Bool {
-        func split(_ expense: ExpenseRecord) -> [UUID: Int] {
-            Dictionary(expense.shares.map { ($0.userId, $0.amountMinor) }, uniquingKeysWith: +)
-        }
-        return amountMinor == other.amountMinor
+        amountMinor == other.amountMinor
             && currency.uppercased() == other.currency.uppercased()
             && spendCategory == other.spendCategory
             && (title ?? "") == (other.title ?? "")
@@ -221,7 +248,7 @@ extension ExpenseRecord {
             && AppPreferences.calendar.isDate(spentAt, inSameDayAs: other.spentAt)
             && paidBy == other.paidBy
             && isRefunded == other.isRefunded
-            && split(self) == split(other)
+            && shareAmounts == other.shareAmounts
             // The server ignores client item IDs and inserts new ones, so a lost
             // response retries with the same content under different IDs.
             && items.elementsEqual(other.items) {
@@ -440,26 +467,14 @@ final class OfflineSync: ObservableObject {
             changes[0].mayHaveBeenSent = true
             persist(userId)
             do {
-                try await send(entry.change, userId: userId, wasInterrupted: entry.wasInterrupted == true)
+                try await send(entry, userId: userId)
                 synced += 1
                 // The queue no longer covers it, so the saved month has to, until a reload succeeds.
-                switch entry.change {
-                case .saveExpense, .deleteExpense, .markRefunded:
-                    ExpenseStore.applyToSavedMonth(entry.change, userId: userId)
-                default:
-                    break
-                }
+                // An answer waits for that reload: the server may have settled it another way.
+                if case .respondToShare = entry.change {} else { OfflineSnapshot.apply(entry.change, userId: userId) }
             } catch {
-                if Self.shouldRetryLater(error) && !hasRetriedTooLong(entry, after: error) {
-                    // Waiting on a connection or a session is fine for any time; a server that keeps
-                    // failing the change isn't. Losing the connection starts the count again.
-                    let since: Date? = Self.isServerFailure(error) ? (entry.retryingSince ?? Date()) : nil
-                    if changes.first?.id == entry.id {
-                        if Self.isServerFailure(error) || Connectivity.isOfflineError(error) {
-                            changes[0].retryingSince = since
-                        }
-                        persist(userId)
-                    }
+                if Self.shouldRetryLater(error), !hasRetriedTooLong(entry, after: error) {
+                    postpone(entry, after: error, userId: userId)
                     break
                 }
                 failures.append(PendingChange.failureMessage(for: entry.change, error: error))
@@ -470,6 +485,23 @@ final class OfflineSync: ObservableObject {
             persist(userId)
         }
 
+        await announce(synced: synced, failures: failures, userId: userId)
+        return synced
+    }
+
+    /// Waiting on a connection or a session is fine for any time; a server that keeps
+    /// failing the change isn't. Losing the connection starts the count again.
+    private func postpone(_ entry: PendingChangeEntry, after error: Error, userId: UUID) {
+        guard changes.first?.id == entry.id else { return }
+        if Self.isServerFailure(error) {
+            changes[0].retryingSince = entry.retryingSince ?? Date()
+        } else if Connectivity.isOfflineError(error) {
+            changes[0].retryingSince = nil
+        }
+        persist(userId)
+    }
+
+    private func announce(synced: Int, failures: [String], userId: UUID) async {
         if let first = failures.first {
             let message = failures.count == 1 ? first : String(localized: "\(failures.count) offline changes couldn't sync. \(first)")
             notice = .failed(message)
@@ -478,105 +510,140 @@ final class OfflineSync: ObservableObject {
         } else if synced > 0 {
             notice = .synced(synced)
         }
-        return synced
     }
 
-    private func send(_ change: PendingChange, userId: UUID, wasInterrupted: Bool = false) async throws {
-        let repository = makeExpenseRepository()
-        switch change {
-        case let .saveExpense(expense, isNew, rule):
-            if isNew {
-                do {
-                    let saved: ExpenseRecord
-                    if let rule {
-                        saved = try await repository.createRecurringExpense(expense, rule: rule)
-                    } else {
-                        saved = try await repository.create(expense)
-                    }
-                    savedVersions[saved.id] = saved.version
-                } catch where PendingChange.isConflict(error) {
-                    // A retry after the first attempt's answer was lost finds the expense already there.
-                    guard let existing = try await repository.fetchExpenses(ids: [expense.id]).first,
-                          existing.createdBy == userId else { throw error }
-                    // A create cut off by iOS reached the server; anything changed since is newer than it.
-                    if existing.hasSameContent(as: expense) || wasInterrupted {
-                        savedVersions[existing.id] = existing.version
-                    } else {
-                        // An edit made while the first attempt's answer was lost rides on this create.
-                        var edited = expense
-                        edited.version = existing.version
-                        let saved = try await repository.update(edited)
-                        savedVersions[saved.id] = saved.version
-                    }
-                }
-            } else {
-                var expense = expense
-                if let version = savedVersions[expense.id] { expense.version = version }
-                do {
-                    let saved = try await repository.update(expense)
-                    savedVersions[saved.id] = saved.version
-                } catch where PendingChange.isConflict(error) {
-                    // Already saved by an attempt whose answer was lost; anything else is a real conflict.
-                    guard let current = try await repository.fetchExpenses(ids: [expense.id]).first,
-                          current.hasSameContent(as: expense) else { throw error }
-                    savedVersions[current.id] = current.version
-                }
-            }
-        case let .deleteExpense(expense, recurringMode):
-            try await repository.delete(id: expense.id)
-            savedVersions[expense.id] = nil
-            if let recurringId = expense.recurringId, let recurringMode {
-                try await ExpenseStore.applyRecurringDeletion(
-                    recurringId: recurringId,
-                    occurrenceDate: expense.spentAt,
-                    mode: recurringMode,
-                    repository: repository
-                )
-            }
-        case let .respondToShare(expense, action):
+    /// Sends a queued change. The server may have moved on since it was made, or already have it.
+    private func send(_ entry: PendingChangeEntry, userId: UUID) async throws {
+        let expenses = makeExpenseRepository()
+        let change = entry.change.expecting(version: entry.change.expenseId.flatMap { savedVersions[$0] })
+        if case let .respondToShare(expense, _) = change {
             // Deleted, or answered on another device: nothing left to answer.
-            guard let current = try await repository.fetchExpenses(ids: [expense.id]).first,
-                  let share = current.shareRecord(for: userId),
-                  share.status == .pending else { return }
+            guard let current = try await expenses.fetchExpenses(ids: [expense.id]).first,
+                  let share = current.shareRecord(for: userId), share.status == .pending else { return }
             // An answer covers the amount it was given for, never a changed one.
             guard share.amountMinor == expense.shareRecord(for: userId)?.amountMinor,
-                  current.currency.uppercased() == expense.currency.uppercased() else {
-                throw PendingChangeError.changedBeforeSync
-            }
-            try await repository.respondToShare(expenseId: expense.id, userId: userId, action: action)
-        case let .markRefunded(expense, refunded):
-            var expectedVersion = expense.version ?? 1
-            if let version = savedVersions[expense.id] { expectedVersion = version }
-            do {
-                let saved = try await repository.markRefunded(id: expense.id, refunded: refunded, expectedVersion: expectedVersion)
-                savedVersions[saved.id] = saved.version
-            } catch where PendingChange.isConflict(error) {
-                guard let current = try await repository.fetchExpenses(ids: [expense.id]).first,
-                      current.isRefunded == refunded else { throw error }
-                savedVersions[current.id] = current.version
-            }
-        case let .repayment(repayment):
-            let balances = makeBalanceRepository()
-            do {
-                if let settlement = repayment.settlement {
-                    try await balances.settle(repayment, settlement: settlement, userId: userId)
-                } else if repayment.isReceived {
-                    try await balances.createReceivedRepayment(
-                        from: repayment.personId, to: userId, amountMinor: repayment.amountMinor,
-                        currencyCode: repayment.currencyCode, note: repayment.note, paidAt: repayment.paidAt,
-                        operationId: repayment.operationId
-                    )
-                } else {
-                    try await balances.createRepayment(
-                        from: userId, to: repayment.personId, amountMinor: repayment.amountMinor,
-                        currencyCode: repayment.currencyCode, note: repayment.note, paidAt: repayment.paidAt,
-                        operationId: repayment.operationId
-                    )
-                }
-            } catch let error as PostgrestError where error.code == "23505" {
-                // Another attempt with the same operation id saved it at the same moment.
+                  current.currency.uppercased() == expense.currency.uppercased() else { throw PendingChangeError.changedBeforeSync }
+        }
+        do {
+            try await change.send(to: expenses, makeBalanceRepository(), userId: userId)
+        } catch let error as PostgrestError where error.code == "23505" && change.expenseId == nil {
+            // Another attempt with the same operation id saved the repayment at the same moment.
+            return
+        } catch where PendingChange.isConflict(error) {
+            guard let expenseId = change.expenseId,
+                  let current = try await expenses.fetchExpenses(ids: [expenseId]).first else { throw error }
+            switch Self.resolve(change, against: current, userId: userId, wasInterrupted: entry.wasInterrupted == true) {
+            case .alreadySaved:
+                savedVersions[expenseId] = current.version
                 return
+            case let .resend(edited): try await expenses.update(edited)
+            case .refused: throw error
             }
+        }
+        switch change {
+        case let .saveExpense(expense, _, _), let .markRefunded(expense, _):
+            savedVersions[expense.id] = try await expenses.fetchExpenses(ids: [expense.id]).first?.version
+        case let .deleteExpense(expense, _): savedVersions[expense.id] = nil
+        case .respondToShare, .repayment: break
+        }
+    }
+
+    private enum ConflictResolution {
+        case alreadySaved
+        case resend(ExpenseRecord)
+        case refused
+    }
+
+    /// A conflict can come from an earlier attempt whose answer was lost.
+    private static func resolve(_ change: PendingChange, against current: ExpenseRecord, userId: UUID, wasInterrupted: Bool) -> ConflictResolution {
+        switch change {
+        case .saveExpense(var expense, true, _):
+            guard current.createdBy == userId else { return .refused }
+            // A create cut off by iOS reached the server; anything changed since is newer than it.
+            if wasInterrupted || current.hasSameContent(as: expense) { return .alreadySaved }
+            // An edit made while the first attempt's answer was lost rides on this create.
+            expense.version = current.version
+            return .resend(expense)
+        case let .saveExpense(expense, false, _): return current.hasSameContent(as: expense) ? .alreadySaved : .refused
+        case let .markRefunded(_, refunded): return current.isRefunded == refunded ? .alreadySaved : .refused
+        case .deleteExpense, .respondToShare, .repayment: return .refused
+        }
+    }
+
+    enum Delivery {
+        case sent
+        /// On the device until there's a connection.
+        case kept
+        /// Behind an earlier change to the same expense, so both reach the server in order.
+        case behindEarlier
+        /// Kept on the device while the slow send goes on; the queued copy finds the expense there, or sends it.
+        case slow
+    }
+
+    /// Sends a change, or keeps it on the device when it can't go now. Throws when the server refused it.
+    func submit(_ change: PendingChange, userId: UUID, failureEvent: String, timeout: Duration? = nil) async throws -> Delivery {
+        if shouldQueue(change, userId: userId) {
+            let offline = !isOnline()
+            enqueue(change, userId: userId, announce: offline)
+            return offline ? .kept : .behindEarlier
+        }
+        // Kept on the device while it's sent, so leaving Loam mid-save can't lose it.
+        let send = { [self] in
+            try await perform(change, userId: userId) {
+                try await LoamErrorCapture.withCapture(failureEvent) {
+                    try await change.send(to: makeExpenseRepository(), makeBalanceRepository(), userId: userId)
+                }
+            }
+        }
+        guard isEnabled() else {
+            try await send()
+            return .sent
+        }
+        do {
+            guard try await Self.finishes(send, within: timeout) else {
+                enqueue(change, userId: userId, stillSending: true)
+                return .slow
+            }
+            OfflineSnapshot.apply(change, userId: userId)
+            return .sent
+        } catch where Self.shouldRetryLater(error) {
+            enqueue(change, userId: userId, retrying: true)
+            return .kept
+        }
+    }
+
+    /// False when `work` is still running after `timeout`; it is left to finish on its own.
+    private static func finishes(_ work: @escaping () async throws -> Void, within timeout: Duration?) async throws -> Bool {
+        guard let timeout else {
+            try await work()
+            return true
+        }
+        let race = TimeoutRace()
+        return try await withCheckedThrowingContinuation { continuation in
+            race.continuation = continuation
+            Task {
+                do {
+                    try await work()
+                    race.finish(.success(true))
+                } catch {
+                    race.finish(.failure(error))
+                }
+            }
+            Task {
+                try? await Task.sleep(for: timeout)
+                race.finish(.success(false))
+            }
+        }
+    }
+
+    /// Resumes its continuation once, for whichever of the work or the timer ends first.
+    @MainActor
+    private final class TimeoutRace {
+        var continuation: CheckedContinuation<Bool, Error>?
+
+        func finish(_ result: Result<Bool, Error>) {
+            continuation?.resume(with: result)
+            continuation = nil
         }
     }
 

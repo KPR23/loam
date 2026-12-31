@@ -213,9 +213,10 @@ struct ProposeEditSheet: View {
         defer { isSaving = false }
 
         do {
-            try await expenseStore.proposeEdit(
-                for: expense,
-                userId: myUserId,
+            let proposal = ExpenseEditProposal(
+                expenseId: expense.id,
+                proposedBy: myUserId,
+                baseVersion: expense.version ?? 1,
                 amountMinor: amountMinor,
                 category: formState.category.builtInCategory,
                 title: ExpenseName.trimmed(formState.title),
@@ -230,6 +231,7 @@ struct ProposeEditSheet: View {
                 // Built-in Other on an expense in a custom category moves it out; `.other` alone keeps it.
                 clearsCustomCategory: expense.customCategory != nil && formState.category == .builtIn(.other)
             )
+            try await expenseStore.proposeEdit(proposal, for: expense, userId: myUserId)
             LoamFeedback.success()
             dismiss()
         } catch {

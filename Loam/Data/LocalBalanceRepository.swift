@@ -89,60 +89,43 @@ actor LocalBalanceRepository: BalanceRepository {
         return entries.sorted { $0.occurredAt > $1.occurredAt }
     }
 
-    func createRepayment(from userId: UUID, to personId: UUID, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, operationId: UUID) async throws {
-        guard amountMinor > 0 else { throw BalanceRepositoryError.invalidAmount }
-        let debt = try await fetchBalances(for: userId).balances.first(where: {
-            $0.personId == personId && $0.currencyCode.caseInsensitiveCompare(currencyCode) == .orderedSame
-        })?.amountMinor ?? 0
-        guard debt < 0, amountMinor <= -debt else { throw BalanceRepositoryError.exceedsDebt }
-        var records = try loadRepayments()
-        guard !records.contains(where: { $0.id == operationId }) else { return }
-        records.append(RepaymentRecord(id: operationId, fromUserId: userId, toUserId: personId, amountMinor: amountMinor, currencyCode: currencyCode.uppercased(), note: note, paidAt: paidAt, createdAt: Date(), reversedAt: nil))
-        try save(records)
-    }
-
-    func createReceivedRepayment(from personId: UUID, to userId: UUID, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, operationId: UUID) async throws {
-        guard amountMinor > 0 else { throw BalanceRepositoryError.invalidAmount }
-        let owed = try await fetchBalances(for: userId).balances.first(where: {
-            $0.personId == personId && $0.currencyCode.caseInsensitiveCompare(currencyCode) == .orderedSame
-        })?.amountMinor ?? 0
-        guard owed > 0, amountMinor <= owed else { throw BalanceRepositoryError.exceedsDebt }
-        var records = try loadRepayments()
-        guard !records.contains(where: { $0.id == operationId }) else { return }
-        records.append(RepaymentRecord(id: operationId, fromUserId: personId, toUserId: userId, amountMinor: amountMinor, currencyCode: currencyCode.uppercased(), note: note, paidAt: paidAt, createdAt: Date(), reversedAt: nil))
-        try save(records)
-    }
-
-    /// Mirrors the `settle_balance` RPC: one row per currency, the first of which stands for the payment.
-    func settle(_ repayment: PendingRepayment, settlement: Settlement, userId: UUID) async throws {
+    /// Mirrors `create_repayment`, `create_received_repayment` and `settle_balance`. A settlement writes one row
+    /// per currency, the first of which stands for the payment.
+    func record(_ repayment: PendingRepayment, userId: UUID) async throws {
         guard repayment.amountMinor > 0 else { throw BalanceRepositoryError.invalidAmount }
         var records = try loadRepayments()
         guard !records.contains(where: { $0.id == repayment.operationId }) else { return }
+        let paid = Money(amountMinor: repayment.amountMinor, currencyCode: repayment.currencyCode.uppercased())
         let open = try await fetchBalances(for: userId).balances.filter { $0.personId == repayment.personId }
             .map { Money(amountMinor: $0.amountMinor, currencyCode: $0.currencyCode) }
-        guard !open.isEmpty, settlement.netMinor != 0, Set(open) == Set(settlement.balances) else { throw BalanceRepositoryError.balanceChanged }
-
-        let paid = Money(amountMinor: repayment.amountMinor, currencyCode: repayment.currencyCode)
-        let changes = settlement.changes(paying: paid, isReceived: repayment.isReceived)
-        guard let lead = changes.first else { throw BalanceRepositoryError.paymentTooSmall }
+        // Positive amounts are what the user pays.
+        let changes = try Self.changes(paying: paid, repayment: repayment, open: open)
         for change in changes {
-            let isLead = change == lead
-            let isPaid = change.amountMinor > 0
+            let lead = change == changes.first
+            let (from, to) = change.amountMinor > 0 ? (userId, repayment.personId) : (repayment.personId, userId)
             records.append(RepaymentRecord(
-                id: isLead ? repayment.operationId : UUID(),
-                fromUserId: isPaid ? userId : repayment.personId,
-                toUserId: isPaid ? repayment.personId : userId,
-                amountMinor: abs(change.amountMinor),
-                currencyCode: change.currencyCode,
-                note: isLead ? repayment.note : nil,
-                paidAt: repayment.paidAt,
-                createdAt: Date(),
-                reversedAt: nil,
-                settlementId: repayment.operationId,
-                settlementPaid: isLead ? paid : nil
+                id: lead ? repayment.operationId : UUID(), fromUserId: from, toUserId: to,
+                amountMinor: abs(change.amountMinor), currencyCode: change.currencyCode,
+                note: lead ? repayment.note : nil, paidAt: repayment.paidAt, createdAt: Date(), reversedAt: nil,
+                settlementId: repayment.settlement == nil ? nil : repayment.operationId,
+                settlementPaid: lead && repayment.settlement != nil ? paid : nil
             ))
         }
-        try save(records)
+        UserDefaults.standard.set(try JSONEncoder().encode(records), forKey: repaymentsKey)
+    }
+
+    private static func changes(paying paid: Money, repayment: PendingRepayment, open: [Money]) throws -> [Money] {
+        if let settlement = repayment.settlement {
+            guard !open.isEmpty, settlement.netMinor != 0, Set(open) == Set(settlement.balances) else { throw BalanceRepositoryError.balanceChanged }
+            let changes = settlement.changes(paying: paid, isReceived: repayment.isReceived)
+            if changes.isEmpty { throw BalanceRepositoryError.paymentTooSmall }
+            return changes
+        }
+        // A plain repayment lowers one debt and never turns it around.
+        let sign = repayment.isReceived ? -1 : 1
+        let debt = open.first { $0.currencyCode == paid.currencyCode }?.amountMinor ?? 0
+        guard paid.amountMinor <= -sign * debt else { throw BalanceRepositoryError.exceedsDebt }
+        return [Money(amountMinor: sign * paid.amountMinor, currencyCode: paid.currencyCode)]
     }
 
     private func loadExpenses() throws -> [ExpenseRecord] {
@@ -153,5 +136,4 @@ actor LocalBalanceRepository: BalanceRepository {
         guard let data = UserDefaults.standard.data(forKey: repaymentsKey) else { return [] }
         return try JSONDecoder().decode([RepaymentRecord].self, from: data)
     }
-    private func save(_ records: [RepaymentRecord]) throws { UserDefaults.standard.set(try JSONEncoder().encode(records), forKey: repaymentsKey) }
 }

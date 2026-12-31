@@ -38,7 +38,6 @@ class SlowStoreTestCase: LocalStorageTestCase {
         sync.makeBalanceRepository = { LocalBalanceRepository() }
         let store = ExpenseStore()
         store.sync = sync
-        store.makeExpenseRepository = { repository }
         return store
     }
 

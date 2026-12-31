@@ -1,538 +1,374 @@
 import Foundation
 
-/// On-device store for demo mode and offline Phase 1. Swapped for Supabase when configured.
+/// On-device storage for demo mode and tests, standing in for the server and its rules.
 actor LocalExpenseRepository: ExpenseRepository {
-    private let defaultsKey = "loam.local.expenses"
-    private let recurringDefaultsKey = "loam.local.recurring"
-    private let proposalsDefaultsKey = "loam.local.proposals"
-    private let trustDefaultsKey = "loam.local.trust.v2"
+    /// A list kept in the defaults. It is read again every time, so separate repositories (after
+    /// switching test accounts, say) see each other's writes.
+    private struct Table<Row: Codable & Sendable>: Sendable {
+        let key: String
+
+        /// Rows an incompatible version saved are dropped instead of blocking the whole app.
+        func load() -> [Row] {
+            guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+            if let rows = try? JSONDecoder().decode([Row].self, from: data) { return rows }
+            UserDefaults.standard.removeObject(forKey: key)
+            return []
+        }
+
+        func save(_ rows: [Row]) throws {
+            UserDefaults.standard.set(try JSONEncoder().encode(rows), forKey: key)
+        }
+    }
+
+    struct Trust: Codable, Hashable {
+        var userId: UUID
+        var trustedUserId: UUID
+    }
+
+    private let expenses = Table<ExpenseRecord>(key: "loam.local.expenses")
+    private let rules = Table<RecurringRuleRecord>(key: "loam.local.recurring")
+    private let proposals = Table<ExpenseEditProposal>(key: "loam.local.proposals")
+    private let trust = Table<Trust>(key: "loam.local.trust.v2")
+
+    // MARK: Reading
+
+    private func newestFirst(_ isIncluded: (ExpenseRecord) -> Bool) -> [ExpenseRecord] {
+        expenses.load().filter(isIncluded).sorted { ($0.spentAt, $0.createdAt) > ($1.spentAt, $1.createdAt) }
+    }
 
     func fetchExpenses(for userId: UUID, in period: DatePeriod) async throws -> [ExpenseRecord] {
-        let all = try load()
-        let (start, endExclusive) = period.dateRange
-        return all
-            .filter { expense in
-                guard let share = expense.shareRecord(for: userId) else { return false }
-                return share.status != .rejected
-                    && expense.spentAt >= start
-                    && expense.spentAt < endExclusive
-            }
-            .sorted { $0.spentAt > $1.spentAt || ($0.spentAt == $1.spentAt && $0.createdAt > $1.createdAt) }
+        let (start, end) = period.dateRange
+        return newestFirst { expense in
+            guard let share = expense.shareRecord(for: userId), share.status != .rejected else { return false }
+            return (start..<end).contains(expense.spentAt)
+        }
     }
 
     func fetchExpenses(ids: [UUID]) async throws -> [ExpenseRecord] {
-        guard !ids.isEmpty else { return [] }
-        let wanted = Set(ids)
-        return try load().filter { wanted.contains($0.id) }
+        expenses.load().filter { ids.contains($0.id) }
     }
 
     func searchExpenses(matching query: String, for userId: UUID, limit: Int) async throws -> [ExpenseRecord] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard needle.count >= 2 else { return [] }
-        func matches(_ text: String?) -> Bool {
-            text?.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-        }
-        let found = try load()
-            .filter { expense in
-                // Same rule as the server: the creator, or a participant who hasn't rejected.
-                guard expense.createdBy == userId || expense.shareRecord(for: userId).map({ $0.status != .rejected }) == true
-                else { return false }
-                return matches(expense.title) || matches(expense.merchant) || matches(expense.note) || matches(expense.location?.name)
+        let found = newestFirst { expense in
+            // Same rule as the server: the creator, or a participant who hasn't rejected.
+            guard expense.createdBy == userId || (expense.shareRecord(for: userId)?.status ?? .rejected) != .rejected else { return false }
+            return [expense.title, expense.merchant, expense.note, expense.location?.name].contains {
+                $0?.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
             }
-            .sorted { $0.spentAt > $1.spentAt || ($0.spentAt == $1.spentAt && $0.createdAt > $1.createdAt) }
+        }
         return Array(found.prefix(limit))
     }
 
     func fetchPendingAcceptance(for userId: UUID) async throws -> [ExpenseRecord] {
-        try load().filter { $0.isPendingAcceptance(for: userId) }
-    }
-
-    func create(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
-        try validate(expense)
-        var all = try load()
-        all.append(expense)
-        try save(all)
-        return expense
-    }
-
-    func createRecurringExpense(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws -> ExpenseRecord {
-        // Validate the seed first so a rejected seed leaves no rule behind.
-        try validate(expense)
-        var rules = try loadRecurring()
-        guard !rules.contains(where: { $0.id == rule.id }) else { throw ExpenseRepositoryError.conflict }
-        rules.append(rule)
-        var all = try load()
-        all.append(expense)
-        try save(all)
-        try saveRecurring(rules)
-        return expense
-    }
-
-    func updateRecurringRule(_ rule: RecurringRuleRecord) async throws -> RecurringRuleRecord {
-        var all = try loadRecurring()
-        guard let index = all.firstIndex(where: { $0.id == rule.id }) else {
-            throw ExpenseRepositoryError.notFound
-        }
-        guard (all[index].version ?? 1) == (rule.version ?? 1) else { throw ExpenseRepositoryError.conflict }
-        var updated = rule
-        updated.version = (rule.version ?? 1) + 1
-        all[index] = updated
-        try saveRecurring(all)
-        return updated
+        expenses.load().filter { $0.isPendingAcceptance(for: userId) }
     }
 
     func fetchActiveRecurringRules(for userId: UUID) async throws -> [RecurringRuleRecord] {
-        try loadRecurring().filter { $0.ownerUserId == userId && $0.isActive }
+        rules.load().filter { $0.ownerUserId == userId && $0.isActive }
     }
 
     func fetchRecurringRule(id: UUID) async throws -> RecurringRuleRecord? {
-        try loadRecurring().first { $0.id == id }
+        rules.load().first { $0.id == id }
     }
 
     func fetchLatestRecurringExpense(recurringId: UUID, through day: Date, for userId: UUID) async throws -> ExpenseRecord? {
-        let calendar = AppPreferences.calendar
-        return try load().lazy.filter {
-            $0.recurringId == recurringId && $0.createdBy == userId && calendar.startOfDay(for: $0.spentAt) <= day
-        }.max { $0.spentAt < $1.spentAt }
+        newestFirst {
+            $0.recurringId == recurringId && $0.createdBy == userId && AppPreferences.calendar.startOfDay(for: $0.spentAt) <= day
+        }.first
     }
 
-    func hasExpense(recurringId: UUID, spentAt: Date) async throws -> Bool {
-        let calendar = AppPreferences.calendar
-        let day = calendar.startOfDay(for: spentAt)
-        return try load().contains {
-            $0.recurringId == recurringId && calendar.isDate($0.spentAt, inSameDayAs: day)
+    func fetchPendingProposals(for _: UUID) async throws -> [ExpenseEditProposal] {
+        proposals.load().filter { $0.status == .pending }
+    }
+
+    // MARK: Writing
+
+    /// Changes one stored expense and returns what `change` made of it. Nothing is saved when it throws.
+    private func edit<Result>(_ id: UUID, _ change: (inout ExpenseRecord) throws -> Result) throws -> Result {
+        var all = expenses.load()
+        guard let index = all.firstIndex(where: { $0.id == id }) else { throw ExpenseRepositoryError.notFound }
+        let result = try change(&all[index])
+        try expenses.save(all)
+        return result
+    }
+
+    private func acceptingTrusted(_ expense: ExpenseRecord) -> ExpenseRecord {
+        var expense = expense
+        let trusting = Set(trust.load().filter { $0.trustedUserId == expense.createdBy }.map(\.userId))
+        expense.shares = ExpenseShareAcceptance.acceptingTrusted(expense.shares, usersTrustingCreator: trusting)
+        return expense
+    }
+
+    func create(_ expense: ExpenseRecord) async throws {
+        try expense.validate()
+        try expenses.save(expenses.load() + [acceptingTrusted(expense)])
+    }
+
+    func createRecurringExpense(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws {
+        // Validate the seed first so a rejected seed leaves no rule behind.
+        try expense.validate()
+        let saved = rules.load()
+        guard !saved.contains(where: { $0.id == rule.id }) else { throw ExpenseRepositoryError.conflict }
+        try await create(expense)
+        try rules.save(saved + [rule])
+    }
+
+    func update(_ expense: ExpenseRecord) async throws {
+        try expense.validate()
+        try edit(expense.id) { saved in
+            if saved.isRefunded { throw ExpenseRepositoryError.isRefunded }
+            guard (saved.version ?? 1) == (expense.version ?? 1) else { throw ExpenseRepositoryError.conflict }
+            var updated = acceptingTrusted(expense)
+            updated.shares = ExpenseShareAcceptance.preservingResponses(
+                updated.shares, from: saved, paidBy: expense.paidBy, currency: expense.currency, forced: [saved.createdBy]
+            )
+            // Edits never toggle refund; markRefunded owns that flag.
+            updated.refundedAt = nil
+            updated.version = (expense.version ?? 1) + 1
+            updated.updatedAt = Date()
+            saved = updated
         }
     }
 
-    func materializeRecurringRules(through date: Date) async throws -> Int? {
-        _ = date
-        return nil
+    func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws {
+        try edit(id) { expense in
+            guard (expense.version ?? 1) == expectedVersion else { throw ExpenseRepositoryError.conflict }
+            guard expense.isRefunded != refunded else { return }
+            expense.refundedAt = refunded ? Date() : nil
+            expense.version = expectedVersion + 1
+            expense.updatedAt = Date()
+        }
+        if refunded { try closeProposals(for: id, as: .withdrawn) }
     }
 
-    func createRecurringOccurrence(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
-        if let recurringId = expense.recurringId,
-           let existing = try load().first(where: {
-               $0.recurringId == recurringId && AppPreferences.calendar.isDate($0.spentAt, inSameDayAs: expense.spentAt)
-           }) {
-            return existing
-        }
-        return try await create(expense)
+    /// Settles every suggestion still pending on an expense.
+    private func closeProposals(for expenseId: UUID, as status: ExpenseProposalStatus) throws {
+        try proposals.save(proposals.load().map { proposal in
+            guard proposal.expenseId == expenseId, proposal.status == .pending else { return proposal }
+            var closed = proposal
+            closed.status = status
+            closed.respondedAt = Date()
+            return closed
+        })
     }
 
-    func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
-        try validate(expense)
-        var all = try load()
-        guard let index = all.firstIndex(where: { $0.id == expense.id }) else {
-            throw ExpenseRepositoryError.notFound
-        }
-        if all[index].isRefunded { throw ExpenseRepositoryError.isRefunded }
-        var updated = expense
-        guard (all[index].version ?? 1) == (expense.version ?? 1) else { throw ExpenseRepositoryError.conflict }
-        updated.shares = ExpenseShareAcceptance.preservingResponses(
-            expense.shares,
-            from: all[index],
-            paidBy: expense.paidBy,
-            currency: expense.currency,
-            forced: [all[index].createdBy]
-        )
-        // Edits never toggle refund; markRefunded owns that flag.
-        updated.refundedAt = all[index].refundedAt
-        updated.version = (expense.version ?? 1) + 1
-        updated.updatedAt = Date()
-        all[index] = updated
-        try save(all)
-        return updated
-    }
-
-    func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord {
-        var all = try load()
-        guard let index = all.firstIndex(where: { $0.id == id }) else {
-            throw ExpenseRepositoryError.notFound
-        }
-        guard (all[index].version ?? 1) == expectedVersion else { throw ExpenseRepositoryError.conflict }
-        if refunded == all[index].isRefunded { return all[index] }
-        all[index].refundedAt = refunded ? Date() : nil
-        all[index].version = expectedVersion + 1
-        all[index].updatedAt = Date()
-        try save(all)
-        if refunded {
-            var proposals = try loadProposals()
-            let now = Date()
-            for i in proposals.indices where proposals[i].expenseId == id && proposals[i].status == .pending {
-                proposals[i].status = .withdrawn
-                proposals[i].respondedAt = now
-            }
-            try saveProposals(proposals)
-        }
-        return all[index]
+    /// Removes the matching expenses with their suggestions, and returns how many there were.
+    @discardableResult
+    private func remove(_ isRemoved: (ExpenseRecord) -> Bool) throws -> Int {
+        let all = expenses.load()
+        let removed = Set(all.filter(isRemoved).map(\.id))
+        try expenses.save(all.filter { !removed.contains($0.id) })
+        try proposals.save(proposals.load().filter { !removed.contains($0.expenseId) })
+        return removed.count
     }
 
     func delete(id: UUID) async throws {
-        var all = try load()
-        let before = all.count
-        all.removeAll { $0.id == id }
-        guard all.count < before else { throw ExpenseRepositoryError.notFound }
-        try save(all)
-
-        var proposals = try loadProposals()
-        proposals.removeAll { $0.expenseId == id }
-        try saveProposals(proposals)
-    }
-
-    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
-        var all = try load()
-        guard correction.correctedTitle != correction.previousTitle, !correction.correctedTitle.isEmpty,
-              let index = all.firstIndex(where: { $0.id == id }),
-              all[index].createdBy == userId, !all[index].isRecurring,
-              all[index].walletTitleCorrection == nil,
-              all[index].merchant == correction.previousTitle else { return false }
-        all[index].merchant = correction.correctedTitle
-        all[index].merchantCorrectedByAI = correction.usedAppleIntelligence
-        all[index].version = (all[index].version ?? 1) + 1
-        all[index].aiCorrectionCount = (all[index].aiCorrectionCount ?? 0) + 1
-        all[index].updatedAt = correction.occurredAt
-        all[index].walletTitleCorrection = correction
-        try save(all)
-        return true
-    }
-
-    func correctWalletCategory(id: UUID, userId: UUID, correction: WalletCategoryCorrection) async throws -> Bool {
-        var all = try load()
-        guard correction.correctedCategoryId != correction.previousCategoryId,
-              let index = all.firstIndex(where: { $0.id == id }),
-              all[index].createdBy == userId, !all[index].isRecurring,
-              all[index].walletCategoryCorrection == nil,
-              all[index].spendCategory.id == correction.previousCategoryId,
-              let corrected = await Self.category(withId: correction.correctedCategoryId) else { return false }
-        all[index].spendCategory = corrected
-        all[index].categoryCorrectedByAI = correction.usedAppleIntelligence
-        all[index].version = (all[index].version ?? 1) + 1
-        all[index].aiCorrectionCount = (all[index].aiCorrectionCount ?? 0) + 1
-        all[index].updatedAt = correction.occurredAt
-        all[index].walletCategoryCorrection = correction
-        try save(all)
-        return true
-    }
-
-    func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async throws -> Bool {
-        var all = try load()
-        guard let index = all.firstIndex(where: { $0.id == id }), all[index].createdBy == userId else { return false }
-        switch field {
-        case .merchant:
-            guard all[index].merchantCorrectedByAI == true, let correction = all[index].walletTitleCorrection,
-                  all[index].merchant == correction.correctedTitle else { return false }
-            all[index].merchant = correction.previousTitle
-            all[index].walletTitleCorrection?.revertedAt = Date()
-        case .category:
-            guard all[index].categoryCorrectedByAI == true, let correction = all[index].walletCategoryCorrection,
-                  all[index].spendCategory.id == correction.correctedCategoryId,
-                  let previous = await Self.category(withId: correction.previousCategoryId) else { return false }
-            all[index].spendCategory = previous
-            all[index].walletCategoryCorrection?.revertedAt = Date()
-        }
-        // A revert is the member's own change: the version moves on without an AI correction.
-        all[index].version = (all[index].version ?? 1) + 1
-        all[index].updatedAt = Date()
-        try save(all)
-        return true
-    }
-
-    /// A built-in category by its key, or one of the member's custom categories by its id.
-    @MainActor
-    private static func category(withId id: String) -> SpendCategory? {
-        if let builtIn = ExpenseCategory(rawValue: id) { return .builtIn(builtIn) }
-        return CustomCategoryStore.shared.categories.first { $0.id.uuidString == id }.map(SpendCategory.custom)
+        guard try remove({ $0.id == id }) > 0 else { throw ExpenseRepositoryError.notFound }
     }
 
     #if DEBUG
     func deleteAllCreatedBy(_ userId: UUID) async throws {
-        var all = try load()
-        let removedIds = Set(all.filter { $0.createdBy == userId }.map(\.id))
-        all.removeAll { $0.createdBy == userId }
-        try save(all)
-
-        var recurring = try loadRecurring()
-        recurring.removeAll { $0.ownerUserId == userId }
-        try saveRecurring(recurring)
-
-        var proposals = try loadProposals()
-        proposals.removeAll { removedIds.contains($0.expenseId) }
-        try saveProposals(proposals)
+        try remove { $0.createdBy == userId }
+        try rules.save(rules.load().filter { $0.ownerUserId != userId })
     }
     #endif
+
+    // MARK: Recurring
+
+    func updateRecurringRule(_ rule: RecurringRuleRecord) async throws {
+        var all = rules.load()
+        guard let index = all.firstIndex(where: { $0.id == rule.id }) else { throw ExpenseRepositoryError.notFound }
+        guard (all[index].version ?? 1) == (rule.version ?? 1) else { throw ExpenseRepositoryError.conflict }
+        all[index] = rule
+        all[index].version = (rule.version ?? 1) + 1
+        try rules.save(all)
+    }
+
+    func materializeRecurringRules(for userId: UUID, through date: Date) async throws -> Int {
+        let calendar = AppPreferences.calendar
+        var created = 0
+        for var rule in try await fetchActiveRecurringRules(for: userId) {
+            let dueDates = RecurringMaterializer.dueDates(for: rule, through: date, calendar: calendar)
+            guard let last = dueDates.last else { continue }
+            let taken = expenses.load().filter { $0.recurringId == rule.id }.map { calendar.startOfDay(for: $0.spentAt) }
+            for day in dueDates where !taken.contains(calendar.startOfDay(for: day)) {
+                var occurrence = RecurringMaterializer.occurrenceExpense(rule: rule, spentAt: day)
+                occurrence.shares = ExpenseShareAcceptance.sharesWithAcceptance(
+                    calculatedShares: occurrence.shares.map(SplitCalculator.Share.init), expense: occurrence
+                )
+                try await create(occurrence)
+                created += 1
+            }
+            // Due dates start at the next occurrence, so this always moves it on.
+            rule.nextOccurrence = rule.nextOccurrence(after: last, calendar: calendar)
+            try await updateRecurringRule(rule)
+        }
+        return created
+    }
 
     func deleteFutureRecurringExpenses(recurringId: UUID, after date: Date) async throws {
         let calendar = AppPreferences.calendar
         let cutoff = calendar.startOfDay(for: date)
-        var all = try load()
-        let removedIds = Set(all.filter {
-            $0.recurringId == recurringId
-                && calendar.startOfDay(for: $0.spentAt) > cutoff
-        }.map(\.id))
-        guard !removedIds.isEmpty else { return }
-
-        all.removeAll { removedIds.contains($0.id) }
-        try save(all)
-
-        var proposals = try loadProposals()
-        proposals.removeAll { removedIds.contains($0.expenseId) }
-        try saveProposals(proposals)
+        try remove { $0.recurringId == recurringId && calendar.startOfDay(for: $0.spentAt) > cutoff }
     }
 
-    @discardableResult
-    func setShareCategory(expenseId: UUID, userId: UUID, category: SpendCategory, onlyIfUnfiled: Bool) async throws -> Bool {
-        var all = try load()
-        guard let index = all.firstIndex(where: { $0.id == expenseId }),
-              all[index].createdBy != userId,
-              let shareIndex = all[index].shares.firstIndex(where: { $0.userId == userId && $0.status == .accepted })
-        else { throw ExpenseRepositoryError.notFound }
-        if onlyIfUnfiled, all[index].shares[shareIndex].ownCategory != nil { return false }
-        all[index].shares[shareIndex].category = category.builtInCategory
-        all[index].shares[shareIndex].customCategory = category.customCategory
-        try save(all)
-        return true
-    }
+    // MARK: Apple Intelligence corrections
 
-    func respondToShare(expenseId: UUID, userId: UUID, action: ExpenseShareResponseAction) async throws {
-        var all = try load()
-        guard let index = all.firstIndex(where: { $0.id == expenseId }) else {
-            throw ExpenseRepositoryError.notFound
-        }
-
-        // Only this participant's share — never mutate other users' statuses.
-        guard let shareIndex = all[index].shares.firstIndex(where: { $0.userId == userId }) else {
-            throw ExpenseRepositoryError.notFound
-        }
-        guard all[index].shares[shareIndex].status == .pending else {
-            throw ExpenseRepositoryError.notFound
-        }
-
-        var updatedShares = all[index].shares
-        switch action {
-        case .reject:
-            updatedShares[shareIndex].status = .rejected
-            updatedShares[shareIndex].respondedAt = Date()
-            updatedShares[shareIndex].acceptedViaTrust = false
-        case .accept, .acceptWithTrust:
-            updatedShares[shareIndex].status = .accepted
-            updatedShares[shareIndex].respondedAt = Date()
-            // Manual accept — even with trust opt-in — is not "accepted via trust".
-            updatedShares[shareIndex].acceptedViaTrust = false
-            if action == .acceptWithTrust {
-                try await addTrust(
-                    for: userId,
-                    trustedUserId: all[index].createdBy
-                )
+    func correctWallet(id: UUID, userId: UUID, correction: WalletCorrection) async throws -> Bool {
+        let categories = await CustomCategoryStore.shared.categories
+        return try edit(id) { expense in
+            guard expense.createdBy == userId, !expense.isRecurring else { return false }
+            switch correction {
+            case let .merchant(change):
+                guard expense.walletTitleCorrection == nil, !change.correctedTitle.isEmpty,
+                      change.correctedTitle != change.previousTitle else { return false }
+            case let .category(change, category):
+                guard expense.walletCategoryCorrection == nil, change.correctedCategoryId != change.previousCategoryId else { return false }
+                // Deleted while the model was choosing.
+                if let custom = category.customCategory, !categories.contains(where: { $0.id == custom.id }) { return false }
             }
+            return expense.apply(correction)
         }
-        all[index].shares = updatedShares
-        all[index].updatedAt = Date()
-
-        try save(all)
     }
 
-    func fetchPendingProposals(for userId: UUID) async throws -> [ExpenseEditProposal] {
-        try loadProposals().filter { $0.status == .pending }
-    }
-
-    func createEditProposal(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws -> ExpenseEditProposal {
-        let expenses = try load()
-        guard let expense = expenses.first(where: { $0.id == expenseId }), !expense.isRefunded else {
-            throw ExpenseRepositoryError.notFound
-        }
-        var proposals = try loadProposals()
-        proposals.removeAll {
-            $0.expenseId == expenseId && $0.proposedBy == proposal.proposedBy && $0.status == .pending
-        }
-        proposals.append(proposal)
-        try saveProposals(proposals)
-        return proposal
-    }
-
-    func respondToProposal(proposalId: UUID, accept: Bool) async throws {
-        var proposals = try loadProposals()
-        guard let proposalIndex = proposals.firstIndex(where: { $0.id == proposalId && $0.status == .pending }) else {
-            throw ExpenseRepositoryError.notFound
-        }
-
-        var proposal = proposals[proposalIndex]
-        var all = try load()
-        guard let expenseIndex = all.firstIndex(where: { $0.id == proposal.expenseId }) else {
-            throw ExpenseRepositoryError.notFound
-        }
-
-        let createdBy = all[expenseIndex].createdBy
-
-        proposal.status = accept ? .accepted : .rejected
-        proposal.respondedAt = Date()
-        proposals[proposalIndex] = proposal
-
-        if accept {
-            guard (proposal.baseVersion ?? 1) == (all[expenseIndex].version ?? 1) else { throw ExpenseRepositoryError.conflict }
-            let proposerIsParticipant = all[expenseIndex].shares.contains { $0.userId == proposal.proposedBy }
-            guard all[expenseIndex].isShared, proposal.proposedBy != createdBy, proposerIsParticipant else {
-                throw ExpenseRepositoryError.notFound
+    func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async throws -> Bool {
+        let categories = await CustomCategoryStore.shared.categories
+        return try edit(id) { expense in
+            guard expense.createdBy == userId else { return false }
+            switch field {
+            case .merchant:
+                guard expense.merchantCorrectedByAI == true, let correction = expense.walletTitleCorrection,
+                      expense.merchant == correction.correctedTitle else { return false }
+                expense.merchant = correction.previousTitle
+                expense.walletTitleCorrection?.revertedAt = Date()
+            case .category:
+                guard expense.categoryCorrectedByAI == true, let correction = expense.walletCategoryCorrection,
+                      expense.spendCategory.id == correction.correctedCategoryId,
+                      let previous = ExpenseCategory(rawValue: correction.previousCategoryId).map(SpendCategory.builtIn)
+                        ?? categories.first(where: { $0.id.uuidString == correction.previousCategoryId }).map(SpendCategory.custom)
+                else { return false }
+                expense.spendCategory = previous
+                expense.walletCategoryCorrection?.revertedAt = Date()
             }
-
-            var usersTrustingCreator: Set<UUID> = []
-            do {
-                for share in proposal.shares where share.userId != createdBy {
-                    let trustedCreators = (try? await fetchTrustedUserIds(for: share.userId)) ?? []
-                    if trustedCreators.contains(createdBy) {
-                        usersTrustingCreator.insert(share.userId)
-                    }
-                }
-            }
-
-            let previous = all[expenseIndex]
-            all[expenseIndex].version = (all[expenseIndex].version ?? 1) + 1
-            all[expenseIndex].amountMinor = proposal.amountMinor
-            // Proposals carry a built-in category; keeping Other keeps the creator's custom one.
-            if proposal.category != .other || proposal.clearsCustomCategory == true { all[expenseIndex].customCategory = nil }
-            all[expenseIndex].category = proposal.category
-            all[expenseIndex].title = proposal.title
-            all[expenseIndex].merchant = proposal.merchant
-            if let items = proposal.items {
-                all[expenseIndex].items = items
-            } else if previous.amountMinor != proposal.amountMinor
-                || Dictionary(previous.shares.map { ($0.userId, $0.amountMinor) }, uniquingKeysWith: +)
-                    != Dictionary(proposal.shares.map { ($0.userId, $0.amountMinor) }, uniquingKeysWith: +) {
-                // Items the suggestion doesn't know about no longer add up to the split.
-                all[expenseIndex].items = []
-            }
-            all[expenseIndex].note = proposal.note
-            all[expenseIndex].location = proposal.location
-            all[expenseIndex].spentAt = proposal.spentAt
-            all[expenseIndex].paidBy = proposal.paidBy
-            // The proposer is not asked to accept their own change.
-            let proposedShares = proposal.shares.map { share in
-                let status: ExpenseShareStatus = share.userId == proposal.proposedBy ? .accepted : ExpenseShareAcceptance.statusForShare(
-                    userId: share.userId,
-                    amountMinor: share.amountMinor,
-                    createdBy: createdBy,
-                    paidBy: proposal.paidBy,
-                    usersTrustingCreator: usersTrustingCreator
-                )
-                return ExpenseShareRecord(
-                    id: share.id,
-                    userId: share.userId,
-                    amountMinor: share.amountMinor,
-                    status: status,
-                    respondedAt: status == .accepted ? Date() : nil,
-                    acceptedViaTrust: status == .accepted && share.userId != proposal.proposedBy
-                        && usersTrustingCreator.contains(share.userId)
-                )
-            }
-            all[expenseIndex].shares = ExpenseShareAcceptance.preservingResponses(
-                proposedShares,
-                from: previous,
-                paidBy: proposal.paidBy,
-                currency: previous.currency,
-                forced: [createdBy, proposal.proposedBy]
-            )
-            all[expenseIndex].updatedAt = Date()
-            try save(all)
-
-            for index in proposals.indices where proposals[index].expenseId == proposal.expenseId && proposals[index].status == .pending && proposals[index].id != proposalId {
-                proposals[index].status = .rejected
-                proposals[index].respondedAt = Date()
-            }
+            // A revert is the member's own change: the version moves on without an AI correction.
+            expense.version = (expense.version ?? 1) + 1
+            expense.updatedAt = Date()
+            return true
         }
-
-        try saveProposals(proposals)
-    }
-
-    func fetchTrustedUserIds(for userId: UUID) async throws -> Set<UUID> {
-        Set(
-            try loadTrust()
-                .filter { $0.userId == userId }
-                .map(\.trustedUserId)
-        )
-    }
-
-    func addTrust(for userId: UUID, trustedUserId: UUID) async throws {
-        var trust = try loadTrust()
-        let record = LocalTrustRecord(userId: userId, trustedUserId: trustedUserId)
-        guard !trust.contains(record) else { return }
-        trust.append(record)
-        try saveTrust(trust)
     }
 
     /// Shows a renamed custom category everywhere, or files a deleted one's expenses and rules under Other.
     func replaceCustomCategory(id: UUID, with category: CustomCategory?) throws {
-        var all = try load()
+        var all = expenses.load()
         for index in all.indices where all[index].customCategory?.id == id {
             all[index].spendCategory = category.map(SpendCategory.custom) ?? .builtIn(.other)
         }
-        try save(all)
-        var rules = try loadRecurring()
-        for index in rules.indices where rules[index].customCategory?.id == id {
-            rules[index].customCategory = category
-        }
-        try saveRecurring(rules)
+        try expenses.save(all)
+        var saved = rules.load()
+        for index in saved.indices where saved[index].customCategory?.id == id { saved[index].customCategory = category }
+        try rules.save(saved)
     }
 
-    private func validate(_ expense: ExpenseRecord) throws {
-        let sum = expense.shares.reduce(0) { $0 + $1.amountMinor }
-        guard sum == expense.amountMinor else {
-            throw ExpenseRepositoryError.invalidShares
-        }
-        guard expense.items.allSatisfy({ $0.amountMinor >= 0 }),
-              expense.items.reduce(0, { $0 + $1.amountMinor }) <= expense.amountMinor else {
-            throw ExpenseRepositoryError.invalidItems
-        }
-    }
+    // MARK: Shares and suggestions
 
-    private func load() throws -> [ExpenseRecord] {
-        // Always reload from UserDefaults so separate repository instances
-        // (e.g. after switching test accounts) see each other's share updates.
-        guard let data = UserDefaults.standard.data(forKey: defaultsKey) else { return [] }
-        do {
-            return try JSONDecoder().decode([ExpenseRecord].self, from: data)
-        } catch {
-            // Drop incompatible cached payloads instead of blocking the whole app.
-            UserDefaults.standard.removeObject(forKey: defaultsKey)
-            return []
+    /// Changes an expense through one person's share of it, never anyone else's.
+    private func editShare<Result>(
+        of expenseId: UUID, for userId: UUID, status: ExpenseShareStatus, _ change: (inout ExpenseRecord, Int) -> Result
+    ) throws -> Result {
+        try edit(expenseId) { expense in
+            guard expense.createdBy != userId,
+                  let index = expense.shares.firstIndex(where: { $0.userId == userId && $0.status == status })
+            else { throw ExpenseRepositoryError.notFound }
+            return change(&expense, index)
         }
     }
 
-    private func save(_ expenses: [ExpenseRecord]) throws {
-        let data = try JSONEncoder().encode(expenses)
-        UserDefaults.standard.set(data, forKey: defaultsKey)
+    @discardableResult
+    func setShareCategory(expenseId: UUID, userId: UUID, category: SpendCategory, onlyIfUnfiled: Bool) async throws -> Bool {
+        try editShare(of: expenseId, for: userId, status: .accepted) { expense, index in
+            if onlyIfUnfiled, expense.shares[index].ownCategory != nil { return false }
+            expense.shares[index].category = category.builtInCategory
+            expense.shares[index].customCategory = category.customCategory
+            return true
+        }
     }
 
-    private func loadRecurring() throws -> [RecurringRuleRecord] {
-        guard let data = UserDefaults.standard.data(forKey: recurringDefaultsKey) else { return [] }
-        return try JSONDecoder().decode([RecurringRuleRecord].self, from: data)
+    func respondToShare(expenseId: UUID, userId: UUID, action: ExpenseShareResponseAction) async throws {
+        let creator = try editShare(of: expenseId, for: userId, status: .pending) { expense, index in
+            expense.shares[index].status = action == .reject ? .rejected : .accepted
+            expense.shares[index].respondedAt = Date()
+            // An answer given by hand, even one that adds trust, is not "accepted via trust".
+            expense.shares[index].acceptedViaTrust = false
+            expense.updatedAt = Date()
+            return expense.createdBy
+        }
+        if action == .acceptWithTrust { try addTrust(for: userId, trustedUserId: creator) }
     }
 
-    private func saveRecurring(_ rules: [RecurringRuleRecord]) throws {
-        let data = try JSONEncoder().encode(rules)
-        UserDefaults.standard.set(data, forKey: recurringDefaultsKey)
+    func addTrust(for userId: UUID, trustedUserId: UUID) throws {
+        let record = Trust(userId: userId, trustedUserId: trustedUserId)
+        let saved = trust.load()
+        if !saved.contains(record) { try trust.save(saved + [record]) }
     }
 
-    private func loadProposals() throws -> [ExpenseEditProposal] {
-        guard let data = UserDefaults.standard.data(forKey: proposalsDefaultsKey) else { return [] }
-        return try JSONDecoder().decode([ExpenseEditProposal].self, from: data)
+    func createEditProposal(_ proposal: ExpenseEditProposal) async throws {
+        guard let expense = try await fetchExpenses(ids: [proposal.expenseId]).first, !expense.isRefunded else {
+            throw ExpenseRepositoryError.notFound
+        }
+        // A new suggestion replaces the same person's earlier one.
+        let others = proposals.load().filter {
+            $0.expenseId != proposal.expenseId || $0.proposedBy != proposal.proposedBy || $0.status != .pending
+        }
+        try proposals.save(others + [proposal])
     }
 
-    private func saveProposals(_ proposals: [ExpenseEditProposal]) throws {
-        let data = try JSONEncoder().encode(proposals)
-        UserDefaults.standard.set(data, forKey: proposalsDefaultsKey)
+    func respondToProposal(proposalId: UUID, accept: Bool) async throws {
+        var all = proposals.load()
+        guard let index = all.firstIndex(where: { $0.id == proposalId && $0.status == .pending }) else { throw ExpenseRepositoryError.notFound }
+        if accept { try edit(all[index].expenseId) { $0 = try applying(all[index], to: $0) } }
+        all[index].status = accept ? .accepted : .rejected
+        all[index].respondedAt = Date()
+        try proposals.save(all)
+        if accept { try closeProposals(for: all[index].expenseId, as: .rejected) }
     }
 
-    private func loadTrust() throws -> [LocalTrustRecord] {
-        guard let data = UserDefaults.standard.data(forKey: trustDefaultsKey) else { return [] }
-        return try JSONDecoder().decode([LocalTrustRecord].self, from: data)
+    private func applying(_ proposal: ExpenseEditProposal, to previous: ExpenseRecord) throws -> ExpenseRecord {
+        guard (proposal.baseVersion ?? 1) == (previous.version ?? 1) else { throw ExpenseRepositoryError.conflict }
+        guard proposal.proposedBy != previous.createdBy, previous.shareRecord(for: proposal.proposedBy) != nil else {
+            throw ExpenseRepositoryError.notFound
+        }
+        var expense = previous
+        expense.version = (previous.version ?? 1) + 1
+        expense.updatedAt = Date()
+        expense.amountMinor = proposal.amountMinor
+        // Proposals carry a built-in category; keeping Other keeps the creator's custom one.
+        if proposal.category != .other || proposal.clearsCustomCategory == true { expense.customCategory = nil }
+        expense.category = proposal.category
+        expense.title = proposal.title
+        expense.merchant = proposal.merchant
+        expense.note = proposal.note
+        expense.location = proposal.location
+        expense.spentAt = proposal.spentAt
+        expense.paidBy = proposal.paidBy
+        expense.shares = proposal.shares
+        expense.shares = ExpenseShareAcceptance.sharesWithAcceptance(calculatedShares: proposal.shares.map(SplitCalculator.Share.init), expense: expense)
+        // The proposer is not asked to accept their own change.
+        for index in expense.shares.indices where expense.shares[index].userId == proposal.proposedBy {
+            expense.shares[index].status = .accepted
+            expense.shares[index].respondedAt = Date()
+        }
+        expense.shares = ExpenseShareAcceptance.preservingResponses(
+            acceptingTrusted(expense).shares, from: previous, paidBy: proposal.paidBy, currency: previous.currency,
+            forced: [previous.createdBy, proposal.proposedBy]
+        )
+        if let items = proposal.items {
+            expense.items = items
+        } else if previous.amountMinor != expense.amountMinor || previous.shareAmounts != expense.shareAmounts {
+            // Items the suggestion doesn't know about no longer add up to the split.
+            expense.items = []
+        }
+        return expense
     }
-
-    private func saveTrust(_ trust: [LocalTrustRecord]) throws {
-        let data = try JSONEncoder().encode(trust)
-        UserDefaults.standard.set(data, forKey: trustDefaultsKey)
-    }
-}
-
-private struct LocalTrustRecord: Codable, Hashable {
-    var userId: UUID
-    var trustedUserId: UUID
 }

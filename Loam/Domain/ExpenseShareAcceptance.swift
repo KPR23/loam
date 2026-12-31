@@ -1,31 +1,30 @@
 import Foundation
 
 enum ExpenseShareAcceptance {
-    /// Assigns acceptance status when creating or updating shares.
-    static func sharesWithAcceptance(
-        calculatedShares: [SplitCalculator.Share],
-        expense: ExpenseRecord,
-        usersTrustingCreator: Set<UUID> = []
-    ) -> [ExpenseShareRecord] {
+    /// Assigns acceptance status when creating or updating shares. Storage then applies `acceptingTrusted`.
+    static func sharesWithAcceptance(calculatedShares: [SplitCalculator.Share], expense: ExpenseRecord) -> [ExpenseShareRecord] {
         calculatedShares.map { share in
-            let existing = expense.shares.first(where: { $0.userId == share.userId })
-            let status = statusForShare(
-                userId: share.userId,
-                amountMinor: share.amountMinor,
-                createdBy: expense.createdBy,
-                paidBy: expense.paidBy,
-                usersTrustingCreator: usersTrustingCreator
-            )
+            let accepted = share.userId == expense.createdBy
+                || owesNothing(userId: share.userId, amountMinor: share.amountMinor, paidBy: expense.paidBy)
             return ExpenseShareRecord(
-                id: existing?.id ?? UUID(),
+                id: expense.shares.first { $0.userId == share.userId }?.id ?? UUID(),
                 userId: share.userId,
                 amountMinor: share.amountMinor,
-                status: status,
-                respondedAt: status == .accepted ? Date() : nil,
-                acceptedViaTrust: status == .accepted
-                    && share.userId != expense.createdBy
-                    && usersTrustingCreator.contains(share.userId)
+                status: accepted ? .accepted : .pending,
+                respondedAt: accepted ? Date() : nil
             )
+        }
+    }
+
+    /// Answers for people who trust the creator. The server does this itself, since its rules hide their trust.
+    static func acceptingTrusted(_ shares: [ExpenseShareRecord], usersTrustingCreator: Set<UUID>) -> [ExpenseShareRecord] {
+        shares.map { share in
+            guard share.status == .pending, usersTrustingCreator.contains(share.userId) else { return share }
+            var accepted = share
+            accepted.status = .accepted
+            accepted.respondedAt = Date()
+            accepted.acceptedViaTrust = true
+            return accepted
         }
     }
 
@@ -59,19 +58,6 @@ enum ExpenseShareAcceptance {
             }
             return kept
         }
-    }
-
-    static func statusForShare(
-        userId: UUID,
-        amountMinor: Int,
-        createdBy: UUID,
-        paidBy: UUID,
-        usersTrustingCreator: Set<UUID>
-    ) -> ExpenseShareStatus {
-        if userId == createdBy { return .accepted }
-        if usersTrustingCreator.contains(userId) { return .accepted }
-        if owesNothing(userId: userId, amountMinor: amountMinor, paidBy: paidBy) { return .accepted }
-        return .pending
     }
 
     /// A participant who didn't pay and whose share is 0 has nothing to pay

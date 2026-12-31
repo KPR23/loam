@@ -100,6 +100,21 @@ final class FasterSaveTests: SlowStoreTestCase {
         let stored = try await repository.fetchExpenses(for: me, in: .currentMonth)
         XCTAssertEqual(stored.map(\.title), ["Bread"])
     }
+
+    func testASlowSaveFinishingAfterSignOutLeavesTheStoreEmpty() async throws {
+        let store = await loadedStore()
+        await repository.configure(latency: latency)
+        store.createTimeout = .milliseconds(50)
+        try await add("Bread", to: store)
+        XCTAssertEqual(store.expenses.map(\.title), ["Bread"])
+
+        await store.refresh(userId: nil)
+        // Long enough for the save to end and a wrong reload to answer.
+        try await Task.sleep(for: .seconds(2))
+
+        XCTAssertTrue(store.expenses.isEmpty)
+    }
+
     func testTheExpenseShowsAsSoonAsSaveReturns() async throws {
         let store = await loadedStore()
         var balancesMarkedStale = 0

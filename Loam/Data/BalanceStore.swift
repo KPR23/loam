@@ -93,101 +93,55 @@ final class BalanceStore: ObservableObject {
         }
     }
 
-    func repay(to personId: UUID, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, userId: UUID) async throws {
-        let repayment = PendingRepayment(personId: personId, isReceived: false, amountMinor: amountMinor, currencyCode: currencyCode, note: note, paidAt: paidAt)
-        let sent = try await sendOrQueue(repayment, userId: userId) {
-            try await LoamErrorCapture.withCapture("balance.repayment_create_failed") {
-                try await BalanceRepositoryFactory.make().createRepayment(from: userId, to: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note, paidAt: paidAt, operationId: repayment.operationId)
-            }
-        }
-        Telemetry.capture(.repaymentRecorded)
-        ReviewPrompt.standard.record(.repaymentRecorded)
-        guard sent else { return }
-        await recordLocalRepayment(kind: .repaymentRecorded, userId: userId, personId: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note)
-        await refresh(userId: userId)
-    }
-
-    /// The viewer is owed money and records that `personId` paid them.
-    func receive(from personId: UUID, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, userId: UUID) async throws {
-        let repayment = PendingRepayment(personId: personId, isReceived: true, amountMinor: amountMinor, currencyCode: currencyCode, note: note, paidAt: paidAt)
-        let sent = try await sendOrQueue(repayment, userId: userId) {
-            try await LoamErrorCapture.withCapture("balance.repayment_create_failed") {
-                try await BalanceRepositoryFactory.make().createReceivedRepayment(from: personId, to: userId, amountMinor: amountMinor, currencyCode: currencyCode, note: note, paidAt: paidAt, operationId: repayment.operationId)
-            }
-        }
-        Telemetry.capture(.repaymentRecorded)
-        ReviewPrompt.standard.record(.repaymentRecorded)
-        guard sent else { return }
-        await recordLocalRepayment(kind: .repaymentReceived, userId: userId, personId: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note)
-        await refresh(userId: userId)
-    }
-
-    /// Records a payment that settles every balance with a person at once, whatever currencies they are in.
-    func settle(_ settlement: Settlement, with personId: UUID, isReceived: Bool, amountMinor: Int, currencyCode: String, note: String?, paidAt: Date, userId: UUID) async throws {
-        let repayment = PendingRepayment(personId: personId, isReceived: isReceived, amountMinor: amountMinor, currencyCode: currencyCode, note: note, paidAt: paidAt, settlement: settlement)
-        // It is based on the balances shown, which leave out what still waits to sync. The server would refuse it.
-        let isWaiting = sync.changes.contains {
-            if case let .repayment(earlier) = $0.change { return earlier.personId == personId }
-            return false
-        }
-        if isWaiting { throw BalanceRepositoryError.earlierRepaymentWaiting }
-        // Checked here too, so one recorded offline isn't refused only once it syncs.
-        let paid = Money(amountMinor: amountMinor, currencyCode: currencyCode)
-        if settlement.changes(paying: paid, isReceived: isReceived).isEmpty { throw BalanceRepositoryError.paymentTooSmall }
-        let sent: Bool
+    /// Records a payment one way or the other, or keeps it on the device when there's no connection.
+    /// Its operation ID goes with it, so a retry after a lost answer can't record it twice.
+    func record(_ repayment: PendingRepayment, userId: UUID) async throws {
+        try checkSettlement(repayment)
+        let shownAccount = accountId
+        let delivery: OfflineSync.Delivery
         do {
-            sent = try await sendOrQueue(repayment, userId: userId) {
-                try await LoamErrorCapture.withCapture("balance.repayment_create_failed") {
-                    try await BalanceRepositoryFactory.make().settle(repayment, settlement: settlement, userId: userId)
-                }
-            }
+            delivery = try await sync.submit(.repayment(repayment), userId: userId, failureEvent: "balance.repayment_create_failed")
         } catch {
             // Refused, most likely because the balances changed: show the current ones for the next try.
-            await refresh(userId: userId)
+            if accountId == shownAccount { await refresh(userId: userId) }
             throw error
         }
         Telemetry.capture(.repaymentRecorded)
         ReviewPrompt.standard.record(.repaymentRecorded)
-        guard sent else { return }
-        await recordLocalRepayment(kind: isReceived ? .repaymentReceived : .repaymentRecorded, userId: userId, personId: personId, amountMinor: amountMinor, currencyCode: currencyCode, note: note)
-        await refresh(userId: userId)
+        guard delivery == .sent else { return }
+        await recordLocalActivity(repayment, userId: userId)
+        // The server answers for whoever is signed in now, so never load again for an account left meanwhile.
+        if accountId == shownAccount { await refresh(userId: userId) }
     }
 
-    /// Records the repayment, or keeps it on the device when there's no connection. Its operation ID
-    /// goes with it, so a retry after a lost answer can't record it twice. Returns false when kept.
-    private func sendOrQueue(_ repayment: PendingRepayment, userId: UUID, send: () async throws -> Void) async throws -> Bool {
-        let change = PendingChange.repayment(repayment)
-        if sync.shouldQueue(change, userId: userId) {
-            sync.enqueue(change, userId: userId)
+    /// Checked before sending too, so a settlement recorded offline isn't refused only once it syncs.
+    private func checkSettlement(_ repayment: PendingRepayment) throws {
+        guard let settlement = repayment.settlement else { return }
+        // It is based on the balances shown, which leave out what still waits to sync. The server would refuse it.
+        let isWaiting = sync.changes.contains {
+            if case let .repayment(earlier) = $0.change { return earlier.personId == repayment.personId }
             return false
         }
-        do {
-            // Kept on the device while it's sent, so leaving Loam mid-save can't lose it.
-            try await sync.perform(change, userId: userId, send: send)
-            return true
-        } catch where sync.isEnabled() && OfflineSync.shouldRetryLater(error) {
-            // No connection, or a server hiccup: kept on the device and sent again later.
-            sync.enqueue(change, userId: userId, retrying: true)
-            return false
-        }
+        if isWaiting { throw BalanceRepositoryError.earlierRepaymentWaiting }
+        let paid = Money(amountMinor: repayment.amountMinor, currencyCode: repayment.currencyCode)
+        if settlement.changes(paying: paid, isReceived: repayment.isReceived).isEmpty { throw BalanceRepositoryError.paymentTooSmall }
     }
 
     /// The backend records repayment activity itself; demo storage needs a local row.
-    private func recordLocalRepayment(kind: ActivityEventKind, userId: UUID, personId: UUID, amountMinor: Int, currencyCode: String, note: String?) async {
+    private func recordLocalActivity(_ repayment: PendingRepayment, userId: UUID) async {
         guard ExpenseRepositoryFactory.usesLocalStorage else { return }
-        let trimmedNote = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let event = ActivityEvent(
-            kind: kind,
+            kind: repayment.isReceived ? .repaymentReceived : .repaymentRecorded,
             actorId: userId,
             actorName: SplitPartnerOption.displayName(for: userId, fallback: String(localized: "You")),
-            recipientId: personId,
-            recipientName: SplitPartnerOption.displayName(for: personId),
-            expenseTitle: trimmedNote.isEmpty ? String(localized: "Repayment") : trimmedNote,
+            recipientId: repayment.personId,
+            recipientName: SplitPartnerOption.displayName(for: repayment.personId),
+            expenseTitle: ExpenseName.trimmed(repayment.note) ?? String(localized: "Repayment"),
             category: .other,
-            affectedShareMinor: amountMinor,
-            expenseTotalMinor: amountMinor,
-            currency: currencyCode
+            affectedShareMinor: repayment.amountMinor,
+            expenseTotalMinor: repayment.amountMinor,
+            currency: repayment.currencyCode
         )
-        try? await ActivityRepositoryFactory.make().record(event, audience: [userId, personId])
+        try? await ActivityRepositoryFactory.make().record(event, audience: [userId, repayment.personId])
     }
 }

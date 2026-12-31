@@ -370,15 +370,15 @@ final class ExpenseShareAcceptanceTests: XCTestCase {
 
     func testNewSharesAreAcceptedOnlyForTheCreatorAndTrustingPartners() {
         let draft = sharedExpense(900, createdBy: creator, shares: [])
-        let shares = ExpenseShareAcceptance.sharesWithAcceptance(
+        let asked = ExpenseShareAcceptance.sharesWithAcceptance(
             calculatedShares: [
                 .init(userId: creator, amountMinor: 300),
                 .init(userId: partner, amountMinor: 300),
                 .init(userId: trustingPartner, amountMinor: 300),
             ],
-            expense: draft,
-            usersTrustingCreator: [trustingPartner]
+            expense: draft
         )
+        let shares = ExpenseShareAcceptance.acceptingTrusted(asked, usersTrustingCreator: [trustingPartner])
 
         XCTAssertEqual(shares.map(\.status), [.accepted, .pending, .accepted])
         XCTAssertEqual(shares.map(\.acceptedViaTrust), [false, false, true])
