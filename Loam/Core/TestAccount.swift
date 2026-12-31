@@ -24,13 +24,6 @@ enum TestAccount: String, CaseIterable, Identifiable {
         userId != nil && !email.isEmpty && !password.isEmpty
     }
 
-    var device: SupabaseClientProvider.Device {
-        switch self {
-        case .julia: .julia
-        case .philip: .philip
-        }
-    }
-
     var displayName: String {
         switch self {
         case .julia: "Julia"

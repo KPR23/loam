@@ -84,6 +84,16 @@ enum SupabaseClientProvider {
 }
 
 #if DEBUG
+extension TestAccount {
+    /// The client that keeps this account's session apart from the main one.
+    var device: SupabaseClientProvider.Device {
+        switch self {
+        case .julia: .julia
+        case .philip: .philip
+        }
+    }
+}
+
 private final class InMemoryAuthStorage: AuthLocalStorage, @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: Data] = [:]

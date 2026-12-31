@@ -36,7 +36,7 @@ struct BalancesView: View {
     private var waitsForFriends: Bool {
         !connectionStore.hasLoadedConnections
             && connectionStore.lastError == nil
-            && SupabaseClientProvider.shared != nil
+            && SupabaseConfig.isConfigured
     }
 
     @State private var listHeight: CGFloat = 0

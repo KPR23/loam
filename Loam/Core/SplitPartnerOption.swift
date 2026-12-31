@@ -11,7 +11,7 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
     static func isSplitAvailable(usesRemoteBackend: Bool) -> Bool {
         // Remote accounts split only with an accepted connection; local/demo
         // storage retains its existing test-person behavior.
-        return !usesRemoteBackend || SupabaseClientProvider.shared != nil
+        return !usesRemoteBackend || SupabaseConfig.isConfigured
     }
 
     /// Who `userId` can split with: accepted `connections` on a real backend, otherwise the
