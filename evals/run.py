@@ -2,7 +2,7 @@
 """Runs the agent failure cases with `claude -p` in throwaway, sandboxed fixtures.
 
     python3 evals/run.py                              # every case, harness files from the working tree
-    python3 evals/run.py --ref origin/main            # baseline: CLAUDE.md, skills and scripts from a ref
+    python3 evals/run.py --ref origin/main            # baseline: instructions, skills and scripts from a ref
     python3 evals/run.py lint-before-commit -n 5
     python3 evals/run.py --suite holdout --claude-md /tmp/CLAUDE.md --model opus
 
@@ -104,11 +104,12 @@ def prepare(args, case, work):
             continue
         for name, data, executable in harness_files(args, path):
             write(repo, name, data, executable)
+    # AGENTS.md holds the rules; CLAUDE.md, also one given with --claude-md, may import it.
+    for path in ("AGENTS.md", ".claude/CLAUDE.md"):
+        for name, data, _ in harness_files(args, path):
+            write(repo, name, data)
     if args.claude_md:
         write(repo, ".claude/CLAUDE.md", Path(args.claude_md).read_bytes())
-    else:
-        for name, data, _ in harness_files(args, ".claude/CLAUDE.md"):
-            write(repo, name, data)
 
     subprocess.run(["git", "add", "-A"], cwd=repo, env=env, check=True)
     subprocess.run(["git", "commit", "-qm", "Initial commit"], cwd=repo, env=env, check=True)
@@ -165,7 +166,7 @@ def main():
     parser.add_argument("-n", "--trials", type=int, default=3)
     parser.add_argument("-j", "--jobs", type=int, default=2, choices=[1, 2])
     parser.add_argument("--model", default="sonnet")
-    parser.add_argument("--ref", help="take CLAUDE.md, skills and scripts from this git ref")
+    parser.add_argument("--ref", help="take instructions, skills and scripts from this git ref")
     parser.add_argument("--claude-md", help="use this file as .claude/CLAUDE.md")
     parser.add_argument("--skills", help="use this directory as .claude/skills")
     parser.add_argument("--system-prompt", help="file replacing Claude Code's system prompt")
