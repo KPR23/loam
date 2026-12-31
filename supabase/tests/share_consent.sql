@@ -1,7 +1,7 @@
 -- TAP-compatible, rollback-only integration tests. Use supabase test db.
 begin;
 set local plpgsql.check_asserts=on;
-select '1..3' as plan;
+select '1..4' as plan;
 select set_config('test.a',gen_random_uuid()::text,true),set_config('test.b',gen_random_uuid()::text,true),
  set_config('test.e',gen_random_uuid()::text,true);
 insert into auth.users(id,email) values(current_setting('test.a')::uuid,'consent-a@example.invalid'),
@@ -40,7 +40,17 @@ select public.save_expense(pg_temp.expense(jsonb_build_object('amount_minor',110
  jsonb_build_object('user_id',current_setting('test.a'),'amount_minor',500),jsonb_build_object('user_id',current_setting('test.b'),'amount_minor',600)))),pg_temp.version());
 do $$ begin assert pg_temp.status_of_b()='pending','Changed amount kept old consent'; end $$;
 select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
-select public.respond_to_expense_share(current_setting('test.e')::uuid,'reject');
+do $$ begin
+  begin
+    perform public.respond_to_expense_share_at_version(current_setting('test.e')::uuid,'accept',pg_temp.version()-1);
+    raise exception 'Accepted a stale share';
+  exception when raise_exception then
+    if sqlerrm <> 'Pending expense changed or unavailable' then raise; end if;
+  end;
+  assert pg_temp.status_of_b()='pending','A stale answer changed consent';
+end $$;
+select public.respond_to_expense_share_at_version(current_setting('test.e')::uuid,'reject',pg_temp.version());
+select 'ok 2 - only the version shown to the recipient can be answered in Messages' as result;
 select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
 select public.save_expense(pg_temp.expense(jsonb_build_object('amount_minor',1100,'note','Receipt attached','shares',jsonb_build_array(
  jsonb_build_object('user_id',current_setting('test.a'),'amount_minor',500),jsonb_build_object('user_id',current_setting('test.b'),'amount_minor',600)))),pg_temp.version());
@@ -48,7 +58,7 @@ do $$ begin assert pg_temp.status_of_b()='rejected','Unrelated edit erased a rej
 select public.save_expense(pg_temp.expense(jsonb_build_object('amount_minor',1100,'paid_by',current_setting('test.b'),'shares',jsonb_build_array(
  jsonb_build_object('user_id',current_setting('test.a'),'amount_minor',500),jsonb_build_object('user_id',current_setting('test.b'),'amount_minor',600)))),pg_temp.version());
 do $$ begin assert pg_temp.status_of_b()='pending','Payer change kept old consent'; end $$;
-select 'ok 2 - changed amounts, payers and responses are asked again' as result;
+select 'ok 3 - changed amounts, payers and responses are asked again' as result;
 
 select set_config('request.jwt.claim.sub',current_setting('test.b'),true);
 select set_config('test.proposal',public.create_expense_edit_proposal(current_setting('test.e')::uuid,pg_temp.version(),
@@ -61,5 +71,5 @@ do $$ begin
  assert (select not accepted_via_trust from public.expense_share where expense_id=current_setting('test.e')::uuid and user_id=current_setting('test.b')::uuid),'Proposal acceptance recorded as trust';
 end $$;
 reset role;
-select 'ok 3 - an applied proposal counts as the proposer''s consent' as result;
+select 'ok 4 - an applied proposal counts as the proposer''s consent' as result;
 rollback;
