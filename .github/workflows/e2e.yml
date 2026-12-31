@@ -96,6 +96,9 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history, so every file's time can be set to its last commit (below).
+          fetch-depth: 0
       - name: Start the simulator
         id: simulator
         run: |
@@ -109,6 +112,53 @@ jobs:
           path: .spm
           key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
+      - name: Show Xcode version
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+      # Build products from main's newest iOS run, so only the files that changed since then compile. Keep the
+      # path and key in step with ios.yml, which saves them. This workflow only reads them.
+      - name: Restore build products
+        id: derived-data
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/DerivedData
+          key: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-${{ github.run_id }}
+          restore-keys: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-
+      # Xcode rebuilds every file whose time changed, and a checkout changes them all. Each file gets its last
+      # commit's time, the one it had in main's run, and every file that differs from the commit the restored
+      # build was made from gets the current time, so it compiles again. ios.yml explains this in more detail.
+      - name: Prepare restored build products
+        if: steps.derived-data.outputs.cache-matched-key != ''
+        run: |
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+          rm -f "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun
+          python3 - <<'PY'
+          import os, subprocess
+          pending = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")) - {""}
+          log = subprocess.Popen(["git", "log", "--format=@%ct", "--name-only", "--no-renames"], stdout=subprocess.PIPE, text=True)
+          stamp = None
+          for line in log.stdout:
+              line = line.rstrip("\n")
+              if line.startswith("@"):
+                  stamp = int(line[1:])
+              elif line in pending:
+                  pending.discard(line)
+                  if os.path.lexists(line) and not os.path.islink(line):
+                      os.utime(line, (stamp, stamp))
+                  if not pending:
+                      break
+          log.kill()
+          PY
+          cached="$(cat "$RUNNER_TEMP/DerivedData/loam-commit" 2>/dev/null || true)"
+          if [[ $cached =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$cached^{commit}" 2>/dev/null; then
+            echo "Restored build is from $cached"
+            git diff --name-only -z --no-renames "$cached" HEAD | while IFS= read -r -d '' path; do
+              if [[ -e $path && ! -L $path ]]; then touch "$path"; fi
+            done
+          else
+            echo "The restored build doesn't say which commit it's from, so every app file compiles again"
+            rm -rf "$RUNNER_TEMP/DerivedData/Build/Intermediates.noindex/Loam.build"
+          fi
       - name: Build
         run: |
           xcodebuild build-for-testing \
@@ -123,6 +173,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             COMPILER_INDEX_STORE_ENABLE=NO \
             > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          grep -cE '^SwiftCompile normal' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
       - name: Wait for the backend
         id: backend
         env:
