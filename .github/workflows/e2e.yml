@@ -61,20 +61,25 @@ jobs:
       - name: Share the backend address
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: backend
+          # Named by attempt, so a re-run never picks up the dead address of the one before.
+          name: backend-${{ github.run_attempt }}
           path: ${{ runner.temp }}/backend.json
           retention-days: 1
           overwrite: true
-      # The tunnels have to stay up until the test job is done with them.
+      # The tunnels have to stay up until the test job is done with them. This job fails when the test does, so
+      # "Re-run failed jobs" starts a new backend too.
       - name: Keep the backend until the test finishes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           for _ in $(seq 280); do
-            status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Test")][0].status' || true)"
-            [[ $status == completed ]] && exit 0
+            result="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Test")][0].conclusion // ""' || true)"
+            [[ $result == success ]] && exit 0
+            [[ -n $result ]] && { echo "Test ended: $result" >&2; exit 1; }
             sleep 10
           done
+          echo "Test didn't finish while the backend was up" >&2
+          exit 1
       - name: Stop local services
         if: always()
         run: |
@@ -125,7 +130,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/backend"
           for _ in $(seq 120); do
-            gh run download "$GITHUB_RUN_ID" --name backend --dir "$RUNNER_TEMP/backend" 2>/dev/null && break
+            gh run download "$GITHUB_RUN_ID" --name "backend-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/backend" 2>/dev/null && break
             backend="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Backend")][0].conclusion // ""' || true)"
             [[ -n $backend ]] && { echo "The Backend job ended ($backend) without sharing its address" >&2; exit 1; }
             sleep 5
