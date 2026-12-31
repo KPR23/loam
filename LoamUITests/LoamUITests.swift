@@ -66,6 +66,31 @@ final class LoamUITests: XCTestCase {
         assertMonthlyTotal(containing: "80")
     }
 
+    /// The field redraws after each space, which has lost the letters typed next. Digits, so autocorrect stays out.
+    func testTypingSpacesInTheTitleKeepsEveryCharacter() {
+        signInToDemo()
+        openAddExpense()
+        typeAmount("5")
+        app.buttons["Add details"].tap()
+
+        let title = app.textFields["Title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        let typed = String(repeating: "1 2 3 4 5 6 7 8 9 0 ", count: 3) + "1"
+        title.typeText(typed)
+
+        XCTAssertEqual(title.value as? String, typed)
+
+        // A pause after a space is when the field redraws it, so typing has to carry on cleanly from there.
+        title.typeText(" ")
+        Thread.sleep(forTimeInterval: 1)
+        title.typeText("2")
+        XCTAssertEqual(title.value as? String, typed + " 2")
+
+        app.navigationBars.buttons["Save"].tap()
+        XCTAssertTrue(expenseRow(containing: typed + " 2").waitForExistence(timeout: 5))
+    }
+
     /// From iOS 26 the form is its own tab: Cancel returns to the tab it was opened from, Save goes to Expenses,
     /// and each visit starts empty.
     func testAddTabReturnsToTheRightTabAndStartsEmpty() throws {
