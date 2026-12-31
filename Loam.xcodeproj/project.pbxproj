@@ -277,6 +277,7 @@
 		805D8A90DF6CA975795729C3 /* AvatarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43F12B06BF862912BAA86ABA /* AvatarStore.swift */; };
 		6ACF2F8A6088B4F28B4E0E1C /* CustomCategoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D4111598698D48E27101CD8 /* CustomCategoryRepository.swift */; };
 		05AE1CA10B2C40A57796619B /* CustomCategoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569BD7B381AB63E557AA45A7 /* CustomCategoryStore.swift */; };
+		1725295D81948BDAAEE17C1E /* LoamErrorCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BA2CAFA575A150D182E6D0D /* LoamErrorCapture.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -583,6 +584,7 @@
 		43F12B06BF862912BAA86ABA /* AvatarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarStore.swift; sourceTree = "<group>"; };
 		8D4111598698D48E27101CD8 /* CustomCategoryRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomCategoryRepository.swift; sourceTree = "<group>"; };
 		569BD7B381AB63E557AA45A7 /* CustomCategoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomCategoryStore.swift; sourceTree = "<group>"; };
+		6BA2CAFA575A150D182E6D0D /* LoamErrorCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoamErrorCapture.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -876,6 +878,7 @@
 		62F1CB0A3659025B41BD37A0 /* Telemetry */ = {
 			isa = PBXGroup;
 			children = (
+				6BA2CAFA575A150D182E6D0D /* LoamErrorCapture.swift */,
 				C4D4F8162B4C53DEDDD87E91 /* Telemetry.swift */,
 				C42586334983427F9A3D743F /* WalletInputDiagnostics.swift */,
 			);
@@ -1500,6 +1503,7 @@
 				805D8A90DF6CA975795729C3 /* AvatarStore.swift in Sources */,
 				6ACF2F8A6088B4F28B4E0E1C /* CustomCategoryRepository.swift in Sources */,
 				05AE1CA10B2C40A57796619B /* CustomCategoryStore.swift in Sources */,
+				1725295D81948BDAAEE17C1E /* LoamErrorCapture.swift in Sources */,
 				9DA43EF3DD42CEAC07A17578 /* ActivityRepository.swift in Sources */,
 				679E3D463F9AD2679B3BE776 /* ActivityStore.swift in Sources */,
 				50F6B1644F3B3840586D3D81 /* AppIconStore.swift in Sources */,
