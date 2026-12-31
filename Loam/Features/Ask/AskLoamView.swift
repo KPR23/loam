@@ -8,6 +8,8 @@ struct AskLoamView: View {
     @State private var model = AskLoamModel()
     @State private var draft = ""
     @FocusState private var isFocused: Bool
+    /// Set for a moment after Return, which ends editing on its own.
+    @State private var takesFocusBack = false
 
     private let starters = SpendingSuggestion.starters()
 
@@ -143,8 +145,15 @@ struct AskLoamView: View {
                 .submitLabel(.send)
                 .onSubmit {
                     send(draft)
-                    // Return ends editing on its own, and the keyboard stays up here.
-                    isFocused = true
+                    // Setting the focus here is too early at times: the field still has it, and gives it up right after.
+                    takesFocusBack = true
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(500))
+                        takesFocusBack = false
+                    }
+                }
+                .onChange(of: isFocused) {
+                    if !isFocused, takesFocusBack { isFocused = true }
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: Self.composerHeight)

@@ -115,6 +115,23 @@ final class LoamUITests: XCTestCase {
         assertMonthlyTotal(containing: "15")
     }
 
+    func testAskLoamKeepsTheKeyboardAfterReturn() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("The Ask Loam bar needs iOS 26") }
+        signInToDemo()
+        let bar = app.buttons["Ask Loam AI"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.tap()
+        let field = app.textFields["Ask about your spending"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // The focus was lost only now and then, so one question proves little.
+        for question in ["This month vs last month", "By category", "Biggest expenses"] {
+            field.typeText(question + "\n")
+            XCTAssertTrue(app.staticTexts[question].firstMatch.waitForExistence(timeout: 5), "\(question) wasn't sent")
+            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertEqual(field.value(forKey: "hasKeyboardFocus") as? Bool, true, "The keyboard went away after \(question)")
+        }
+    }
+
     func testAskLoamBarShowsWithTheTabBar() throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("The Ask Loam bar needs iOS 26") }
         signInToDemo()
