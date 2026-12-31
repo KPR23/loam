@@ -49,3 +49,4 @@ Always go through the script. Never create rc/v tags, release branches or versio
 - Deploys: `gh run list --workflow "Supabase migrations" --limit 5`
 - Open release branch: `git ls-remote --heads origin 'release/*'`
 - Latest tags: `git tag --list 'rc/*' 'v*' --sort=-creatordate | head`
+- QA report on an rc: `gh run list --workflow QA --event push --limit 3`; the report is in the run's summary and at the end of its log. Read it before `cut` and tell the user what it found. It doesn't block a release, and a finding counts only once someone has checked it.

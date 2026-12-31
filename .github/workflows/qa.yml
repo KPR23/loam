@@ -1,0 +1,202 @@
+name: QA
+
+# Claude uses the app like a person would, on an rc's code with sample data, and writes a report in Polish to the
+# run's summary. It looks for what the scripted tests can't, so its findings are for reading and never block a
+# release. scripts/qa/prompt.md says what it does. It runs on the owner's Claude subscription
+# (CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`, valid for a year).
+#
+# This repository is public, so the summary and screenshots are too. Everything in them is sample data.
+on:
+  push:
+    tags: ["rc/*"]
+  workflow_dispatch:
+  # Only to try a change to the QA run itself.
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/qa.yml
+      - scripts/qa/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Used to check a tunnel: the sample user signs in through it (scripts/screenshots/seed-backend.sh).
+  SAMPLE_JULIA_ID: 00000000-0000-4000-8000-0000000000a1
+  SAMPLE_JULIA_EMAIL: julia@screenshots.invalid
+  SAMPLE_JULIA_PASSWORD: screenshot-julia
+  SAMPLE_PHILIP_ID: 00000000-0000-4000-8000-0000000000b2
+  SAMPLE_PHILIP_EMAIL: philip@screenshots.invalid
+  SAMPLE_PHILIP_PASSWORD: screenshot-philip
+
+jobs:
+  backend:
+    name: Backend
+    # A fork's code must not get a public tunnel.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-supabase
+      - name: Pin the Postgres image
+        run: mkdir -p supabase/.temp && printf 17.6.1.166 > supabase/.temp/postgres-version
+      - name: Start the local backend
+        run: supabase start -x studio,logflare,vector,imgproxy,mailpit,edge-runtime,realtime,postgres-meta
+      - name: Load the sample data
+        run: scripts/screenshots/seed-backend.sh
+      # The Screenshots workflow's own step, run from its file so the tunnel logic lives in one place.
+      - name: Open tunnels
+        run: |
+          yq -r '.jobs.backend.steps[] | select(.name == "Open tunnels") | .run' .github/workflows/screenshots.yml > "$RUNNER_TEMP/open-tunnels.sh"
+          grep -q backend.json "$RUNNER_TEMP/open-tunnels.sh" || { echo "No 'Open tunnels' step in screenshots.yml" >&2; exit 1; }
+          bash --noprofile --norc -eo pipefail "$RUNNER_TEMP/open-tunnels.sh"
+      - name: Share the backend address
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # Named by attempt, so a re-run never picks up the dead address of the one before.
+          name: backend-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/backend.json
+          retention-days: 1
+          overwrite: true
+      # The tunnels have to stay up until the test job is done with them. This job fails when the test does, so
+      # "Re-run failed jobs" starts a new backend too.
+      - name: Keep the backend until the test finishes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A free Mac can take an hour to turn up.
+          for _ in $(seq 800); do
+            result="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Test the app")][0].conclusion // ""' || true)"
+            [[ $result == success ]] && exit 0
+            [[ -n $result ]] && { echo "Test ended: $result" >&2; exit 1; }
+            sleep 10
+          done
+          echo "Test didn't finish while the backend was up" >&2
+          exit 1
+      - name: Stop local services
+        if: always()
+        run: |
+          docker rm -f tunnel || true
+          supabase stop --no-backup
+
+  qa:
+    name: Test the app
+    # A fork gets no secrets.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Tags and history, to tell what changed since the last App Store version.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the tools
+        run: npm install --global --no-fund --no-audit agent-device@0.22.21 @anthropic-ai/claude-code@2.1.358
+      - name: Start the simulator
+        id: simulator
+        run: |
+          device_id="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("SimRuntime.iOS")) | .key as $runtime | .value[] | select(.name | startswith("iPhone 17")) | {$runtime, udid}] | sort_by(.runtime) | last.udid // empty')"
+          [[ -n $device_id ]] || { echo "No iPhone 17 simulator on this runner" >&2; exit 1; }
+          echo "device_id=$device_id" >> "$GITHUB_OUTPUT"
+          nohup xcrun simctl bootstatus "$device_id" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+      - name: Cache Swift packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .spm
+          key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: Build
+        run: |
+          xcodebuild build \
+            -project Loam.xcodeproj \
+            -scheme Loam \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -clonedSourcePackagesDirPath .spm \
+            -skipPackagePluginValidation \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            "LOAM_TEST_JULIA_USER_ID=$SAMPLE_JULIA_ID" "LOAM_TEST_JULIA_EMAIL=$SAMPLE_JULIA_EMAIL" "LOAM_TEST_JULIA_PASSWORD=$SAMPLE_JULIA_PASSWORD" \
+            "LOAM_TEST_PHILIP_USER_ID=$SAMPLE_PHILIP_ID" "LOAM_TEST_PHILIP_EMAIL=$SAMPLE_PHILIP_EMAIL" "LOAM_TEST_PHILIP_PASSWORD=$SAMPLE_PHILIP_PASSWORD" \
+            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Wait for the backend
+        id: backend
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/backend"
+          for _ in $(seq 120); do
+            gh run download "$GITHUB_RUN_ID" --name "backend-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/backend" 2>/dev/null && break
+            backend="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "Backend")][0].conclusion // ""' || true)"
+            [[ -n $backend ]] && { echo "The Backend job ended ($backend) without sharing its address" >&2; exit 1; }
+            sleep 5
+          done
+          anon_key="$(jq -r .anon_key "$RUNNER_TEMP/backend/backend.json")"
+          while read -r url; do
+            if scripts/screenshots/check-backend.sh "$url" "$anon_key"; then
+              printf 'url=%s\nanon_key=%s\n' "$url" "$anon_key" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done < <(jq -r '.urls[]' "$RUNNER_TEMP/backend/backend.json")
+          echo "None of the backend's tunnels answers" >&2
+          exit 1
+      # The address is only known now. It goes into the built app, so every start of it finds the backend.
+      - name: Install the app
+        id: app
+        env:
+          UDID: ${{ steps.simulator.outputs.device_id }}
+          URL: ${{ steps.backend.outputs.url }}
+          ANON_KEY: ${{ steps.backend.outputs.anon_key }}
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Loam.app"
+          for pair in "SUPABASE_URL=$URL" "LOAM_TEST_SUPABASE_URL=$URL" "SUPABASE_ANON_KEY=$ANON_KEY"; do
+            plutil -replace "${pair%%=*}" -string "${pair#*=}" "$app/Info.plist"
+          done
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$app"
+          echo "bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" >> "$GITHUB_OUTPUT"
+          agent-device prepare ios-runner --platform ios --udid "$UDID" --timeout 600000
+      - name: Test the app
+        timeout-minutes: 40
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          AGENT_DEVICE_NO_UPDATE_NOTIFIER: 1
+          UDID: ${{ steps.simulator.outputs.device_id }}
+          BUNDLE: ${{ steps.app.outputs.bundle }}
+        run: |
+          [[ -n $CLAUDE_CODE_OAUTH_TOKEN ]] || { echo "Set the CLAUDE_CODE_OAUTH_TOKEN secret: claude setup-token, then gh secret set CLAUDE_CODE_OAUTH_TOKEN" >&2; exit 1; }
+          scripts/qa/run.sh "$UDID" "$BUNDLE" "$RUNNER_TEMP/qa"
+      # Also after a run that was cut off: the report is written as the testing goes.
+      - name: Keep the screenshots
+        id: shots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qa-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/qa/report.md
+            ${{ runner.temp }}/qa/shots
+          retention-days: 30
+          if-no-files-found: ignore
+      - name: Show the report
+        if: ${{ !cancelled() }}
+        env:
+          SHOTS: ${{ steps.shots.outputs.artifact-url }}
+        run: |
+          report="$RUNNER_TEMP/qa/report.md"
+          [[ -s $report ]] || { echo "No report"; exit 0; }
+          { echo "# QA: $GITHUB_REF_NAME"; echo; cat "$report"; [[ -z $SHOTS ]] || printf '\n[Zrzuty ekranu](%s)\n' "$SHOTS"; } | tee -a "$GITHUB_STEP_SUMMARY"
