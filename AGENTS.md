@@ -23,7 +23,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 
 - Name every branch `kz/<short-feature-name>`, also when the agent's tool suggests another prefix.
 - Put work on such a branch and open a PR. Push to `main` only when asked to push to `main`.
-- Push changes to the PR right away. Label every PR you open with your agent's label (`Claude`, `Codex`, `Cursor`).
+- Push changes to the PR right away.
 - A UI PR includes simulator screenshots taken by CI (the `pr-screenshots` skill).
 - Before a rebase or similar push on a PR whose screenshots the owner already accepted, remove the `screenshots` label.
 
