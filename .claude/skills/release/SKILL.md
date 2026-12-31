@@ -32,13 +32,14 @@ Always go through the script. Never create rc/v tags, release branches or versio
 
 - **Confirm with the user before `cut`, `ship`, or `pick` onto a release branch.** `cut` pushes a release branch and `ship` a tag and public release. `hotfix` and `pick` onto a `patch/*` branch don't deploy, but `pick` onto a `release/*` branch migrates production, so confirm that too. A release branch push migrates production immediately, and there is no approval gate.
 - **Fixes land on `main` first**, through a PR, then go onto the release branch with `pick`. Never commit a fix only on a release branch, and never merge a release branch back into `main`.
-- **Migrations must be backward compatible.** Production migrates before Apple approves the build, while the current App Store version still runs against it. Add columns, tables and functions in one release; remove the old ones in a later release. Flag any migration that drops, renames or tightens something the shipped app uses.
+- **Migrations must be backward compatible.** Production migrates before Apple approves the build, while the current App Store version still runs against it. Add columns, tables and functions in one release; remove the old ones in a later release. Flag any migration that drops, renames or tightens something the shipped app uses. CI checks this against the last three `v*` tags (`released-apps` in the `Supabase migrations` workflow); something a version names but never uses goes in `supabase/released-app-exceptions.txt`.
+- **Before `cut`, check the rc tag's End-to-end run.** It runs the App Store version of the app against the rc's backend: `gh run list --workflow End-to-end --event push --limit 3`. A version released before the flow existed (1.2.4 and older) is skipped with a notice. To repeat it: `gh workflow run e2e.yml --ref <rc tag> -f app=<v tag>`.
 - `MARKETING_VERSION` on `main` is provisional (the next minor). The released version is fixed at `cut` and must match the version in App Store Connect. The user creates that version in App Store Connect; remind them after `cut` and `hotfix`. Xcode Cloud sets the build number.
 - `main` only accepts PRs that pass `verify-database`, `test-functions`, `Build & Test`, `swiftlint` and `localizations`. Merge with rebase to keep atomic commits.
 
 ## Typical flows
 
-**New release:** `rc` until TestFlight looks good → confirm → `cut` → wait for the production deploy run and the Xcode Cloud build → the user submits for review → after approval, confirm → `ship`.
+**New release:** `rc` until TestFlight looks good and its End-to-end run passed → confirm → `cut` → wait for the production deploy run and the Xcode Cloud build → the user submits for review → after approval, confirm → `ship`.
 
 **Rejected by Apple:** fix via PR to `main` → merge → confirm → `pick <sha>` → the user submits the new build.
 
