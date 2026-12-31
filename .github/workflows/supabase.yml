@@ -49,7 +49,7 @@ jobs:
           # No base, or one that isn't an ancestor (a force push), counts as changed.
           if [[ -z $BASE ]] || ! git merge-base --is-ancestor "$BASE" HEAD 2>/dev/null \
             || git diff --name-only "$BASE"...HEAD \
-              | grep -qE '^(supabase/|\.github/workflows/supabase\.yml$|\.github/actions/setup-supabase/)'; then
+              | grep -qE '^(supabase/|\.github/workflows/supabase\.yml$|\.github/actions/setup-supabase/|scripts/check-released-apps\.py$|scripts/tests/)'; then
             echo backend=true >> "$GITHUB_OUTPUT"
           else
             echo backend=false >> "$GITHUB_OUTPUT"
@@ -112,6 +112,46 @@ jobs:
         if: always()
         run: supabase stop --no-backup
 
+  # Production migrates while people still run older versions, so what the last three releases use must survive.
+  released-apps:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.backend == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fail if the changes job didn't pass
+        if: needs.changes.result != 'success'
+        run: exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-supabase
+      - name: Test the check itself
+        run: python3 scripts/tests/test_check_released_apps.py
+      - name: Pin the Postgres image
+        run: mkdir -p supabase/.temp && printf 17.6.1.166 > supabase/.temp/postgres-version
+      - name: Build this branch's database
+        run: |
+          supabase start -x studio,logflare,vector,imgproxy,mailpit,edge-runtime,realtime,postgres-meta
+          scripts/check-released-apps.py snapshot "$RUNNER_TEMP/now.json"
+      - name: Compare it with the released versions
+        run: |
+          status=0
+          tags="$(git tag --list 'v*' --sort=-version:refname | head -n 3)"
+          [[ -n $tags ]] || { echo "No released versions to check against" >&2; exit 1; }
+          for tag in $tags; do
+            # Exactly the migrations that version shipped with, on a clean database.
+            rm -rf supabase/migrations
+            git checkout --quiet "$tag" -- supabase/migrations
+            supabase db reset --local --no-seed > "$RUNNER_TEMP/reset.log" 2>&1 || { cat "$RUNNER_TEMP/reset.log"; exit 1; }
+            scripts/check-released-apps.py snapshot "$RUNNER_TEMP/$tag.json"
+            scripts/check-released-apps.py compare "$tag" "$RUNNER_TEMP/$tag.json" "$RUNNER_TEMP/now.json" || status=1
+          done
+          exit "$status"
+      - name: Stop local services
+        if: always()
+        run: supabase stop --no-backup
+
   # Runs and fails when changes did, for the same reason as verify-database.
   test-functions:
     needs: changes
@@ -137,7 +177,7 @@ jobs:
   # main deploys staging. A release branch deploys production before its App Store build
   # goes to review, so the reviewed build already talks to the migrated backend.
   deploy:
-    needs: [verify-database, test-functions]
+    needs: [verify-database, test-functions, released-apps]
     # A manual run from any other branch would otherwise fall through to production.
     if: github.event_name != 'pull_request' && (github.ref_name == 'main' || startsWith(github.ref_name, 'release/'))
     runs-on: ubuntu-latest
