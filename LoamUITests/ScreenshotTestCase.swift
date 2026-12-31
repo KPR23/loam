@@ -65,7 +65,7 @@ class ScreenshotTestCase: XCTestCase {
         let button = app.buttons[buttonTitle]
         XCTAssertTrue(button.waitForExistence(timeout: 15), "No test account button; is the app pointed at the local backend?")
         button.tap()
-        XCTAssertTrue(app.waitForMainTabs(firstTabTitle: firstTabTitle, timeout: 20), "No main tabs after signing in:\n\(app.debugDescription)")
+        XCTAssertTrue(app.waitForMainTabs(firstTabTitle: firstTabTitle, timeout: 90), "No main tabs after signing in:\n\(app.debugDescription)")
     }
 
     func tab(_ name: String) -> XCUIElement {

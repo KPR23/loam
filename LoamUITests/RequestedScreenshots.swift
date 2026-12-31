@@ -531,7 +531,15 @@ enum RequestedScreens {
                 add.tap()
                 let item = test.app.textFields["Item"].firstMatch
                 XCTAssertTrue(item.waitForExistence(timeout: 5), "The item sheet didn't open")
-                test.settle(1)
+                for second in 1...6 {
+                    test.settle(1)
+                    let focused = item.value(forKey: "hasKeyboardFocus") as? Bool ?? false
+                    print("hang-error-trace items-new \(name) \(second)s focus \(focused) keyboard \(test.app.keyboards.count)")
+                }
+                let heads = ((try? String(contentsOfFile: "/tmp/loam-rebuild.txt", encoding: .utf8)) ?? "none").split(separator: "\n").filter { $0.hasPrefix("#") }
+                print("hang-error-trace items-new rebuilds \(heads.suffix(10).joined(separator: "; "))")
+                try test.capture("items-new-focus-\(name)")
+                if item.value(forKey: "hasKeyboardFocus") as? Bool != true { item.tap(); test.settle(1) }
                 item.typeText("\(name)\n")
                 test.settle(1)
                 test.app.textFields["Amount"].firstMatch.typeText(amount)
