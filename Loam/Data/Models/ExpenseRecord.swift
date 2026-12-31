@@ -369,6 +369,42 @@ enum WalletCorrectionField: String, Sendable {
     case category
 }
 
+/// What Apple Intelligence changed on an Apple Pay expense.
+enum WalletCorrection: Sendable {
+    case merchant(WalletTitleCorrection)
+    case category(WalletCategoryCorrection, to: SpendCategory)
+}
+
+extension ExpenseRecord {
+    /// Applies the correction while the field still holds what it replaced, and says whether it did.
+    @discardableResult
+    mutating func apply(_ correction: WalletCorrection) -> Bool {
+        switch correction {
+        case let .merchant(change):
+            guard merchant == change.previousTitle else { return false }
+            merchant = change.correctedTitle
+            merchantCorrectedByAI = change.usedAppleIntelligence
+            walletTitleCorrection = change
+            updatedAt = change.occurredAt
+        case let .category(change, category):
+            guard spendCategory.id == change.previousCategoryId else { return false }
+            spendCategory = category
+            categoryCorrectedByAI = change.usedAppleIntelligence
+            walletCategoryCorrection = change
+            updatedAt = change.occurredAt
+        }
+        version = (version ?? 1) + 1
+        aiCorrectionCount = (aiCorrectionCount ?? 0) + 1
+        return true
+    }
+
+    func validate() throws {
+        guard shares.reduce(0, { $0 + $1.amountMinor }) == amountMinor else { throw ExpenseRepositoryError.invalidShares }
+        guard items.allSatisfy({ $0.amountMinor >= 0 }),
+              items.reduce(0, { $0 + $1.amountMinor }) <= amountMinor else { throw ExpenseRepositoryError.invalidItems }
+    }
+}
+
 extension SpendCategory {
     /// How the history names a category: a built-in's key, or a custom category's own name.
     var activityLabel: String {

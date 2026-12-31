@@ -112,15 +112,8 @@ struct SplitExpenseSheet: View {
         defer { isSaving = false }
 
         do {
-            try await expenseStore.applySplit(
-                to: expense.id,
-                userId: myUserId,
-                paidBy: draft.payer(myUserId: myUserId),
-                partnerUserIds: draft.partnerIds.sorted { $0.uuidString < $1.uuidString },
-                calculatedShares: draft.shares(totalMinor: expense.amountMinor, myUserId: myUserId),
-                items: draft.savedItems(myUserId: myUserId),
-                undoable: true
-            )
+            let split = draft.expenseSplit(totalMinor: expense.amountMinor, myUserId: myUserId)
+            try await expenseStore.update(expense.id, .split(split, items: draft.savedItems(myUserId: myUserId)), userId: myUserId, undoable: true)
             LoamFeedback.success()
             dismiss()
         } catch {

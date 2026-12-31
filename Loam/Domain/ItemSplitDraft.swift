@@ -169,6 +169,11 @@ struct ItemSplitDraft: Equatable, Sendable {
         return ItemSplit.sanitized(items.filter { !Self.isBlank($0) }, participants: participants(myUserId: myUserId, creatorId: creatorId))
     }
 
+    func expenseSplit(totalMinor: Int, myUserId: UUID) -> ExpenseDraft.Split {
+        guard isSplit else { return .personal }
+        return .shared(paidBy: payer(myUserId: myUserId), shares: shares(totalMinor: totalMinor, myUserId: myUserId))
+    }
+
     /// Why the split can't be saved, if it can't.
     func validationError(totalMinor: Int, requiresPartner: Bool = false, myUserId: UUID? = nil, creatorId: UUID? = nil) -> String? {
         if !isSplit, requiresPartner { return String(localized: "Select at least one person to split with.") }

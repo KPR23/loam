@@ -6,9 +6,9 @@ import Foundation
 actor SlowExpenseRepository: ExpenseRepository {
     enum Method: String, CaseIterable {
         case fetchMonth, fetchByIds, search, fetchPendingAcceptance, create, createRecurring, updateRule
-        case fetchRules, fetchRule, fetchLatestRecurring, hasExpense, createOccurrence, materialize, update
-        case markRefunded, correctMerchant, correctCategory, revert, delete, deleteAll, deleteFuture
-        case respondToShare, setShareCategory, fetchProposals, createProposal, respondToProposal, fetchTrust, addTrust
+        case fetchRules, fetchRule, fetchLatestRecurring, materialize, update
+        case markRefunded, correctWallet, revert, delete, deleteAll, deleteFuture
+        case respondToShare, setShareCategory, fetchProposals, createProposal, respondToProposal
     }
 
     private let wrapped = LocalExpenseRepository()
@@ -21,6 +21,21 @@ actor SlowExpenseRepository: ExpenseRepository {
     private var fixedMonth: [ExpenseRecord]?
     private(set) var calls: [String] = []
     private var startedAt = ContinuousClock.now
+    /// Stand in for the server's answer, so a test can count the calls, order them and make them fail.
+    /// `monthHandler` answers for the current month only: the store also reads the previous one, to compare.
+    private var monthHandler: (@MainActor () async throws -> [ExpenseRecord])?
+    private var generationHandler: (@MainActor () async throws -> Int)?
+    private var rulesHandler: (@MainActor () async throws -> [RecurringRuleRecord])?
+
+    func answer(
+        month: (@MainActor () async throws -> [ExpenseRecord])? = nil,
+        generation: (@MainActor () async throws -> Int)? = nil,
+        rules: (@MainActor () async throws -> [RecurringRuleRecord])? = nil
+    ) {
+        monthHandler = month
+        generationHandler = generation
+        rulesHandler = rules
+    }
 
     func configure(
         latency: Duration = .zero,
@@ -46,12 +61,12 @@ actor SlowExpenseRepository: ExpenseRepository {
         if failing.contains(method) { throw URLError(.networkConnectionLost) }
     }
 
-    private func answer<Value>(_ method: Method, _ value: Value) throws -> Value {
+    private func answer(_ method: Method) throws {
         if droppingAnswer.contains(method) { throw URLError(.networkConnectionLost) }
-        return value
     }
 
     func fetchExpenses(for userId: UUID, in period: DatePeriod) async throws -> [ExpenseRecord] {
+        if let monthHandler, period.contains(Date()) { return try await monthHandler() }
         // Read when asked, answered later, so an answer can be older than a write made meanwhile.
         let rows: [ExpenseRecord]
         if let fixedMonth {
@@ -78,25 +93,28 @@ actor SlowExpenseRepository: ExpenseRepository {
         return try await wrapped.fetchPendingAcceptance(for: userId)
     }
 
-    func create(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
+    func create(_ expense: ExpenseRecord) async throws {
         try await wait(.create)
         // The server refuses an id it already has; demo storage would save it twice.
         if try await !wrapped.fetchExpenses(ids: [expense.id]).isEmpty { throw ExpenseRepositoryError.conflict }
-        return try answer(.create, try await wrapped.create(expense))
+        try await wrapped.create(expense)
+        try answer(.create)
     }
 
-    func createRecurringExpense(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws -> ExpenseRecord {
+    func createRecurringExpense(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws {
         try await wait(.createRecurring)
-        return try answer(.createRecurring, try await wrapped.createRecurringExpense(expense, rule: rule))
+        try await wrapped.createRecurringExpense(expense, rule: rule)
+        try answer(.createRecurring)
     }
 
-    func updateRecurringRule(_ rule: RecurringRuleRecord) async throws -> RecurringRuleRecord {
+    func updateRecurringRule(_ rule: RecurringRuleRecord) async throws {
         try await wait(.updateRule)
-        return try await wrapped.updateRecurringRule(rule)
+        try await wrapped.updateRecurringRule(rule)
     }
 
     func fetchActiveRecurringRules(for userId: UUID) async throws -> [RecurringRuleRecord] {
         try await wait(.fetchRules)
+        if let rulesHandler { return try await rulesHandler() }
         return try await wrapped.fetchActiveRecurringRules(for: userId)
     }
 
@@ -110,40 +128,26 @@ actor SlowExpenseRepository: ExpenseRepository {
         return try await wrapped.fetchLatestRecurringExpense(recurringId: recurringId, through: day, for: userId)
     }
 
-    func hasExpense(recurringId: UUID, spentAt: Date) async throws -> Bool {
-        try await wait(.hasExpense)
-        return try await wrapped.hasExpense(recurringId: recurringId, spentAt: spentAt)
-    }
-
-    func createRecurringOccurrence(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
-        try await wait(.createOccurrence)
-        return try await wrapped.createRecurringOccurrence(expense)
-    }
-
     /// The server generates them, so there is nothing for the device to do.
-    func materializeRecurringRules(through date: Date) async throws -> Int? {
+    func materializeRecurringRules(for _: UUID, through _: Date) async throws -> Int {
         try await wait(.materialize)
-        return 0
+        return try await generationHandler?() ?? 0
     }
 
-    func update(_ expense: ExpenseRecord) async throws -> ExpenseRecord {
+    func update(_ expense: ExpenseRecord) async throws {
         try await wait(.update)
-        return try answer(.update, try await wrapped.update(expense))
+        try await wrapped.update(expense)
+        try answer(.update)
     }
 
-    func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws -> ExpenseRecord {
+    func markRefunded(id: UUID, refunded: Bool, expectedVersion: Int) async throws {
         try await wait(.markRefunded)
-        return try await wrapped.markRefunded(id: id, refunded: refunded, expectedVersion: expectedVersion)
+        try await wrapped.markRefunded(id: id, refunded: refunded, expectedVersion: expectedVersion)
     }
 
-    func correctWalletMerchant(id: UUID, userId: UUID, correction: WalletTitleCorrection) async throws -> Bool {
-        try await wait(.correctMerchant)
-        return try await wrapped.correctWalletMerchant(id: id, userId: userId, correction: correction)
-    }
-
-    func correctWalletCategory(id: UUID, userId: UUID, correction: WalletCategoryCorrection) async throws -> Bool {
-        try await wait(.correctCategory)
-        return try await wrapped.correctWalletCategory(id: id, userId: userId, correction: correction)
+    func correctWallet(id: UUID, userId: UUID, correction: WalletCorrection) async throws -> Bool {
+        try await wait(.correctWallet)
+        return try await wrapped.correctWallet(id: id, userId: userId, correction: correction)
     }
 
     func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async throws -> Bool {
@@ -183,23 +187,13 @@ actor SlowExpenseRepository: ExpenseRepository {
         return try await wrapped.fetchPendingProposals(for: userId)
     }
 
-    func createEditProposal(_ proposal: ExpenseEditProposal, expenseId: UUID) async throws -> ExpenseEditProposal {
+    func createEditProposal(_ proposal: ExpenseEditProposal) async throws {
         try await wait(.createProposal)
-        return try await wrapped.createEditProposal(proposal, expenseId: expenseId)
+        try await wrapped.createEditProposal(proposal)
     }
 
     func respondToProposal(proposalId: UUID, accept: Bool) async throws {
         try await wait(.respondToProposal)
         try await wrapped.respondToProposal(proposalId: proposalId, accept: accept)
-    }
-
-    func fetchTrustedUserIds(for userId: UUID) async throws -> Set<UUID> {
-        try await wait(.fetchTrust)
-        return try await wrapped.fetchTrustedUserIds(for: userId)
-    }
-
-    func addTrust(for userId: UUID, trustedUserId: UUID) async throws {
-        try await wait(.addTrust)
-        try await wrapped.addTrust(for: userId, trustedUserId: trustedUserId)
     }
 }

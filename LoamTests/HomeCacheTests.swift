@@ -185,7 +185,7 @@ final class HomeCacheTests: SlowStoreTestCase {
             spentAt: shared.spentAt, paidBy: me, shares: shared.shares, items: nil,
             message: nil, clearsCustomCategory: false
         )
-        _ = try await repository.createEditProposal(proposal, expenseId: shared.id)
+        try await repository.createEditProposal(proposal)
         await makeStore().refresh(userId: me)
 
         await repository.configure(failing: [.fetchProposals])
@@ -232,7 +232,7 @@ final class HomeCacheTests: SlowStoreTestCase {
             spentAt: shared.spentAt, paidBy: me, shares: shared.shares, items: nil,
             message: nil, clearsCustomCategory: false
         )
-        _ = try await repository.createEditProposal(proposal, expenseId: shared.id)
+        try await repository.createEditProposal(proposal)
         let store = await makeStore()
         await store.refresh(userId: me)
         XCTAssertEqual(store.incomingProposals(for: me).count, 1)

@@ -163,16 +163,16 @@ final class WalletPaymentTests: LocalStorageTestCase {
 
         var manualEdit = try XCTUnwrap(saved)
         manualEdit.note = "Bought a gift"
-        manualEdit = try await repository.update(manualEdit)
+        manualEdit = try await repository.updating(manualEdit)
         XCTAssertEqual(manualEdit.merchantCorrectedByAI, true)
         manualEdit.title = "Gift"
-        let titled = try await repository.update(manualEdit)
+        let titled = try await repository.updating(manualEdit)
         XCTAssertEqual(titled.merchantCorrectedByAI, true)
         XCTAssertFalse(titled.displayTitleCorrectedByAI)
         XCTAssertEqual(titled.merchantSubtitle, "Corner Books")
         manualEdit = titled
         manualEdit.merchant = "Corner Bookshop"
-        let renamed = try await repository.update(manualEdit)
+        let renamed = try await repository.updating(manualEdit)
         XCTAssertNotEqual(renamed.merchantCorrectedByAI, true)
         let historyAfterEditing = try await ActivityStore().history(forExpense: id, userId: me)
         XCTAssertEqual(historyAfterEditing.first?.usedAppleIntelligence, true)

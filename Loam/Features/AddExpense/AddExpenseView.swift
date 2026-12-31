@@ -678,61 +678,19 @@ struct AddExpenseView: View {
             recurring = nil
         }
 
-        let items = split.savedItems(myUserId: userId)
-        if isSplit {
-            try await expenseStore.addSplit(
-                amountMinor: money.amountMinor,
-                currency: currencyCode,
-                category: category.builtInCategory,
-                customCategory: category.customCategory,
-                title: ExpenseName.trimmed(title),
-                merchant: ExpenseName.trimmed(merchant),
-                note: note,
-                location: location,
-                spentAt: spentAt,
-                userId: userId,
-                paidBy: split.payer(myUserId: userId),
-                partnerUserIds: split.partnerIds.sorted { $0.uuidString < $1.uuidString },
-                calculatedShares: split.shares(totalMinor: money.amountMinor, myUserId: userId),
-                items: items,
-                recurring: recurring
-            )
-        } else {
-            try await expenseStore.addPersonal(
-                amountMinor: money.amountMinor,
-                currency: currencyCode,
-                category: category.builtInCategory,
-                customCategory: category.customCategory,
-                title: ExpenseName.trimmed(title),
-                merchant: ExpenseName.trimmed(merchant),
-                note: note,
-                location: location,
-                spentAt: spentAt,
-                userId: userId,
-                items: items,
-                recurring: recurring
-            )
-        }
+        try await expenseStore.add(draft(money: money, userId: userId), userId: userId, recurring: recurring)
     }
 
     private func saveEdit(expense: ExpenseRecord, money: Money, userId: UUID) async throws {
-        try await expenseStore.update(
-            expenseId: expense.id,
-            amountMinor: money.amountMinor,
-            currency: money.currencyCode,
-            category: category.builtInCategory,
-            customCategory: category.customCategory,
-            title: ExpenseName.trimmed(title),
-            merchant: ExpenseName.trimmed(merchant),
-            note: note,
-            location: location,
-            spentAt: spentAt,
-            userId: userId,
-            paidBy: split.isSplit ? split.payer(myUserId: userId) : userId,
-            partnerUserIds: split.partnerIds.sorted { $0.uuidString < $1.uuidString },
-            calculatedShares: split.isSplit ? split.shares(totalMinor: money.amountMinor, myUserId: userId) : nil,
-            items: split.savedItems(myUserId: userId),
-            undoable: true
+        try await expenseStore.update(expense.id, .details(draft(money: money, userId: userId)), userId: userId, undoable: true)
+    }
+
+    private func draft(money: Money, userId: UUID) -> ExpenseDraft {
+        ExpenseDraft(
+            amountMinor: money.amountMinor, currency: money.currencyCode, category: category,
+            title: title, merchant: merchant, note: note, location: location, spentAt: spentAt,
+            split: split.expenseSplit(totalMinor: money.amountMinor, myUserId: userId),
+            items: split.savedItems(myUserId: userId)
         )
     }
 

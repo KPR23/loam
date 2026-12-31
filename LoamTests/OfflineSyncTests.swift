@@ -146,12 +146,14 @@ final class OfflineSyncTests: LocalStorageTestCase {
         try await store.addPersonal(amountMinor: 900, category: .groceries, title: "Lidl", note: nil, spentAt: Date(), userId: me, reloads: false)
         var fetches = 0
         var failsNext = false
-        store.activeRulesLookup = { _ in
+        let slow = SlowExpenseRepository()
+        await slow.answer(rules: {
             fetches += 1
             guard failsNext else { return [] }
             failsNext = false
             throw ExpenseRepositoryError.notFound
-        }
+        })
+        sync.makeExpenseRepository = { slow }
 
         await store.refreshOnForeground(userId: me) { me }
         XCTAssertEqual(fetches, 1, "The reload of a changed month also covers the reminders")
@@ -310,7 +312,7 @@ final class OfflineSyncTests: LocalStorageTestCase {
             ExpenseShareRecord(userId: partner, amountMinor: 500),
             ExpenseShareRecord(userId: me, amountMinor: 500, status: .pending)
         ])
-        expense = try await repository.create(expense)
+        expense = try await repository.creating(expense)
         let store = makeStore()
         await store.refresh(userId: me)
         online = false
@@ -339,7 +341,7 @@ final class OfflineSyncTests: LocalStorageTestCase {
             ExpenseShareRecord(userId: partner, amountMinor: 500),
             ExpenseShareRecord(userId: me, amountMinor: 500, status: .pending)
         ])
-        expense = try await repository.create(expense)
+        expense = try await repository.creating(expense)
         let store = makeStore()
         await store.refresh(userId: me)
         online = false
@@ -365,7 +367,9 @@ final class OfflineSyncTests: LocalStorageTestCase {
         online = false
 
         do {
-            try await store.proposeEdit(for: expense, userId: me, amountMinor: 1200, category: .dining, note: nil, spentAt: Date(), paidBy: partner, shares: expense.shares, message: nil)
+            try await store.proposeEdit(ExpenseEditProposal(
+                expenseId: expense.id, proposedBy: me, amountMinor: 1200, category: .dining, spentAt: Date(), paidBy: partner, shares: expense.shares
+            ), for: expense, userId: me)
             XCTFail("Expected an offline error")
         } catch {
             XCTAssertEqual(error.localizedDescription, OfflineError.requiresConnection.localizedDescription)
@@ -378,14 +382,18 @@ final class OfflineSyncTests: LocalStorageTestCase {
         online = false
         let settlement = Settlement(netMinor: -39_350, balances: [Money(amountMinor: -10_000, currencyCode: "EUR"), Money(amountMinor: 5_000)])
 
-        try await store.settle(settlement, with: partner, isReceived: false, amountMinor: 39_400, currencyCode: "PLN", note: nil, paidAt: Date(), userId: me)
+        try await store.record(PendingRepayment(
+                personId: partner, isReceived: false, amountMinor: 39_400, currencyCode: "PLN", paidAt: Date(), settlement: settlement
+            ), userId: me)
 
         guard case let .repayment(repayment) = try XCTUnwrap(sync.changes.first).change else { return XCTFail("Expected a repayment") }
         XCTAssertEqual(repayment.settlement, settlement)
         XCTAssertEqual(try JSONDecoder().decode(PendingRepayment.self, from: JSONEncoder().encode(repayment)), repayment)
 
         do {
-            try await store.settle(settlement, with: partner, isReceived: false, amountMinor: 100, currencyCode: "PLN", note: nil, paidAt: Date(), userId: me)
+            try await store.record(PendingRepayment(
+                personId: partner, isReceived: false, amountMinor: 100, currencyCode: "PLN", paidAt: Date(), settlement: settlement
+            ), userId: me)
             XCTFail("A second settlement of the same balances would be refused once online")
         } catch BalanceRepositoryError.earlierRepaymentWaiting {}
         XCTAssertEqual(sync.changes.count, 1)
@@ -398,7 +406,9 @@ final class OfflineSyncTests: LocalStorageTestCase {
         let settlement = Settlement(netMinor: -40_000, balances: [Money(amountMinor: -10_000, currencyCode: "EUR")])
 
         do {
-            try await store.settle(settlement, with: partner, isReceived: false, amountMinor: 1, currencyCode: "PLN", note: nil, paidAt: Date(), userId: me)
+            try await store.record(PendingRepayment(
+                personId: partner, isReceived: false, amountMinor: 1, currencyCode: "PLN", paidAt: Date(), settlement: settlement
+            ), userId: me)
             XCTFail("One grosz changes nothing in euros")
         } catch BalanceRepositoryError.paymentTooSmall {}
         XCTAssertTrue(sync.changes.isEmpty)
@@ -409,7 +419,9 @@ final class OfflineSyncTests: LocalStorageTestCase {
         store.sync = sync
         online = false
 
-        try await store.repay(to: partner, amountMinor: 500, currencyCode: "PLN", note: "Pizza", paidAt: Date(), userId: me)
+        try await store.record(PendingRepayment(
+            personId: partner, isReceived: false, amountMinor: 500, currencyCode: "PLN", note: "Pizza", paidAt: Date()
+        ), userId: me)
 
         guard case let .repayment(repayment) = try XCTUnwrap(sync.changes.first).change else { return XCTFail("Expected a repayment") }
         XCTAssertEqual(repayment.personId, partner)

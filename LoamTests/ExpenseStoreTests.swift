@@ -33,6 +33,15 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         XCTAssertEqual(store.expenses.count, 1)
     }
 
+    /// A store over a repository whose answers the test gives.
+    private func makeStore(_ repository: SlowExpenseRepository) -> ExpenseStore {
+        let store = ExpenseStore()
+        store.sync = OfflineSync()
+        store.sync.isEnabled = { false }
+        store.sync.makeExpenseRepository = { repository }
+        return store
+    }
+
     /// Lets the fetch running alongside the generation happen first; it never would if the two ran in turn.
     private func waitFor(_ condition: () -> Bool) async {
         for _ in 0..<2000 where !condition() { try? await Task.sleep(for: .milliseconds(1)) }
@@ -40,17 +49,19 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     }
 
     func testRefreshFetchesTheMonthOnceWhenNothingIsDue() async throws {
-        let store = ExpenseStore()
+        let repository = SlowExpenseRepository()
+        let store = makeStore(repository)
         var fetches = 0
-        store.monthFetch = { _, _ in
+        let month: @MainActor () async throws -> [ExpenseRecord] = {
             fetches += 1
             return [personalExpense(700)]
         }
-        store.recurringGeneration = {
+        let generation: @MainActor () async throws -> Int = {
             await self.waitFor { fetches == 1 }
             return 0
         }
 
+        await repository.answer(month: month, generation: generation)
         await store.refresh(userId: me)
 
         XCTAssertEqual(fetches, 1)
@@ -59,17 +70,19 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     }
 
     func testRefreshFetchesAgainWhenARecurringExpenseWasCreated() async throws {
-        let store = ExpenseStore()
+        let repository = SlowExpenseRepository()
+        let store = makeStore(repository)
         var fetches = 0
-        store.monthFetch = { _, _ in
+        let month: @MainActor () async throws -> [ExpenseRecord] = {
             fetches += 1
             return fetches == 1 ? [] : [personalExpense(700)]
         }
-        store.recurringGeneration = {
+        let generation: @MainActor () async throws -> Int = {
             await self.waitFor { fetches == 1 }
             return 1
         }
 
+        await repository.answer(month: month, generation: generation)
         await store.refresh(userId: me)
 
         XCTAssertEqual(fetches, 2)
@@ -77,16 +90,17 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     }
 
     func testRefreshFetchesAgainWhenAnotherGenerationOverlaps() async throws {
-        let store = ExpenseStore()
+        let repository = SlowExpenseRepository()
+        let store = makeStore(repository)
         var fetches = 0
         var committed = false
-        store.monthFetch = { _, _ in
+        let month: @MainActor () async throws -> [ExpenseRecord] = {
             fetches += 1
             return committed ? [personalExpense(700)] : []
         }
         var generations = 0
         var finishFirst: CheckedContinuation<Void, Never>?
-        store.recurringGeneration = {
+        let generation: @MainActor () async throws -> Int = {
             generations += 1
             if generations == 1 {
                 await withCheckedContinuation { finishFirst = $0 }
@@ -100,6 +114,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
             await self.waitFor { committed }
             return 0
         }
+        await repository.answer(month: month, generation: generation)
         let first = Task { try await store.materializeDueRecurring(userId: self.me) }
         await waitFor { finishFirst != nil }
 
@@ -111,17 +126,19 @@ final class ExpenseStoreTests: LocalStorageTestCase {
     }
 
     func testRefreshReportsAFailedGenerationEvenThoughTheFetchSucceeded() async throws {
-        let store = ExpenseStore()
+        let repository = SlowExpenseRepository()
+        let store = makeStore(repository)
         var fetches = 0
-        store.monthFetch = { _, _ in
+        let month: @MainActor () async throws -> [ExpenseRecord] = {
             fetches += 1
             return [personalExpense(700)]
         }
-        store.recurringGeneration = {
+        let generation: @MainActor () async throws -> Int = {
             await self.waitFor { fetches == 1 }
             throw ExpenseRepositoryError.conflict
         }
 
+        await repository.answer(month: month, generation: generation)
         await store.refresh(userId: me)
 
         XCTAssertEqual(store.lastError, UserFacingError.message(for: ExpenseRepositoryError.conflict))
@@ -160,6 +177,8 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         try await LocalExpenseRepository().addTrust(for: partner, trustedUserId: me)
         let store = ExpenseStore()
         try await store.addSplit(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [partner])
+        // Storage applies the trust, as the server does.
+        await store.refresh(userId: me)
 
         let share = try XCTUnwrap(store.expenses.first?.shareRecord(for: partner))
         XCTAssertEqual(share.status, .accepted)
@@ -297,7 +316,11 @@ final class ExpenseStoreTests: LocalStorageTestCase {
 
         let partnerStore = ExpenseStore()
         await partnerStore.refresh(userId: partner)
-        partnerStore.pendingAcceptanceLookup = { _ in throw URLError(.notConnectedToInternet) }
+        let failing = SlowExpenseRepository()
+        await failing.configure(failing: [.fetchPendingAcceptance])
+        partnerStore.sync = OfflineSync()
+        partnerStore.sync.isEnabled = { false }
+        partnerStore.sync.makeExpenseRepository = { failing }
         let shown = try XCTUnwrap(partnerStore.pendingAcceptanceExpenses.first)
         await partnerStore.respondToShare(expenseId: shown.id, userId: partner, action: .acceptWithTrust)
 
@@ -348,6 +371,38 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         XCTAssertFalse(updated.isShared)
         XCTAssertEqual(updated.paidBy, me)
         XCTAssertEqual(store.summary.totalMine.amountMinor, 1200)
+    }
+
+    func testSplittingKeepsWhatChangedWhileTheSheetWasOpen() async throws {
+        let store = ExpenseStore()
+        try await store.addPersonal(amountMinor: 1000, currency: "PLN", category: .other, merchant: "ZABKA Z123", note: nil, spentAt: Date(), userId: me)
+        let opened = try XCTUnwrap(store.expenses.first)
+        let shares = SplitCalculator.equal(totalMinor: opened.amountMinor, participants: [me, partner], paidByUserId: me)
+        try await store.update(expenseId: opened.id, amountMinor: 1000, category: .groceries, merchant: "Żabka", note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
+
+        try await store.update(opened.id, .split(.shared(paidBy: me, shares: shares), items: []), userId: me)
+
+        let split = try XCTUnwrap(store.expenses.first)
+        XCTAssertTrue(split.isShared)
+        XCTAssertEqual(split.merchant, "Żabka")
+        XCTAssertEqual(split.category, .groceries)
+    }
+
+    func testASplitOfAnAmountThatHasSinceChangedIsRefused() async throws {
+        let store = ExpenseStore()
+        try await store.addPersonal(amountMinor: 1000, currency: "PLN", category: .dining, note: nil, spentAt: Date(), userId: me)
+        let id = try XCTUnwrap(store.expenses.first).id
+        let shares = SplitCalculator.equal(totalMinor: 1000, participants: [me, partner], paidByUserId: me)
+        try await store.update(expenseId: id, amountMinor: 1500, category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [])
+
+        do {
+            try await store.update(id, .split(.shared(paidBy: me, shares: shares), items: []), userId: me, undoable: true)
+            XCTFail("The split brought back the old amount")
+        } catch ExpenseRepositoryError.invalidShares {}
+
+        XCTAssertFalse(store.hasUnsavedChanges)
+        XCTAssertEqual(store.expenses.first?.amountMinor, 1500)
+        XCTAssertEqual(store.expenses.first?.isShared, false)
     }
 
     func testOnlyTheCreatorCanEditDirectly() async throws {
@@ -423,11 +478,12 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         let partnerStore = ExpenseStore()
         await partnerStore.refresh(userId: partner)
         let expense = try XCTUnwrap(partnerStore.expenses.first)
-        try await partnerStore.proposeEdit(
-            for: expense, userId: partner, amountMinor: 800, category: .dining, note: nil, spentAt: expense.spentAt, paidBy: me,
+        try await partnerStore.proposeEdit(ExpenseEditProposal(
+            expenseId: expense.id, proposedBy: partner, baseVersion: expense.version ?? 1,
+            amountMinor: 800, category: .dining, spentAt: expense.spentAt, paidBy: me,
             shares: [ExpenseShareRecord(userId: me, amountMinor: 400), ExpenseShareRecord(userId: partner, amountMinor: 400)],
             message: "Wrong total"
-        )
+        ), for: expense, userId: partner)
 
         await creatorStore.refresh(userId: me)
         let proposal = try XCTUnwrap(creatorStore.incomingProposals(for: me).first)
@@ -530,7 +586,7 @@ final class ExpenseStoreTests: LocalStorageTestCase {
         let store = ExpenseStore()
         await store.loadIfNeeded(userId: me)
         let lastMonth = calendar.date(byAdding: .month, value: -1, to: today)!
-        let created = try await LocalExpenseRepository().create(
+        let created = try await LocalExpenseRepository().creating(
             ExpenseRecord(
                 amountMinor: 400,
                 currency: "PLN",

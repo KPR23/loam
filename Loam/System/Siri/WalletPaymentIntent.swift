@@ -119,18 +119,11 @@ struct LogWalletPaymentIntent: AppIntent {
 
     @MainActor
     static func save(_ payment: WalletPayment, userId: UUID) async throws -> UUID {
-        let id = try await AppServices.shared.expenseStore.addPersonal(
-            amountMinor: payment.money.amountMinor,
-            currency: payment.money.currencyCode,
-            category: payment.category,
-            customCategory: payment.customCategory,
-            merchant: payment.merchant,
-            note: nil,
-            spentAt: payment.paidAt,
-            userId: userId,
-            reloads: false,
-            source: .applePay
+        let draft = ExpenseDraft(
+            amountMinor: payment.money.amountMinor, currency: payment.money.currencyCode, category: payment.spendCategory,
+            merchant: payment.merchant, spentAt: payment.paidAt
         )
+        let id = try await AppServices.shared.expenseStore.add(draft, userId: userId, reloads: false, source: .applePay)
         UnseenApplePayExpenses.remember(id, userId: userId)
         if payment.merchant != nil, !LaunchEnvironment.isAutomatedTest, AppPreferences.smartApplePaySuggestions {
             // Remember first so a lock-screen run that is suspended mid-flight can finish when Loam opens.
@@ -180,7 +173,7 @@ struct LogWalletPaymentIntent: AppIntent {
         guard let picked = answer, picked != payment.spendCategory,
               AppServices.shared.authSession.userId == userId else { return }
         let correction = WalletCategoryCorrection(previous: payment.spendCategory, corrected: picked)
-        await AppServices.shared.expenseStore.correctWalletCategory(id: expenseId, userId: userId, correction: correction, to: picked)
+        await AppServices.shared.expenseStore.correctWallet(id: expenseId, userId: userId, correction: .category(correction, to: picked))
     }
 
     /// Tidies the merchant name of a saved payment, once, while nobody has changed it. A try in the
@@ -221,7 +214,7 @@ struct LogWalletPaymentIntent: AppIntent {
         }
         // Offline, the name stays pending and is sent the next time Loam opens.
         PendingWalletMerchantCorrection.remember(payment, expenseId: expenseId, userId: userId, found: correction)
-        if await AppServices.shared.expenseStore.correctWalletMerchant(id: expenseId, userId: userId, correction: correction) {
+        if await AppServices.shared.expenseStore.correctWallet(id: expenseId, userId: userId, correction: .merchant(correction)) {
             PendingWalletMerchantCorrection.forget(expenseId: expenseId, userId: userId)
         }
     }
