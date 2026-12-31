@@ -70,6 +70,15 @@ jobs:
           unzip -q "$archive" -d "$RUNNER_TEMP/swiftlint"
           chmod +x "$RUNNER_TEMP/swiftlint/swiftlint"
           echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+      # A custom rule that can't run is skipped without failing, so make sure one still finds something.
+      - name: Check that Loam's own rules run
+        if: env.SWIFT_CHANGED == 'true'
+        run: |
+          probe=Loam/Features/LintProbe.swift
+          echo 'import Supabase' > "$probe"
+          found="$(swiftlint lint --quiet "$probe" || true)"
+          rm "$probe"
+          grep -q backend_outside_data <<< "$found" || { echo "The custom rules in .swiftlint.yml didn't run: $found" >&2; exit 1; }
       - name: Lint
         if: env.SWIFT_CHANGED == 'true'
         run: swiftlint lint --strict --reporter github-actions-logging

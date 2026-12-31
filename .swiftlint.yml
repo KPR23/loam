@@ -18,3 +18,40 @@ included:
   - Loam
   - LoamTests
   - LoamUITests
+  - LoamMessages
+
+# Loam's own rules. They match text, so keep each pattern narrow and its message a clear next step.
+# swiftsyntax mode needs no Swift toolchain on the CI runner.
+custom_rules:
+  default_execution_mode: swiftsyntax
+  backend_outside_data:
+    name: Backend outside the data layer
+    message: "Screens and models don't talk to Supabase. Add a method to a store or repository in Loam/Data; to check for a backend, use SupabaseConfig.isConfigured."
+    included: "Loam/(Core|Domain|Features)/.*\\.swift"
+    regex: '\bimport\s+Supabase\b|\bSupabaseClientProvider\b'
+    severity: error
+  tracking_outside_telemetry:
+    name: Tracking SDK outside Telemetry
+    message: "Send events through Telemetry or LoamErrorCapture, so consent and docs/data-collection.md cover them."
+    included: "Loam/.*\\.swift"
+    excluded: "Loam/System/Telemetry/.*\\.swift"
+    regex: '\bimport\s+(PostHog|Sentry)\b|\b(PostHogSDK|SentrySDK)\b'
+    severity: error
+  device_calendar:
+    name: Device calendar
+    message: "Use AppPreferences.calendar, which follows the time zone chosen in Settings."
+    included: "Loam/.*\\.swift"
+    regex: '\bCalendar\.(current|autoupdatingCurrent)\b'
+    severity: error
+  literal_rpc_name:
+    name: RPC name in a variable
+    message: "Write the SQL function's name as a string literal, so a search or a check for what a version calls finds it."
+    included: "(Loam|LoamMessages)/.*\\.swift"
+    regex: '\.rpc\(\s*[^"\s]'
+    severity: error
+  print_in_app:
+    name: Print in the app
+    message: "Remove it, or report a failure through LoamErrorCapture. Printed values can hold names and amounts."
+    included: "(Loam|LoamMessages)/.*\\.swift"
+    regex: '(?<![.\w])(print|debugPrint|dump|NSLog)\('
+    severity: error
