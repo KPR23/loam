@@ -449,7 +449,12 @@ enum RequestedScreens {
             test.settle(1)
         },
         "expense-items-hang": { test in
-            for off in ["", "items", "scan", "add", "perperson", "id"] {
+            test.continueAfterFailure = true
+            for (off, mode) in [("", ""), ("", "windows"), ("", "none"), ("items", ""), ("add,scan", "")] {
+                let name = "\(off.replacingOccurrences(of: ",", with: "-"))\(mode)"
+                test.app.terminate()
+                try? FileManager.default.removeItem(atPath: "/tmp/loam-rebuild.txt")
+                test.app.launchEnvironment["HANG_APPLY"] = mode
                 XCUIDevice.shared.appearance = .light
                 test.shownAppearance = .light
                 try? FileManager.default.removeItem(atPath: "/tmp/loam-hang.txt")
@@ -457,26 +462,29 @@ enum RequestedScreens {
                 test.signIn()
                 test.settle(2)
                 let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Sunday barbecue")).firstMatch
-                _ = row.waitForExistence(timeout: 5)
+                guard row.waitForExistence(timeout: 20) else { print("hang-error-trace [\(name)] NO ROW"); continue }
                 test.scrollClearOfBars(row)
                 row.tap()
                 test.settle(1.5)
                 test.app.swipeUp()
                 test.settle(1)
-                try test.capture("hang-details-\(off)")
+                try? test.capture("hang-details-\(name)")
                 test.chooseExpenseAction(["Edit"])
-                print("hang-error-trace [\(off)] before swipe: \((try? String(contentsOfFile: "/tmp/loam-hang.txt", encoding: .utf8))?.count ?? -1)")
+                print("hang-error-trace [\(name)] before swipe: \((try? String(contentsOfFile: "/tmp/loam-hang.txt", encoding: .utf8))?.count ?? -1)")
                 test.app.swipeUp()
                 test.settle(1)
                 do {
-                    try test.capture("hang-\(off.isEmpty ? "none" : off.replacingOccurrences(of: ",", with: "-"))")
-                    print("hang-error-trace [\(off)] OK")
+                    try test.capture("hang-edit-\(name)")
+                    print("hang-error-trace [\(name)] OK")
                 } catch {
-                    print("hang-error-trace [\(off)] HANGS")
-                    let trace = (try? String(contentsOfFile: "/tmp/loam-hang.txt", encoding: .utf8)) ?? "no file"
-                    if off.isEmpty {
-                        for line in trace.split(separator: "\n").prefix(900) { print("hang-error-trace \(line)") }
-                    }
+                    print("hang-error-trace [\(name)] HANGS")
+                }
+                let rebuilds = (try? String(contentsOfFile: "/tmp/loam-rebuild.txt", encoding: .utf8)) ?? "no file"
+                let heads = rebuilds.split(separator: "\n").filter { $0.hasPrefix("#") }
+                print("hang-error-trace [\(name)] rebuild heads \(heads.suffix(12).joined(separator: "; "))")
+                if name.isEmpty || name == "none" {
+                    let stacks = rebuilds.components(separatedBy: "=====").suffix(5)
+                    for line in stacks.joined(separator: "=====\n").split(separator: "\n") { print("hang-error-trace [\(name)] \(line)") }
                 }
             }
         },

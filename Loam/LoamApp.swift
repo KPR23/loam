@@ -256,7 +256,10 @@ enum UITestAppearance {
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
+                let mode = ProcessInfo.processInfo.environment["HANG_APPLY"] ?? ""
+                if mode == "none" { continue }
                 window.overrideUserInterfaceStyle = style
+                if mode == "windows" { continue }
                 var presented = window.rootViewController?.presentedViewController
                 while let controller = presented {
                     controller.overrideUserInterfaceStyle = style
@@ -275,6 +278,7 @@ enum HangTrace {
 
     static func start() {
         file = open("/tmp/loam-hang.txt", O_WRONLY | O_CREAT | O_TRUNC, 0o666)
+        watchRebuilds()
         let main = pthread_self()
         signal(SIGUSR1) { _ in
             let count = backtrace(HangTrace.frames, 400)
@@ -291,6 +295,34 @@ enum HangTrace {
                     samples += 1
                     pthread_kill(mainThread, SIGUSR1)
                 }
+            }
+        }
+    }
+
+    nonisolated(unsafe) static var rebuilds = 0
+    nonisolated(unsafe) static var rebuildFile: Int32 = -1
+
+    /// Counts requests to rebuild the main menu and writes who asked once they no longer stop.
+    static func watchRebuilds() {
+        rebuildFile = open("/tmp/loam-rebuild.txt", O_WRONLY | O_CREAT | O_TRUNC, 0o666)
+        DispatchQueue.main.async {
+            for name in ["setNeedsRebuild", "_setNeedsRebuild", "setNeedsRevalidate"] {
+                let selector = NSSelectorFromString(name)
+                guard let method = class_getInstanceMethod(type(of: UIMenuSystem.main), selector) else { continue }
+                typealias Original = @convention(c) (AnyObject, Selector) -> Void
+                let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
+                let block: @convention(block) (AnyObject) -> Void = { target in
+                    HangTrace.rebuilds += 1
+                    let count = HangTrace.rebuilds
+                    if count <= 3 || (count > 60 && count <= 66) || count % 2000 == 0 {
+                        let styles = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+                            .map { "\($0.traitCollection.userInterfaceStyle.rawValue)/\($0.overrideUserInterfaceStyle.rawValue)" }.joined(separator: " ")
+                        let text = "#\(count) \(name) styles \(styles)\n" + Thread.callStackSymbols.prefix(45).joined(separator: "\n") + "\n=====\n"
+                        _ = text.withCString { write(HangTrace.rebuildFile, $0, strlen($0)) }
+                    }
+                    original(target, selector)
+                }
+                method_setImplementation(method, imp_implementationWithBlock(block))
             }
         }
     }
