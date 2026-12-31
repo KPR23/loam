@@ -16,6 +16,7 @@ struct MainTabView: View {
     @EnvironmentObject private var activityStore: ActivityStore
     @EnvironmentObject private var pushStore: PushNotificationStore
     @EnvironmentObject private var navigator: AppNavigator
+    @EnvironmentObject private var appLock: AppLock
     @Environment(\.scenePhase) private var scenePhase
     /// Regular on iPad (unless the window is narrow) and on a foldable iPhone's inner screen.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -94,6 +95,9 @@ struct MainTabView: View {
         .task(id: canAskForReview) {
             await askForReviewIfGoodMoment()
         }
+        .task(id: canTellAboutUpdate) {
+            await showAppUpdateIfDue()
+        }
         .task(id: authSession.userId) {
             guard let userId = authSession.userId,
                   !authSession.usesDemoMode,
@@ -170,6 +174,24 @@ struct MainTabView: View {
             return nil
         }
         return update
+    }
+
+    /// Not behind the lock screen, where the toast would time out unseen.
+    private var canTellAboutUpdate: Bool {
+        scenePhase == .active && !appLock.isLocked
+    }
+
+    /// Says the App Store has a newer version, unless another toast is up; then the next visit does.
+    private func showAppUpdateIfDue() async {
+        guard canTellAboutUpdate else { return }
+        if LaunchEnvironment.isUITesting {
+            if LaunchEnvironment.showsAppUpdate { ToastCenter.shared.show(.appUpdate()) }
+            return
+        }
+        let check = AppUpdateCheck()
+        guard await check.isDue(), !Task.isCancelled, canTellAboutUpdate, ToastCenter.shared.current == nil else { return }
+        ToastCenter.shared.show(.appUpdate())
+        check.markSettled()
     }
 
     /// Asks for a rating once a person is back on Home after something went well. The pause lets a

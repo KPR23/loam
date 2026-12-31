@@ -7,7 +7,7 @@ import XCTest
 /// long-press a row) and calls `capture`. It should leave the app on a tab screen again.
 enum RequestedScreens {
     /// Names that run a whole flow of their own instead of one screen, such as `polish`.
-    static let flows = ["polish", "whats-new"]
+    static let flows = ["polish", "whats-new", "app-update"]
 
     /// These screens launch with their own sample data and never need a signed-in session.
     static let standalone: [String: (ScreenshotTestCase) throws -> Void] = [
@@ -772,6 +772,19 @@ final class WhatsNewScreenshots: ScreenshotTestCase {
         try capture("whats-new")
         app.buttons["Continue"].firstMatch.tap()
         settle(1)
+    }
+}
+
+/// The toast about a newer version: `Screenshots: app-update`. UI tests never ask the App Store, so the
+/// app gets `-showAppUpdate` and shows it as Home appears.
+final class AppUpdateScreenshots: ScreenshotTestCase {
+    func testAppUpdate() throws {
+        try XCTSkipUnless(Self.requestedNames.contains("app-update"), "The update toast wasn't requested")
+        app.launchArguments += ["-showAppUpdate"]
+        signIn()
+        let toast = app.staticTexts["A new version of Loam is available."].firstMatch
+        XCTAssertTrue(toast.waitForExistence(timeout: 10), "The update toast is missing")
+        try capture("app-update")
     }
 }
 
