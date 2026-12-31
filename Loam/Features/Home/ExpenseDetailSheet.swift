@@ -27,6 +27,14 @@ struct ExpenseDetailSheet: View {
     @AppStorage(AppPreferences.defaultCurrencyKey) private var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @Environment(\.dismiss) private var dismiss
 
+    /// The height of what the sheet holds, bar included. Nil until it is laid out.
+    @State private var fittedHeight: CGFloat?
+    @State private var fittedSheet = FittedSheet()
+    @State private var hasOpened = false
+    /// Only how the sheet opens; `fittedSheet` sizes it from then on.
+    @State private var openingDetent = PresentationDetent.height(ExpenseDetailSheet.openingHeight)
+    /// How tall the last expense was, a close guess for the next one.
+    private static var openingHeight: CGFloat = 480
     @State private var recurringRule: RecurringRuleRecord?
     @State private var history: [ActivityEvent] = []
     @State private var isReverting = false
@@ -149,8 +157,8 @@ struct ExpenseDetailSheet: View {
         pendingActions == nil && onProposeEdit != nil && !expense.isRefunded
     }
 
-    private var hasOwnerActions: Bool {
-        canEdit || canSplit || onDelete != nil || canProposeEdit || onMarkRefunded != nil
+    private var hasActions: Bool {
+        canEdit || canSplit || canProposeEdit || onMarkRefunded != nil
     }
 
     /// Settlement flip lands on whoever paid the merchant, not necessarily the creator.
@@ -169,10 +177,13 @@ struct ExpenseDetailSheet: View {
         NavigationStack {
             List {
                 Section {
-                    header
-                        .frame(maxWidth: .infinity)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                    VStack(spacing: 24) {
+                        header
+                        actions
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
                 // The header already ends in its own space.
                 .listSectionSpacing(24)
@@ -181,67 +192,7 @@ struct ExpenseDetailSheet: View {
                     statusSection
                 }
 
-                Section {
-                    // A name that is only the category's isn't repeated: the category is under its icon.
-                    if expense.hasCustomTitle {
-                        InfoRow(label: "Title") { alignment in
-                            ExpenseTitleLabel(
-                                title: expense.displayTitle,
-                                showsAI: expense.displayTitleCorrectedByAI,
-                                alignment: alignment
-                            )
-                        }
-                    }
-
-                    if let merchant = expense.hasCustomTitle ? expense.merchantSubtitle : ExpenseName.trimmed(expense.merchant) {
-                        InfoRow(label: "Merchant") { alignment in
-                            ExpenseTitleLabel(
-                                title: merchant,
-                                showsAI: expense.merchantCorrectedByAI == true,
-                                aiAccessibilityLabel: ExpenseTitleLabel.merchantAILabel,
-                                alignment: alignment
-                            )
-                        }
-                    }
-
-                    if FeatureFlags.places, let location = expense.location {
-                        LabeledContent("Location") {
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text(location.name)
-                                if let subtitle = location.displaySubtitle {
-                                    Text(subtitle)
-                                        .font(.caption)
-                                        .foregroundStyle(HomeTheme.secondary)
-                                }
-                            }
-                        }
-                    }
-
-                    InfoRow("Date", value: expense.spentAt.formatted(date: .complete, time: .omitted))
-
-                    if expense.isShared {
-                        InfoRow("Paid by", value: shareLabel(for: expense.paidBy))
-                    }
-
-                    if let note = expense.note, !note.isEmpty {
-                        InfoRow(label: "Note") { _ in
-                            Text(note)
-                        }
-                    }
-                }
-                .listCardRow()
-
-                if let convertedAmount, let exchangeRate {
-                    Section {
-                        InfoRow(
-                            expense.isShared ? "Your share in \(defaultCurrency)" : "In \(defaultCurrency)",
-                            value: "≈ \(MoneyFormatter.string(from: convertedAmount))"
-                        )
-                        InfoRow(expense.spentAt > Date() ? "Today’s rate" : "Rate that day", value: exchangeRate)
-                    }
-                    .monospacedDigit()
-                    .listCardRow()
-                }
+                facts
 
                 if let recurringRule {
                     Section {
@@ -299,44 +250,20 @@ struct ExpenseDetailSheet: View {
                 }
             }
             .contentMargins(.top, 4, for: .scrollContent)
+            .onContentHeight { height in
+                fittedHeight = height
+                if hasOpened { fit() }
+            }
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if hasOwnerActions {
+                if let onDelete {
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
-                            if canEdit, let onEdit {
-                                Button("Edit", systemImage: "pencil", action: onEdit)
-                            }
-                            if canSplit, let onSplit {
-                                Button(
-                                    expense.isShared ? "Edit split" : "Split expense",
-                                    systemImage: expense.sharedSplitSystemImage(for: myUserId),
-                                    action: onSplit
-                                )
-                            }
-                            if canProposeEdit, let onProposeEdit {
-                                Button("Suggest changes", systemImage: "square.and.pencil", action: onProposeEdit)
-                            }
-                            if onMarkRefunded != nil {
-                                if expense.isRefunded {
-                                    Button("Undo refund", systemImage: "arrow.uturn.forward") {
-                                        onMarkRefunded?()
-                                    }
-                                } else {
-                                    Button("Mark as refund", systemImage: "arrow.uturn.backward") {
-                                        confirmRefund = true
-                                    }
-                                }
-                            }
-                            if onDelete != nil {
-                                Button(role: .destructive) {
-                                    onDelete?()
-                                } label: {
-                                    DestructiveMenuLabel(title: "Delete", systemImage: "trash")
-                                }
+                            Button(role: .destructive, action: onDelete) {
+                                DestructiveMenuLabel(title: "Delete", systemImage: "trash")
                             }
                         } label: {
                             Image(systemName: "ellipsis")
@@ -398,8 +325,30 @@ struct ExpenseDetailSheet: View {
         .sheet(item: $changesEvent) { event in
             ExpenseChangesSheet(event: event, viewerId: myUserId)
         }
-        .presentationDetents([.large])
+        .background { FittedSheet.Finder(sheet: fittedSheet) }
+        .presentationDetents(fitsContent ? [openingDetent, .large] : [.large])
+        .task {
+            // Resizing the sheet while it slides in makes it pop up instead.
+            try? await Task.sleep(for: .seconds(0.6))
+            hasOpened = true
+            fit()
+        }
         .presentationDragIndicator(.visible)
+    }
+
+    // MARK: - Size
+
+    /// The sheet is as tall as what it shows, up to the whole screen. Dragging it up still opens it whole.
+    /// An expense waiting for an answer always takes the whole screen, with its buttons at the bottom.
+    private var fitsContent: Bool {
+        guard pendingActions == nil, #available(iOS 18, *) else { return false }
+        return true
+    }
+
+    private func fit() {
+        guard fitsContent, let fittedHeight else { return }
+        Self.openingHeight = fittedHeight
+        fittedSheet.fit(fittedHeight)
     }
 
     // MARK: - Header
@@ -410,22 +359,32 @@ struct ExpenseDetailSheet: View {
         Text(title).padding(.leading, FieldTileMetrics.horizontalPadding - HomeTheme.rowPadding)
     }
 
-    /// Two groups: what the money went on, then how much of it is yours.
+    /// The name, category and date are said here, so the rows below hold only what is left.
     private var header: some View {
         VStack(spacing: 0) {
             CategoryIconTile(systemImage: viewerCategory.systemImage, color: viewerCategory.color, size: 64)
 
-            category
-                .padding(.top, 8)
+            ExpenseTitleLabel(
+                title: expense.displayTitle,
+                showsAI: expense.displayTitleCorrectedByAI,
+                aiAccessibilityLabel: expense.hasCustomTitle ? ExpenseTitleLabel.titleAILabel : ExpenseTitleLabel.merchantAILabel,
+                alignment: .center
+            )
+            .font(.system(.title3, design: .rounded).weight(.semibold))
+            .foregroundStyle(HomeTheme.text)
+            .padding(.top, 12)
+
+            categoryAndDate
+                .padding(.top, 2)
 
             Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .font(.system(size: 40, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .strikethrough(expense.isRefunded)
                 .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .padding(.top, 20)
+                .padding(.top, 16)
 
             Group {
                 if expense.isShared {
@@ -439,38 +398,165 @@ struct ExpenseDetailSheet: View {
                 }
             }
             .font(.system(.subheadline, design: .rounded))
-            .multilineTextAlignment(.center)
-            .padding(.top, 4)
+            .padding(.top, 2)
         }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private var categoryAndDate: some View {
+        let date = expense.spentAt.formatted(date: .abbreviated, time: .omitted)
+        Group {
+            if canFileOwnCategory {
+                VStack(spacing: 0) {
+                    categoryPicker
+                        .padding(.vertical, 6)
+                    Text(date)
+                }
+            } else {
+                let name = viewerCategory.displayName
+                HStack(spacing: 5) {
+                    Text(verbatim: name == expense.displayTitle ? date : "\(name) · \(date)")
+                    if expense.categoryCorrectedByAI == true, isOwner {
+                        Image(systemName: "sparkles")
+                            .font(.system(.footnote, design: .rounded).weight(.semibold))
+                            .accessibilityLabel("Category chosen by Loam AI")
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .font(.system(.subheadline, design: .rounded))
+        .foregroundStyle(HomeTheme.secondary)
     }
 
     /// Someone who accepted another person's expense files it where they like, so for them the category is a button.
+    private var categoryPicker: some View {
+        ExpenseCategoryPicker(
+            category: ownCategoryBinding,
+            style: .capsule,
+            addable: addableSenderCategory,
+            onAdd: { _ in
+                guard let myUserId else { return }
+                Task { await expenseStore.addSenderCategory(for: expense, userId: myUserId) }
+            }
+        )
+        // Its tap area reaches past the capsule; the spacing around it starts at what shows.
+        .padding(.vertical, -4)
+    }
+
+    // MARK: - Actions
+
+    /// Everything but Delete, which stays in the menu.
     @ViewBuilder
-    private var category: some View {
-        if canFileOwnCategory {
-            ExpenseCategoryPicker(
-                category: ownCategoryBinding,
-                style: .capsule,
-                addable: addableSenderCategory,
-                onAdd: { _ in
-                    guard let myUserId else { return }
-                    Task { await expenseStore.addSenderCategory(for: expense, userId: myUserId) }
+    private var actions: some View {
+        if hasActions {
+            HStack(alignment: .top, spacing: 28) {
+                if canEdit, let onEdit {
+                    actionButton("Edit", systemImage: "pencil", accessibilityLabel: "Edit", action: onEdit)
                 }
-            )
-            // Its tap area reaches past the capsule; the spacing around it starts at what shows.
-            .padding(.vertical, -4)
-        } else {
-            HStack(spacing: 8) {
-                Text(viewerCategory.displayName)
-                    .font(.system(.subheadline, design: .rounded).weight(.medium))
-                if expense.categoryCorrectedByAI == true, isOwner {
-                    Image(systemName: "sparkles")
-                        .font(.system(.footnote, design: .rounded).weight(.semibold))
-                        .accessibilityLabel("Category chosen by Loam AI")
+                if canSplit, let onSplit {
+                    actionButton(
+                        expense.isShared ? "Edit split" : "Split",
+                        systemImage: expense.sharedSplitSystemImage(for: myUserId),
+                        accessibilityLabel: expense.isShared ? "Edit split" : "Split expense",
+                        action: onSplit
+                    )
+                }
+                if canProposeEdit, let onProposeEdit {
+                    actionButton("Suggest changes", systemImage: "square.and.pencil", accessibilityLabel: "Suggest changes", action: onProposeEdit)
+                }
+                if let onMarkRefunded {
+                    if expense.isRefunded {
+                        actionButton("Undo refund", systemImage: "arrow.uturn.forward", accessibilityLabel: "Undo refund", action: onMarkRefunded)
+                    } else {
+                        actionButton("Refund", systemImage: "arrow.uturn.backward", accessibilityLabel: "Mark as refund") { confirmRefund = true }
+                    }
                 }
             }
-            .foregroundStyle(HomeTheme.secondary)
-            .accessibilityElement(children: .combine)
+        }
+    }
+
+    /// `accessibilityLabel` says in full what the short title under the icon leaves out.
+    private func actionButton(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        accessibilityLabel: LocalizedStringKey,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 18, weight: .semibold))
+                    .frame(width: 52, height: 52)
+                    .background(HomeTheme.surface, in: Circle())
+                Text(title)
+                    .font(.system(.footnote, design: .rounded).weight(.medium))
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(HomeTheme.text)
+            .frame(minWidth: 64)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LoamPressStyle())
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    // MARK: - Facts
+
+    /// What the header doesn't say already.
+    @ViewBuilder
+    private var facts: some View {
+        let merchant = expense.hasCustomTitle ? expense.merchantSubtitle : nil
+        let location = FeatureFlags.places ? expense.location : nil
+        let note = ExpenseName.trimmed(expense.note)
+        if merchant != nil || location != nil || note != nil || expense.isShared || convertedAmount != nil {
+            Section {
+                if let merchant {
+                    InfoRow(label: "Merchant") { alignment in
+                        ExpenseTitleLabel(
+                            title: merchant,
+                            showsAI: expense.merchantCorrectedByAI == true,
+                            aiAccessibilityLabel: ExpenseTitleLabel.merchantAILabel,
+                            alignment: alignment
+                        )
+                    }
+                }
+
+                if let location {
+                    LabeledContent("Location") {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(location.name)
+                            if let subtitle = location.displaySubtitle {
+                                Text(subtitle)
+                                    .font(.caption)
+                                    .foregroundStyle(HomeTheme.secondary)
+                            }
+                        }
+                    }
+                }
+
+                if expense.isShared {
+                    InfoRow("Paid by", value: shareLabel(for: expense.paidBy))
+                }
+
+                if let convertedAmount, let exchangeRate {
+                    InfoRow(
+                        expense.isShared ? "Your share in \(defaultCurrency)" : "In \(defaultCurrency)",
+                        value: "≈ \(MoneyFormatter.string(from: convertedAmount))"
+                    )
+                    InfoRow(expense.spentAt > Date() ? "Today’s rate" : "Rate that day", value: exchangeRate)
+                }
+
+                if let note {
+                    InfoRow(label: "Note") { _ in
+                        Text(note)
+                    }
+                }
+            }
+            .monospacedDigit()
+            .listCardRow()
         }
     }
 
@@ -1166,5 +1252,21 @@ private struct ExpenseActionsHost: ViewModifier {
             await expenseStore.deleteWithUndo(id: expense.id, userId: userId, recurringMode: mode)
         }
         expensePendingDelete = nil
+    }
+}
+
+private extension View {
+    /// Reports how tall a list's content is together with the bar above it.
+    @ViewBuilder
+    func onContentHeight(_ action: @escaping (CGFloat) -> Void) -> some View {
+        if #available(iOS 18, *) {
+            onScrollGeometryChange(for: CGFloat.self) { geometry in
+                (geometry.contentSize.height + geometry.contentInsets.top).rounded()
+            } action: { _, height in
+                if height > 100 { action(height) }
+            }
+        } else {
+            self
+        }
     }
 }

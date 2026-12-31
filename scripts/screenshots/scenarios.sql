@@ -194,6 +194,7 @@ begin
     perform pg_temp.add(s, pg_temp.this_month(0), 3200, 'groceries', 'Groceries');
     perform pg_temp.add(s, pg_temp.this_month(1), 1290, 'entertainment', 'Museum in Berlin', null, 0, 'EUR');
     perform pg_temp.add(s, pg_temp.this_month(1), 4500, 'transport', 'Train to the airport');
+    perform pg_temp.respond(s, pg_temp.add(p, pg_temp.this_month(1), 12000, 'transport', 'Car rental', s, 6000, 'EUR'), 'accept');
 
   else
     raise exception 'Unknown scenario %', scenario;

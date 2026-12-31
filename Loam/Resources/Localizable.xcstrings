@@ -14624,6 +14624,16 @@
           }
         }
       }
+    },
+    "Refund": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwrot"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
