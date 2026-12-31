@@ -3,7 +3,10 @@ name: iOS
 on:
   # No path filter: main requires Build & Test, so it must report on every PR. The changes job decides
   # whether it builds, and its steps are skipped instead, so the job itself still succeeds.
+  # `labeled` lets the full-tests label start a run with every test. Other labels start a run that does
+  # nothing.
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches: [main, "release/**"]
   # Release branches test again, since a cherry-picked fix lands there without a PR.
   # main does too: a pull request can only restore caches saved on the base branch, so these
@@ -31,13 +34,15 @@ concurrency:
   # GitHub keeps one running and one pending run (newer pending replaces older), so bursts coalesce
   # without killing nearly-finished builds or starving main. Release branches keep one group per push,
   # so each cherry-picked fix is tested.
-  group: ios-${{ github.workflow }}-${{ startsWith(github.ref, 'refs/heads/release/') && github.run_id || github.ref }}
+  # Runs for other labels get a group of their own, so they don't cancel a run in progress.
+  group: ios-${{ github.workflow }}-${{ (startsWith(github.ref, 'refs/heads/release/') || (github.event.action == 'labeled' && github.event.label.name != 'full-tests')) && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Only these paths feed the app build, so other pull requests skip the macOS work.
   # Pushes are already filtered by on.push.paths, so they always build.
   changes:
+    if: github.event.action != 'labeled' || github.event.label.name == 'full-tests'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -101,13 +106,15 @@ jobs:
       # LoamUITests.swift, sorted, each go to the shard with the least work so far, so a new test joins a
       # shard on its own. The screenshot and end-to-end classes skip themselves outside their workflows, so they're left out.
       #
-      # A pull request to main runs the unit tests and one UI test on a single Mac: the UI tests take about 10
+      # A pull request to main without the full-tests label runs the unit tests and one UI test on a single Mac: the UI tests take about 10
       # minutes across three Macs, and pull requests waited longer than that for one to be free. main and rc tags
-      # run them all, and so does a pull request that changes the UI tests or targets a release branch.
+      # run them all, and so does a pull request with that label, one that changes the UI tests or one that targets a
+      # release branch.
       - name: Pick the tests for each shard
         id: tests
         env:
           BASE_REF: ${{ github.base_ref }}
+          FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'full-tests') }}
         run: |
           tests="$(grep -hoE '^    func (test[A-Za-z0-9_]+)\(' LoamUITests/LoamUITests.swift | sed -E 's/^    func (test[A-Za-z0-9_]+)\(/\1/' | sort)"
           [[ -n $tests ]] || { echo "No UI tests found in LoamUITests/LoamUITests.swift" >&2; exit 1; }
@@ -117,7 +124,7 @@ jobs:
           [[ "$(grep -cE 'func test' LoamUITests/LoamUITests.swift)" == "$(wc -l <<< "$tests" | tr -d ' ')" ]] \
             || { echo "Some tests in LoamUITests.swift aren't written as '    func testName(': update this step" >&2; exit 1; }
           grep -qx "$SMOKE_TEST" <<< "$tests" || { echo "SMOKE_TEST names no test in LoamUITests.swift: $SMOKE_TEST" >&2; exit 1; }
-          if [[ $BASE_REF == main ]] && git diff --quiet "origin/main...HEAD" -- LoamUITests; then
+          if [[ $BASE_REF == main && $FULL_LABEL != true ]] && git diff --quiet "origin/main...HEAD" -- LoamUITests; then
             echo "Running the unit tests and $SMOKE_TEST. main runs every test after the merge."
             echo "shards=$(jq -cn --arg only "-only-testing:LoamTests -only-testing:LoamUITests/LoamUITests/$SMOKE_TEST" '{"1": $only}')" >> "$GITHUB_OUTPUT"
             echo 'shard_ids=["1"]' >> "$GITHUB_OUTPUT"
@@ -414,14 +421,18 @@ jobs:
   # The check main requires. It passes when the build and every test job passed, or when they were
   # skipped because the pull request doesn't touch the app. On main the tests are also skipped when an
   # earlier run passed them on the same app files.
+  # A run for another label must not report under the required name: a skipped check counts as passed, and
+  # would hide the result of the real run. The job still runs then, since GitHub shows a skipped job's name
+  # expression as it is written.
   build-and-test:
-    name: Build & Test
+    name: ${{ (github.event.action == 'labeled' && github.event.label.name != 'full-tests') && 'Other label' || 'Build & Test' }}
     needs: [changes, build, test]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - env:
+      - if: github.event.action != 'labeled' || github.event.label.name == 'full-tests'
+        env:
           APP_CHANGED: ${{ needs.changes.outputs.app }}
           TESTED: ${{ needs.changes.outputs.tested }}
           CHANGES: ${{ needs.changes.result }}

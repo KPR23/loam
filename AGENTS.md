@@ -24,6 +24,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 - Name every branch `kz/<short-feature-name>`, also when the agent's tool suggests another prefix.
 - Put work on such a branch and open a PR. Push to `main` only when asked to push to `main`.
 - Push changes to the PR right away.
+- Add the `full-tests` label to a PR to `main` that is large or changes behaviour: app logic, data, sync, balances, navigation or a big refactor. It runs every UI test before the merge. Wait for that run before merging: `Build & Test` can still show the earlier run's green until it ends. Leave it off ordinary small PRs (copy, colors, layout tweaks, docs).
 - A UI PR includes simulator screenshots taken by CI (the `pr-screenshots` skill).
 - Before a rebase or similar push on a PR whose screenshots the owner already accepted, remove the `screenshots` label.
 
@@ -38,7 +39,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 
 ## CI
 
-- After merging an app change, watch the iOS run on `main`: it is the first one to run every UI test. If it fails, fix it or revert the PR before anything else merges.
+- After merging an app change, watch the iOS run on `main`: unless the PR ran them all, it is the first one to run every UI test. If it fails, fix it or revert the PR before anything else merges.
 - Watch your open PRs: rebase ready PRs that have conflicts, fix real failures and re-run flaky jobs without asking.
 - Optimise CI for wall-clock time, not runner minutes.
 - The iOS and Lint workflows run only for PRs whose base is `main` or `release/**`, and not while the PR conflicts with its base. A PR stacked on another branch is not built or tested until it is retargeted.
@@ -46,7 +47,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 ## Building and testing
 
 - Keep work off the owner's Mac. The only thing to run there is a build for the phone: `XCB_DESTINATION="id=<phone udid>" scripts/xcb.sh build`. Everything below runs in the cloud.
-- Tests run in CI: push the branch and open a (draft) PR, which builds the app and runs the unit tests and one UI test. All UI tests run on `main` after the merge and on rc tags, and on a PR that changes `LoamUITests/` or targets a release branch. Don't run `scripts/xcb.sh test`, `scripts/run-sim.sh` or `scripts/dual-sim.sh` on the Mac unless asked to.
+- Tests run in CI: push the branch and open a (draft) PR, which builds the app and runs the unit tests and one UI test. All UI tests run on `main` after the merge and on rc tags, and on a PR that has the `full-tests` label, changes `LoamUITests/` or targets a release branch. Don't run `scripts/xcb.sh test`, `scripts/run-sim.sh` or `scripts/dual-sim.sh` on the Mac unless asked to.
 - Don't start Docker or `supabase start` on the Mac. The `Supabase migrations` workflow replays the migrations on a clean database and runs `supabase/tests` on every PR that touches the backend. To try an unmerged backend change in the app, put it on `loam-demo` (the `staging-backend` skill). Until then Loam Dev can look broken. Never test on `loam-prod`.
 - For screenshots use CI (the `pr-screenshots` skill). Don't write one-off build, test or screenshot runner scripts.
 - Only one `xcb.sh` runs at a time on the Mac, so a call can wait for another session's build first. Start it in the background rather than under a short timeout, and don't call `xcodebuild` directly to skip the wait or with your own `-derivedDataPath`: a new path means a cold build.
