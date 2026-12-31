@@ -29,7 +29,8 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 
 ## Review and merging
 
-- Request a Greptile review (comment `@greptileai review`) on every PR that isn't purely visual (layout, spacing, colors, copy), not while options are still being explored. Re-request after each round of fixes until 5/5.
+- Request a Greptile review (comment `@greptileai review`) on every PR that isn't tiny or purely visual (layout, spacing, colors, copy), not while options are still being explored. Re-request after each round of fixes until 5/5.
+- Don't spend Greptile on a tiny change: have an independent reviewer (a subagent in the same thread) review it, fix its findings and treat that as the gate. After Greptile gave 5/5, a trivial change needs no new review from either: check it yourself.
 - Run at most 3 Greptile rounds on a PR. If the third ends without 5/5, stop, say what is still open and ask the owner how to go on. A 4/5 or higher with only P2 or lower findings ends the review: fix them and check the fix yourself.
 - If Greptile doesn't respond (for example out of credits) and CodeRabbit is rate-limited, have an independent reviewer (a separate agent run) review it, fix its findings and treat that as the gate.
 - A complex PR also gets one independent review, by a reviewer that hasn't seen the implementation reasoning, when it is ready for final review. A high-risk PR gets a separate review by the strongest model.
