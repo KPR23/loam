@@ -134,7 +134,6 @@
 		574C9B8DE88DC9D0E525A422 /* PaywallProductText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 052E5C0BFBDA9F3231821FD9 /* PaywallProductText.swift */; };
 		5881D018FA20CB2B9C495C2B /* ActivityChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5AA4AD043972EF9AC72D575 /* ActivityChange.swift */; };
 		58CC00497FA9F1C68304BD7F /* SpendingQueryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D53B648D5E0F430812DDE66 /* SpendingQueryEngine.swift */; };
-		597B6DF44128F96B4C0FE001 /* RightAlignedTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1384BC667E08532AD0EF408 /* RightAlignedTextField.swift */; };
 		59C0AA947346F3D0710D0846 /* FloatingLabelField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5458F940D4DA6ACA2BF64405 /* FloatingLabelField.swift */; };
 		5B02F3429F47D5A2417ED533 /* MessageComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEFADE795A2DF7C90941D9A9 /* MessageComposer.swift */; };
 		5CD1F3E9DE25A6B8697D8F8F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = BCF0CCDD270EFAA240D80205 /* Supabase */; };
@@ -657,7 +656,6 @@
 		DE4F806FB2ABA425CDE606D1 /* ExpenseChangesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseChangesSheet.swift; sourceTree = "<group>"; };
 		DF8A5809B2CCE000E48B749B /* WireFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireFormatTests.swift; sourceTree = "<group>"; };
 		E0E6392DDCB8EBF9332F71E3 /* SpendingQuestionWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingQuestionWords.swift; sourceTree = "<group>"; };
-		E1384BC667E08532AD0EF408 /* RightAlignedTextField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RightAlignedTextField.swift; sourceTree = "<group>"; };
 		E1843E5C08EA855B2BB640A1 /* RegionSettingsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionSettingsViews.swift; sourceTree = "<group>"; };
 		E2A0FE023D456F1920A75A8A /* OnboardingHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingHistory.swift; sourceTree = "<group>"; };
 		E4E19D5E4204D1C5FE57C6B2 /* HomeView+Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView+Search.swift"; sourceTree = "<group>"; };
@@ -852,7 +850,6 @@
 				9CB694BD984CFA1BC753521D /* ItemEditorSheet.swift */,
 				D71C95ADCFF02A3F481DD258 /* NumericFieldBehavior.swift */,
 				64A1229CE4DB3E154A32CAC9 /* RepeatFields.swift */,
-				E1384BC667E08532AD0EF408 /* RightAlignedTextField.swift */,
 				3DE84AFEC1B640F27F3AF72B /* SplitExpenseSheet.swift */,
 				B28E5E6E2D8301211B8407C5 /* SplitModeControl.swift */,
 				2142CF307BB29EBE00EA7FE3 /* SplitPeoplePage.swift */,
@@ -1852,7 +1849,6 @@
 				B5C583A33F2526F24215AC48 /* RepaymentSheet.swift in Sources */,
 				82DC3B3B5C458743FCA20A04 /* RepeatFields.swift in Sources */,
 				4E295F338DC4F926E10008FA /* ReviewPrompt.swift in Sources */,
-				597B6DF44128F96B4C0FE001 /* RightAlignedTextField.swift in Sources */,
 				33C83051AA7FF1FDA79F0241 /* RootView.swift in Sources */,
 				410D13FF6F9576806F36C37F /* SharedAuthStorage.swift in Sources */,
 				EC015C72FCF9AD71E0BED73F /* SharedExpenseCategory.swift in Sources */,
