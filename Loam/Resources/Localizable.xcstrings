@@ -1,6 +1,326 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "You can add up to eight friends.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możesz dodać do ośmiorga znajomych."
+          }
+        }
+      }
+    },
+    "Check the amount. Everyone needs a share of at least one cent.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprawdź kwotę. Każda osoba musi mieć udział wynoszący co najmniej 0,01."
+          }
+        }
+      }
+    },
+    "This expense changed. Check your share before answering.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek się zmienił. Sprawdź swoją część przed odpowiedzią."
+          }
+        }
+      }
+    },
+    "Split an expense": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podziel wydatek"
+          }
+        }
+      }
+    },
+    "You pay, everyone splits equally.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty płacisz, dzielicie się po równo."
+          }
+        }
+      }
+    },
+    "Remind about repayment": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypomnij o spłacie"
+          }
+        }
+      }
+    },
+    "Choose who owes you.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz osobę, która ma Ci oddać pieniądze."
+          }
+        }
+      }
+    },
+    "Add a friend in Loam": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj znajomego w Loam"
+          }
+        }
+      }
+    },
+    "Choose a friend with a Loam account to split a bill in Messages.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Żeby podzielić wydatek w Wiadomościach, dodaj znajomego z kontem w Loam."
+          }
+        }
+      }
+    },
+    "Title (optional)": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tytuł (opcjonalnie)"
+          }
+        }
+      }
+    },
+    "Split equally": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po równo"
+          }
+        }
+      }
+    },
+    "Remember this friend for this chat": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapamiętaj tę osobę w tej rozmowie"
+          }
+        }
+      }
+    },
+    "Couldn’t confirm the save. Retry or check Loam before starting over.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się potwierdzić zapisu. Spróbuj ponownie lub sprawdź wydatek w Loam."
+          }
+        }
+      }
+    },
+    "Saves in Loam now. Send the message separately.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek zapisze się od razu w Loam. Wiadomość wyślesz osobno."
+          }
+        }
+      }
+    },
+    "Save and prepare message": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisz i przygotuj wiadomość"
+          }
+        }
+      }
+    },
+    "Paid by you": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ty płacisz"
+          }
+        }
+      }
+    },
+    "Nobody owes you": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nikt nie ma Ci nic do oddania"
+          }
+        }
+      }
+    },
+    "Only confirmed balances can be sent as reminders.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Możesz przypomnieć tylko o potwierdzonych należnościach."
+          }
+        }
+      }
+    },
+    "%@ owes you": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ma Ci oddać"
+          }
+        }
+      }
+    },
+    "Only the two of you can see the balance. A reminder doesn’t record a payment.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tylko wy dwoje widzicie saldo. Przypomnienie nie zapisuje spłaty."
+          }
+        }
+      }
+    },
+    "Prepare reminder": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotuj przypomnienie"
+          }
+        }
+      }
+    },
+    "Current balance in Loam": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualne saldo w Loam"
+          }
+        }
+      }
+    },
+    "Couldn’t load data from Loam.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się pobrać danych z Loam."
+          }
+        }
+      }
+    },
+    "No matching debt. It may be settled or meant for someone else.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie ma takiego długu. Być może został spłacony lub przypomnienie jest dla kogoś innego."
+          }
+        }
+      }
+    },
+    "This expense is already saved in Loam.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten wydatek jest już zapisany w Loam."
+          }
+        }
+      }
+    },
+    "Prepare message": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przygotuj wiadomość"
+          }
+        }
+      }
+    },
+    "Saved in Loam. Couldn’t add the message to this chat.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapisano w Loam. Nie udało się dodać wiadomości do tej rozmowy."
+          }
+        }
+      }
+    },
+    "Couldn’t add the message to this chat.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie udało się dodać wiadomości do tej rozmowy."
+          }
+        }
+      }
+    },
+    "Shared expense": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wspólny wydatek"
+          }
+        }
+      }
+    },
+    "Tap to see your share": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij, aby zobaczyć swoją część"
+          }
+        }
+      }
+    },
+    "Payment reminder": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypomnienie o spłacie"
+          }
+        }
+      }
+    },
+    "Tap to check your balance": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij, aby sprawdzić saldo"
+          }
+        }
+      }
+    },
     "Add a friend to split this expense with.": {
       "localizations": {
         "pl": {
@@ -12640,6 +12960,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie ma jeszcze wspólnych wydatków. Najpierw podziel wydatek ze znajomym w Loam."
+          }
+        }
+      }
+    },
+    "Open Loam to refresh your lock settings or set a passcode in Settings.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz Loam, aby odświeżyć ustawienia blokady, lub ustaw kod urządzenia w Ustawieniach."
           }
         }
       }

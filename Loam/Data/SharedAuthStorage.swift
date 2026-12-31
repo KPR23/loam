@@ -82,3 +82,36 @@ struct MigratingAuthStorage: AuthLocalStorage {
         try shared.remove(key: key)
     }
 }
+
+/// The Messages extension has its own defaults. Publish the three settings it needs
+/// alongside the session, scoped to the current account and build variant.
+struct MessagePreferences: Codable, Equatable {
+    let owner: UUID?
+    let currency: String
+    let timeZone: String
+    let requiresUnlock: Bool
+
+    private static let key = "loam.messagePreferences"
+
+    static func read(for owner: UUID) -> Self? {
+        guard let data = try? SharedAuthStorage.forExtension().retrieve(key: key),
+              let settings = try? JSONDecoder().decode(Self.self, from: data), settings.owner == owner else { return nil }
+        return settings
+    }
+
+    #if !LOAM_MESSAGES
+    func publish() {
+        let storage = SharedAuthStorage.forExtension()
+        guard owner != nil, let data = try? JSONEncoder().encode(self) else {
+            try? storage.remove(key: Self.key)
+            return
+        }
+        do {
+            try storage.store(key: Self.key, value: data)
+        } catch {
+            // Missing settings require authentication, even on an upgrade.
+            try? storage.remove(key: Self.key)
+        }
+    }
+    #endif
+}

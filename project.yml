@@ -130,6 +130,22 @@ targets:
       - path: LoamMessages
         excludes:
           - Info.plist
+      - path: Loam/Core/CategoryCustomizer.swift
+      - path: Loam/Core/Category.swift
+      - path: Loam/Core/MessageSplit.swift
+      - path: Loam/Domain/SplitCalculator.swift
+      - path: Loam/Features/AddExpense/AmountEntryField.swift
+      - path: Loam/Features/AddExpense/NumericFieldBehavior.swift
+      - path: Loam/Features/Home/HomeTheme.swift
+      - path: Loam/Features/Home/FieldTileMetrics.swift
+      - path: Loam/Features/Home/IconAndTextLabelStyle.swift
+      - path: Loam/Features/Home/ListRow.swift
+      - path: Loam/Features/Home/ListCardRow.swift
+      - path: Loam/Features/Home/LoamButtonStyles.swift
+      - path: Loam/Features/Home/LoamEmptyState.swift
+      - path: Loam/Features/Home/LoamMotion.swift
+      - path: Loam/Features/Messages
+      - path: Loam/Resources/Shared.xcassets
       - path: Loam/Core/AppPreferences.swift
       - path: Loam/Core/ExpenseMessage.swift
       - path: Loam/Core/ExpenseShareStatus.swift
@@ -139,7 +155,9 @@ targets:
       - path: Loam/Core/RepaymentMessage.swift
       - path: Loam/Data/SharedAuthStorage.swift
       - path: Loam/Data/SupabaseConfig.swift
+      - path: Loam/System/Security/DeviceAuthentication.swift
       - path: Loam/Resources/Localizable.xcstrings
+      - path: Loam/Resources/InfoPlist.xcstrings
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(LOAM_BUNDLE_ID).messages
@@ -151,6 +169,7 @@ targets:
         # Matches the app it ships inside, so Messages on iPad can offer it too.
         TARGETED_DEVICE_FAMILY: "1,2"
         APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) LOAM_MESSAGES
         # App Store builds don't embed it, and an archive would otherwise hold it beside the app.
         SKIP_INSTALL: YES
         # The build stamp reads git, outside the script sandbox.

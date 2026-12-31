@@ -10,6 +10,7 @@
 		006BA94A06023367A24591DB /* NumericFieldBehavior.swift in Sources */ = {isa = PBXBuildFile; fileRef = D71C95ADCFF02A3F481DD258 /* NumericFieldBehavior.swift */; };
 		00D54342FAC696CAB09A2232 /* AppIcon-Coral.icon in Resources */ = {isa = PBXBuildFile; fileRef = EDE68C1228DD6982F766B6F0 /* AppIcon-Coral.icon */; };
 		01CCAC3A683C3A621EA890CB /* SplitShareRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = F09A209663BEB3BBC16C1DF4 /* SplitShareRows.swift */; };
+		02A07DFAECAC7D891A42DAEF /* Category.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BB3E318E7DB0B9CE3B246C1 /* Category.swift */; };
 		02EDC0B8136EA46F95700486 /* CategoryCustomizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452162D374274ADBC8769979 /* CategoryCustomizer.swift */; };
 		03D450B1F293CE7B1F650960 /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CD835D39E131CEAA0B24E8 /* Money.swift */; };
 		03F95FD08C3EB115517F9DA2 /* CustomCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56D68BA9EE7A91D6D0BBDA2 /* CustomCategory.swift */; };
@@ -42,7 +43,6 @@
 		1F773CF0A1FB5908D798406C /* ExpenseRepositoryFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E1012DBC07DE41C99246EE9 /* ExpenseRepositoryFactory.swift */; };
 		1F9C61C5BC44D7D2F1437373 /* ReceiptTextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A96ED26D9AB966CE00F25FF /* ReceiptTextRecognizer.swift */; };
 		1FE82009647DEFA6B7980F0A /* WireFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF8A5809B2CCE000E48B749B /* WireFormatTests.swift */; };
-		20311038F70F692C1085782F /* RepaymentBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31AB66E2D391B526BD6CF7E /* RepaymentBubble.swift */; };
 		20488F784A448D5470EF4707 /* HomeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BB6915492C01E2E6B51959 /* HomeTheme.swift */; };
 		2114C7719305B5248941A1D1 /* ToastCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730F1D85027DF545ABF4DB1B /* ToastCard.swift */; };
 		215D6C1A8EF09B6E79A213F1 /* LoamErrorCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90FCB584D2F87FC12AB312A /* LoamErrorCapture.swift */; };
@@ -71,12 +71,16 @@
 		33AE5D3AA681FF6CBDAC7445 /* AppIcon-Pink.icon in Resources */ = {isa = PBXBuildFile; fileRef = 1839CFF040D65C24EB5713A8 /* AppIcon-Pink.icon */; };
 		33C83051AA7FF1FDA79F0241 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D533C1F5574D7B7BE0F546AC /* RootView.swift */; };
 		33F1ED5603B3BB1925385A6D /* SupabaseClientProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5858412D24B38A4853B26DB /* SupabaseClientProvider.swift */; };
+		34DA54D26A024658D0294E60 /* FieldTileMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFA101E8E648F1AEAE5089C /* FieldTileMetrics.swift */; };
 		35B0257AE1CD50D374BA288A /* MerchantCategoryMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8806658574EC4020D5A9297 /* MerchantCategoryMemory.swift */; };
 		35D86DBF7C96D8D480B3FF15 /* AppLockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B368F9FC3257079E31C511 /* AppLockView.swift */; };
+		36007DF00FD81A554531A251 /* AmountEntryField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E022CCCA207CD041727446B /* AmountEntryField.swift */; };
 		3642DFE98565927A4CADF9BA /* FriendConnectionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BCD03B5C9F32D9021D06CB6 /* FriendConnectionViews.swift */; };
 		36B7E42627D7A43436BBE74B /* ConnectionCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24F1E9FE4713674E6A2BFB15 /* ConnectionCode.swift */; };
+		36D3207D0CC39C7C807405C2 /* MessageSplitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A5130DAA2DDC638E8E04A61 /* MessageSplitTests.swift */; };
 		379E7F4AEA0164D1B6E740E7 /* LocalBalanceRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77BE2F6FFD644CB69CAA1578 /* LocalBalanceRepository.swift */; };
 		37F1B139FEECD8CF4579531C /* SplitPeoplePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2142CF307BB29EBE00EA7FE3 /* SplitPeoplePage.swift */; };
+		389C3B39D5B293040F6FDAB5 /* NumericFieldBehavior.swift in Sources */ = {isa = PBXBuildFile; fileRef = D71C95ADCFF02A3F481DD258 /* NumericFieldBehavior.swift */; };
 		3A461B2266D6A80FEF579963 /* BudgetArcMosaic.swift in Sources */ = {isa = PBXBuildFile; fileRef = E59F4DFD2111F9F2BB55AABA /* BudgetArcMosaic.swift */; };
 		3B0879A3E31BDEB3E9BB33AE /* AuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA57745C8FB4E286749E44E /* AuthView.swift */; };
 		3B2C70E7633CDBCBF804039C /* SharedAuthStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D55B11912BB60A74356842D5 /* SharedAuthStorageTests.swift */; };
@@ -84,13 +88,15 @@
 		3BCDCA3429A253C31EA0E72D /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FB98AFF06EF831CF3B3A9F3 /* ToastView.swift */; };
 		3C44588DA9C5146922EC2021 /* ExpenseActionsHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDEFFDB4CF8592A11426098E /* ExpenseActionsHost.swift */; };
 		3C6AB4B14A49151FB7F716BE /* ExpenseChangesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE4F806FB2ABA425CDE606D1 /* ExpenseChangesSheet.swift */; };
+		3E456AB63D33D85A9FBFC613 /* DeviceAuthentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574B5220FCE8FA228BFC28D4 /* DeviceAuthentication.swift */; };
 		4073F2855B289627DE134FA1 /* ApplePayAutomationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F32BA2C72E19AC49FBD58F61 /* ApplePayAutomationView.swift */; };
+		408DA923B5030EE6BE5C65FE /* IconAndTextLabelStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FF348B17D7498360300C98E /* IconAndTextLabelStyle.swift */; };
 		40CE985228700649412B0057 /* SupabaseConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E49E2A84778450763BB7A2F /* SupabaseConfigTests.swift */; };
 		410D13FF6F9576806F36C37F /* SharedAuthStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43E5662E2835FC10537BF6F3 /* SharedAuthStorage.swift */; };
 		41C570966A565461EF4D2C22 /* OnDeviceSpendingQuestionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147FF12D7E81BBFE8FCC355A /* OnDeviceSpendingQuestionModel.swift */; };
-		41EDC82D8EF6050E59F437F9 /* ExpenseBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8B7050B02AE1944C151551B /* ExpenseBubble.swift */; };
 		44BD31911071B1FA10E17446 /* OnboardingHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A0FE023D456F1920A75A8A /* OnboardingHistory.swift */; };
 		450CF8D24E4AAD123A859E79 /* EditProposalReviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A15EBCA64BB0DC3FC7F19BF3 /* EditProposalReviewCard.swift */; };
+		453F94D1319E7BA95591BA7A /* ListRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82E61727636CA6D3765EF532 /* ListRow.swift */; };
 		463087FAA76B1B44FD85B7A1 /* AutoAcceptExpensesToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65D3E31E114A53A479154B4A /* AutoAcceptExpensesToggle.swift */; };
 		464225EB57698979D84999AA /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDC87E4454EB50A4BB3CDF92 /* SubscriptionStore.swift */; };
 		4657C7242F38F853D77C7CA6 /* HomeCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 244D3314C5274A1E046904D4 /* HomeCacheTests.swift */; };
@@ -110,6 +116,7 @@
 		4CF9B8C5E3D6EDFADB50B3C6 /* WalletPaymentNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EEF20B20ADA2609D8DC1547 /* WalletPaymentNotifier.swift */; };
 		4D355CDF8A3D632F730E20FB /* ExpenseSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A7E2ACFDFFA08B0048B9C9 /* ExpenseSummaryTests.swift */; };
 		4E295F338DC4F926E10008FA /* ReviewPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ED633E39D86FA743FB14F58 /* ReviewPrompt.swift */; };
+		4E52C30816772EE4ABCAB9D6 /* MessageDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DE29EA94F0805D1042EF3A /* MessageDetails.swift */; };
 		4F631C07E85493BB19224B38 /* ApplePayIllustrations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 815CFB054F7AB00F2FE52982 /* ApplePayIllustrations.swift */; };
 		4FFDC11B06277359DF451CA0 /* RepaymentMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06A4B037DA71D1D072D16D73 /* RepaymentMessage.swift */; };
 		514AFFF39E9DD40030D67CC9 /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5DF03684963376A0DF44675 /* NotificationSettingsView.swift */; };
@@ -123,16 +130,19 @@
 		543F69BEE3C867F7FB1ED90F /* ExpenseCategoryPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3503DF18D70C53D65E9FAC9A /* ExpenseCategoryPicker.swift */; };
 		54C7D8DAC62E122139E54973 /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6CD835D39E131CEAA0B24E8 /* Money.swift */; };
 		56C180CB00E60F110F0C5FD9 /* OnboardingPageHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E65040300B62601566B3542 /* OnboardingPageHeader.swift */; };
+		56E7FDCF3D0CB7C9E6A33699 /* MessageDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DE29EA94F0805D1042EF3A /* MessageDetails.swift */; };
 		574C9B8DE88DC9D0E525A422 /* PaywallProductText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 052E5C0BFBDA9F3231821FD9 /* PaywallProductText.swift */; };
 		5881D018FA20CB2B9C495C2B /* ActivityChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5AA4AD043972EF9AC72D575 /* ActivityChange.swift */; };
 		58CC00497FA9F1C68304BD7F /* SpendingQueryEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D53B648D5E0F430812DDE66 /* SpendingQueryEngine.swift */; };
 		597B6DF44128F96B4C0FE001 /* RightAlignedTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1384BC667E08532AD0EF408 /* RightAlignedTextField.swift */; };
 		59C0AA947346F3D0710D0846 /* FloatingLabelField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5458F940D4DA6ACA2BF64405 /* FloatingLabelField.swift */; };
+		5B02F3429F47D5A2417ED533 /* MessageComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEFADE795A2DF7C90941D9A9 /* MessageComposer.swift */; };
 		5CD1F3E9DE25A6B8697D8F8F /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = BCF0CCDD270EFAA240D80205 /* Supabase */; };
 		5D1B225D822CDC718B2A4F65 /* ExpenseMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7193E8411D8E3A9482FF8D0 /* ExpenseMessage.swift */; };
 		5EFCF5F5F93D1793FDD2DBC6 /* AskLoamModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF878B60DD536BF09D6B3858 /* AskLoamModel.swift */; };
 		60592E318D1FDBE920A3D960 /* WhatsNewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7A306F36B3081EEE6B5F564 /* WhatsNewTests.swift */; };
 		611FCAFDF21898896CAD81CA /* LoopingVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACD03A9EC7BD0057D7942390 /* LoopingVideoView.swift */; };
+		619895638EB35747ABD6EE5B /* Shared.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D5338BA0525EE5244A7E330B /* Shared.xcassets */; };
 		61B7AF3D80465B3F6F508F58 /* CalendarDateCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E27CDECAD1AC0216EB7FC75 /* CalendarDateCodec.swift */; };
 		6367A287C532502C4BA614E7 /* ExpenseDetailSheet+History.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27EC3936B0409C74F871BF0D /* ExpenseDetailSheet+History.swift */; };
 		654413FF7956D9DB29DD830D /* BudgetArcLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B664DBA46BD536B44E5F73 /* BudgetArcLayoutTests.swift */; };
@@ -144,6 +154,7 @@
 		699C700B7D9C668D32D611EB /* ExpenseStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F561A8049815F88C76AE4F79 /* ExpenseStoreTests.swift */; };
 		69C54CCB8D288E3FA7B574AC /* WalletCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A53CB8FB7A67DE4B8169FEF1 /* WalletCategory.swift */; };
 		6A95A48C82C38E5555886A53 /* ToastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D1F314E5F508BF092A5EA3 /* ToastTests.swift */; };
+		6AA585A42E4DD68B696F5EDD /* LoamEmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D33F0F9107F1D00916D668E /* LoamEmptyState.swift */; };
 		6AD11CA501284770E0516915 /* AppIcon-Graphite.icon in Resources */ = {isa = PBXBuildFile; fileRef = 92555AC8553078D1E30F817B /* AppIcon-Graphite.icon */; };
 		6B1CDD49277E84732451D712 /* AppIconStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FE496C8DD93794FA28DFF34 /* AppIconStore.swift */; };
 		6B297C4A80E3ECD96020C518 /* OnboardingPageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24AF2D0CE65D63EEB40B2678 /* OnboardingPageView.swift */; };
@@ -162,6 +173,7 @@
 		75048EA416908B8FDB918686 /* ItemSplitDraftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A8AA7A6C01CC1BACEB57E2 /* ItemSplitDraftTests.swift */; };
 		755C8397B7CCF3CE0C996BF3 /* Connectivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F29A462331359705CFDB6953 /* Connectivity.swift */; };
 		76B6F1A6B37A3C8CA394CEED /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C10BF43D8419563181BA29F /* WhatsNewView.swift */; };
+		76D235B1C8B72C638E0B2882 /* FieldTileMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFA101E8E648F1AEAE5089C /* FieldTileMetrics.swift */; };
 		772D99895DF8B218FFF6FB84 /* WalletInputDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D766AE537AA1C8E6A115E4 /* WalletInputDiagnostics.swift */; };
 		79787A468210099635E5B3EB /* ExpenseStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 591C0E16AC62C2272FA783EA /* ExpenseStore.swift */; };
 		79D96C7D97FE719A2FAC5622 /* ExpenseLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2B225EA738D0900ECF5C69 /* ExpenseLocation.swift */; };
@@ -170,11 +182,11 @@
 		7B07308D6272C526FCDBDEDF /* AppIcon-Lime.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8975E8A662B0996BF74A89FD /* AppIcon-Lime.icon */; };
 		7B2F9AE169D74FCBF0F62789 /* SlowStoreTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64B764DA51CB0CEA7DAA01C9 /* SlowStoreTestCase.swift */; };
 		80937E70B5EDC73261C6B41F /* ActivityEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 880E7A5E824CC111BEF5B8F4 /* ActivityEvent.swift */; };
+		81B3742C3074607017C727B9 /* CategoryCustomizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 452162D374274ADBC8769979 /* CategoryCustomizer.swift */; };
 		82C9494577CA03F14C0C6C75 /* LoamEmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D33F0F9107F1D00916D668E /* LoamEmptyState.swift */; };
 		82DC3B3B5C458743FCA20A04 /* RepeatFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A1229CE4DB3E154A32CAC9 /* RepeatFields.swift */; };
 		836200AF0F6DD72C49A44EC4 /* AddFriendSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA07259324DA8F8701FDFEA /* AddFriendSheet.swift */; };
 		8554C35DB968108B75C2F7AE /* ExpenseDetailSheet+Header.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EEC38DF9004CE9B6691C308 /* ExpenseDetailSheet+Header.swift */; };
-		87A38B042BEB533E02656927 /* ExpenseCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4199F9B2D42B7AAD1532A67 /* ExpenseCardView.swift */; };
 		88525ED016C8B7513D39C6DE /* SplitCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7C32AD46A7AE52E1FD1D228 /* SplitCalculatorTests.swift */; };
 		89662F4379066472F18C994C /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57BBA68141252EFE7127CA56 /* MainTabView.swift */; };
 		898E5A5F4B7D1B71BD9BB2D5 /* SpendingQuestionParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10E92F364B7412DA65F084B /* SpendingQuestionParserTests.swift */; };
@@ -196,15 +208,18 @@
 		92140193D6474366AC254E2C /* AppAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 778CB89DFFCE23B97E4A9F27 /* AppAppearance.swift */; };
 		92F63311A4CC2361920CA10F /* SiriIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81C07420286A07198BBED849 /* SiriIntentTests.swift */; };
 		9381E1880681F62CA1F55033 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = C28A03436A972E37C1394EC9 /* Sentry */; };
+		957A763B70F0A1B0121FAA12 /* MessageSplit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4366239014091C8AE769A7E /* MessageSplit.swift */; };
+		9645B880C7100430FFE66625 /* LoamMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE054B1B842200F28206530 /* LoamMotion.swift */; };
+		9680F3C7B6E9BBD684BD2E3E /* DeviceAuthentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 574B5220FCE8FA228BFC28D4 /* DeviceAuthentication.swift */; };
 		9865C22DBCF10FAD262F7688 /* WalletPaymentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF3D6EEB1A9DA27A29050FCA /* WalletPaymentTests.swift */; };
 		996531C7367E68D4436AEB30 /* AccountDeletionSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F980CAA104518F1CA8065F3 /* AccountDeletionSection.swift */; };
 		9989E533A949D6EFCA50F732 /* BalanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE8A1B337206BA768F605F5 /* BalanceTests.swift */; };
 		99C32CDAC4D523B43E84FDAB /* ReceiptRemoteReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4E8ED475248A1F57D81941 /* ReceiptRemoteReader.swift */; };
-		9AAE95F5714CEBBB0F89E0F2 /* ExpenseListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3948B301AA209E7B7EFF2BE8 /* ExpenseListView.swift */; };
 		9B4011B594B12229FD7A8CDE /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = 00A593E299BD43D1BF871E34 /* PostHog */; };
 		9C17EC91858B01F4269B3A96 /* SplitExpenseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DE84AFEC1B640F27F3AF72B /* SplitExpenseSheet.swift */; };
 		9D4C5FC21BF1452BAA2D629D /* LocalExpenseRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05706E000FCC890A47AF659A /* LocalExpenseRepository.swift */; };
 		9DA43EF3DD42CEAC07A17578 /* ActivityRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DD37731E7B74A5C0B768684 /* ActivityRepository.swift */; };
+		9E24C2D82133E1F5A067D964 /* LoamBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85F76A5AEEE86AEDA86FAC9C /* LoamBubble.swift */; };
 		9F89146BF1B707BF3D979320 /* ExpenseSpotlightTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31014A47BE30AD70DB0D846 /* ExpenseSpotlightTests.swift */; };
 		A155F15886F6FED9D59F1145 /* TestAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D15723F1C7A5EE473CA2889 /* TestAccount.swift */; };
 		A15AFB79C7F55A44566E7A2E /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2945E6BB2BB8D085C50A455A /* TestSupport.swift */; };
@@ -222,9 +237,11 @@
 		A792F4471E2B5F4F7E3C4DDF /* ExpenseBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8FF6F70827B8C43016AD069 /* ExpenseBackend.swift */; };
 		AA8496B8EA9E616901CE81A5 /* AvatarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04AD5789978E7589A0652110 /* AvatarView.swift */; };
 		AB48FC73157D6F0E678978C5 /* ProPaywall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F4BD07622490320E4F0F158 /* ProPaywall.swift */; };
+		AC223DA7D11CC0AA08EBFCDF /* Shared.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D5338BA0525EE5244A7E330B /* Shared.xcassets */; };
 		ACDEE6074DB240C61F8BF7F1 /* ExpenseDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D8EA24441B30B190387B850 /* ExpenseDetailSheet.swift */; };
 		AD5212BA06EA685377D320E4 /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 73A037BC2A3E8DB7E3ACD9FE /* RevenueCatUI */; };
 		ADDA17009FD4933D0C04DC3D /* AskLoamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 258C37B10E9256F42849B9B0 /* AskLoamView.swift */; };
+		AE77E67CD7983EE147638A0E /* HomeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76BB6915492C01E2E6B51959 /* HomeTheme.swift */; };
 		AFAA83ABF3E1D6F7153AE7F1 /* OnboardingTrackingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C85F6DC153831C5AEF179FAB /* OnboardingTrackingTests.swift */; };
 		B15A5DE17E5C3637738DD0C8 /* AnalyticsConsentSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52FC4772F62136A8CAD907F /* AnalyticsConsentSheet.swift */; };
 		B2F75633AB5044BB813FD2A1 /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3C58F5F50E4AB4680DA37F0 /* FeatureFlags.swift */; };
@@ -235,13 +252,16 @@
 		B69CB7C679EF32139B0D1051 /* LegalPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CEBE465F07788ACD889DE61 /* LegalPages.swift */; };
 		B9B9AAB5DC849B06E8E0CFB7 /* RegionSettingsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1843E5C08EA855B2BB640A1 /* RegionSettingsViews.swift */; };
 		BB0C5BFD314411279477ACF8 /* PersonalDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95579913014E702F87A6C88F /* PersonalDetailsView.swift */; };
+		BBAA910396D8E3B10B06BA13 /* SplitCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03BFF6113EC068A12DDDFBE5 /* SplitCalculator.swift */; };
 		BC595E14561F6D076C40E8C5 /* BalanceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B07214E88835854CA791C14E /* BalanceStore.swift */; };
 		BCCCFDF16D4A0722E07E4456 /* SpendingQuestionParser+Filter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B582DD16ADEDF9BB1A3CCCC0 /* SpendingQuestionParser+Filter.swift */; };
+		BD44E73D3A9636BB8F60E88C /* MessageSplit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4366239014091C8AE769A7E /* MessageSplit.swift */; };
 		BDF661A4D263047804C66719 /* SkeletonRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E0E0F8791CA698A81E09E78 /* SkeletonRows.swift */; };
 		BDF782921D6FA2A6ED64323E /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D09D1EE100B9BFCF766C9B2E /* Localizable.xcstrings */; };
 		BF9FCDCA7234D745F6866BB3 /* CustomCategoryRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 589F8D0802404D42C713C0EC /* CustomCategoryRepository.swift */; };
 		C05F84EA78B03221D7877202 /* ReadableContentWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BF271055B9439FD1CE6E21F /* ReadableContentWidth.swift */; };
 		C1FF7BC68842A8B2437D2A84 /* AppIcon-RC.icon in Resources */ = {isa = PBXBuildFile; fileRef = 79CF93416F41257ED7AAFA5B /* AppIcon-RC.icon */; };
+		C492BE3E036FDDE2D6007993 /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = DB605440D5CD86BC0568AE79 /* MainInterface.storyboard */; };
 		C5798DFA4F95BD1281FFDFC8 /* ProfileDeveloperView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955B9FE241AB987DDE75C344 /* ProfileDeveloperView.swift */; };
 		C5BBF5CD3E4AE195E521D81A /* DayScrubTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27E60FA019CC7AB2BF17937 /* DayScrubTests.swift */; };
 		C80C3B5F6C9043EF6F30B5AC /* ItemSplitDraft+Receipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9772EE0701AA936C05ADF55 /* ItemSplitDraft+Receipt.swift */; };
@@ -268,6 +288,7 @@
 		D65A26025578725DA81C1FB5 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5833E6822337A36150F95276 /* AppDelegate.swift */; };
 		D7C69C5FB551ECA0A3CE7633 /* OnDeviceCategoryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B4310B2A5D7DA1E554ADDC /* OnDeviceCategoryModel.swift */; };
 		D7CE1337811D2EA627DE5ABD /* AccountDeletionReceipt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6A70299D9487C4424D9D66 /* AccountDeletionReceipt.swift */; };
+		D837CC5DCE02A970A3EB2264 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 1FD449CB2C92658D463011EE /* InfoPlist.xcstrings */; };
 		D85564CCB53B821C6F8F34E3 /* NotificationCenterClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA99C2EA69EAA389AB15EE8F /* NotificationCenterClient.swift */; };
 		D88E4BD0E07ED1DFC9DEF247 /* PushNotificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F812C3738610E6C47F417F4 /* PushNotificationTests.swift */; };
 		D906B2B1A40BEAEE4D2C7FD1 /* AskLoamBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD53EC0A73F3E7BD1024FBE3 /* AskLoamBar.swift */; };
@@ -284,15 +305,16 @@
 		E2FEEE2C37A85832A40CEFDE /* HomeView+Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E19D5E4204D1C5FE57C6B2 /* HomeView+Search.swift */; };
 		E42CC6058A243C67E59F8370 /* CategoryCustomizerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0288B19D5FD75C2B1A2FDDC3 /* CategoryCustomizerTests.swift */; };
 		E4AD418CC631EF801CD981C1 /* MonthlySpendHero.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8471BE14CD2D3FE30C85CA9F /* MonthlySpendHero.swift */; };
+		E4CD5592EC84FF4BEFAA2059 /* ListCardRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C55ED1FE49E8A28ED26C2CF /* ListCardRow.swift */; };
 		E50C5AD524BA31F6D5B53FD6 /* ExpenseLocationPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */; };
 		E5831768DE77B2E6EFD921EB /* SplitModeControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28E5E6E2D8301211B8407C5 /* SplitModeControl.swift */; };
 		E5D2898F8D1E846C5E04C821 /* RecurringMaterializerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8076A22183ED487CFDEF936D /* RecurringMaterializerTests.swift */; };
-		E777665B662918D9489006DB /* SignInStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD0B8EBA7A03A4D3C2BD47C /* SignInStatusView.swift */; };
 		E945AE88CDBEC7522D37D688 /* SplitPartnerOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11E474D29CB80F3C7ABC8EB9 /* SplitPartnerOption.swift */; };
 		E9F1CE72127F39C6BFC075B9 /* PendingChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72FC1BCC482B08F9CD4F45A4 /* PendingChanges.swift */; };
 		EA7F745B3F2228B68018967E /* CategorySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D3A8C071CEFC21345B32C27 /* CategorySettingsView.swift */; };
 		EB90AC656721E3FA758EE5C6 /* ItemSplitDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34AB275FA2B73D1ED48B1912 /* ItemSplitDraft.swift */; };
 		EC015C72FCF9AD71E0BED73F /* SharedExpenseCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33C78DAC5BD8486B2C76B196 /* SharedExpenseCategory.swift */; };
+		EC2CAED2B4564E2C11FB1D32 /* LoamButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E401142CC680CD259110606 /* LoamButtonStyles.swift */; };
 		EC885C4695DC4841AD1668D2 /* SupabaseExpenseRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7486D3DFF74F14EF2DB912DB /* SupabaseExpenseRepository.swift */; };
 		EDB3FB0BA21694BAD6E8AB1C /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19E1D23ED085FCA9A7BF769A /* ActivityView.swift */; };
 		EE3D9F4EAE398B88C7C8BB4A /* ExpenseDetailSheet+Split.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3F70392A941107C96442F26 /* ExpenseDetailSheet+Split.swift */; };
@@ -307,8 +329,8 @@
 		F5B632622C25978397BEB6B4 /* RepaymentMessageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FE4E449463A8FE1999406FB /* RepaymentMessageTests.swift */; };
 		F5D895A658053375B420FF3A /* AppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3D67DD32607A5CD6AD4F23 /* AppIcon.swift */; };
 		F5FF7A97367CF369F639062C /* PendingExpensesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54E27DC7E441F9167DCEB57D /* PendingExpensesSheet.swift */; };
+		F68B64FE42D26D33B28DB9EB /* MessageComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEFADE795A2DF7C90941D9A9 /* MessageComposer.swift */; };
 		F6A051DA5229C09A10E1D723 /* UITestStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A8497DC733F24030334FBDB /* UITestStorageTests.swift */; };
-		F6A71472C59C9CC57A93F001 /* DebtViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34AEF8974C57C5C311F6D564 /* DebtViews.swift */; };
 		F70EF7A2BCAD86B74BD9D9CD /* SupabaseExpenseRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58EE38A3EA4C0E7301E5F687 /* SupabaseExpenseRepositoryTests.swift */; };
 		F764DDAEC9DFCDE99244A6BD /* IconAndTextLabelStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FF348B17D7498360300C98E /* IconAndTextLabelStyle.swift */; };
 		F8F43A38B3DB55C0897F1281 /* ExpenseEditProposal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FB9AB5930F0CF7A98C86DEC /* ExpenseEditProposal.swift */; };
@@ -373,6 +395,7 @@
 		06E60284BA7A1632C0ED318D /* WalletPayment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletPayment.swift; sourceTree = "<group>"; };
 		0998CAF8E264BBC631304002 /* ToastWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastWindow.swift; sourceTree = "<group>"; };
 		0A3D412D891B98D11462EB02 /* Loam.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Loam.entitlements; sourceTree = "<group>"; };
+		0A5130DAA2DDC638E8E04A61 /* MessageSplitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageSplitTests.swift; sourceTree = "<group>"; };
 		0A8497DC733F24030334FBDB /* UITestStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestStorageTests.swift; sourceTree = "<group>"; };
 		0ACAD5F32C6AA82B9023FCEF /* LocalActivityRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalActivityRepository.swift; sourceTree = "<group>"; };
 		0C10BF43D8419563181BA29F /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
@@ -438,7 +461,6 @@
 		33C78DAC5BD8486B2C76B196 /* SharedExpenseCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedExpenseCategory.swift; sourceTree = "<group>"; };
 		3408CE057B81668CC45F1E68 /* NotificationPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferences.swift; sourceTree = "<group>"; };
 		34AB275FA2B73D1ED48B1912 /* ItemSplitDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemSplitDraft.swift; sourceTree = "<group>"; };
-		34AEF8974C57C5C311F6D564 /* DebtViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebtViews.swift; sourceTree = "<group>"; };
 		34EBF52D852892DA9F149631 /* SpendingSuggestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingSuggestion.swift; sourceTree = "<group>"; };
 		3503DF18D70C53D65E9FAC9A /* ExpenseCategoryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCategoryPicker.swift; sourceTree = "<group>"; };
 		3523881F8550123FB1A37D83 /* LoamMessages.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LoamMessages.entitlements; sourceTree = "<group>"; };
@@ -447,7 +469,6 @@
 		37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseLocationPicker.swift; sourceTree = "<group>"; };
 		38A6B1F3FF6967DADF72F0E5 /* AuthSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSession.swift; sourceTree = "<group>"; };
 		38B664DBA46BD536B44E5F73 /* BudgetArcLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetArcLayoutTests.swift; sourceTree = "<group>"; };
-		3948B301AA209E7B7EFF2BE8 /* ExpenseListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseListView.swift; sourceTree = "<group>"; };
 		3CE054B1B842200F28206530 /* LoamMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoamMotion.swift; sourceTree = "<group>"; };
 		3DE84AFEC1B640F27F3AF72B /* SplitExpenseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitExpenseSheet.swift; sourceTree = "<group>"; };
 		3DF7CE9ACAAF986CF03C1701 /* UnseenApplePayExpenses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnseenApplePayExpenses.swift; sourceTree = "<group>"; };
@@ -474,6 +495,7 @@
 		54E27DC7E441F9167DCEB57D /* PendingExpensesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingExpensesSheet.swift; sourceTree = "<group>"; };
 		5614B3035CE6B96ADF47AE16 /* RepaymentSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepaymentSheet.swift; sourceTree = "<group>"; };
 		567666A67E73AB970F8DDC1D /* SpendingPeriodReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingPeriodReader.swift; sourceTree = "<group>"; };
+		574B5220FCE8FA228BFC28D4 /* DeviceAuthentication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAuthentication.swift; sourceTree = "<group>"; };
 		57A855A5A94B017152254564 /* ToastSurroundings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastSurroundings.swift; sourceTree = "<group>"; };
 		57BBA68141252EFE7127CA56 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		5833E6822337A36150F95276 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -532,6 +554,7 @@
 		84EA3CD490A80B38BF7C627E /* BuildStamp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BuildStamp.swift; sourceTree = "<group>"; };
 		850A4BC3A0F03F7EA327D322 /* Features.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Features.xcconfig; sourceTree = "<group>"; };
 		85588239EC07E5388F8FDC37 /* LoamUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LoamUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		85F76A5AEEE86AEDA86FAC9C /* LoamBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoamBubble.swift; sourceTree = "<group>"; };
 		8605C407AADFC9FA096AE421 /* OnboardingPageIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingPageIndicator.swift; sourceTree = "<group>"; };
 		866D3BFDEFB44E4E1A9633CA /* ProfileProViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileProViews.swift; sourceTree = "<group>"; };
 		879846B1348CB82993961061 /* HomeView+ExpenseList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView+ExpenseList.swift"; sourceTree = "<group>"; };
@@ -621,17 +644,16 @@
 		D25EA95AB88C739123C45E6B /* ReceiptParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptParser.swift; sourceTree = "<group>"; };
 		D3C58F5F50E4AB4680DA37F0 /* FeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureFlags.swift; sourceTree = "<group>"; };
 		D3F70392A941107C96442F26 /* ExpenseDetailSheet+Split.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ExpenseDetailSheet+Split.swift"; sourceTree = "<group>"; };
-		D4199F9B2D42B7AAD1532A67 /* ExpenseCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCardView.swift; sourceTree = "<group>"; };
 		D51278B1FB33514CCD72F4B3 /* SpendingQueryEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingQueryEngineTests.swift; sourceTree = "<group>"; };
+		D5338BA0525EE5244A7E330B /* Shared.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Shared.xcassets; sourceTree = "<group>"; };
 		D533C1F5574D7B7BE0F546AC /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		D55B11912BB60A74356842D5 /* SharedAuthStorageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedAuthStorageTests.swift; sourceTree = "<group>"; };
 		D5950FD4B0A003B32224F60B /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		D71C95ADCFF02A3F481DD258 /* NumericFieldBehavior.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NumericFieldBehavior.swift; sourceTree = "<group>"; };
 		D7C32AD46A7AE52E1FD1D228 /* SplitCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitCalculatorTests.swift; sourceTree = "<group>"; };
 		D8806658574EC4020D5A9297 /* MerchantCategoryMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerchantCategoryMemory.swift; sourceTree = "<group>"; };
-		D8B7050B02AE1944C151551B /* ExpenseBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseBubble.swift; sourceTree = "<group>"; };
+		DB605440D5CD86BC0568AE79 /* MainInterface.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = MainInterface.storyboard; sourceTree = "<group>"; };
 		DD53EC0A73F3E7BD1024FBE3 /* AskLoamBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskLoamBar.swift; sourceTree = "<group>"; };
-		DDD0B8EBA7A03A4D3C2BD47C /* SignInStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInStatusView.swift; sourceTree = "<group>"; };
 		DE4F806FB2ABA425CDE606D1 /* ExpenseChangesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseChangesSheet.swift; sourceTree = "<group>"; };
 		DF8A5809B2CCE000E48B749B /* WireFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WireFormatTests.swift; sourceTree = "<group>"; };
 		E0E6392DDCB8EBF9332F71E3 /* SpendingQuestionWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpendingQuestionWords.swift; sourceTree = "<group>"; };
@@ -642,6 +664,7 @@
 		E5180AC1D90E25905D0E230B /* SplitwiseImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitwiseImporter.swift; sourceTree = "<group>"; };
 		E5536F7F67152A50CEFDE59E /* ToastPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastPlacement.swift; sourceTree = "<group>"; };
 		E59F4DFD2111F9F2BB55AABA /* BudgetArcMosaic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetArcMosaic.swift; sourceTree = "<group>"; };
+		E7DE29EA94F0805D1042EF3A /* MessageDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageDetails.swift; sourceTree = "<group>"; };
 		E952C6C400E8BBFC9F5B7E3E /* AppIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconTests.swift; sourceTree = "<group>"; };
 		EA2F3917C5ECC2B6B7C3E19D /* AboutAndLegalView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutAndLegalView.swift; sourceTree = "<group>"; };
 		EA99C2EA69EAA389AB15EE8F /* NotificationCenterClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationCenterClient.swift; sourceTree = "<group>"; };
@@ -652,11 +675,12 @@
 		EDE68C1228DD6982F766B6F0 /* AppIcon-Coral.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = "AppIcon-Coral.icon"; sourceTree = "<group>"; };
 		EDEFFDB4CF8592A11426098E /* ExpenseActionsHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseActionsHost.swift; sourceTree = "<group>"; };
 		EEBEB450D61F2F9080F0C496 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		EEFADE795A2DF7C90941D9A9 /* MessageComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageComposer.swift; sourceTree = "<group>"; };
 		F09A209663BEB3BBC16C1DF4 /* SplitShareRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitShareRows.swift; sourceTree = "<group>"; };
 		F264DD9C22D6A9A9DAC8422F /* DatePeriodHeaderTitleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatePeriodHeaderTitleTests.swift; sourceTree = "<group>"; };
 		F29A462331359705CFDB6953 /* Connectivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Connectivity.swift; sourceTree = "<group>"; };
-		F31AB66E2D391B526BD6CF7E /* RepaymentBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepaymentBubble.swift; sourceTree = "<group>"; };
 		F32BA2C72E19AC49FBD58F61 /* ApplePayAutomationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePayAutomationView.swift; sourceTree = "<group>"; };
+		F4366239014091C8AE769A7E /* MessageSplit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageSplit.swift; sourceTree = "<group>"; };
 		F561A8049815F88C76AE4F79 /* ExpenseStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseStoreTests.swift; sourceTree = "<group>"; };
 		F5AA4AD043972EF9AC72D575 /* ActivityChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityChange.swift; sourceTree = "<group>"; };
 		F6324EA033215EDCDBD68244 /* AvatarComposerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarComposerSheet.swift; sourceTree = "<group>"; };
@@ -670,6 +694,7 @@
 		FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyTests.swift; sourceTree = "<group>"; };
 		FE507A81DBF873171B9032A1 /* Loam.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Loam.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FF878B60DD536BF09D6B3858 /* AskLoamModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskLoamModel.swift; sourceTree = "<group>"; };
+		FFFA101E8E648F1AEAE5089C /* FieldTileMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldTileMetrics.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -710,6 +735,7 @@
 				27EC3936B0409C74F871BF0D /* ExpenseDetailSheet+History.swift */,
 				D3F70392A941107C96442F26 /* ExpenseDetailSheet+Split.swift */,
 				FBA7A69F5284DCD2891DB66A /* ExpenseDetailSheet+Status.swift */,
+				FFFA101E8E648F1AEAE5089C /* FieldTileMetrics.swift */,
 				969C0F6BE4B8DE40D06239C2 /* FirstStepsCard.swift */,
 				B73CC2C0E31AA168F61ABFED /* HomeCollapsingTopBar.swift */,
 				914274A331517EC93002CE6C /* HomeExpenseRow.swift */,
@@ -783,6 +809,7 @@
 				D3C58F5F50E4AB4680DA37F0 /* FeatureFlags.swift */,
 				A74E2AB24186B00FD500CE4D /* Formatters.swift */,
 				2CEBE465F07788ACD889DE61 /* LegalPages.swift */,
+				F4366239014091C8AE769A7E /* MessageSplit.swift */,
 				F6CD835D39E131CEAA0B24E8 /* Money.swift */,
 				3408CE057B81668CC45F1E68 /* NotificationPreferences.swift */,
 				5EF5AC0E5465E709F9F1814D /* PlaceSearchController.swift */,
@@ -800,18 +827,14 @@
 			isa = PBXGroup;
 			children = (
 				C89979F5CEFB68C5CF195D36 /* Assets.xcassets */,
-				34AEF8974C57C5C311F6D564 /* DebtViews.swift */,
 				B8FF6F70827B8C43016AD069 /* ExpenseBackend.swift */,
-				D8B7050B02AE1944C151551B /* ExpenseBubble.swift */,
-				D4199F9B2D42B7AAD1532A67 /* ExpenseCardView.swift */,
-				3948B301AA209E7B7EFF2BE8 /* ExpenseListView.swift */,
+				85F76A5AEEE86AEDA86FAC9C /* LoamBubble.swift */,
 				3523881F8550123FB1A37D83 /* LoamMessages.entitlements */,
+				DB605440D5CD86BC0568AE79 /* MainInterface.storyboard */,
 				A01B0F331FBBACCC0CEAB16A /* MessagesModel.swift */,
 				A8357A383CA3D2B35ED4E03F /* MessagesRootView.swift */,
 				0E2E16B109CB8335C8B88355 /* MessagesViewController.swift */,
-				F31AB66E2D391B526BD6CF7E /* RepaymentBubble.swift */,
 				5ACF773FA97DD0BA54779CBD /* SignedInAccount.swift */,
-				DDD0B8EBA7A03A4D3C2BD47C /* SignInStatusView.swift */,
 			);
 			path = LoamMessages;
 			sourceTree = "<group>";
@@ -955,6 +978,7 @@
 				1FD449CB2C92658D463011EE /* InfoPlist.xcstrings */,
 				D09D1EE100B9BFCF766C9B2E /* Localizable.xcstrings */,
 				506247FF8FC45BE14B15B178 /* PrivacyInfo.xcprivacy */,
+				D5338BA0525EE5244A7E330B /* Shared.xcassets */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -1088,6 +1112,7 @@
 				93A8AA7A6C01CC1BACEB57E2 /* ItemSplitDraftTests.swift */,
 				5C4F116C927A3CF5880336BF /* ItemSplitTests.swift */,
 				2F0DE1D0BCC3A80DCC995B92 /* LocalExpenseRepositoryTests.swift */,
+				0A5130DAA2DDC638E8E04A61 /* MessageSplitTests.swift */,
 				FE0704D45C9ECCF37BB8E48B /* MoneyTests.swift */,
 				A24FAE17B10CD98D2E7A1710 /* OfflineSyncTests.swift */,
 				231E56B918703E9B73785D41 /* OnboardingHistoryTests.swift */,
@@ -1127,6 +1152,15 @@
 				258C37B10E9256F42849B9B0 /* AskLoamView.swift */,
 			);
 			path = Ask;
+			sourceTree = "<group>";
+		};
+		B6DB0043ABF63DFCDC82049D /* Messages */ = {
+			isa = PBXGroup;
+			children = (
+				EEFADE795A2DF7C90941D9A9 /* MessageComposer.swift */,
+				E7DE29EA94F0805D1042EF3A /* MessageDetails.swift */,
+			);
+			path = Messages;
 			sourceTree = "<group>";
 		};
 		BD8D9A325ABD7ACC475CDEFD /* Review */ = {
@@ -1199,6 +1233,7 @@
 			children = (
 				9B91085065975E7386ABBCFE /* AppLock.swift */,
 				30B368F9FC3257079E31C511 /* AppLockView.swift */,
+				574B5220FCE8FA228BFC28D4 /* DeviceAuthentication.swift */,
 			);
 			path = Security;
 			sourceTree = "<group>";
@@ -1259,6 +1294,7 @@
 				486DA699C34AF42E12AB88E7 /* Auth */,
 				A7DFDEE741C3EE86CC156D48 /* Balances */,
 				00C5FC9B4ADC4F1ADA441288 /* Home */,
+				B6DB0043ABF63DFCDC82049D /* Messages */,
 				30AC75807E5C3897B875CBB2 /* Onboarding */,
 				DBC4A22A4E3B9AC250EE5719 /* Privacy */,
 				7259E0E2DCDAF031EAEB77DB /* Pro */,
@@ -1438,7 +1474,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				4C4ADA6955B610A37AC15B62 /* Assets.xcassets in Resources */,
+				D837CC5DCE02A970A3EB2264 /* InfoPlist.xcstrings in Resources */,
 				BDF782921D6FA2A6ED64323E /* Localizable.xcstrings in Resources */,
+				C492BE3E036FDDE2D6007993 /* MainInterface.storyboard in Resources */,
+				619895638EB35747ABD6EE5B /* Shared.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1459,6 +1498,7 @@
 				8BA9B3D93CA2BB656DC7DD07 /* InfoPlist.xcstrings in Resources */,
 				B62D482F1DB78054A34A0BD5 /* Localizable.xcstrings in Resources */,
 				127F94D887AFE6D6CC9C4A23 /* PrivacyInfo.xcprivacy in Resources */,
+				AC223DA7D11CC0AA08EBFCDF /* Shared.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1550,6 +1590,7 @@
 				75048EA416908B8FDB918686 /* ItemSplitDraftTests.swift in Sources */,
 				4719A70E69868DD1A98F00F8 /* ItemSplitTests.swift in Sources */,
 				2D442E3D2E9D1E5EB68049B5 /* LocalExpenseRepositoryTests.swift in Sources */,
+				36D3207D0CC39C7C807405C2 /* MessageSplitTests.swift in Sources */,
 				1423F9D1B80E8BA997D419E8 /* MoneyTests.swift in Sources */,
 				30F52EAE997BEEC47D8A6E04 /* OfflineSyncTests.swift in Sources */,
 				91A289D6F829468E37008928 /* OnboardingHistoryTests.swift in Sources */,
@@ -1586,25 +1627,37 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				36007DF00FD81A554531A251 /* AmountEntryField.swift in Sources */,
 				71EAB892B7100D1EFA6A0AC0 /* AppPreferences.swift in Sources */,
 				6BC1CD5A8E996FF8468930DF /* CalendarDateCodec.swift in Sources */,
-				F6A71472C59C9CC57A93F001 /* DebtViews.swift in Sources */,
+				02A07DFAECAC7D891A42DAEF /* Category.swift in Sources */,
+				81B3742C3074607017C727B9 /* CategoryCustomizer.swift in Sources */,
+				9680F3C7B6E9BBD684BD2E3E /* DeviceAuthentication.swift in Sources */,
 				A792F4471E2B5F4F7E3C4DDF /* ExpenseBackend.swift in Sources */,
-				41EDC82D8EF6050E59F437F9 /* ExpenseBubble.swift in Sources */,
-				87A38B042BEB533E02656927 /* ExpenseCardView.swift in Sources */,
-				9AAE95F5714CEBBB0F89E0F2 /* ExpenseListView.swift in Sources */,
 				5D1B225D822CDC718B2A4F65 /* ExpenseMessage.swift in Sources */,
 				D376DF862797A3B62291B51C /* ExpenseShareStatus.swift in Sources */,
+				76D235B1C8B72C638E0B2882 /* FieldTileMetrics.swift in Sources */,
 				A3A5B16690FA2312CFBB194A /* Formatters.swift in Sources */,
+				AE77E67CD7983EE147638A0E /* HomeTheme.swift in Sources */,
+				408DA923B5030EE6BE5C65FE /* IconAndTextLabelStyle.swift in Sources */,
+				E4CD5592EC84FF4BEFAA2059 /* ListCardRow.swift in Sources */,
+				453F94D1319E7BA95591BA7A /* ListRow.swift in Sources */,
+				9E24C2D82133E1F5A067D964 /* LoamBubble.swift in Sources */,
+				EC2CAED2B4564E2C11FB1D32 /* LoamButtonStyles.swift in Sources */,
+				6AA585A42E4DD68B696F5EDD /* LoamEmptyState.swift in Sources */,
+				9645B880C7100430FFE66625 /* LoamMotion.swift in Sources */,
+				5B02F3429F47D5A2417ED533 /* MessageComposer.swift in Sources */,
+				4E52C30816772EE4ABCAB9D6 /* MessageDetails.swift in Sources */,
+				BD44E73D3A9636BB8F60E88C /* MessageSplit.swift in Sources */,
 				6D74BA9F6F938393C56F953C /* MessagesModel.swift in Sources */,
 				C922F76DA4B0DAF1ADAF4A48 /* MessagesRootView.swift in Sources */,
 				1E6625748450AFAB3A0A5CF1 /* MessagesViewController.swift in Sources */,
 				54C7D8DAC62E122139E54973 /* Money.swift in Sources */,
-				20311038F70F692C1085782F /* RepaymentBubble.swift in Sources */,
+				389C3B39D5B293040F6FDAB5 /* NumericFieldBehavior.swift in Sources */,
 				FB4FE8DBD12166621F1AACB0 /* RepaymentMessage.swift in Sources */,
 				47DC14D35CFD74E5D0CB7005 /* SharedAuthStorage.swift in Sources */,
-				E777665B662918D9489006DB /* SignInStatusView.swift in Sources */,
 				F0D16C63F1CF7A19E71AF951 /* SignedInAccount.swift in Sources */,
+				BBAA910396D8E3B10B06BA13 /* SplitCalculator.swift in Sources */,
 				325A3704D0BE8EE096312AD1 /* SupabaseConfig.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1686,6 +1739,7 @@
 				BF9FCDCA7234D745F6866BB3 /* CustomCategoryRepository.swift in Sources */,
 				8BDFCB3B41A3FDB8E1ACC400 /* CustomCategoryStore.swift in Sources */,
 				2CE6D553F42953217207797F /* DayScrubHaptics.swift in Sources */,
+				3E456AB63D33D85A9FBFC613 /* DeviceAuthentication.swift in Sources */,
 				450CF8D24E4AAD123A859E79 /* EditProposalReviewCard.swift in Sources */,
 				126EF1AD57B79B77088CF0D9 /* ExchangeRates.swift in Sources */,
 				3C44588DA9C5146922EC2021 /* ExpenseActionsHost.swift in Sources */,
@@ -1711,6 +1765,7 @@
 				28E50A43D9222310428B0A45 /* ExpenseSpotlight.swift in Sources */,
 				79787A468210099635E5B3EB /* ExpenseStore.swift in Sources */,
 				B2F75633AB5044BB813FD2A1 /* FeatureFlags.swift in Sources */,
+				34DA54D26A024658D0294E60 /* FieldTileMetrics.swift in Sources */,
 				D91601373B9E3DDCC548A103 /* FirstStepsCard.swift in Sources */,
 				59C0AA947346F3D0710D0846 /* FloatingLabelField.swift in Sources */,
 				D0664FAE4C2311269CBD8628 /* Formatters.swift in Sources */,
@@ -1745,6 +1800,9 @@
 				89662F4379066472F18C994C /* MainTabView.swift in Sources */,
 				7357708B87A25731ACE86CC7 /* MemojiField.swift in Sources */,
 				35B0257AE1CD50D374BA288A /* MerchantCategoryMemory.swift in Sources */,
+				F68B64FE42D26D33B28DB9EB /* MessageComposer.swift in Sources */,
+				56E7FDCF3D0CB7C9E6A33699 /* MessageDetails.swift in Sources */,
+				957A763B70F0A1B0121FAA12 /* MessageSplit.swift in Sources */,
 				03D450B1F293CE7B1F650960 /* Money.swift in Sources */,
 				E4AD418CC631EF801CD981C1 /* MonthlySpendHero.swift in Sources */,
 				D85564CCB53B821C6F8F34E3 /* NotificationCenterClient.swift in Sources */,
@@ -1942,6 +2000,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LOAM_MESSAGES";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = TestFlight;
@@ -1980,6 +2039,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LOAM_MESSAGES";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -2245,6 +2305,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LOAM_MESSAGES";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Production;
@@ -2266,6 +2327,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(LOAM_BUNDLE_ID).messages";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) LOAM_MESSAGES";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
