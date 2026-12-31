@@ -2,7 +2,8 @@
 """Builds the app icons people can pick in Loam, and the previews the picker shows.
 
 Every icon starts from AppIcon.icon, so the arc keeps its place and size; only the colors change.
-AppIcon-Dev and AppIcon-RC (the blueprints) come from blueprint.py and only get previews here.
+AppIcon-Dev and AppIcon-RC (the blueprints) come from blueprint.py. Export the three build
+icons for Messages as well. Its asset catalog requires opaque square and landscape PNGs.
 
 Run from the repository root, on a Mac with Xcode: python3 Design/brand/app-icons.py
 """
@@ -77,6 +78,24 @@ def build(name, light, dark):
     (target / "Assets/final.svg").write_text(svg)
 
 
+def messages_icons(name, rendered):
+    folder = Path("LoamMessages/Assets.xcassets") / f"{name}.stickersiconset"
+    if not folder.exists():
+        return
+    # Icon Composer masks the corners for iOS. Restore the original background at the
+    # edges so Messages can apply its own mask. Crop the landscape versions without
+    # stretching the circular dots.
+    blueprint = RESOURCES / f"{name}.icon/Assets/blueprint.png"
+    canvas = Image.open(blueprint).convert("RGB") if blueprint.exists() else Image.new("RGB", rendered.size, CREAM)
+    canvas.paste(rendered, mask=rendered.getchannel("A"))
+    entries = json.loads((folder / "Contents.json").read_text())["images"]
+    for filename in sorted({entry["filename"] for entry in entries}):
+        width, height = map(int, Path(filename).stem.split("x"))
+        inset = (canvas.height - canvas.width * height / width) / 2
+        box = (0, inset, canvas.width, canvas.height - inset)
+        canvas.resize((width, height), Image.Resampling.LANCZOS, box=box).save(folder / filename, optimize=True)
+
+
 def preview(name, work):
     folder = PREVIEWS / f"{name}-Preview.imageset"
     shutil.rmtree(folder, ignore_errors=True)
@@ -91,7 +110,10 @@ def preview(name, work):
              "--width", "1024", "--height", "1024", "--scale", "1"],
             check=True, capture_output=True,
         )
-        Image.open(full).convert("RGBA").resize((PREVIEW_SIZE,) * 2, Image.Resampling.LANCZOS).save(folder / file, optimize=True)
+        rendered = Image.open(full).convert("RGBA")
+        if rendition == "Default":
+            messages_icons(name, rendered)
+        rendered.resize((PREVIEW_SIZE,) * 2, Image.Resampling.LANCZOS).save(folder / file, optimize=True)
         image = {"idiom": "universal", "filename": file, "scale": "3x"}
         if rendition == "Dark":
             image["appearances"] = [{"appearance": "luminosity", "value": "dark"}]
