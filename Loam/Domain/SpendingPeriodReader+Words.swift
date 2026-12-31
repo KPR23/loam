@@ -2,7 +2,7 @@
 import Foundation
 
 extension SpendingPeriodReader {
-    func written(in question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+    func written(in question: SpendingQuestionWords, at index: Int) -> (Written, Int)? { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         let words = question.words
         if let date = words[index].date { return (.day(date.day, month: date.month, year: date.year), index + 1) }
         if let (whole, length) = toDate(question, at: index) { return (.toDate(whole), index + length) }
@@ -101,7 +101,7 @@ extension SpendingPeriodReader {
     }
 
     /// "yesterday", "w zeszłym tygodniu", "last 3 months" and the like, and how many words they take.
-    private func relative(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
+    private func relative(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? { // swiftlint:disable:this cyclomatic_complexity function_body_length - Older than the limit.
         func found(_ phrase: String) -> Int? { question.length(of: phrase, at: index) }
         func days(_ first: Int, _ last: Int) -> SpendingPeriod {
             .days(from: today.adding(first, calendar: calendar), through: today.adding(last, calendar: calendar))

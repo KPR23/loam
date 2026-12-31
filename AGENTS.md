@@ -11,6 +11,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 ## Commits and history
 
 - Run `scripts/preflight.sh` before every commit and fix what it reports. It runs the SwiftLint and string-catalog checks that fail CI, in seconds, without a build.
+- Fix what SwiftLint finds by simplifying the code. Don't add entries to `.swiftlint-baseline.json`, which only lists violations older than their rule, and don't write `swiftlint:disable` without a reason beside it. Drop the disable comment from a function, type or file once it fits the limit.
 - One commit per concern. Split unrelated changes into separate commits, also when asked to just "commit my changes".
 - Fold a fix into the commit it belongs to instead of adding a fix or cleanup commit, then push with `--force-with-lease`. The owner allows this on PR branches at any time. Never force-push `main` or a release branch.
 - No merge commits: rebase to sync with `main` or a release branch, and rebase-merge PRs.

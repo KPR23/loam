@@ -26,7 +26,7 @@ final class SplitwiseImporter: ObservableObject {
 
     func dismissResult() { finished = nil }
 
-    func start(
+    func start( // swiftlint:disable:this function_parameter_count - Older than the limit.
         export: SplitwiseImport.Export,
         meIndex: Int,
         me: UUID,

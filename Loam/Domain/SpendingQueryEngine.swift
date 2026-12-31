@@ -76,7 +76,7 @@ enum SpendingQueryEngine {
     }
 
     /// `expenses` may hold more than the query needs; only those spent inside each period count.
-    nonisolated static func answer(
+    nonisolated static func answer( // swiftlint:disable:this function_body_length - Older than the limit.
         _ query: SpendingQuery,
         expenses: [ExpenseRecord],
         userId: UUID,

@@ -4,7 +4,7 @@ import CryptoKit
 import Supabase
 
 @MainActor
-final class AuthSession: ObservableObject {
+final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_length - Older than the limit.
     enum State: Equatable {
         case loading
         case signedOut
@@ -310,7 +310,7 @@ final class AuthSession: ObservableObject {
         }
     }
 
-    func deleteAccount(credential: ASAuthorizationAppleIDCredential? = nil) async throws {
+    func deleteAccount(credential: ASAuthorizationAppleIDCredential? = nil) async throws { // swiftlint:disable:this function_body_length - Older than the limit.
         guard let deletingAccountId = userId else {
             throw NSError(domain: "LoamAccount", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "No account is signed in.")])
         }

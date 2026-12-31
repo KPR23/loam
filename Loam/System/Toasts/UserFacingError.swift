@@ -8,7 +8,7 @@ enum UserFacingError {
     static let fallback = String(localized: "Something went wrong. Try again.")
 
     /// Nil when nothing should be shown, such as a cancelled request or sign-in.
-    static func message(for error: Error) -> String? {
+    static func message(for error: Error) -> String? { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         if isCancellation(error) { return nil }
         // Apple sign-in errors have their own answer, so they are settled before the backend cases.
         if let error = error as? ASAuthorizationError {

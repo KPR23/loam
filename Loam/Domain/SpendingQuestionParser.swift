@@ -29,7 +29,7 @@ enum SpendingQuestionParser {
     }
 
     /// `previous` is the question answered last, which "and in November?" leans on.
-    nonisolated static func read(
+    nonisolated static func read( // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         _ text: String,
         categories: [SpendCategory],
         previous: SpendingQuery? = nil,
@@ -139,7 +139,7 @@ enum SpendingQuestionParser {
 
     // MARK: Putting it together
 
-    private static func query(
+    private static func query( // swiftlint:disable:this function_parameter_count - Older than the limit.
         kind asked: SpendingQuery.Kind?, limit: Int?, periods: SpendingPeriodReader, filter asking: SpendingFilter,
         continuing previous: SpendingQuery?, now: Date, calendar: Calendar
     ) -> Reading {

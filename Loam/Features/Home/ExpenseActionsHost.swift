@@ -82,7 +82,7 @@ private struct ExpenseActionsHost: ViewModifier {
         _isPresentingAction = isPresentingAction
     }
 
-    func body(content: Content) -> some View {
+    func body(content: Content) -> some View { // swiftlint:disable:this function_body_length - Older than the limit.
         content
             .sheet(item: $selectedExpense, onDismiss: { detailSheet = nil }) { expense in
                 ExpenseDetailSheet(

@@ -1,18 +1,60 @@
+# Violations from before a rule was turned on are listed here, so only new ones fail. Never add to it to get
+# a change through: simplify the code. After fixing old ones, shrink it:
+# swiftlint lint --no-cache --quiet --write-baseline .swiftlint-baseline.json
+baseline: .swiftlint-baseline.json
+
 disabled_rules:
-  # Size and style rules the codebase was not written against; they would drown out real findings.
+  # Style rules the codebase was not written against; they would drown out real findings.
   - line_length
   - trailing_comma
   - nesting
   - identifier_name
-  - type_body_length
-  - file_length
-  - function_body_length
-  - function_parameter_count
-  - cyclomatic_complexity
-  - large_tuple
   - multiple_closures_with_trailing_closure
   - implicit_optional_initialization
   - statement_position
+
+# What agents add by habit: parameters nobody reads, optional flags with three states, crashes on nil,
+# and lookups that do more work than needed.
+opt_in_rules:
+  - contains_over_filter_count
+  - contains_over_filter_is_empty
+  - contains_over_first_not_nil
+  - discouraged_optional_boolean
+  - empty_count
+  - empty_string
+  - fatal_error_message
+  - first_where
+  - flatmap_over_map_reduce
+  - force_unwrapping
+  - last_where
+  - reduce_into
+  - sorted_first_last
+  - toggle_bool
+  - unused_parameter
+
+# Small enough to read in one go. Split by responsibility rather than by length.
+# Older code over a limit has a swiftlint:disable beside it, not a baseline entry: those hold the exact size,
+# so every edit would break them. SwiftLint reports the comment once it is no longer needed.
+cyclomatic_complexity:
+  warning: 10
+  error: 10
+  ignores_case_statements: true
+function_body_length:
+  warning: 60
+  error: 60
+function_parameter_count:
+  warning: 6
+  error: 6
+type_body_length:
+  warning: 400
+  error: 400
+file_length:
+  warning: 600
+  error: 600
+  ignore_comment_only_lines: true
+large_tuple:
+  warning: 3
+  error: 3
 
 included:
   - Loam

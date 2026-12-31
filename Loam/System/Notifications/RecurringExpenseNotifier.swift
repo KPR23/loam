@@ -40,7 +40,7 @@ final class RecurringExpenseNotifier {
         await removePendingRecurringRequests()
     }
 
-    func reschedule(rules: [RecurringRuleRecord], userId: UUID) async {
+    func reschedule(rules: [RecurringRuleRecord], userId: UUID) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         guard isEnabled, isSignedIn(as: userId) else { return }
         let token = UUID()
         rescheduleToken = token

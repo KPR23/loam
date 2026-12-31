@@ -52,7 +52,7 @@ final class ActivityStore: ObservableObject {
         await refresh(userId: userId)
     }
 
-    func refresh(userId: UUID?) async {
+    func refresh(userId: UUID?) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         guard let userId else {
             hasLoaded = false; accountId = nil; events = []; foldedIds = [:]; canLoadMore = false; nextCursor = nil; lastError = nil; badgeCount = 0
             return

@@ -1,8 +1,9 @@
+// swiftlint:disable file_length - Older than the limit.
 import Foundation
 import UIKit
 
 @MainActor
-final class ExpenseStore: ObservableObject {
+final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body_length - Older than the limit.
     @Published private(set) var expenses: [ExpenseRecord] = []
     @Published private(set) var pendingProposals: [ExpenseEditProposal] = []
     /// Expenses referenced by pending proposals that fall outside the active period.
@@ -1086,7 +1087,7 @@ final class ExpenseStore: ObservableObject {
     }
 
     /// Accepts or rejects multiple pending shares, refreshing once at the end.
-    func respondToShares(expenseIds: [UUID], userId: UUID, action: ExpenseShareResponseAction) async {
+    func respondToShares(expenseIds: [UUID], userId: UUID, action: ExpenseShareResponseAction) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
         for id in expenseIds { await settleStagedChange(for: id) }
         var targets = expenseIds.compactMap { knownExpense(id: $0) }.filter { $0.isPendingAcceptance(for: userId) }
         guard !targets.isEmpty else { return }

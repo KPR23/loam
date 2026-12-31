@@ -166,7 +166,7 @@ struct PaymentReminder {
         parts.host = "kpr23.github.io"
         parts.path = "/loam/repayment/"
         parts.queryItems = [URLQueryItem(name: "reminder", value: nonce.uuidString), URLQueryItem(name: "match", value: tag)]
-        return parts.url!
+        return parts.url! // swiftlint:disable:this force_unwrapping - Fixed parts always make a URL.
     }
 
     init?(url: URL?) {
