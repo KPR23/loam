@@ -369,6 +369,28 @@ enum RequestedScreens {
             test.closeSheet(titled: ["Edit expense"])
             test.closeSheet(titled: ["Details"])
         },
+        "keypad-spike": { test in
+            test.app.buttons["Add expense"].firstMatch.tap()
+            XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))
+            test.app.textFields["Amount"].tap()
+            test.app.textFields["Amount"].typeText("42")
+            for mode in 0..<8 {
+                test.app.buttons["V\(mode)"].firstMatch.tap()
+                test.app.buttons["UIKit menu"].firstMatch.tap()
+                test.settle(1.5)
+                try test.capture("spike-\(mode)")
+                test.app.buttons["Beta"].firstMatch.tap()
+                test.settle(1)
+                if mode > 5 { try test.capture("spike-\(mode)-after") }
+            }
+            test.app.buttons["V8"].firstMatch.tap()
+            test.app.buttons["Currency"].firstMatch.tap()
+            test.settle(1.5)
+            try test.capture("spike-8")
+            test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "USD")).firstMatch.tap()
+            test.settle(1)
+            try test.capture("spike-8-after")
+        },
         "currency-picker": { test in
             test.app.buttons["Add expense"].firstMatch.tap()
             XCTAssertTrue(test.app.textFields["Amount"].waitForExistence(timeout: 5))

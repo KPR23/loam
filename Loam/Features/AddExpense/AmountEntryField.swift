@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The large, centered amount typed on the first step of adding an expense or
 /// recording a repayment. A hidden field drives the keypad; the label animates.
@@ -34,6 +35,10 @@ struct AmountEntryField: View {
                     // A repayment opens with the debt filled in; typing should replace it, not extend it.
                     .selectsAllOnFocus()
                     .padding(.trailing, currencySelection == nil ? 0 : Self.currencyClearance)
+                    .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
+                        guard currencySelection != nil, let field = note.object as? UITextField, field.keyboardType == .decimalPad else { return }
+                        SpikeProbe.shared.attach(field)
+                    }
             }
             .padding(.horizontal, 28)
             .contentShape(Rectangle())
@@ -154,5 +159,160 @@ extension Binding where Value == String {
             get: { wrappedValue },
             set: { wrappedValue = Money.sanitizeTypingInput($0) }
         )
+    }
+}
+
+@MainActor
+final class SpikeProbe {
+    static let shared = SpikeProbe()
+    var log: [String] = []
+    var mode = 0
+    weak var field: UITextField?
+    private var start = Date()
+    private var observers: [Any] = []
+
+    func attach(_ field: UITextField) {
+        self.field = field
+        guard observers.isEmpty else { return }
+        for name in [
+            UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification,
+            UIResponder.keyboardDidShowNotification, UIResponder.keyboardWillChangeFrameNotification,
+            UITextInputMode.currentInputModeDidChangeNotification
+        ] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.note(String(note.name.rawValue.replacingOccurrences(of: "Notification", with: "").suffix(18)))
+                    if self.mode == 8, self.field?.isFirstResponder == true, !self.isReloading {
+                        self.isReloading = true
+                        DispatchQueue.main.async { self.field?.reloadInputViews(); self.isReloading = false }
+                    }
+                }
+            })
+        }
+    }
+
+    private var isReloading = false
+
+    func note(_ text: String) {
+        log.append("\(String(format: "%.2f", Date().timeIntervalSince(start))) \(text) t=\(field?.keyboardType.rawValue ?? -1)")
+    }
+
+    func willOpen() {
+        start = Date(); log = []
+        note("willOpen")
+        guard let field else { return }
+        if mode == 7, let shot = field.window?.windowScene?.screen.snapshotView(afterScreenUpdates: false) {
+            let screen = shot.bounds
+            let height = keyboardHeight
+            let box = UIInputView(frame: CGRect(x: 0, y: 0, width: screen.width, height: height), inputViewStyle: .default)
+            box.clipsToBounds = true
+            shot.frame.origin.y = height - screen.height
+            box.addSubview(shot)
+            field.inputView = box
+            UIView.performWithoutAnimation { field.reloadInputViews() }
+        }
+        if mode == 6 {
+            let box = UIInputView(frame: CGRect(x: 0, y: 0, width: 402, height: keyboardHeight), inputViewStyle: .keyboard)
+            box.backgroundColor = .systemRed
+            field.inputView = box
+            UIView.performWithoutAnimation { field.reloadInputViews() }
+        }
+    }
+
+    var keyboardHeight: CGFloat = 340
+
+    func didOpen() {
+        note("didOpen")
+        guard let field else { return }
+        switch mode {
+        case 1: field.reloadInputViews()
+        case 2: DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { field.reloadInputViews(); self.note("reloaded") }
+        case 3:
+            UIView.performWithoutAnimation {
+                self.note("resign \(field.resignFirstResponder()) become \(field.becomeFirstResponder())")
+            }
+        case 4:
+            field.keyboardType = .numberPad
+            field.reloadInputViews()
+            field.keyboardType = .decimalPad
+            field.reloadInputViews()
+        case 5:
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                UIView.performWithoutAnimation {
+                    self.note("late resign \(field.resignFirstResponder()) become \(field.becomeFirstResponder())")
+                }
+            }
+        default: break
+        }
+    }
+
+    func didClose() {
+        note("didClose")
+        guard let field, field.inputView != nil else { return }
+        field.inputView = nil
+        UIView.performWithoutAnimation { field.reloadInputViews() }
+    }
+
+    static func firstResponder(in view: UIView) -> UIView? {
+        if view.isFirstResponder { return view }
+        for child in view.subviews { if let found = firstResponder(in: child) { return found } }
+        return nil
+    }
+
+    func describe() -> String {
+        let responder = field?.window.flatMap { Self.firstResponder(in: $0) }
+        return (["mode=\(mode) fr=\(responder.map { "\(type(of: $0))" } ?? "-")"] + log.suffix(9)).joined(separator: "\n")
+    }
+}
+
+final class SpikeMenuButton: UIButton {
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        SpikeProbe.shared.willOpen()
+        return super.contextMenuInteraction(interaction, configurationForMenuAtLocation: location)
+    }
+
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, willDisplayMenuFor configuration: UIContextMenuConfiguration, animator: (any UIContextMenuInteractionAnimating)?) {
+        super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
+        SpikeProbe.shared.didOpen()
+    }
+
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, willEndFor configuration: UIContextMenuConfiguration, animator: (any UIContextMenuInteractionAnimating)?) {
+        super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+        SpikeProbe.shared.didClose()
+    }
+}
+
+struct SpikeMenu: UIViewRepresentable {
+    func makeUIView(context: Context) -> SpikeMenuButton {
+        let button = SpikeMenuButton(type: .system)
+        button.setTitle("UIKit menu", for: .normal)
+        button.showsMenuAsPrimaryAction = true
+        button.menu = UIMenu(children: ["Alpha", "Beta"].map { UIAction(title: $0) { _ in } })
+        return button
+    }
+
+    func updateUIView(_ button: SpikeMenuButton, context: Context) {}
+}
+
+struct SpikeOverlay: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            TimelineView(.periodic(from: .now, by: 0.3)) { _ in
+                Text(verbatim: SpikeProbe.shared.describe()).font(.system(size: 9)).allowsHitTesting(false)
+            }
+            HStack {
+                ForEach(0..<9, id: \.self) { mode in
+                    Button { SpikeProbe.shared.mode = mode } label: { Text(verbatim: "V\(mode)") }
+                }
+            }
+            SpikeMenu().fixedSize()
+        }
+        .padding(.horizontal, 12)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+            guard SpikeProbe.shared.field?.inputView == nil,
+                  let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            SpikeProbe.shared.keyboardHeight = frame.height
+        }
     }
 }

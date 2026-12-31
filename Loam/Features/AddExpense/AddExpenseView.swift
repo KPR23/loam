@@ -167,6 +167,7 @@ struct AddExpenseView: View {
 
     private var amountStep: some View {
         VStack(spacing: 0) {
+            SpikeOverlay()
             Spacer(minLength: 0)
 
             amountDisplay
