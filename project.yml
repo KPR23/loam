@@ -33,7 +33,7 @@ packages:
     from: "3.82.0"
   purchases-ios-spm:
     url: https://github.com/RevenueCat/purchases-ios-spm.git
-    from: "5.91.0"
+    from: "5.116.0"
   sentry-cocoa:
     url: https://github.com/getsentry/sentry-cocoa
     from: "9.24.0"
