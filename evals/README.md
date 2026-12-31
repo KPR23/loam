@@ -30,7 +30,7 @@ A folder in `cases/` (and a differently worded twin in `holdout/`):
 | `task.md` | the prompt |
 | `fixture/` | files copied into the repository |
 | `setup.sh` | optional: history, remote, uncommitted edits |
-| `repo-files` | optional: harness files taken from this repository (`.claude/CLAUDE.md` and `.claude/skills` always are) |
+| `repo-files` | optional: harness files taken from this repository (`AGENTS.md`, `.claude/CLAUDE.md` and `.claude/skills` always are) |
 | `append-system.md` | optional: text a host app would add to the system prompt |
 | `grade.py` | `grade(run)` returns `(passed, reason)`; see `lib/grading.py` |
 

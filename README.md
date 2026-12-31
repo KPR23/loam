@@ -216,7 +216,9 @@ ci_scripts/       Xcode Cloud hooks (Xcode Cloud only looks next to the project)
 .github/          GitHub Actions workflows and Dependabot
 .swiftlint.yml    SwiftLint config (found from the root by default)
 .greptile/        Greptile review config
-.claude/          Claude Code project instructions and skills
+AGENTS.md         Instructions for coding agents
+.claude/          Claude Code entry point (imports AGENTS.md), skills and hooks
+.agents/          Skills shared by all agents
 Design/           App icon exports, brand marks, the unused receipt mascot icons, App Store screenshots and the scripts that compose them
 docs/             Runbooks and reference notes
 scripts/          Local tooling: simulators, release, screenshots, localization check
