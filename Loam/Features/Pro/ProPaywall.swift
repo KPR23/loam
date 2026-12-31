@@ -783,7 +783,7 @@ struct GroupInviteButton: View {
 
     var body: some View {
         Button { invitationProduct = product } label: {
-            ProfileRow("Invite to your group", symbol: "person.badge.plus")
+            ListRow("Invite to your group", symbol: "person.badge.plus")
         }
         .multiSeatInvitationSheet(storeProduct: $invitationProduct) { result in
             guard case .failure = result else { return }
