@@ -110,8 +110,9 @@ struct PersonBalanceView: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 24) {
             standing
+                .padding(.horizontal, 20)
 
             if !balances.isEmpty {
                 Button {
@@ -120,13 +121,11 @@ struct PersonBalanceView: View {
                 } label: {
                     Text("Record repayment")
                 }
-                .buttonStyle(.loamPrimary)
-                .frame(maxWidth: 280)
+                .buttonStyle(.loamPrimaryLarge)
                 .accessibilityHint("Records money exchanged with \(person.displayName) outside Loam")
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
     }
 
     @ViewBuilder
