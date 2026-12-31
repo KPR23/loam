@@ -4,8 +4,18 @@ name: End-to-end
 # (LoamUITests/EndToEndTests). Like Screenshots, the backend is a fresh local Supabase on Linux, reached from
 # the macOS simulator through a temporary public tunnel. Free tunnels break now and then, so this is not a
 # required check.
+#
+# An rc tag runs it with the newest App Store version of the app against the rc's backend: production migrates
+# before Apple approves the update, so that is what people will be running.
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        description: Run this tag's app (such as v1.3.0) against this branch's backend. Empty runs this branch's app.
+        required: false
+        type: string
+  push:
+    tags: ["rc/*"]
   pull_request:
     branches: [main, "release/**"]
     paths:
@@ -34,10 +44,36 @@ env:
   SAMPLE_PHILIP_PASSWORD: screenshot-philip
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.app.outputs.ref }}
+      run: ${{ steps.app.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Pick the app to run
+        id: app
+        env:
+          APP: ${{ inputs.app }}
+        run: |
+          if [[ $GITHUB_EVENT_NAME == push ]]; then APP="$(git tag --list 'v*' --sort=-version:refname | head -n 1)"; fi
+          run=true
+          if [[ -n $APP ]] && ! git cat-file -e "$APP:LoamUITests/EndToEndTests.swift" 2>/dev/null; then
+            [[ $GITHUB_EVENT_NAME == push ]] || { echo "$APP doesn't exist or has no end-to-end flow" >&2; exit 1; }
+            echo "::notice::$APP was released before the end-to-end flow existed, so it wasn't run against this backend"
+            run=false
+          fi
+          printf 'ref=%s\nrun=%s\n' "${APP:-$GITHUB_SHA}" "$run" >> "$GITHUB_OUTPUT"
+
   backend:
     name: Backend
+    needs: plan
     # A fork's code must not get a public tunnel.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: needs.plan.outputs.run == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 50
     permissions:
@@ -88,7 +124,8 @@ jobs:
 
   test:
     name: Test
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: macos-26
     timeout-minutes: 40
     permissions:
@@ -99,6 +136,7 @@ jobs:
         with:
           # Full history, so every file's time can be set to its last commit (below).
           fetch-depth: 0
+          ref: ${{ needs.plan.outputs.app }}
       - name: Start the simulator
         id: simulator
         run: |
