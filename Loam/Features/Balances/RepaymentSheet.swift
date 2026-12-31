@@ -278,7 +278,7 @@ struct RepaymentSheet: View {
             } label: {
                 SavingActionLabel(title: "Record repayment", isSaving: isSaving)
             }
-            .buttonStyle(.loamPrimary)
+            .buttonStyle(.loamPrimaryLarge)
             .disabled(!canSave || isSaving)
         }
     }

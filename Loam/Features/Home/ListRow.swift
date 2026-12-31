@@ -188,13 +188,16 @@ extension InfoRow where Value == Text {
 }
 
 /// The app's capsule buttons inside sheets and lists. Both kinds share one height, which grows with the text.
+/// A large one is as tall as a field tile, for a screen's one main action.
 struct LoamCapsuleButtonStyle: ButtonStyle {
     var isPrimary = true
     var fillsWidth = true
+    var isLarge = false
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = 44
+    @ScaledMetric(relativeTo: .body) private var largeHeight: CGFloat = FieldTileMetrics.minHeight
 
     func makeBody(configuration: Configuration) -> some View {
         let foreground = isPrimary ? Color.white : HomeTheme.text
@@ -206,7 +209,7 @@ struct LoamCapsuleButtonStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: isLarge ? largeHeight : height)
             .background(isPrimary ? HomeTheme.accentFill : HomeTheme.text.opacity(0.1), in: Capsule())
             .contentShape(Capsule())
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
@@ -217,5 +220,6 @@ struct LoamCapsuleButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == LoamCapsuleButtonStyle {
     static var loamPrimary: LoamCapsuleButtonStyle { LoamCapsuleButtonStyle() }
+    static var loamPrimaryLarge: LoamCapsuleButtonStyle { LoamCapsuleButtonStyle(isLarge: true) }
     static var loamSecondary: LoamCapsuleButtonStyle { LoamCapsuleButtonStyle(isPrimary: false) }
 }
