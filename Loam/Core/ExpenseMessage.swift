@@ -44,6 +44,8 @@ struct SharedExpenseSummary: Equatable, Sendable, Identifiable {
     var createdBy: UUID
     var isRefunded: Bool
     var shares: [Share]
+    var category: ExpenseCategory = .other
+    var version: Int = 1
 
     /// What the bubble and the cards call the expense.
     var displayTitle: String? {
@@ -54,14 +56,6 @@ struct SharedExpenseSummary: Equatable, Sendable, Identifiable {
 
     func share(for userId: UUID) -> Share? {
         shares.first { $0.userId == userId }
-    }
-
-    /// Whether `userId` can offer this expense to someone: they made or paid it, others have a share in
-    /// it, and the merchant hasn't refunded it.
-    func canBeSent(by userId: UUID) -> Bool {
-        (createdBy == userId || paidBy == userId)
-            && shares.contains { $0.userId != userId }
-            && !isRefunded
     }
 
     /// What the card shows `userId` who opened the bubble.
@@ -93,19 +87,5 @@ enum ExpenseCardState: Equatable, Sendable {
     /// The state of an expense nobody could read, which looks the same as one that isn't theirs.
     static func state(of summary: SharedExpenseSummary?, for userId: UUID) -> ExpenseCardState {
         summary?.cardState(for: userId) ?? .notForYou
-    }
-}
-
-/// What a bubble says about its expense.
-enum ExpenseBubbleStatus: Equatable, Sendable {
-    case requested
-    case accepted
-    case rejected
-
-    init?(answer: ExpenseShareResponseAction) {
-        switch answer {
-        case .accept, .acceptWithTrust: self = .accepted
-        case .reject: self = .rejected
-        }
     }
 }

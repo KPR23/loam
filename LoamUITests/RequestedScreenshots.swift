@@ -9,6 +9,20 @@ enum RequestedScreens {
     /// Names that run a whole flow of their own instead of one screen, such as `polish`.
     static let flows = ["polish", "whats-new"]
 
+    /// These screens launch with their own sample data and never need a signed-in session.
+    static let standalone: [String: (ScreenshotTestCase) throws -> Void] = [
+        "messages": { test in
+            for screen in ["start", "split", "answer", "reminder"] {
+                test.app.launchEnvironment["LOAM_MESSAGE_SCREEN"] = screen
+                test.app.launch()
+                XCTAssertTrue(test.app.descendants(matching: .any)["message-\(screen)"].firstMatch.waitForExistence(timeout: 10))
+                try test.capture("messages-\(screen)")
+                test.app.terminate()
+            }
+            test.app.launchEnvironment["LOAM_MESSAGE_SCREEN"] = nil
+        },
+    ]
+
     static let steps: [String: (ScreenshotTestCase) throws -> Void] = [
         // The standard screens one by one, for PRs that change just one of them.
         "home": { test in
@@ -724,10 +738,14 @@ final class RequestedScreenshots: ScreenshotTestCase {
     func testRequestedScreens() throws {
         let names = Self.requestedNames.filter { $0 != "standard" }
         try XCTSkipIf(names.isEmpty, "No extra screens requested")
-        let unknown = names.filter { RequestedScreens.steps[$0] == nil && !RequestedScreens.flows.contains($0) }
-        XCTAssertTrue(unknown.isEmpty, "Unknown screens \(unknown). Known: \((Array(RequestedScreens.steps.keys) + RequestedScreens.flows).sorted()). Add one in RequestedScreenshots.swift.")
+        let known = Set(RequestedScreens.steps.keys).union(RequestedScreens.standalone.keys).union(RequestedScreens.flows)
+        let unknown = names.filter { !known.contains($0) }
+        XCTAssertTrue(unknown.isEmpty, "Unknown screens \(unknown). Known: \(known.sorted()). Add one in RequestedScreenshots.swift.")
+        let standalone = names.compactMap { RequestedScreens.standalone[$0] }
         let screens = names.filter { RequestedScreens.steps[$0] != nil }
-        try XCTSkipIf(screens.isEmpty, "Only whole flows were requested")
+        try XCTSkipIf(standalone.isEmpty && screens.isEmpty, "Only whole flows were requested")
+        for capture in standalone { try capture(self) }
+        guard !screens.isEmpty else { return }
 
         app.launchArguments += ["-splitwiseSample", "-avatarPhotoSample"]
         signIn()

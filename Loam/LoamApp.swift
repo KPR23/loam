@@ -50,7 +50,16 @@ struct LoamApp: App {
                 // session would race them and reach the staging backend.
                 Color.clear
             } else {
+                #if DEBUG && targetEnvironment(simulator)
+                if LaunchEnvironment.isUITesting, let screen = ProcessInfo.processInfo.environment["LOAM_MESSAGE_SCREEN"] {
+                    MessageScreenshot(screen: screen)
+                        .preferredColorScheme(appearance.colorScheme)
+                } else {
+                    rootView
+                }
+                #else
                 rootView
+                #endif
             }
         }
     }
@@ -122,6 +131,9 @@ struct LoamApp: App {
             }
             .onReceive(NotificationCenter.default.publisher(for: .loamPushReceived)) { _ in
                 Task { await activityStore.refresh(userId: authSession.userId) }
+            }
+            .onChange(of: messagePreferences, initial: true) { _, settings in
+                if !LaunchEnvironment.isAutomatedTest { settings.publish() }
             }
             .onChange(of: authSession.userId) { _, _ in
                 Telemetry.setUser(accountId)
@@ -207,6 +219,11 @@ struct LoamApp: App {
 
     /// The lock guards a signed-in session; sign-in and onboarding stay reachable.
     private var showsAppLock: Bool { appLock.isLocked && authSession.state == .signedIn }
+
+    private var messagePreferences: MessagePreferences {
+        MessagePreferences(owner: authSession.userId, currency: defaultCurrency,
+                           timeZone: timeZoneIdentifier, requiresUnlock: appLock.isEnabled)
+    }
 
     /// Demo IDs are not real accounts, so their purchases and telemetry stay anonymous.
     private var accountId: UUID? {

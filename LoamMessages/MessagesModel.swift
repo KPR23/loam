@@ -1,282 +1,308 @@
 import Foundation
 import Observation
 
-enum Load<Value> {
-    case loading
-    case loaded(Value)
-    case failed
-}
-
-/// What the extension shows the one who opened it.
 @MainActor @Observable
 final class MessagesModel {
-    struct ExpenseCard {
-        struct Content {
-            var summary: SharedExpenseSummary?
-            var payerName: String?
-            /// What the signed-in person owes of it.
-            var ownShareMinor: Int?
-            var state: ExpenseCardState
-        }
-
-        var id: UUID
-        var content: Load<Content> = .loading
-        var isAnswering = false
-        var answerFailed = false
-        /// Opened from the list of expenses waiting for an answer, so it can go back there.
-        var cameFromList = false
-    }
-
-    /// A debt about to be recorded as paid.
-    struct SettleCard {
-        var debt: Debt
-        /// Kept for the life of the screen, so a retry after a lost response records one repayment.
-        var operationId = UUID()
-        var isSaving = false
-        var failed = false
-    }
-
-    struct RepaymentCard {
-        struct Content {
-            var summary: RepaymentSummary?
-            /// The other side's name, when the profile policy lets this account see it.
-            var otherName: String?
-            var state: RepaymentCardState
-        }
-
-        var id: UUID
-        var content: Load<Content> = .loading
-    }
-
-    /// The lists the extension opens on.
-    enum Tab: Hashable {
-        case send, pending, debts
+    enum Route {
+        case start, split, reminders
+        case expense(UUID)
+        case repayment(UUID)
+        case reminder(PaymentReminder)
     }
 
     enum Screen {
-        case signedOut
-        /// The app's sign-in has lapsed; only the app renews it.
-        case sessionExpired
-        case expenses(Load<[SharedExpenseSummary]>)
-        case pending(Load<[SharedExpenseSummary]>)
-        case debts(Load<[Debt]>)
-        case expense(ExpenseCard)
-        case settle(SettleCard)
-        case repayment(RepaymentCard)
+        case signedOut, sessionExpired, locked, authenticationUnavailable, start, loading, failed
+        case split([MessageFriend], UUID)
+        case recovered(SharedExpenseSummary)
+        case reminders([MessageBalance])
+        case confirm(MessageBalance, changed: Bool)
+        case reminder(MessageBalance?)
+        case expense(SharedExpenseSummary?, payer: String?)
+        case repayment(RepaymentSummary?, name: String?)
+        case inserting, insertionFailed
     }
 
-    /// The list on screen, nil on a screen that isn't one.
-    var tab: Tab? {
-        switch screen {
-        case .expenses: .send
-        case .pending: .pending
-        case .debts: .debts
-        default: nil
-        }
+    enum Outgoing {
+        case expense(UUID)
+        case reminder(PaymentReminder)
     }
 
-    private(set) var screen: Screen = .expenses(.loading)
+    private(set) var screen: Screen = .start
+    private(set) var owner: UUID?
+    private(set) var busy = false
+    private(set) var writeFailed = false
+    private(set) var expenseChanged = false
+    private(set) var visit = UUID()
+    private var unlocked = false
+    private var route = Route.start
+    private var read: Task<Void, Never>?
+    private var outgoing: Outgoing?
+    var expand: () -> Void = {}
+    var insert: (Outgoing, UUID) -> Void = { _, _ in }
+    var conversation: ConversationFriend?
 
-    /// Called once an answer is saved, so the bubble can say what was answered.
-    var didAnswer: ((SharedExpenseSummary, ExpenseBubbleStatus) -> Void)?
-    /// Called once a repayment is recorded, so a bubble can tell the other person.
-    var didSettle: ((UUID) -> Void)?
+    private var participants: [UUID] = []
 
-    private var expenseVisit = UUID()
-    private var work: Task<Void, Never>?
-
-    func showExpenses() {
-        showList(Screen.expenses) { backend, userId in try await backend.sendableExpenses(for: userId) }
+    func open(_ route: Route, participants: [UUID]) {
+        self.participants = participants
+        unlocked = false
+        owner = nil
+        conversation = nil
+        show(route)
     }
 
-    func show(_ tab: Tab) {
-        switch tab {
-        case .send: showExpenses()
-        case .pending: showPending()
-        case .debts: showDebts()
-        }
+    private func prepareAccount() {
+        owner = SignedInAccount.current?.userId
+        let settings = owner.flatMap { MessagePreferences.read(for: $0) }
+        UserDefaults.standard.register(defaults: [
+            AppPreferences.defaultCurrencyKey: settings?.currency ?? AppPreferences.fallbackCurrencyCode,
+            AppPreferences.timeZoneKey: settings?.timeZone ?? ""
+        ])
+        conversation = owner.flatMap { ConversationFriend(owner: $0, participants: participants) }
     }
 
-    func showPending() {
-        showList(Screen.pending) { backend, userId in try await backend.pendingExpenses(for: userId) }
-    }
-
-    func showDebts() {
-        showList(Screen.debts) { backend, _ in try await backend.debts() }
-    }
-
-    private func showList<Item>(
-        _ list: @escaping (Load<[Item]>) -> Screen,
-        fetch: @escaping (ExpenseBackend, UUID) async throws -> [Item]
-    ) {
-        guard let (account, backend) = start() else { return }
-        screen = list(.loading)
-        work?.cancel()
-        work = Task {
-            do {
-                let items = try await fetch(backend, account.userId)
-                guard !Task.isCancelled else { return }
-                screen = list(.loaded(items))
-            } catch {
-                guard !Task.isCancelled else { return }
-                screen = list(.failed)
+    func unlock() {
+        guard case .locked = screen, !busy else { return }
+        busy = true
+        let current = visit
+        Task {
+            let result = await LocalDeviceAuthenticator().authenticate(reason: String(localized: "Unlock Loam"))
+            guard current == visit else { return }
+            busy = false
+            switch result {
+            case .success:
+                unlocked = true
+                retry()
+            case .unavailable:
+                screen = .authenticationUnavailable
+            case .failed:
+                break
             }
         }
     }
 
-    func showSettle(_ debt: Debt) {
-        work?.cancel()
-        screen = .settle(SettleCard(debt: debt))
+    func close() {
+        reset()
+        participants = []
+        owner = nil
+        conversation = nil
+        unlocked = false
+        screen = .start
     }
 
-    /// Records the debt as paid, then lets the bubble know.
-    func settle() {
-        guard case .settle(var card) = screen, !card.isSaving, let (_, backend) = start() else { return }
-        card.isSaving = true
-        card.failed = false
-        screen = .settle(card)
-        let debt = card.debt
-        let operationId = card.operationId
+    private func reset() {
+        read?.cancel()
+        visit = UUID()
+        outgoing = nil
+        screen = .loading
+    }
+
+    func show(_ route: Route, failedVersion: Int? = nil) {
+        reset()
+        busy = false
+        expenseChanged = false
+        writeFailed = false
+        self.route = route
+        // The two public actions need neither a keychain read nor a network client.
+        if case .start = route {
+            screen = .start
+            return
+        }
+        expand()
+        if owner == nil { prepareAccount() }
+        guard let (user, backend) = account() else { return }
+        let current = visit
+        read = Task {
+            let loaded: Screen
+            do {
+                switch route {
+                case .start: return
+                case .split:
+                    let pending = PendingMessageSplit(owner: user, participants: participants)
+                    if let id = pending.id(), let saved = try await backend.expense(id: id) {
+                        guard current == visit else { return }
+                        if saved.createdBy == user, !saved.isRefunded {
+                            loaded = .recovered(saved)
+                            break
+                        }
+                        pending.finish(id)
+                    }
+                    // A previous write may still be in flight. Reuse its create-only ID.
+                    let friends = try await backend.friends()
+                    let suggested = conversation?.suggestion(in: friends)
+                    loaded = .split(friends.sorted { $0.id == suggested && $1.id != suggested }, pending.id() ?? UUID())
+                case .reminders:
+                    let balances = try await backend.receivables()
+                    let people = balances.map { MessageFriend(id: $0.personId, name: $0.name) }
+                    let suggested = conversation?.suggestion(in: people)
+                    loaded = .reminders(balances.sorted {
+                        if ($0.personId == suggested) != ($1.personId == suggested) { return $0.personId == suggested }
+                        return ($0.name, $0.currency) < ($1.name, $1.currency)
+                    })
+                case .reminder(let reminder):
+                    loaded = .reminder(try await backend.balances().first { reminder.matches(owner: user, balance: $0) })
+                case .expense(let id):
+                    let expense = try await backend.expense(id: id)
+                    if let expense, expense.cardState(for: user) != .notForYou, !expense.isRefunded {
+                        let payer = try await backend.payerName(for: expense, owner: user)
+                        loaded = .expense(expense, payer: payer)
+                    } else {
+                        loaded = .expense(expense, payer: nil)
+                    }
+                case .repayment(let id):
+                    let payment = try await backend.repayment(id: id)
+                    let name: String?
+                    if let payment {
+                        name = await backend.displayName(of: payment.counterparty(of: user))
+                    } else {
+                        name = nil
+                    }
+                    loaded = .repayment(payment, name: name)
+                }
+            } catch {
+                loaded = .failed
+            }
+            guard current == visit, account() != nil else { return }
+            if let failedVersion, case .expense(let expense?, _) = loaded {
+                expenseChanged = expense.version != failedVersion
+                writeFailed = !expenseChanged && expense.cardState(for: user) == .awaitingAnswer
+            }
+            screen = loaded
+        }
+    }
+
+    func retry() { show(route) }
+
+    func choose(_ balance: MessageBalance) {
+        guard case .reminders(let rows) = screen, rows.contains(balance), account() != nil else { return }
+        screen = .confirm(balance, changed: false)
+    }
+
+    func remind() {
+        guard case .confirm(let row, _) = screen, !busy, let (user, backend) = account() else { return }
+        let current = visit
+        busy = true
+        read = Task {
+            let balances = try? await backend.receivables()
+            guard current == visit, account() != nil else { return }
+            busy = false
+            guard let balances else {
+                screen = .failed
+                return
+            }
+            guard let latest = balances.first(where: { $0.id == row.id }),
+                  let reminder = PaymentReminder(owner: user, balance: latest) else {
+                screen = .reminder(nil)
+                return
+            }
+            guard latest == row else {
+                screen = .confirm(latest, changed: true)
+                return
+            }
+            stage(.reminder(reminder))
+        }
+    }
+
+    var pendingSplit: PendingMessageSplit? {
+        owner.map { PendingMessageSplit(owner: $0, participants: participants) }
+    }
+
+    func shareRecovered() {
+        guard case .recovered(let saved) = screen, account() != nil else { return }
+        stage(.expense(saved.id))
+    }
+
+    func startAnother() {
+        guard case .recovered(let saved) = screen, account() != nil else { return }
+        pendingSplit?.finish(saved.id)
+        show(.split)
+    }
+
+    func save(_ split: MessageSplit, remember: UUID?) {
+        guard case .split(let friends, let id) = screen, id == split.id, !busy,
+              let (user, backend) = account(), split.paidBy == user else { return }
+        pendingSplit?.begin(id)
+        let current = visit
+        busy = true
+        writeFailed = false
         Task {
             do {
-                let id = try await backend.recordRepayment(of: debt, operationId: operationId)
-                // Nothing is left to confirm; the list shows what is still owed.
-                if case .settle(let current) = screen, current.operationId == operationId { showDebts() }
-                didSettle?(id)
-            } catch {
-                guard case .settle(var failed) = screen, failed.operationId == operationId else { return }
-                failed.isSaving = false
-                failed.failed = true
-                screen = .settle(failed)
-            }
-        }
-    }
-
-    func showRepayment(id: UUID) {
-        guard let (account, backend) = start() else { return }
-        screen = .repayment(RepaymentCard(id: id))
-        work?.cancel()
-        work = Task {
-            do {
-                let summary = try await backend.repayment(id: id)
-                let name: String?
-                if let summary {
-                    name = await backend.displayName(of: summary.counterparty(of: account.userId))
-                } else {
-                    name = nil
+                let result = try await backend.create(split)
+                guard current == visit, account() != nil else { return }
+                busy = false
+                if case .alreadySaved(let saved) = result {
+                    screen = .recovered(saved)
+                    return
                 }
-                guard !Task.isCancelled else { return }
-                screen = .repayment(RepaymentCard(id: id, content: .loaded(.init(
-                    summary: summary, otherName: name, state: .state(of: summary, for: account.userId)
-                ))))
+                if split.shares.count == 2 {
+                    conversation?.remember(remember)
+                } else if let suggestion = conversation?.suggestion(in: friends),
+                          !split.shares.contains(where: { $0.userId == suggestion }) {
+                    conversation?.remember(nil)
+                }
+                stage(.expense(split.id))
             } catch {
-                guard !Task.isCancelled else { return }
-                screen = .repayment(RepaymentCard(id: id, content: .failed))
+                guard current == visit, account() != nil else { return }
+                busy = false
+                writeFailed = true
             }
         }
     }
 
-    func showExpense(id: UUID, fromList: Bool = false) {
-        guard let (account, backend) = start() else { return }
-        expenseVisit = UUID()
-        screen = .expense(ExpenseCard(id: id, cameFromList: fromList))
-        work?.cancel()
-        work = Task { await loadCard(id: id, userId: account.userId, backend: backend) }
+    private func stage(_ message: Outgoing) {
+        outgoing = message
+        screen = .inserting
+        insert(message, visit)
     }
 
-    func reload() {
-        switch screen {
-        case .signedOut, .sessionExpired, .expenses: showExpenses()
-        case .pending: showPending()
-        case .debts: showDebts()
-        case .settle: settle()
-        case .expense(let card): showExpense(id: card.id, fromList: card.cameFromList)
-        case .repayment(let card): showRepayment(id: card.id)
-        }
+    func insertionFailed(visit: UUID) {
+        if self.visit == visit { screen = .insertionFailed }
+    }
+
+    var hasSavedExpense: Bool {
+        if case .expense = outgoing { return true }
+        return false
+    }
+
+    func retryInsertion() {
+        guard case .insertionFailed = screen, let outgoing, account() != nil else { return }
+        stage(outgoing)
     }
 
     func answer(_ action: ExpenseShareResponseAction) {
-        guard case .expense(var card) = screen, !card.isAnswering,
-              case .loaded(let content) = card.content, let summary = content.summary,
-              let (account, backend) = start() else { return }
-        card.isAnswering = true
-        card.answerFailed = false
-        screen = .expense(card)
-        // Not kept in `work`: opening another screen must not cancel an answer already on its way.
-        work?.cancel()
-        let visit = UUID()
-        expenseVisit = visit
+        guard case .expense(let expense?, .some) = screen, !busy, let (user, backend) = account(),
+              expense.cardState(for: user) == .awaitingAnswer else { return }
+        let current = visit
+        busy = true
+        expenseChanged = false
+        writeFailed = false
         Task {
             do {
-                try await backend.respond(to: card.id, action: action)
-                if let status = ExpenseBubbleStatus(answer: action), !card.cameFromList { didAnswer?(summary, status) }
-                await loadCard(
-                    id: card.id, userId: account.userId, backend: backend,
-                    knownPayer: content.payerName.map { (id: summary.paidBy, name: $0) }
-                )
+                try await backend.respond(to: expense, action: action)
+                guard current == visit else { return }
+                retry()
             } catch {
-                // Another device may have answered first, so read the expense again.
-                let latest = try? await cardContent(
-                    id: card.id, userId: account.userId, backend: backend,
-                    knownPayer: content.payerName.map { (id: summary.paidBy, name: $0) }
-                )
-                // Opening or answering it again since then has newer information than this read.
-                guard visit == expenseVisit, case .expense(var failed) = screen, failed.id == card.id else { return }
-                if let latest { failed.content = .loaded(latest) }
-                failed.isAnswering = false
-                // An expense that no longer waits for an answer has nothing to try again.
-                failed.answerFailed = latest.map { $0.state == .awaitingAnswer } ?? true
-                screen = .expense(failed)
+                // Resolve the payer again too. An edit may have changed who is owed.
+                guard current == visit else { return }
+                show(route, failedVersion: expense.version)
             }
         }
     }
 
-    private func loadCard(
-        id: UUID, userId: UUID, backend: ExpenseBackend, knownPayer: (id: UUID, name: String)? = nil
-    ) async {
-        do {
-            let content = try await cardContent(id: id, userId: userId, backend: backend, knownPayer: knownPayer)
-            // The answer may finish after the person has moved on to another screen.
-            guard !Task.isCancelled, case .expense(let current) = screen, current.id == id else { return }
-            screen = .expense(ExpenseCard(id: id, content: .loaded(content), cameFromList: current.cameFromList))
-        } catch {
-            guard !Task.isCancelled, case .expense(let current) = screen, current.id == id else { return }
-            screen = .expense(ExpenseCard(id: id, content: .failed, cameFromList: current.cameFromList))
-        }
-    }
-
-    private func cardContent(
-        id: UUID, userId: UUID, backend: ExpenseBackend, knownPayer: (id: UUID, name: String)?
-    ) async throws -> ExpenseCard.Content {
-        let summary = try await backend.expense(id: id)
-        let payer: String?
-        if let summary, summary.paidBy != userId {
-            if let knownPayer, knownPayer.id == summary.paidBy {
-                payer = knownPayer.name
-            } else {
-                payer = await backend.displayName(of: summary.paidBy)
-            }
-        } else {
-            payer = nil
-        }
-        return ExpenseCard.Content(
-            summary: summary,
-            payerName: payer,
-            ownShareMinor: summary?.share(for: userId)?.amountMinor,
-            state: .state(of: summary, for: userId)
-        )
-    }
-
-    /// The signed-in account and the backend to ask for it, or sets the screen that says why not.
-    private func start() -> (SignedInAccount, ExpenseBackend)? {
+    private func account() -> (UUID, ExpenseBackend)? {
         guard let account = SignedInAccount.current, let backend = ExpenseBackend(account: account) else {
             screen = .signedOut
             return nil
         }
-        guard !account.isExpired else {
+        guard !account.isExpired, account.userId == owner else {
             screen = .sessionExpired
             return nil
         }
-        return (account, backend)
+        if !unlocked, MessagePreferences.read(for: account.userId)?.requiresUnlock != false {
+            busy = false
+            screen = .locked
+            return nil
+        }
+        return (account.userId, backend)
     }
 }

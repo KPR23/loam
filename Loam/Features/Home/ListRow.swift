@@ -19,7 +19,15 @@ struct ListMark: View {
     var body: some View {
         switch kind {
         case let .icon(symbol, color): CategoryIconTile(systemImage: symbol, color: color, size: Self.size)
-        case let .person(userId, name): AvatarView(userId: userId, size: Self.size, name: name)
+        case let .person(userId, name):
+            #if LOAM_MESSAGES
+            AvatarInitials(userId: userId, size: Self.size, name: name)
+                .frame(width: Self.size, height: Self.size)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+            #else
+            AvatarView(userId: userId, size: Self.size, name: name)
+            #endif
         }
     }
 }
@@ -222,4 +230,39 @@ extension ButtonStyle where Self == LoamCapsuleButtonStyle {
     static var loamPrimary: LoamCapsuleButtonStyle { LoamCapsuleButtonStyle() }
     static var loamPrimaryLarge: LoamCapsuleButtonStyle { LoamCapsuleButtonStyle(isLarge: true) }
     static var loamSecondary: LoamCapsuleButtonStyle { LoamCapsuleButtonStyle(isPrimary: false) }
+}
+
+/// The extension has no access to the app's photo cache.
+struct AvatarInitials: View {
+    let userId: UUID?
+    let size: CGFloat
+    let name: String?
+
+    @ViewBuilder
+    var body: some View {
+        if let initials {
+            Text(initials)
+                .font(.system(size: size * 0.38, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(LinearGradient(colors: [tint.opacity(0.75), tint], startPoint: .topLeading, endPoint: .bottomTrailing))
+        } else {
+            Image(systemName: "person.crop.circle.fill")
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(HomeTheme.secondary)
+        }
+    }
+
+    private var initials: String? {
+        let letters = (name ?? "").split(separator: " ").prefix(2).compactMap(\.first)
+        return letters.isEmpty ? nil : String(letters).uppercased()
+    }
+
+    /// Stable across launches, unlike `hashValue`.
+    private var tint: Color {
+        let palette: [Color] = [.blue, .purple, .pink, .orange, .green, .teal, .indigo]
+        let seed = userId?.uuidString.unicodeScalars.reduce(0) { $0 + Int($1.value) } ?? 0
+        return palette[seed % palette.count]
+    }
 }

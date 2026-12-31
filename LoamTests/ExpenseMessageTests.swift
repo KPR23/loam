@@ -83,18 +83,6 @@ final class ExpenseMessageTests: XCTestCase {
         XCTAssertEqual(expense(refunded: true).cardState(for: stranger), .notForYou)
     }
 
-    // MARK: Sending
-
-    func testOnlyExpensesSharedWithSomeoneCanBeSent() {
-        let shared = expense(createdBy: me, paidBy: me)
-        let alone = expense(createdBy: me, paidBy: me, shares: [.init(userId: me, amountMinor: 4_000, status: .accepted)])
-        let someoneElses = expense()
-        XCTAssertTrue(shared.canBeSent(by: me))
-        XCTAssertFalse(alone.canBeSent(by: me))
-        XCTAssertFalse(someoneElses.canBeSent(by: stranger))
-        XCTAssertFalse(expense(createdBy: me, paidBy: me, refunded: true).canBeSent(by: me))
-    }
-
     func testCreatorWithAnAcceptedShareOfTheirOwnSeesTheirExpense() {
         let own = expense(createdBy: me, paidBy: me, shares: [
             .init(userId: me, amountMinor: 4_000, status: .accepted),
@@ -110,13 +98,5 @@ final class ExpenseMessageTests: XCTestCase {
         XCTAssertEqual(summary.displayTitle, "Biedronka")
         summary.merchant = nil
         XCTAssertNil(summary.displayTitle)
-    }
-
-    // MARK: Bubble
-
-    func testAnswersBecomeBubbleStatuses() {
-        XCTAssertEqual(ExpenseBubbleStatus(answer: .accept), .accepted)
-        XCTAssertEqual(ExpenseBubbleStatus(answer: .acceptWithTrust), .accepted)
-        XCTAssertEqual(ExpenseBubbleStatus(answer: .reject), .rejected)
     }
 }

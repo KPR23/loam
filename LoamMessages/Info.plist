@@ -24,12 +24,14 @@
 	<string>$(LOAM_ENVIRONMENT)</string>
 	<key>LOAM_SHARED_KEYCHAIN_GROUP</key>
 	<string>$(AppIdentifierPrefix)$(LOAM_BUNDLE_ID).shared</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Loam uses Face ID to unlock the app when App Lock is on.</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.message-payload-provider</string>
-		<key>NSExtensionPrincipalClass</key>
-		<string>$(PRODUCT_MODULE_NAME).MessagesViewController</string>
+		<key>NSExtensionMainStoryboard</key>
+		<string>MainInterface</string>
 	</dict>
 	<key>SUPABASE_ANON_KEY</key>
 	<string>$(SUPABASE_ANON_KEY)</string>

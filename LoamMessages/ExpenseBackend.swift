@@ -1,17 +1,6 @@
 import Foundation
 import Supabase
 
-/// Money the signed-in person owes someone, in one currency.
-struct Debt: Equatable, Sendable, Identifiable {
-    var personId: UUID
-    var name: String
-    var amountMinor: Int
-    var currency: String
-
-    var id: String { "\(personId)-\(currency)" }
-    var money: Money { Money(amountMinor: amountMinor, currencyCode: currency) }
-}
-
 /// The few things the extension asks of the backend. Row access policies decide what it may read:
 /// an expense is visible only to whoever made it or holds a share of it.
 struct ExpenseBackend {
@@ -35,24 +24,38 @@ struct ExpenseBackend {
         )
     }
 
-    private static let columns = "id, title, merchant, amount_minor, currency, spent_at, paid_by, created_by, refunded_at, expense_share(user_id, amount_minor, status)"
+    private static let columns = "id, version, title, merchant, category, amount_minor, currency, spent_at, paid_by, created_by, refunded_at, expense_share(user_id, amount_minor, status)"
 
-    /// The latest expenses `userId` can offer to someone, newest first.
-    func sendableExpenses(for userId: UUID) async throws -> [SharedExpenseSummary] {
-        // The limit applies after these filters, so a run of personal expenses never pushes an older
-        // split out of the list. The inner join keeps only expenses that someone else holds a share of.
-        let rows: [Row] = try await client
-            .from("expense")
-            .select("id, title, merchant, amount_minor, currency, spent_at, paid_by, created_by, refunded_at, expense_share!inner(user_id, amount_minor, status)")
-            .or("created_by.eq.\(userId.uuidString.lowercased()),paid_by.eq.\(userId.uuidString.lowercased())")
-            .neq("expense_share.user_id", value: userId)
-            .is("refunded_at", value: nil)
-            .order("spent_at", ascending: false)
-            .order("created_at", ascending: false)
-            .limit(40)
-            .execute()
-            .value
-        return rows.map(\.summary).filter { $0.canBeSent(by: userId) }
+    private func placeholderIDs() async throws -> Set<UUID> {
+        struct Placeholder: Decodable {
+            let userId: UUID
+            enum CodingKeys: String, CodingKey { case userId = "user_id" }
+        }
+        let managed: [Placeholder] = try await client.rpc("list_placeholder_friends").execute().value
+        return Set(managed.map(\.userId))
+    }
+
+    func friends() async throws -> [MessageFriend] {
+        async let people: [MessageFriend] = client.rpc("list_connections").execute().value
+        let excluded = try await placeholderIDs()
+        return try await people.filter { !excluded.contains($0.id) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func create(_ split: MessageSplit) async throws -> MessageSplit.SaveResult {
+        struct Params: Encodable {
+            let expense: MessageSplit
+            enum CodingKeys: String, CodingKey { case expense = "p_expense" }
+        }
+        do {
+            let id: UUID = try await client.rpc("save_expense", params: Params(expense: split)).execute().value
+            guard id == split.id else { throw URLError(.badServerResponse) }
+            return .confirmed
+        } catch {
+            guard let saved = try? await expense(id: split.id),
+                  let result = split.saveResult(for: saved) else { throw error }
+            return result
+        }
     }
 
     /// The expense, or nil when it doesn't exist or the signed-in person has no part in it.
@@ -84,68 +87,46 @@ struct ExpenseBackend {
         return name?.isEmpty == false ? name : nil
     }
 
-    /// The same call the app makes: the database changes only the signed-in person's own pending share.
-    func respond(to expenseId: UUID, action: ExpenseShareResponseAction) async throws {
+    /// A friend of the creator may not be a direct connection of the recipient.
+    func payerName(for expense: SharedExpenseSummary, owner: UUID) async throws -> String? {
+        if expense.paidBy == owner { return String(localized: "You") }
+        if let name = await displayName(of: expense.paidBy) { return name }
+        guard expense.cardState(for: owner) == .awaitingAnswer else { return nil }
+        let people: [MessageFriend] = try await client.rpc("list_shared_people").execute().value
+        guard let payer = people.first(where: { $0.id == expense.paidBy }),
+              !payer.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw URLError(.cannotDecodeContentData)
+        }
+        return payer.name
+    }
+
+    /// The server locks the expense and answers only the pending share the person reviewed.
+    func respond(to expense: SharedExpenseSummary, action: ExpenseShareResponseAction) async throws {
         struct Params: Encodable {
             let expenseId: UUID
             let action: String
+            let version: Int
             enum CodingKeys: String, CodingKey {
                 case expenseId = "p_expense_id"
                 case action = "p_action"
+                case version = "p_expected_version"
             }
         }
         _ = try await client
-            .rpc("respond_to_expense_share", params: Params(expenseId: expenseId, action: action.rawValue))
+            .rpc("respond_to_expense_share_at_version", params: Params(
+                expenseId: expense.id, action: action.rawValue, version: expense.version
+            ))
             .execute()
     }
 
-    /// Expenses someone else made that wait for the signed-in person's answer, newest first.
-    func pendingExpenses(for userId: UUID) async throws -> [SharedExpenseSummary] {
-        let rows: [Row] = try await client
-            .from("expense")
-            .select("id, title, merchant, amount_minor, currency, spent_at, paid_by, created_by, refunded_at, expense_share!inner(user_id, amount_minor, status)")
-            .eq("expense_share.user_id", value: userId)
-            .eq("expense_share.status", value: "pending")
-            .neq("created_by", value: userId)
-            .is("refunded_at", value: nil)
-            .order("spent_at", ascending: false)
-            .order("created_at", ascending: false)
-            .limit(40)
-            .execute()
-            .value
-        return rows.map(\.summary)
+    func receivables() async throws -> [MessageBalance] {
+        async let rows = balances()
+        let excluded = try await placeholderIDs()
+        return try await rows.filter { $0.amountMinor > 0 && !excluded.contains($0.personId) }
     }
 
-    /// What the signed-in person owes others, as the app's balances confirm it.
-    func debts() async throws -> [Debt] {
-        struct BalanceRow: Decodable {
-            let personId: UUID
-            let displayName: String
-            let currency: String
-            let amountMinor: Int
-            enum CodingKeys: String, CodingKey {
-                case personId = "person_id"
-                case displayName = "display_name"
-                case currency
-                case amountMinor = "amount_minor"
-            }
-        }
-        let rows: [BalanceRow] = try await client.rpc("balance_snapshot").execute().value
-        return rows.filter { $0.amountMinor < 0 }.map {
-            Debt(personId: $0.personId, name: $0.displayName, amountMinor: -$0.amountMinor, currency: $0.currency)
-        }
-    }
-
-    /// The same call as the app's "Record repayment". The operation ID makes a retry safe.
-    func recordRepayment(of debt: Debt, operationId: UUID) async throws -> UUID {
-        let params = CreateRepaymentParams(
-            toUserId: debt.personId, amountMinor: debt.amountMinor, currency: debt.currency.uppercased(),
-            note: nil, paidAt: CalendarDateCodec.string(from: Date()), operationId: operationId
-        )
-        return try await client
-            .rpc("create_repayment", params: params)
-            .execute()
-            .value
+    func balances() async throws -> [MessageBalance] {
+        try await client.rpc("balance_snapshot").execute().value
     }
 
     /// The repayment, or nil when it doesn't exist or the signed-in person is neither side of it.
@@ -197,6 +178,8 @@ struct ExpenseBackend {
         let id: UUID
         let title: String?
         let merchant: String?
+        let category: ExpenseCategory
+        let version: Int
         let amountMinor: Int
         let currency: String
         let spentAt: String
@@ -206,7 +189,7 @@ struct ExpenseBackend {
         let expenseShare: [ShareRow]?
 
         enum CodingKeys: String, CodingKey {
-            case id, title, merchant, currency
+            case id, title, merchant, currency, category, version
             case amountMinor = "amount_minor"
             case spentAt = "spent_at"
             case paidBy = "paid_by"
@@ -221,7 +204,7 @@ struct ExpenseBackend {
                 spentAt: spentAt, paidBy: paidBy, createdBy: createdBy, isRefunded: refundedAt != nil,
                 shares: (expenseShare ?? []).map {
                     .init(userId: $0.userId, amountMinor: $0.amountMinor, status: $0.status ?? .accepted)
-                }
+                }, category: category, version: version
             )
         }
     }
