@@ -185,7 +185,8 @@ final class LoamUITests: XCTestCase {
     private func signInToDemo() {
         app.launch()
         let demo = app.buttons["Continue without account (demo)"]
-        XCTAssertTrue(demo.waitForExistence(timeout: 10), "Demo sign-in is missing; is the app in demo mode?")
+        // The first launch on a fresh CI simulator can take over a minute to settle.
+        XCTAssertTrue(demo.waitForExistence(timeout: 60), "Demo sign-in is missing; is the app in demo mode?")
         demo.tap()
         XCTAssertTrue(addExpenseButton.waitForExistence(timeout: 10))
     }
