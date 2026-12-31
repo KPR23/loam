@@ -52,7 +52,8 @@ final class ExchangeRateStore: ObservableObject {
     private static let refreshInterval: TimeInterval = 6 * 60 * 60
     /// Covers a month that starts on a weekend or holiday with the last earlier rate.
     private static let leadDays = 7
-    private var inFlight: Set<String> = []
+    /// Downloads under way, by month. Everyone who needs a month waits for the same one.
+    private var inFlight: [String: Task<Void, Never>] = [:]
 
     private init() {
         rates = (try? Data(contentsOf: Self.fileURL)).flatMap { try? JSONDecoder().decode(ExchangeRates.self, from: $0) } ?? .empty
@@ -71,14 +72,23 @@ final class ExchangeRateStore: ObservableObject {
            fetched >= nextMonth || now.timeIntervalSince(fetched) < Self.refreshInterval {
             return
         }
-        guard inFlight.insert(monthKey).inserted else { return }
-        defer { inFlight.remove(monthKey) }
+        if let download = inFlight[monthKey] { return await download.value }
 
         let end = min(calendar.date(byAdding: .day, value: -1, to: nextMonth) ?? now, now)
         let range = "\(ExchangeRates.dayKey(for: start, calendar: calendar))..\(ExchangeRates.dayKey(for: end, calendar: calendar))"
         let symbols = AppPreferences.supportedCurrencies.filter { $0 != "EUR" }.joined(separator: ",")
         guard let url = URL(string: "https://api.frankfurter.dev/v1/\(range)?base=EUR&symbols=\(symbols)") else { return }
 
+        // A task of its own, so a screen that closes doesn't cancel it for the others.
+        let download = Task {
+            await fetch(url, monthKey: monthKey, now: now)
+            inFlight[monthKey] = nil
+        }
+        inFlight[monthKey] = download
+        await download.value
+    }
+
+    private func fetch(_ url: URL, monthKey: String, now: Date) async {
         struct Response: Decodable { let rates: [String: [String: Double]] }
         do {
             var request = URLRequest(url: url)
