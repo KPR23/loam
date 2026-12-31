@@ -149,6 +149,7 @@ targets:
       - path: Loam/Core/AppPreferences.swift
       - path: Loam/Core/ExpenseMessage.swift
       - path: Loam/Core/ExpenseShareStatus.swift
+      - path: Loam/Core/ExplicitNull.swift
       - path: Loam/Core/CalendarDateCodec.swift
       - path: Loam/Core/Formatters.swift
       - path: Loam/Core/Money.swift

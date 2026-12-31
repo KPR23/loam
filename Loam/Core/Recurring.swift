@@ -406,7 +406,8 @@ struct RecurringRuleInsertDTO: Encodable, Sendable {
     var currency: String
     var category: ExpenseCategory
     var title: String?
-    var merchant: String?
+    /// Always sent, as null when there is none: the server keeps the current value only when the key is missing (older builds).
+    @ExplicitNull var merchant: String?
     var note: String?
     var location: ExpenseLocation?
     var intervalUnit: String
@@ -416,7 +417,7 @@ struct RecurringRuleInsertDTO: Encodable, Sendable {
     var nextOccurrence: String
     var skippedDates: [String]
     var isActive: Bool
-    var customCategoryId: UUID?
+    @ExplicitNull var customCategoryId: UUID?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -438,32 +439,6 @@ struct RecurringRuleInsertDTO: Encodable, Sendable {
         case skippedDates = "skipped_dates"
         case isActive = "is_active"
         case customCategoryId = "custom_category_id"
-    }
-
-    /// Like the synthesized encoding, but `custom_category_id` and `merchant` are always sent, as
-    /// null when there is none: the server keeps the current value only when the key is missing.
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(id, forKey: .id)
-        try container.encode(ownerUserId, forKey: .ownerUserId)
-        try container.encode(paidBy, forKey: .paidBy)
-        try container.encode(shares, forKey: .shares)
-        try container.encodeIfPresent(version, forKey: .version)
-        try container.encode(amountMinor, forKey: .amountMinor)
-        try container.encode(currency, forKey: .currency)
-        try container.encode(category, forKey: .category)
-        try container.encodeIfPresent(title, forKey: .title)
-        try container.encode(merchant, forKey: .merchant)
-        try container.encodeIfPresent(note, forKey: .note)
-        try container.encodeIfPresent(location, forKey: .location)
-        try container.encode(intervalUnit, forKey: .intervalUnit)
-        try container.encode(intervalCount, forKey: .intervalCount)
-        try container.encode(startDate, forKey: .startDate)
-        try container.encodeIfPresent(endDate, forKey: .endDate)
-        try container.encode(nextOccurrence, forKey: .nextOccurrence)
-        try container.encode(skippedDates, forKey: .skippedDates)
-        try container.encode(isActive, forKey: .isActive)
-        try container.encode(customCategoryId, forKey: .customCategoryId)
     }
 
     init(from record: RecurringRuleRecord) {

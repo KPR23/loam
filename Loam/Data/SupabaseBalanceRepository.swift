@@ -88,7 +88,7 @@ struct SettleBalanceParams: Encodable, Sendable {
     let currency: String
     let netMinor: Int
     let balances: [Balance]
-    let note: String?
+    @ExplicitNull var note: String?
     let paidAt: String
     let operationId: UUID
 
@@ -115,20 +115,6 @@ struct SettleBalanceParams: Encodable, Sendable {
         case paidAt = "p_paid_at"
         case operationId = "p_operation_id"
     }
-
-    /// Writes a missing note as null: the server finds the function by its full list of arguments.
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(personId, forKey: .personId)
-        try container.encode(isReceived, forKey: .isReceived)
-        try container.encode(amountMinor, forKey: .amountMinor)
-        try container.encode(currency, forKey: .currency)
-        try container.encode(netMinor, forKey: .netMinor)
-        try container.encode(balances, forKey: .balances)
-        try container.encode(note, forKey: .note)
-        try container.encode(paidAt, forKey: .paidAt)
-        try container.encode(operationId, forKey: .operationId)
-    }
 }
 
 /// Same shape as `CreateRepaymentParams`, with the payer named instead of the recipient.
@@ -136,7 +122,7 @@ struct CreateReceivedRepaymentParams: Encodable, Sendable {
     let fromUserId: UUID
     let amountMinor: Int
     let currency: String
-    let note: String?
+    @ExplicitNull var note: String?
     let paidAt: String
     let operationId: UUID
 
@@ -147,15 +133,5 @@ struct CreateReceivedRepaymentParams: Encodable, Sendable {
         case note = "p_note"
         case paidAt = "p_paid_at"
         case operationId = "p_operation_id"
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(fromUserId, forKey: .fromUserId)
-        try container.encode(amountMinor, forKey: .amountMinor)
-        try container.encode(currency, forKey: .currency)
-        try container.encode(note, forKey: .note)
-        try container.encode(paidAt, forKey: .paidAt)
-        try container.encode(operationId, forKey: .operationId)
     }
 }

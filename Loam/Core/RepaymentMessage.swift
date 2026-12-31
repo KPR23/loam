@@ -66,7 +66,7 @@ struct CreateRepaymentParams: Encodable, Sendable {
     let toUserId: UUID
     let amountMinor: Int
     let currency: String
-    let note: String?
+    @ExplicitNull var note: String?
     let paidAt: String
     let operationId: UUID
 
@@ -77,17 +77,5 @@ struct CreateRepaymentParams: Encodable, Sendable {
         case note = "p_note"
         case paidAt = "p_paid_at"
         case operationId = "p_operation_id"
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(toUserId, forKey: .toUserId)
-        try container.encode(amountMinor, forKey: .amountMinor)
-        try container.encode(currency, forKey: .currency)
-        // PostgREST resolves RPC overloads from the JSON key set, so a missing note is sent as
-        // null. Omitting the key makes it search for a function without it.
-        try container.encode(note, forKey: .note)
-        try container.encode(paidAt, forKey: .paidAt)
-        try container.encode(operationId, forKey: .operationId)
     }
 }
