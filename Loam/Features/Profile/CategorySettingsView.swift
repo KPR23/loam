@@ -42,6 +42,24 @@ struct CategorySettingsView: View {
                         Button("Delete", systemImage: "trash") { pendingDeletion = category }
                             .tint(.red)
                     }
+                    .confirmationDialog(
+                        "Delete \u{201C}\(category.name)\u{201D}?",
+                        isPresented: Binding(get: { pendingDeletion?.id == category.id }, set: { if !$0 { pendingDeletion = nil } }),
+                        titleVisibility: .visible,
+                        presenting: pendingDeletion
+                    ) { category in
+                        Button("Delete category", role: .destructive) {
+                            Task {
+                                do {
+                                    try await store.delete(category)
+                                    // Loaded expenses still hold the deleted category; reload them under Other.
+                                    await expenseStore.refresh(userId: authSession.userId)
+                                } catch { self.error = UserFacingError.message(for: error) }
+                            }
+                        }
+                    } message: { _ in
+                        Text("Its expenses move to Other, for you and for friends you shared them with.")
+                    }
                 }
                 if store.categories.count < CustomCategoryStore.maxCount {
                     NavigationLink {
@@ -100,24 +118,6 @@ struct CategorySettingsView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Categories")
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(
-            "Delete \u{201C}\(pendingDeletion?.name ?? "")\u{201D}?",
-            isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-            titleVisibility: .visible,
-            presenting: pendingDeletion
-        ) { category in
-            Button("Delete category", role: .destructive) {
-                Task {
-                    do {
-                        try await store.delete(category)
-                        // Loaded expenses still hold the deleted category; reload them under Other.
-                        await expenseStore.refresh(userId: authSession.userId)
-                    } catch { self.error = UserFacingError.message(for: error) }
-                }
-            }
-        } message: { _ in
-            Text("Its expenses move to Other, for you and for friends you shared them with.")
-        }
         .errorToast($error)
     }
 
