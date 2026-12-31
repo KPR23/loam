@@ -8,7 +8,7 @@ import XCTest
 class ScreenshotTestCase: XCTestCase {
     private(set) var app: XCUIApplication!
     /// What the app shows now. Every flow launches in light, and `capture` leaves it in light.
-    private var shownAppearance = XCUIDevice.Appearance.light
+    var shownAppearance = XCUIDevice.Appearance.light
 
     /// The app's language and region for this flow. A subclass overrides it to capture a translation.
     class var languageArguments: [String] { ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] }

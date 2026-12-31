@@ -33,6 +33,7 @@ struct LoamApp: App {
         }
         if LaunchEnvironment.isUITesting {
             UITestAppearance.startListening()
+            HangTrace.start()
             // XCUITest waits for animations before every step, and can stall 60 s on one that never reports finishing.
             UIView.setAnimationsEnabled(false)
         }
@@ -264,6 +265,37 @@ enum UITestAppearance {
             }
         }
     }
+}
+
+/// Temporary: writes the main thread's stack to /tmp/loam-hang.txt while it is stuck.
+enum HangTrace {
+    nonisolated(unsafe) static var lastBeat = Date()
+    nonisolated(unsafe) static var frames = UnsafeMutablePointer<UnsafeMutableRawPointer?>.allocate(capacity: 400)
+    nonisolated(unsafe) static var file: Int32 = -1
+
+    static func start() {
+        file = open("/tmp/loam-hang.txt", O_WRONLY | O_CREAT | O_TRUNC, 0o666)
+        let main = pthread_self()
+        signal(SIGUSR1) { _ in
+            let count = backtrace(HangTrace.frames, 400)
+            backtrace_symbols_fd(HangTrace.frames, count, HangTrace.file)
+            write(HangTrace.file, "=====\n", 6)
+        }
+        nonisolated(unsafe) let mainThread = main
+        Thread.detachNewThread {
+            var samples = 0
+            while samples < 6 {
+                DispatchQueue.main.async { HangTrace.lastBeat = Date() }
+                Thread.sleep(forTimeInterval: 1)
+                if Date().timeIntervalSince(HangTrace.lastBeat) > 6 {
+                    samples += 1
+                    pthread_kill(mainThread, SIGUSR1)
+                }
+            }
+        }
+    }
+
+    static let off = Set((ProcessInfo.processInfo.environment["HANG_OFF"] ?? "").split(separator: ",").map(String.init))
 }
 
 /// UI tests start from empty demo storage. The simulator's own data is set

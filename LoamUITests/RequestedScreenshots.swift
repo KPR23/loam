@@ -448,6 +448,38 @@ enum RequestedScreens {
             test.closeForm()
             test.settle(1)
         },
+        "expense-items-hang": { test in
+            for off in ["", "items", "scan", "add", "perperson", "id"] {
+                XCUIDevice.shared.appearance = .light
+                test.shownAppearance = .light
+                try? FileManager.default.removeItem(atPath: "/tmp/loam-hang.txt")
+                test.app.launchEnvironment["HANG_OFF"] = off
+                test.signIn()
+                test.settle(2)
+                let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Sunday barbecue")).firstMatch
+                _ = row.waitForExistence(timeout: 5)
+                test.scrollClearOfBars(row)
+                row.tap()
+                test.settle(1.5)
+                test.app.swipeUp()
+                test.settle(1)
+                try test.capture("hang-details-\(off)")
+                test.chooseExpenseAction(["Edit"])
+                print("hang-error-trace [\(off)] before swipe: \((try? String(contentsOfFile: "/tmp/loam-hang.txt", encoding: .utf8))?.count ?? -1)")
+                test.app.swipeUp()
+                test.settle(1)
+                do {
+                    try test.capture("hang-\(off.isEmpty ? "none" : off.replacingOccurrences(of: ",", with: "-"))")
+                    print("hang-error-trace [\(off)] OK")
+                } catch {
+                    print("hang-error-trace [\(off)] HANGS")
+                    let trace = (try? String(contentsOfFile: "/tmp/loam-hang.txt", encoding: .utf8)) ?? "no file"
+                    if off.isEmpty {
+                        for line in trace.split(separator: "\n").prefix(900) { print("hang-error-trace \(line)") }
+                    }
+                }
+            }
+        },
         "expense-items": { test in
             // Julia's seeded "Sunday barbecue": items for everyone, for Philip alone and for Julia alone.
             let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Sunday barbecue")).firstMatch

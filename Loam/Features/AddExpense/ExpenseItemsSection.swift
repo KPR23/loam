@@ -98,7 +98,7 @@ struct ExpenseItemsSection: View {
             case .amounts: amountsSection
             case .items: itemsSection
             }
-            if showsPerPerson { perPersonSection }
+            if showsPerPerson, !HangTrace.off.contains("perperson") { perPersonSection }
         } else if showsItemsWithoutPeople {
             itemsSection
         }
@@ -216,7 +216,7 @@ struct ExpenseItemsSection: View {
     /// Every item on a line of its own: what it is, who had it and how much. Tapping one opens it to change.
     @ViewBuilder
     private var itemsSection: some View {
-        if !draft.items.isEmpty {
+        if !draft.items.isEmpty, !HangTrace.off.contains("items") {
             Section {
                 ForEach(draft.items) { item in
                     itemRow(
@@ -243,11 +243,11 @@ struct ExpenseItemsSection: View {
                         .foregroundStyle(.red)
                 }
             }
-            .id(Self.scrollId)
+            .id(HangTrace.off.contains("id") ? "x" : Self.scrollId)
         }
 
         Section {
-            Button {
+            if !HangTrace.off.contains("add") { Button {
                 LoamFeedback.tap()
                 editedItem = .new
             } label: {
@@ -255,9 +255,9 @@ struct ExpenseItemsSection: View {
             }
             .buttonStyle(.plain)
             .disabled(draft.items.count >= ItemSplitDraft.maxItems)
-            .formCardRow(hasMark: true)
+            .formCardRow(hasMark: true) }
 
-            if let onScanned, showsScanRow {
+            if let onScanned, showsScanRow, !HangTrace.off.contains("scan") {
                 ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
                     ListRow("Scan receipt", symbol: "doc.text.viewfinder")
                 }
