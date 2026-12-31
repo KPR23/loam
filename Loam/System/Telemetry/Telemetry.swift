@@ -125,6 +125,8 @@ enum Telemetry {
             options.sendDefaultPii = false
             options.sessionReplay.sessionSampleRate = 0
             options.sessionReplay.onErrorSampleRate = 0
+            options.beforeBreadcrumb = SentryScrubber.scrub(_:)
+            options.beforeSend = SentryScrubber.scrub(_:)
         }
     }
 
@@ -336,5 +338,42 @@ private extension WalletPaymentMode {
         case .addNow: "add_now"
         case .askFirst: "ask_first"
         }
+    }
+}
+
+/// The Sentry SDK records every request's address and every screen's title on its own. Addresses hold
+/// account IDs, and a friend's balance page is titled with their name, so both are cleaned before they
+/// are stored. What was requested stays: the path, method and status.
+enum SentryScrubber {
+    private static let accountId = try? NSRegularExpression(
+        pattern: #"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(\$|%24)RCAnonymousID(:|%3A)[0-9a-f]+"#,
+        options: .caseInsensitive
+    )
+
+    static func scrub(_ crumb: Breadcrumb) -> Breadcrumb? {
+        crumb.data = crumb.data.map(scrubbed)
+        return crumb
+    }
+
+    /// Failed requests become events of their own, with the address in `request`.
+    static func scrub(_ event: Event) -> Event? {
+        guard let request = event.request else { return event }
+        request.url = request.url.map(withoutIds)
+        request.queryString = nil
+        request.fragment = nil
+        return event
+    }
+
+    static func scrubbed(_ data: [String: Any]) -> [String: Any] {
+        var data = data
+        for key in ["http.query", "http.fragment", "title"] { data[key] = nil }
+        if let url = data["url"] as? String { data["url"] = withoutIds(url) }
+        return data
+    }
+
+    static func withoutIds(_ url: String) -> String {
+        // Without the pattern nothing can be cleaned, so nothing is kept.
+        guard let accountId else { return "" }
+        return accountId.stringByReplacingMatches(in: url, range: NSRange(url.startIndex..., in: url), withTemplate: "<id>")
     }
 }
