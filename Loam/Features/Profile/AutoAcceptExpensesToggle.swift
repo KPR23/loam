@@ -1,5 +1,4 @@
 import SwiftUI
-import Supabase
 
 /// Preferences switch that accepts every expense someone shares with this account. The
 /// database applies it to new shares and, when it is turned on, to the requests already waiting.
@@ -32,18 +31,9 @@ struct AutoAcceptExpensesToggle: View {
     private func load() async {
         // Reopening Profile keeps the switch as loaded; only another account loads it again.
         if loadedUserId != authSession.userId { hasLoaded = false }
-        guard let userId = authSession.userId, !(hasLoaded && loadedUserId == userId), let client = SupabaseClientProvider.shared else { return }
-        struct Row: Decodable {
-            let autoAccept: Bool
-            enum CodingKeys: String, CodingKey { case autoAccept = "auto_accept_expenses" }
-        }
+        guard let userId = authSession.userId, !(hasLoaded && loadedUserId == userId), let settings = AccountSettingsRepository.current else { return }
         do {
-            let row: Row = try await client.from("profile")
-                .select("auto_accept_expenses")
-                .eq("id", value: userId)
-                .single()
-                .execute().value
-            isOn = row.autoAccept
+            isOn = try await settings.autoAcceptsExpenses(userId: userId)
             hasLoaded = true
             loadedUserId = userId
         } catch {
@@ -52,15 +42,11 @@ struct AutoAcceptExpensesToggle: View {
     }
 
     private func save(_ enabled: Bool) async {
-        guard let userId = authSession.userId, let client = SupabaseClientProvider.shared else { return }
+        guard let userId = authSession.userId, let settings = AccountSettingsRepository.current else { return }
         isSaving = true
         defer { isSaving = false }
-        struct Params: Encodable {
-            let pEnabled: Bool
-            enum CodingKeys: String, CodingKey { case pEnabled = "p_enabled" }
-        }
         do {
-            try await client.rpc("set_auto_accept_expenses", params: Params(pEnabled: enabled)).execute()
+            try await settings.setAutoAcceptsExpenses(enabled)
             isOn = enabled
             // The server also accepted the requests already waiting.
             if enabled { await expenseStore.refresh(userId: userId) }

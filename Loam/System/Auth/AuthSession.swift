@@ -39,6 +39,9 @@ final class AuthSession: ObservableObject {
         case none, submissionUncertain, processing, needsAttention, complete, unavailable
     }
 
+    /// Whether the keychain holds a session, even one that couldn't be restored yet.
+    nonisolated static var hasStoredSession: Bool { SupabaseClientProvider.shared?.auth.currentSession != nil }
+
     /// Local-only session used only when Supabase is not configured.
     private(set) var usesDemoMode = false
 

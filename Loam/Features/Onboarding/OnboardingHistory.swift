@@ -20,7 +20,7 @@ enum OnboardingHistory {
     static func hasUsedLoam(
         defaults: UserDefaults = .standard,
         domain: String = Bundle.main.bundleIdentifier ?? "",
-        hasStoredSession: () -> Bool = { SupabaseClientProvider.shared?.auth.currentSession != nil }
+        hasStoredSession: () -> Bool = { AuthSession.hasStoredSession }
     ) -> Bool {
         // A session that couldn't be restored (expired while offline, say) stays in the keychain.
         if hasStoredSession() { return true }

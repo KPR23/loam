@@ -85,7 +85,7 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
 
     /// The account that can use the server's model, or nil when only the device can read.
     private var remoteUserId: UUID? {
-        guard SupabaseClientProvider.shared != nil, !authSession.usesDemoMode else { return nil }
+        guard SupabaseConfig.isConfigured, !authSession.usesDemoMode else { return nil }
         return authSession.userId
     }
 
