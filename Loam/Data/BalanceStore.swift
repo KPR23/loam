@@ -26,8 +26,8 @@ final class BalanceStore: ObservableObject {
     func cachedHistory(with personId: UUID) -> [BalanceHistoryEntry]? { historyCache[personId] }
     private var historyCache: [UUID: [BalanceHistoryEntry]] = [:]
     private var staleHistoryIds: Set<UUID> = []
-    /// Set when expenses changed since the balances loaded; the next visit loads them again, with the old ones still showing.
-    private var staleEpoch = 0
+    /// Goes up when expenses change. A balance screen that is open loads again, any other on its next visit, with the old balances still showing.
+    @Published private(set) var staleEpoch = 0
     private var loadedEpoch = 0
     private var isStale: Bool { staleEpoch != loadedEpoch }
 

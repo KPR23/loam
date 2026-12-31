@@ -58,6 +58,12 @@ final class EndToEndTests: XCTestCase {
         // "All settled up" alone would also show if her balances failed to load, so look for the repayment too.
         wait(for: element(containing: "Paid you"), "Julia doesn't see the repayment")
         wait(for: element(containing: "All settled up"), "Julia still sees a balance")
+
+        // Philip's page stays open under the Balances tab while an expense changes elsewhere.
+        addSplitExpense(amount: "20", title: "E2E taxi", with: "Philip")
+        openBalances()
+        wait(for: element(containing: "Paid you"), "Philip's page didn't stay open")
+        wait(for: element(containing: "awaiting acceptance"), "Philip's page kept the old balance")
     }
 
     // MARK: - Steps
