@@ -121,7 +121,7 @@ struct BalancesView: View {
                     }
                 }
             }
-            .task(id: authSession.userId) { await balanceStore.loadIfNeeded(userId: authSession.userId) }
+            .task(id: [authSession.userId?.uuidString, String(balanceStore.staleEpoch)]) { await balanceStore.loadIfNeeded(userId: authSession.userId) }
             .refreshable { await balanceStore.refresh(userId: authSession.userId) }
             // Others accept shares and record repayments while the app is in the background.
             .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await balanceStore.refresh(userId: authSession.userId) } } }

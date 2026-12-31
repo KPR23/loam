@@ -22,9 +22,14 @@ struct PersonBalanceView: View {
     @State private var historyRequest = 0
     @State private var loadError: String?
     @State private var showsRepayment = false
-    @State private var seenSnapshot: BalanceSnapshot?
+    @State private var hasStarted = false
     @State private var listHeight: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
+
+    private struct LoadTrigger: Equatable {
+        let snapshot: BalanceSnapshot
+        let staleEpoch: Int
+    }
 
     /// What this screen loaded, or the last copy from an earlier visit until a load succeeds.
     private var history: [BalanceHistoryEntry] {
@@ -88,9 +93,14 @@ struct PersonBalanceView: View {
         }
         // Reload whenever balances change, e.g. after a repayment or a pull to refresh.
         // An earlier visit's history shows at once; it loads again only when balances change or on a pull.
-        .task(id: balanceStore.snapshot) {
-            let isFirstRun = seenSnapshot == nil
-            seenSnapshot = balanceStore.snapshot
+        .task(id: LoadTrigger(snapshot: balanceStore.snapshot, staleEpoch: balanceStore.staleEpoch)) {
+            let isFirstRun = !hasStarted
+            hasStarted = true
+            // This page can stay open while an expense changes in another tab. The list underneath doesn't load
+            // while it's covered, so without this the old balance stays and a repayment starts from it.
+            await balanceStore.loadIfNeeded(userId: authSession.userId)
+            // New balances start this task again, and that run loads the history.
+            guard !Task.isCancelled else { return }
             if isFirstRun, hasHistory, !balanceStore.isHistoryStale(for: person.personId) { return }
             await loadHistory()
         }
