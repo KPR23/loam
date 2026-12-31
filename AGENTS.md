@@ -87,7 +87,7 @@ Read the file when its topic comes up, if your agent doesn't load skills itself.
 | `.claude/skills/staging-backend/SKILL.md` | trying a backend change on `loam-demo` |
 | `.claude/skills/build-variants/SKILL.md` | Loam, Loam RC and Loam Dev, TestFlight, icons |
 | `.claude/skills/apple-design/SKILL.md` | design review against the HIG, only when asked |
-| `.agents/skills/friction-log/SKILL.md` | logging problems, and the daily review of the log |
+| `.claude/skills/friction-log/SKILL.md` | logging problems, and the daily review of the log |
 
 ## Friction log
 

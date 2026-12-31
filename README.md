@@ -219,7 +219,7 @@ ci_scripts/       Xcode Cloud hooks (Xcode Cloud only looks next to the project)
 .greptile/        Greptile review config
 AGENTS.md         Instructions for coding agents
 .claude/          Claude Code entry point (imports AGENTS.md), skills and hooks
-.agents/          Skills shared by all agents
+.agents/          Link to .claude/skills, for agents that look for skills here
 Design/           App icon exports, brand marks, the unused receipt mascot icons, App Store screenshots and the scripts that compose them
 docs/             Runbooks and reference notes
 scripts/          Local tooling: simulators, release, screenshots, localization check
