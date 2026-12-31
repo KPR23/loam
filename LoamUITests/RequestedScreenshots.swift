@@ -405,7 +405,7 @@ enum RequestedScreens {
             try test.capture("expense-menu")
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
         },
-        // The Undo toast over Home, above the Ask Loam bar. Swiping it away saves the delete.
+        // The Undo toast over Home, in place of the Ask Loam bar. Swiping it away saves the delete.
         "delete-expense": { test in
             let row = try test.ownSplitExpenseRow()
             test.openMenu(of: row)
@@ -428,8 +428,11 @@ enum RequestedScreens {
             let toast = test.app.staticTexts["Expense deleted"].firstMatch
             // A change to this expense from an earlier step is saved first, which takes a while over the tunnel.
             XCTAssertTrue(toast.waitForExistence(timeout: 20), "The Undo toast is missing")
+            // Finding the row can scroll down, which minimizes the tab bar.
+            test.app.swipeDown()
+            test.settle(1)
             try test.capture("toast-undo", isBrief: true)
-            // The tab bar minimizes under the toast, which follows it down.
+            // The Ask Loam bar slides into the minimized tab bar, and the toast stays above it.
             test.minimizeTabBar()
             try test.capture("toast-undo-minimized", isBrief: true)
             test.swipeAway(toast)
