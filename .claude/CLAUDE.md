@@ -14,6 +14,10 @@
 - Name every branch `kz/<short-feature-name>`, not `claude/...` or a bare description.
 - Put work on such a branch and open a PR. Push to `main` only when asked to push to `main`.
 
+## Review
+
+- Run at most 3 Greptile rounds on a PR. If the third ends without 5/5, stop, say what is still open and ask the owner how to go on. A 4/5 or higher with only P2 or lower findings still ends the review: fix them and check the fix yourself.
+
 ## Friction log
 
 - When something blocks you, breaks, wastes time or surprises you, record it right away with the `friction-log` skill (`.agents/skills/friction-log/SKILL.md`). The log is a local file, so there is nothing to commit.
