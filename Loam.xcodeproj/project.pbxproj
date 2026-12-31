@@ -268,6 +268,7 @@
 		7B5EB46C97275F6B93F29196 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */; };
 		D1732533D9CD4E04B2851DEC /* WhatsNewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E92E34203FE1246064E10422 /* WhatsNewTests.swift */; };
 		32B605CF53DB441DAEE6D4A9 /* AppIconTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A7BEF35F44344650608F20 /* AppIconTests.swift */; };
+		79C65F9255E06ECB88F3EB31 /* SentryScrubberTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3737BEF3E9C5CBA2CD63071 /* SentryScrubberTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -565,6 +566,7 @@
 		26AD486EE9DF95F9C49E77A9 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		E92E34203FE1246064E10422 /* WhatsNewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewTests.swift; sourceTree = "<group>"; };
 		A8A7BEF35F44344650608F20 /* AppIconTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconTests.swift; sourceTree = "<group>"; };
+		A3737BEF3E9C5CBA2CD63071 /* SentryScrubberTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SentryScrubberTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -964,6 +966,7 @@
 				8076A22183ED487CFDEF936D /* RecurringMaterializerTests.swift */,
 				2FE4E449463A8FE1999406FB /* RepaymentMessageTests.swift */,
 				131830E59AE34F8A030AF134 /* ShareCategoryTests.swift */,
+				A3737BEF3E9C5CBA2CD63071 /* SentryScrubberTests.swift */,
 				D55B11912BB60A74356842D5 /* SharedAuthStorageTests.swift */,
 				81C07420286A07198BBED849 /* SiriIntentTests.swift */,
 				D7C32AD46A7AE52E1FD1D228 /* SplitCalculatorTests.swift */,
@@ -1403,6 +1406,7 @@
 				E5D2898F8D1E846C5E04C821 /* RecurringMaterializerTests.swift in Sources */,
 				F5B632622C25978397BEB6B4 /* RepaymentMessageTests.swift in Sources */,
 				0D5A8D61F60D55D5D504C802 /* ShareCategoryTests.swift in Sources */,
+				79C65F9255E06ECB88F3EB31 /* SentryScrubberTests.swift in Sources */,
 				3B2C70E7633CDBCBF804039C /* SharedAuthStorageTests.swift in Sources */,
 				92F63311A4CC2361920CA10F /* SiriIntentTests.swift in Sources */,
 				88525ED016C8B7513D39C6DE /* SplitCalculatorTests.swift in Sources */,
