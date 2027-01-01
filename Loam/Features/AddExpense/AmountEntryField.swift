@@ -166,11 +166,13 @@ struct AmountInput<Field: View>: View {
 
     var body: some View {
         field($typed)
-            .onChange(of: typed) { _, newValue in
-                let accepted = Money.typedAmount(newValue, replacing: text)
+            // Watched together: what was typed comes back as a change of `text`, when the next digits can already be
+            // in the field. Only a change of `text` alone came from elsewhere and may replace them.
+            .onChange(of: [typed, text]) { old, new in
+                let isTyping = old[0] != new[0]
+                let accepted = isTyping ? Money.typedAmount(new[0], replacing: new[1]) : new[1]
                 if text != accepted { text = accepted }
                 if typed != accepted { typed = accepted }
             }
-            .onChange(of: text) { _, newValue in typed = newValue }
     }
 }
