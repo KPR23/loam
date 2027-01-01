@@ -14,6 +14,8 @@ struct MonthlySpendHero: View {
     @Binding var displayedReveal: Double
 
     @State private var amountSize: CGFloat = 46
+    /// Set while a finger rests on the arc.
+    @State private var focus: BudgetArcFocus?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -48,6 +50,10 @@ struct MonthlySpendHero: View {
                     // No animation back to 0, so the skeleton resets at once.
                     .animation(reduceMotion || displayedReveal == 0 ? nil : .smooth(duration: 0.62), value: displayedReveal)
                     .opacity(reduceMotion ? 1 - easedCollapse : 1)
+                    .opacity(focus == nil ? 1 : 0.22)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: focus == nil)
+
+                    BudgetArcHighlight(layout: layout, slices: categoryBreakdown, focus: focus)
 
                     // One stack whose size follows the hidden probes, so a new amount rolls its digits
                     // like typing does instead of `ViewThatFits` swapping in a different view.
@@ -61,9 +67,17 @@ struct MonthlySpendHero: View {
                             .redacted(reason: .placeholder)
                             .skeletonPulse()
                         } else {
-                            amountStack(amount: amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
+                            // The same text as the total, so its digits roll to a category's amount and back.
+                            amountStack(amount: focusedAmount ?? amount, size: amountSize, maxWidth: maxLabelWidth, shrinksToFit: true)
                         }
                         comparisonLine
+                            // Gone before a tag lands on its line, and back only once the tag has left.
+                            .opacity(focus == nil ? 1 : 0)
+                            .animation(
+                                reduceMotion ? nil : .easeOut(duration: 0.1).delay(focus == nil ? 0.14 : 0),
+                                value: focus == nil
+                            )
+                            .overlay { categoryTags.frame(width: maxLabelWidth) }
                     }
                     .frame(width: maxLabelWidth)
                     .background {
@@ -76,6 +90,8 @@ struct MonthlySpendHero: View {
                     .opacity(1 - amountOut)
                     .scaleEffect(1 - 0.12 * amountOut, anchor: .center)
                     .blur(radius: amountOut * 3)
+
+                    touchArea(size: geometry.size)
                 }
             }
             .frame(height: 260)
@@ -86,6 +102,11 @@ struct MonthlySpendHero: View {
         .accessibilityValue(isLoading ? "" : accessibilityBreakdownValue)
         // Include `isLoading` in the id so leaving the skeleton always restarts the task — an empty
         // breakdown alone is `[]` both while loading and after an empty month, which skipped reveal.
+        .onChange(of: focus?.category) { old, new in
+            guard new != nil else { return }
+            if old == nil { LoamFeedback.tap() } else { LoamFeedback.selection() }
+        }
+        .onChange(of: categoryBreakdown) { _, _ in focus = nil }
         .task(id: RevealTaskID(isLoading: isLoading, categoryBreakdown: categoryBreakdown)) {
             displayedReveal = !isLoading && hasCategoryMix ? 1 : 0
         }
@@ -93,6 +114,48 @@ struct MonthlySpendHero: View {
             guard !isLoading, hasCategoryMix else { return }
             displayedReveal = 1
         }
+    }
+
+    private var focusedAmount: Money? {
+        guard let focus, let slice = categoryBreakdown.first(where: { $0.category == focus.category }) else { return nil }
+        return Money(amountMinor: slice.amountMinor, currencyCode: amount.currencyCode)
+    }
+
+    /// Takes the comparison's place. Every category's tag is always there, on the same centre, and only the
+    /// focused one shows: transitions of inserted views don't run here, inside the list's row.
+    private var categoryTags: some View {
+        let focused = categoryBreakdown.firstIndex { $0.category == focus?.category }
+        return ZStack {
+            ForEach(Array(categoryBreakdown.enumerated()), id: \.element.category.id) { index, slice in
+                // Categories left of the finger wait above the line, the ones ahead below it.
+                let side: CGFloat = focused.map { index == $0 ? 0 : (index < $0 ? -1 : 1) } ?? 1
+                BudgetArcCategoryTag(category: slice.category)
+                    .scaleEffect(side == 0 || reduceMotion ? 1 : 0.7)
+                    .offset(y: reduceMotion ? 0 : side * 18)
+                    .blur(radius: side == 0 || reduceMotion ? 0 : 4)
+                    .opacity(side == 0 ? 1 : 0)
+                    .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.38), value: focus?.category)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    /// Only on the full arc: a collapsing one has moved its dots.
+    private func touchArea(size: CGSize) -> some View {
+        BudgetArcTouchArea(
+            canBegin: { point in
+                !isLoading && collapseProgress < 0.05
+                    && BudgetArcScrub.focus(
+                        at: point, tiles: layout.makeTiles(in: size), slices: categoryBreakdown,
+                        reach: BudgetArcScrub.pickUpDistance
+                    ) != nil
+            },
+            onMove: { point in
+                focus = point.flatMap {
+                    BudgetArcScrub.focus(at: $0, tiles: layout.makeTiles(in: size), slices: categoryBreakdown)
+                }
+            }
+        )
     }
 
     /// Hidden when its currency isn't the total's (the default currency changed and it hasn't caught up).
@@ -205,7 +268,10 @@ struct MonthlySpendHero: View {
 
         return categoryBreakdown.map { slice in
             let percent = Int((Double(slice.amountMinor) / Double(totalMinor) * 100).rounded())
-            return String(localized: "\(slice.category.displayName) \(percent) percent")
+            let share = String(localized: "\(slice.category.displayName) \(percent) percent")
+            // The amount a finger on the arc shows.
+            let money = Money(amountMinor: slice.amountMinor, currencyCode: amount.currencyCode)
+            return "\(share), \(MoneyFormatter.string(from: money))"
         }
         .joined(separator: ", ")
     }
