@@ -36,10 +36,10 @@ packages:
     from: "5.116.0"
   sentry-cocoa:
     url: https://github.com/getsentry/sentry-cocoa
-    from: "9.24.0"
+    from: "9.38.0"
   supabase-swift:
     url: https://github.com/supabase/supabase-swift
-    from: "2.0.0"
+    from: "2.56.0"
 targets:
   Loam:
     type: application
