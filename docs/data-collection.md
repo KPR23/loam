@@ -90,6 +90,8 @@ traces), not tied to an account (no `setUser`, `sendDefaultPii` off). The SDK on
 
 The SDK leaves a breadcrumb for each request and screen. `SentryScrubber` removes query strings, account IDs in addresses and screen titles (a friend's balance page is titled with their name) before they are stored. Versions up to 1.2.4 sent them.
 
+Requests carry no Sentry trace headers (`tracePropagationTargets` is empty): by default the SDK adds one ID per launch to all of them, the demo counts included.
+
 Performance tracing is off. Turning it on needs the same cleaning for spans, which hold the same addresses.
 
 The Apple Pay automation also leaves a breadcrumb per run (`mode`, `result`) and, when a payment arrives without a usable amount or fails, a warning event with the diagnostic fields listed under `apple pay payment received`. Never the amount, merchant or card. These go through the same crash-report setting.

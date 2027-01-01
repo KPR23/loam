@@ -143,6 +143,8 @@ enum Telemetry {
             options.dsn = dsn
             options.environment = environment
             options.sendDefaultPii = false
+            // Otherwise every request carries this launch's trace ID, which would tie the demo counts together.
+            options.tracePropagationTargets = []
             options.sessionReplay.sessionSampleRate = 0
             options.sessionReplay.onErrorSampleRate = 0
             options.beforeBreadcrumb = SentryScrubber.scrub(_:)
