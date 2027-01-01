@@ -30,7 +30,7 @@ configFiles:
 packages:
   posthog-ios:
     url: https://github.com/PostHog/posthog-ios
-    from: "3.82.0"
+    from: "4.8.0"
   purchases-ios-spm:
     url: https://github.com/RevenueCat/purchases-ios-spm.git
     from: "5.116.0"
