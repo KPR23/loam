@@ -113,55 +113,7 @@ final class MessagesModel {
         guard let (user, backend) = account() else { return }
         let current = visit
         read = Task {
-            let loaded: Screen
-            do {
-                switch route {
-                case .start: return
-                case .split:
-                    let pending = PendingMessageSplit(owner: user, participants: participants)
-                    if let id = pending.id(), let saved = try await backend.expense(id: id) {
-                        guard current == visit else { return }
-                        if saved.createdBy == user, !saved.isRefunded {
-                            loaded = .recovered(saved)
-                            break
-                        }
-                        pending.finish(id)
-                    }
-                    // A previous write may still be in flight. Reuse its create-only ID.
-                    let friends = try await backend.friends()
-                    let suggested = conversation?.suggestion(in: friends)
-                    loaded = .split(friends.sorted { $0.id == suggested && $1.id != suggested }, pending.id() ?? UUID())
-                case .reminders:
-                    let balances = try await backend.receivables()
-                    let people = balances.map { MessageFriend(id: $0.personId, name: $0.name) }
-                    let suggested = conversation?.suggestion(in: people)
-                    loaded = .reminders(balances.sorted {
-                        if ($0.personId == suggested) != ($1.personId == suggested) { return $0.personId == suggested }
-                        return ($0.name, $0.currency) < ($1.name, $1.currency)
-                    })
-                case .reminder(let reminder):
-                    loaded = .reminder(try await backend.balances().first { reminder.matches(owner: user, balance: $0) })
-                case .expense(let id):
-                    let expense = try await backend.expense(id: id)
-                    if let expense, expense.cardState(for: user) != .notForYou, !expense.isRefunded {
-                        let payer = try await backend.payerName(for: expense, owner: user)
-                        loaded = .expense(expense, payer: payer)
-                    } else {
-                        loaded = .expense(expense, payer: nil)
-                    }
-                case .repayment(let id):
-                    let payment = try await backend.repayment(id: id)
-                    let name: String?
-                    if let payment {
-                        name = await backend.displayName(of: payment.counterparty(of: user))
-                    } else {
-                        name = nil
-                    }
-                    loaded = .repayment(payment, name: name)
-                }
-            } catch {
-                loaded = .failed
-            }
+            let loaded = (try? await load(route, user: user, backend: backend, visit: current)) ?? .failed
             guard current == visit, account() != nil else { return }
             if let failedVersion, case .expense(let expense?, _) = loaded {
                 expenseChanged = expense.version != failedVersion
@@ -169,6 +121,43 @@ final class MessagesModel {
             }
             screen = loaded
         }
+    }
+
+    private func load(_ route: Route, user: UUID, backend: ExpenseBackend, visit current: UUID) async throws -> Screen {
+        switch route {
+        case .start: return .start
+        case .split: return try await loadSplit(user: user, backend: backend, visit: current)
+        case .reminders:
+            let balances = try await backend.receivables()
+            let suggested = conversation?.suggestion(in: balances.map { MessageFriend(id: $0.personId, name: $0.name) })
+            return .reminders(balances.sorted {
+                if ($0.personId == suggested) != ($1.personId == suggested) { return $0.personId == suggested }
+                return ($0.name, $0.currency) < ($1.name, $1.currency)
+            })
+        case .reminder(let reminder):
+            return .reminder(try await backend.balances().first { reminder.matches(owner: user, balance: $0) })
+        case .expense(let id):
+            let expense = try await backend.expense(id: id)
+            guard let expense, expense.cardState(for: user) != .notForYou, !expense.isRefunded else { return .expense(expense, payer: nil) }
+            return .expense(expense, payer: try await backend.payerName(for: expense, owner: user))
+        case .repayment(let id):
+            guard let payment = try await backend.repayment(id: id) else { return .repayment(nil, name: nil) }
+            return .repayment(payment, name: await backend.displayName(of: payment.counterparty(of: user)))
+        }
+    }
+
+    private func loadSplit(user: UUID, backend: ExpenseBackend, visit current: UUID) async throws -> Screen {
+        let pending = PendingMessageSplit(owner: user, participants: participants)
+        if let id = pending.id(), let saved = try await backend.expense(id: id) {
+            // A newer screen has taken over; what is pending is its business now.
+            guard current == visit else { throw CancellationError() }
+            if saved.createdBy == user, !saved.isRefunded { return .recovered(saved) }
+            pending.finish(id)
+        }
+        // A previous write may still be in flight. Reuse its create-only ID.
+        let friends = try await backend.friends()
+        let suggested = conversation?.suggestion(in: friends)
+        return .split(friends.sorted { $0.id == suggested && $1.id != suggested }, pending.id() ?? UUID())
     }
 
     func retry() { show(route) }
