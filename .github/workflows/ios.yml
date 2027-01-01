@@ -287,9 +287,20 @@ jobs:
         run: git rev-parse HEAD > "$RUNNER_TEMP/DerivedData/loam-commit"
 
       # The test Macs run straight from these: the .xctestrun file points at the app and test bundles
-      # next to it.
+      # next to it. Screenshots, End-to-end and QA start from this build too (.github/actions/app-build), so the
+      # artifact's name and layout have to match there.
       - name: Pack the build for the test jobs
         run: tar -C "$RUNNER_TEMP/DerivedData/Build" -cf "$RUNNER_TEMP/products.tar" Products
+
+      # A pull request is built merged with its base, which the run itself doesn't show. find-app-build reads the
+      # commit from this artifact's name, so it has to be there before the build is.
+      - name: Share which commit was built
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built-commit-${{ github.sha }}
+          path: ${{ runner.temp }}/DerivedData/loam-commit
+          retention-days: 7
+          overwrite: true
 
       - name: Share the build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

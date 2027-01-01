@@ -1,0 +1,141 @@
+name: App build
+description: Gets the app and its UI tests, built for the simulator, from the iOS workflow or by building them.
+
+# Expects the app's commit checked out in the workspace, and the SAMPLE_* users in the environment.
+inputs:
+  run:
+    description: The iOS run that holds the build (find-app-build). Empty, or a build that has expired since, builds the commit that is checked out.
+    required: false
+outputs:
+  products:
+    description: The folder with the .xctestrun file and Debug-iphonesimulator/Loam.app.
+    value: ${{ steps.products.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    # The newest attempt's build, like the test jobs in ios.yml.
+    - name: Download the build
+      id: download
+      if: inputs.run != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN: ${{ inputs.run }}
+      run: |
+        dir="$RUNNER_TEMP/products"
+        # The runners' calls to GitHub sometimes time out, so each one gets three tries.
+        retry() { "$@" || { sleep 10; "$@"; } || { sleep 30; "$@"; }; }
+        lookup() {
+          name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select((.name | startswith("test-products-")) and (.expired | not)) | .name] | sort_by(ltrimstr("test-products-") | tonumber) | last // ""')"
+        }
+        retry lookup
+        [[ -n $name ]] || { echo "The build of iOS run $RUN has expired, so the app gets built here"; exit 0; }
+        # A download cut off part way leaves files that the next try would refuse to overwrite.
+        download() { rm -rf "$dir" && gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$dir"; }
+        retry download
+        tar -C "$dir" -xf "$dir/products.tar"
+        rm "$dir/products.tar"
+        echo "products=$dir/Products" >> "$GITHUB_OUTPUT"
+
+    - name: Show Xcode version
+      if: steps.download.outputs.products == ''
+      id: xcode
+      shell: bash
+      run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+
+    - name: Restore Swift packages
+      if: steps.download.outputs.products == ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .spm
+        key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+        restore-keys: spm-${{ runner.os }}-
+
+    # Build products from main's newest iOS run, so only the files that changed since then compile. Keep the
+    # path and key in step with ios.yml, which saves them. This action only reads them.
+    - name: Restore build products
+      if: steps.download.outputs.products == ''
+      id: derived-data
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/DerivedData
+        key: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-${{ github.run_id }}
+        restore-keys: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-
+
+    # Xcode rebuilds every file whose time changed, and a checkout changes them all. Each file gets its last
+    # commit's time, the one it had in main's run, and every file that differs from the commit the restored
+    # build was made from gets the current time, so it compiles again. ios.yml explains this in more detail.
+    - name: Prepare restored build products
+      if: steps.download.outputs.products == '' && steps.derived-data.outputs.cache-matched-key != ''
+      shell: bash
+      run: |
+        # The file times need the full history, and the comparison below needs main's.
+        if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+          git fetch --quiet --no-tags --unshallow origin "$(git rev-parse HEAD)" main
+        fi
+        defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+        rm -f "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun
+        python3 - <<'PY'
+        import os, subprocess
+        pending = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")) - {""}
+        log = subprocess.Popen(["git", "log", "--format=@%ct", "--name-only", "--no-renames"], stdout=subprocess.PIPE, text=True)
+        stamp = None
+        for line in log.stdout:
+            line = line.rstrip("\n")
+            if line.startswith("@"):
+                stamp = int(line[1:])
+            elif line in pending:
+                pending.discard(line)
+                if os.path.lexists(line) and not os.path.islink(line):
+                    os.utime(line, (stamp, stamp))
+                if not pending:
+                    break
+        log.kill()
+        PY
+        cached="$(cat "$RUNNER_TEMP/DerivedData/loam-commit" 2>/dev/null || true)"
+        if [[ $cached =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$cached^{commit}" 2>/dev/null; then
+          echo "Restored build is from $cached"
+          git diff --name-only -z --no-renames "$cached" HEAD | while IFS= read -r -d '' path; do
+            if [[ -e $path && ! -L $path ]]; then touch "$path"; fi
+          done
+        else
+          echo "The restored build doesn't say which commit it's from, so every app file compiles again"
+          rm -rf "$RUNNER_TEMP/DerivedData/Build/Intermediates.noindex/Loam.build"
+        fi
+
+    - name: Build
+      if: steps.download.outputs.products == ''
+      shell: bash
+      run: |
+        xcodebuild build-for-testing \
+          -project Loam.xcodeproj \
+          -scheme Loam \
+          -destination "generic/platform=iOS Simulator" \
+          -only-testing:LoamUITests \
+          -clonedSourcePackagesDirPath .spm \
+          -skipPackagePluginValidation \
+          -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+          ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+          CODE_SIGNING_ALLOWED=NO \
+          COMPILER_INDEX_STORE_ENABLE=NO \
+          > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+        grep -cE '^SwiftCompile normal' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
+
+    # The iOS workflow builds without the sample users, so they go into the built app's Info.plist.
+    - name: Add the sample users
+      id: products
+      shell: bash
+      env:
+        DOWNLOADED: ${{ steps.download.outputs.products }}
+      run: |
+        products="${DOWNLOADED:-$RUNNER_TEMP/DerivedData/Build/Products}"
+        ls "$products"/*.xctestrun
+        for user in JULIA PHILIP; do
+          for pair in USER_ID:ID EMAIL:EMAIL PASSWORD:PASSWORD; do
+            value="SAMPLE_${user}_${pair#*:}"
+            plutil -replace "LOAM_TEST_${user}_${pair%%:*}" -string "${!value}" "$products/Debug-iphonesimulator/Loam.app/Info.plist"
+          done
+        done
+        echo "path=$products" >> "$GITHUB_OUTPUT"

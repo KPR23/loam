@@ -10,13 +10,17 @@ name: Screenshots
 # downloads the PNGs when it finishes. A push with the label waits a minute first, so a burst of pushes ends in
 # one run instead of a string of cancelled ones.
 #
+# The app comes from the iOS workflow, which builds every pull request anyway. The gate waits for that build on
+# Linux, and only then the backend and the Mac start. A commit the iOS workflow doesn't build (a pull request on
+# another branch than main, for example) is built here.
+#
 # The simulator needs a macOS runner and the backend needs Docker, which macOS runners lack, so the
 # backend runs on Linux and reaches the simulator through a temporary public tunnel. It is
 # a fresh local Supabase stack with the pull request's own migrations and the fake data in
 # scripts/screenshots/seed.sql, so no secrets are involved. Fork pull requests are skipped: they run
 # the contributor's code and get no write token anyway.
 # Quoted: an unquoted " #" would start a YAML comment. ci.sh finds its run by this title.
-run-name: "${{ github.event_name == 'workflow_dispatch' && format('Screenshots for #{0}', inputs.pr) || github.event.pull_request.title || github.event.head_commit.message }}"
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('Screenshots for #{0}', inputs.pr) || github.event.pull_request.title }}"
 
 on:
   workflow_dispatch:
@@ -36,11 +40,6 @@ on:
   pull_request:
     types: [labeled, synchronize, reopened]
     branches: [main, "release/**"]
-  # Pushes to main only build, to save build products every PR can start from (a PR can restore caches
-  # saved on its base branch, but not another PR's).
-  push:
-    branches: [main]
-    paths: ["Loam/**", "LoamUITests/**", "project.yml", "Loam.xcodeproj/**", ".github/workflows/screenshots.yml"]
 
 permissions:
   contents: read
@@ -70,10 +69,11 @@ env:
 jobs:
   gate:
     name: Gate
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 45
     permissions:
+      contents: read
+      actions: read
       pull-requests: read
     outputs:
       run: ${{ steps.decide.outputs.run }}
@@ -83,8 +83,11 @@ jobs:
       orientation: ${{ steps.decide.outputs.orientation }}
       pr: ${{ steps.decide.outputs.pr }}
       sha: ${{ steps.decide.outputs.sha }}
-      # Empty for pull_request events (checkout's default, the merge commit); the head commit for a manual run.
-      ref: ${{ steps.decide.outputs.ref }}
+      # The commit the app was built from, so the backend, the sample data and the scripts match it. Without a
+      # build: empty for pull_request events (checkout's default, the merge commit), the head commit for a manual run.
+      ref: ${{ steps.build.outputs.built || steps.decide.outputs.ref }}
+      # The iOS run with the app's build, or empty to build it here.
+      build: ${{ steps.build.outputs.run }}
     steps:
       - id: decide
         env:
@@ -163,6 +166,16 @@ jobs:
           echo "pr=$PR_NUMBER" >> "$GITHUB_OUTPUT"
           echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.decide.outputs.run == 'true'
+        with:
+          sparse-checkout: .github/actions
+      - id: build
+        if: steps.decide.outputs.run == 'true'
+        uses: ./.github/actions/find-app-build
+        with:
+          commit: ${{ steps.decide.outputs.sha }}
 
   backend:
     name: Backend
@@ -275,10 +288,9 @@ jobs:
   capture:
     name: Capture
     # Not after the backend: that job waits for this one. The backend's address reaches the app at launch, so
-    # the simulator and the build start right away and only the capture waits for it.
+    # the simulator starts and the app downloads right away, and only the capture waits for it.
     needs: gate
-    # On a push to main the gate is skipped and this job only builds and saves the build products.
-    if: ${{ !cancelled() && (github.event_name == 'push' || needs.gate.outputs.run == 'true') }}
+    if: needs.gate.outputs.run == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     permissions:
@@ -290,14 +302,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.gate.outputs.ref }}
-          # Full history, so every file's time can be set to its last commit (below).
-          fetch-depth: 0
+      # The workflow's own actions: a manual run checks out the pull request, which can be older than they are.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .ci
+          sparse-checkout: .github/actions
 
-      # Creating and booting a simulator takes 5-7 minutes on these runners, longer than everything else before the
-      # capture, so it starts first and runs in the background. It slows the cache restore and build it overlaps
-      # (booting after the build was tried: the build took 1 min, then the capture waited 7 min for the boot).
+      # Booting takes minutes, so it starts first and runs in the background.
       - name: Start the simulator
-        if: github.event_name != 'push'
         env:
           DEVICE_KIND: ${{ needs.gate.outputs.device }}
         run: |
@@ -319,88 +331,13 @@ jobs:
           PY
           nohup xcrun simctl bootstatus "$(cat "$RUNNER_TEMP/device.txt")" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
 
-      # A fresh checkout gives every file the current time, so Xcode would rebuild everything the cache
-      # holds. Each file gets its last commit's time instead, so only files that changed since rebuild.
-      - name: Restore file times
-        run: |
-          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
-          python3 - <<'PY'
-          import os, subprocess
-          pending = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")) - {""}
-          log = subprocess.Popen(["git", "log", "--format=@%ct", "--name-only", "--no-renames"], stdout=subprocess.PIPE, text=True)
-          stamp = None
-          for line in log.stdout:
-              line = line.rstrip("\n")
-              if line.startswith("@"):
-                  stamp = int(line[1:])
-              elif line in pending:
-                  pending.discard(line)
-                  if os.path.lexists(line) and not os.path.islink(line):
-                      os.utime(line, (stamp, stamp))
-                  if not pending:
-                      break
-          log.kill()
-          PY
-
-      - name: Restore Swift packages
-        id: spm
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Get the app
+        id: app
+        uses: ./.ci/.github/actions/app-build
         with:
-          path: .spm
-          key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-${{ runner.os }}-
-
-      # Incremental builds: each run saves its build products, and the next run (this PR's next push, or a
-      # PR from main's last save) starts from the newest one.
-      - name: Restore build products
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/DerivedData
-          key: screenshots-derived-${{ runner.os }}-${{ github.run_id }}
-          restore-keys: screenshots-derived-${{ runner.os }}-
-
-      # The sample users are build settings. The backend's address is a launch value, so the build does not
-      # wait for the backend. Only the UI test target is built, for the simulator's architecture.
-      - name: Build
-        run: |
-          rm -f "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun
-          xcodebuild build-for-testing \
-            -project Loam.xcodeproj \
-            -scheme Loam \
-            -configuration Debug \
-            -destination "generic/platform=iOS Simulator" \
-            -only-testing:LoamUITests \
-            -clonedSourcePackagesDirPath .spm \
-            -skipPackagePluginValidation \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            -showBuildTimingSummary \
-            "LOAM_TEST_JULIA_USER_ID=$SAMPLE_JULIA_ID" "LOAM_TEST_JULIA_EMAIL=$SAMPLE_JULIA_EMAIL" "LOAM_TEST_JULIA_PASSWORD=$SAMPLE_JULIA_PASSWORD" \
-            "LOAM_TEST_PHILIP_USER_ID=$SAMPLE_PHILIP_ID" "LOAM_TEST_PHILIP_EMAIL=$SAMPLE_PHILIP_EMAIL" "LOAM_TEST_PHILIP_PASSWORD=$SAMPLE_PHILIP_PASSWORD" \
-            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
-          grep -cE '^SwiftCompile ' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
-          sed -n '/Build Timing Summary/,$p' "$RUNNER_TEMP/build.log" | head -25 || true
-
-      - name: Save Swift packages
-        if: steps.spm.outputs.cache-hit != 'true' && github.event_name != 'workflow_dispatch'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .spm
-          key: ${{ steps.spm.outputs.cache-primary-key }}
-
-      # Manual runs restore main's caches but don't save their own: they run outside the PR's cache scope, so
-      # saving would put a PR's build products in main's.
-      - name: Save build products
-        if: always() && github.event_name != 'workflow_dispatch'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/DerivedData
-          key: screenshots-derived-${{ runner.os }}-${{ github.run_id }}
+          run: ${{ needs.gate.outputs.build }}
 
       - name: Wait for the backend
-        if: github.event_name != 'push'
         id: backend
         env:
           GH_TOKEN: ${{ github.token }}
@@ -417,7 +354,6 @@ jobs:
           echo "anon_key=$(jq -r .anon_key "$RUNNER_TEMP/backend/backend.json")" >> "$GITHUB_OUTPUT"
 
       - name: Wait for the simulator
-        if: github.event_name != 'push'
         id: simulator
         run: |
           device_id="$(cat "$RUNNER_TEMP/device.txt")"
@@ -425,9 +361,8 @@ jobs:
           xcrun simctl bootstatus "$device_id" -b
 
       # The tunnels were checked when they opened, but one can stop answering during the minutes the runner
-      # spent building. Without this, that shows up as "No main tabs after signing in".
+      # spent getting the app ready. Without this, that shows up as "No main tabs after signing in".
       - name: Pick a tunnel that still answers
-        if: github.event_name != 'push'
         id: tunnel
         env:
           ANON_KEY: ${{ steps.backend.outputs.anon_key }}
@@ -445,9 +380,9 @@ jobs:
       # The .xctestrun file skips loading the project and resolving packages again. Only the test classes that
       # cover the selected screens run; an empty list is the full standard set (StandardScreenshots).
       - name: Take screenshots
-        if: github.event_name != 'push'
         id: screenshots
         env:
+          PRODUCTS: ${{ steps.app.outputs.products }}
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
           TEST_RUNNER_SCREENSHOT_SCREENS: ${{ needs.gate.outputs.screens }}
           TEST_RUNNER_SCREENSHOT_SCENARIO: ${{ needs.gate.outputs.scenario }}
@@ -488,7 +423,7 @@ jobs:
           echo "Selected tests: ${only[*]}"
           status=0
           xcodebuild test-without-building \
-            -xctestrun "$(ls "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun | head -1)" \
+            -xctestrun "$(ls "$PRODUCTS"/*.xctestrun | head -1)" \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
             -collect-test-diagnostics never \
             "${only[@]}" \
@@ -507,7 +442,7 @@ jobs:
         run: scripts/screenshots/check-backend.sh "${{ steps.tunnel.outputs.url }}" "${{ steps.backend.outputs.anon_key }}" --report
 
       - name: Upload screenshots
-        if: always() && github.event_name != 'push'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots
@@ -515,7 +450,7 @@ jobs:
           retention-days: 7
 
       - name: Upload test results
-        if: failure() && github.event_name != 'push'
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshot-results-${{ github.run_attempt }}
