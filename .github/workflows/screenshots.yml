@@ -38,7 +38,7 @@ on:
         required: false
         type: string
   pull_request:
-    types: [labeled, synchronize, reopened]
+    types: [labeled, unlabeled, synchronize, reopened]
     branches: [main, "release/**"]
 
 permissions:
@@ -46,13 +46,15 @@ permissions:
 
 # One run per PR: a new run cancels the PR's older run. Each run gets its own throwaway backend, since
 # every PR may carry its own migrations. Events the gate always turns down get a group of their own, so they
-# don't cancel a run in progress.
+# don't cancel a run in progress. Removing the `screenshots` label does share the PR's group: its run
+# takes no screenshots and only cancels the one in progress.
 concurrency:
   group: >-
     screenshots-${{ github.event.pull_request.number || inputs.pr || github.ref }}${{
     github.event_name == 'pull_request'
-    && ((github.event.action == 'labeled' && github.event.label.name != 'screenshots')
-    || (github.event.action != 'labeled' && !contains(github.event.pull_request.labels.*.name, 'screenshots')))
+    && ((contains(fromJSON('["labeled","unlabeled"]'), github.event.action) && github.event.label.name != 'screenshots')
+    || (!contains(fromJSON('["labeled","unlabeled"]'), github.event.action)
+    && !contains(github.event.pull_request.labels.*.name, 'screenshots')))
     && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
@@ -129,7 +131,7 @@ jobs:
             if [[ $ACTION == labeled ]]; then
               # Other labels being added must not start a run.
               [[ $LABEL == screenshots ]] && run=true
-            elif [[ $HAS_LABEL == true ]]; then
+            elif [[ $ACTION != unlabeled && $HAS_LABEL == true ]]; then
               run=true
             fi
           fi
@@ -470,7 +472,7 @@ jobs:
     needs: [gate, capture]
     # Also after a failed capture, so the screens taken before the failure show what went wrong. Not when it
     # took none: there is nothing to show.
-    if: always() && needs.gate.outputs.run == 'true' && (needs.capture.result == 'success' || needs.capture.result == 'failure') && needs.capture.outputs.taken == 'true'
+    if: ${{ !cancelled() && needs.gate.outputs.run == 'true' && (needs.capture.result == 'success' || needs.capture.result == 'failure') && needs.capture.outputs.taken == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
