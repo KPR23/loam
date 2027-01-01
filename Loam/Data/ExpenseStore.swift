@@ -534,7 +534,7 @@ extension ExpenseStore {
         ExpenseSpotlight.update(detachedExpenses, userId: userId)
     }
 
-    /// Lists the loaded months in iPhone Search again, such as after its switch is turned on.
+    /// Lists the loaded months in iPhone Search again, such as after the app lock is turned off.
     func updateSpotlightIndex() {
         guard let userId = currentUserId, sync.isEnabled() else { return }
         // Until this month's rows are in, the ones in memory can be another month's.

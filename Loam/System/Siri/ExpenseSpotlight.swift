@@ -9,8 +9,6 @@ import UniformTypeIdentifiers
 /// while the app lock is on, because Search shows amounts on a locked phone.
 @MainActor
 enum ExpenseSpotlight {
-    static let preferenceKey = "loam.spotlightExpenses"
-
     private static let rootDomain = "app.loam.expense"
     private static let cleanupPendingKey = "loam.spotlightCleanupPending"
     private static let notesClearedKey = "loam.spotlightNotesCleared"
@@ -25,12 +23,10 @@ enum ExpenseSpotlight {
     /// The account whose expenses may be listed: the signed-in one, set by `AuthSession` and cleared when it ends.
     static var activeUserId: UUID?
 
-    /// Whether this phone may list expenses in Search: the person's switch (on unless turned off),
-    /// and no app lock. Never in tests.
+    /// Whether this phone may list expenses in Search: only without the app lock. Never in tests.
     static func isAllowed(defaults: UserDefaults = .standard) -> Bool {
         guard !LaunchEnvironment.isAutomatedTest else { return false }
-        let switchedOn = defaults.object(forKey: preferenceKey) as? Bool ?? true
-        return switchedOn && !defaults.bool(forKey: AppLock.enabledKey)
+        return !defaults.bool(forKey: AppLock.enabledKey)
     }
 
     static func replace(_ expenses: [ExpenseRecord], userId: UUID, period: DatePeriod) {
@@ -92,7 +88,7 @@ enum ExpenseSpotlight {
         removeAll()
     }
 
-    /// Loam only indexes expenses, so signing out, locking the app or turning the switch off clears the lot.
+    /// Loam only indexes expenses, so signing out or locking the app clears the lot.
     static func removeAll() {
         guard !LaunchEnvironment.isAutomatedTest else { return }
         markCleanupNeeded()

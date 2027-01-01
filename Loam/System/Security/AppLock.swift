@@ -82,7 +82,7 @@ final class AppLock: ObservableObject {
         switch result {
         case .success:
             setStored(enabled)
-            // Turning the lock off lists the loaded months in Search again, if the person still wants that.
+            // Turning the lock off lists the loaded months in Search again.
             if !enabled, !LaunchEnvironment.isAutomatedTest { AppServices.shared.expenseStore.updateSpotlightIndex() }
         case .unavailable:
             setStored(false)

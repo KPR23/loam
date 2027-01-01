@@ -9658,26 +9658,6 @@
         }
       }
     },
-    "Show expenses in Search": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pokazuj wydatki w wyszukiwarce"
-          }
-        }
-      }
-    },
-    "Find an expense from your iPhone's Search by name or shop. Search lists the months you've opened in Loam and is cleared while the app lock is on.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znajdziesz wydatek w wyszukiwarce iPhone’a po nazwie lub sklepie. Wyszukiwarka pokazuje miesiące otwarte w Loam i jest czyszczona, gdy blokada aplikacji jest włączona."
-          }
-        }
-      }
-    },
     "Smarter Apple Pay": {
       "localizations": {
         "pl": {
