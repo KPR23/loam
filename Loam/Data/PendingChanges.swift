@@ -87,9 +87,14 @@ struct PendingChangeEntry: Codable, Hashable, Identifiable, Sendable {
 
 enum PendingChangeError: LocalizedError {
     case changedBeforeSync
+    /// The expense was saved on its own: starting its repeat was over the Free limit.
+    case repeatNotSaved
 
     var errorDescription: String? {
-        String(localized: "It changed before your answer was sent. Review it again.")
+        switch self {
+        case .changedBeforeSync: String(localized: "It changed before your answer was sent. Review it again.")
+        case .repeatNotSaved: String(localized: "Loam Free includes 2 repeating expenses.")
+        }
     }
 }
 
@@ -217,6 +222,9 @@ extension PendingChange {
 
     /// A short line for the toast when a change couldn't be synced and was dropped.
     static func failureMessage(for change: PendingChange, error: Error) -> String {
+        if case .repeatNotSaved = error as? PendingChangeError {
+            return String(localized: "\u{201C}\(change.title)\u{201D} was saved without repeating. Loam Free includes 2 repeating expenses.")
+        }
         let reason: String
         if isConflict(error) {
             reason = String(localized: "It changed on another device.")
@@ -530,6 +538,14 @@ final class OfflineSync: ObservableObject {
         } catch let error as PostgrestError where error.code == "23505" && change.expenseId == nil {
             // Another attempt with the same operation id saved the repayment at the same moment.
             return
+        } catch let error as PostgrestError where error.message.hasPrefix("The free plan includes") {
+            guard case let .saveExpense(expense, true, .some) = change else { throw error }
+            // The rule was refused with its expense; keep the expense.
+            var single = expense
+            single.recurringId = nil
+            try await expenses.create(single)
+            OfflineSnapshot.apply(.saveExpense(single, isNew: true, rule: nil), userId: userId)
+            throw PendingChangeError.repeatNotSaved
         } catch where PendingChange.isConflict(error) {
             guard let expenseId = change.expenseId,
                   let current = try await expenses.fetchExpenses(ids: [expenseId]).first else { throw error }

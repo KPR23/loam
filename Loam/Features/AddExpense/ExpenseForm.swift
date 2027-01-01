@@ -2,6 +2,8 @@ import Foundation
 
 /// What is filled in while adding or editing an expense, before it is saved.
 struct ExpenseForm {
+    /// What the server counts receipt scans by.
+    private(set) var scanId = UUID()
     var amountText = ""
     var category: SpendCategory = .builtIn(.groceries)
     var title = ""
@@ -48,6 +50,7 @@ struct ExpenseForm {
     }
 
     init(editing expense: ExpenseRecord) {
+        scanId = expense.id
         amountText = MoneyFormatter.editableAmount(from: expense.money)
         pickedCurrency = expense.currency
         category = expense.spendCategory

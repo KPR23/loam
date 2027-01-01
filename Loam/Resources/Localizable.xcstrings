@@ -71,16 +71,6 @@
         }
       }
     },
-    "Repeating expenses and notes belong to the paid Loam Pro plan. In the demo you can try them for free.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wydatki cykliczne i notatki należą do płatnego planu Loam Pro. W demo wypróbujesz je za darmo."
-          }
-        }
-      }
-    },
     "See what’s in Pro": {
       "localizations": {
         "pl": {
@@ -2708,16 +2698,6 @@
         }
       }
     },
-    "%lld of %lld": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld z %2$lld"
-          }
-        }
-      }
-    },
     "%lld offline changes couldn't sync. %@": {
       "localizations": {
         "en": {
@@ -4596,16 +4576,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Znajomi"
-          }
-        }
-      }
-    },
-    "Connections: %lld on Free, unlimited on Pro": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znajomi: %lld w planie Free, bez limitu w Pro"
           }
         }
       }
@@ -7160,16 +7130,6 @@
         }
       }
     },
-    "Loam Free includes one connection. Upgrade to invite more.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loam Free obejmuje jedno połączenie. Przejdź na Pro, aby zaprosić więcej osób."
-          }
-        }
-      }
-    },
     "Loam Pro": {
       "localizations": {
         "pl": {
@@ -7876,26 +7836,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notatka"
-          }
-        }
-      }
-    },
-    "Notes on expenses": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notatki do wydatków"
-          }
-        }
-      }
-    },
-    "Notes on expenses: Pro only": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notatki do wydatków: tylko Pro"
           }
         }
       }
@@ -8780,26 +8720,6 @@
         }
       }
     },
-    "Recurring expenses": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wydatki cykliczne"
-          }
-        }
-      }
-    },
-    "Recurring expenses: Pro only": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wydatki cykliczne: tylko Pro"
-          }
-        }
-      }
-    },
     "Red": {
       "localizations": {
         "pl": {
@@ -8896,16 +8816,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zmień nazwę: %@"
-          }
-        }
-      }
-    },
-    "Renaming people without an account needs Loam Pro.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zmiana nazwy osób bez konta wymaga Loam Pro."
           }
         }
       }
@@ -13294,16 +13204,6 @@
         }
       }
     },
-    "You've used all of today's AI scans, so this receipt was read on your phone.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dzisiejszy limit odczytów AI się wyczerpał, więc ten paragon odczytał telefon."
-          }
-        }
-      }
-    },
     "Couldn't open that photo.": {
       "localizations": {
         "pl": {
@@ -15430,6 +15330,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zwrot"
+          }
+        }
+      }
+    },
+    "Loam Free includes 2 repeating expenses.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam Free obejmuje 2 wydatki cykliczne."
+          }
+        }
+      }
+    },
+    "Loam Free includes one person. Upgrade to invite more. Entering a friend’s code is always free.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam Free obejmuje jedną osobę. Przejdź na Pro, aby zaprosić więcej. Wpisanie kodu znajomego jest zawsze darmowe."
+          }
+        }
+      }
+    },
+    "Repeating expenses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatki cykliczne"
+          }
+        }
+      }
+    },
+    "People you split with": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osoby do podziału"
+          }
+        }
+      }
+    },
+    "People you split with: %lld on Free, unlimited on Pro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osoby do podziału: %lld w darmowym planie, bez limitu w Pro"
+          }
+        }
+      }
+    },
+    "Repeating expenses: %lld on Free, unlimited on Pro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatki cykliczne: %lld w darmowym planie, bez limitu w Pro"
+          }
+        }
+      }
+    },
+    "AI receipt scans": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skany paragonów AI"
+          }
+        }
+      }
+    },
+    "%lld/mo": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/mies."
+          }
+        }
+      }
+    },
+    "%lld/day": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/dzień"
+          }
+        }
+      }
+    },
+    "AI receipt scans: %lld a month on Free, %lld a day on Pro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skany paragonów AI: %1$lld miesięcznie w darmowym planie, %2$lld dziennie w Pro"
+          }
+        }
+      }
+    },
+    "You've reached the AI scan limit, so this receipt was read on your phone.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit skanów AI został osiągnięty, więc paragon został odczytany na telefonie."
+          }
+        }
+      }
+    },
+    "“%@” was saved without repeating. Loam Free includes 2 repeating expenses.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek „%@” został zapisany bez powtarzania. Loam Free obejmuje 2 cykliczne wydatki."
           }
         }
       }

@@ -108,9 +108,12 @@ items. The function does not store or log the photo or what was read; it logs ho
 the token counts and the number of items. The request to Google carries no
 account details; whatever is printed on the receipt is in the photo.
 
-An account can have 30 photos read per UTC day. `receipt_scan_usage` keeps that day's count per account
-(no photo, nothing from the receipt); earlier days are deleted at the next scan and everything goes with
-the account. Anonymous accounts are refused.
+An account can have AI read receipts for 3 expenses a calendar month on Free and 5 a day on Pro, and can
+send at most 10 or 25 photos per UTC day. `receipt_scan` keeps, per scanned expense, the form's ID, the day,
+how many photos were sent, when the last one was and whether anything was read; `receipt_scan_usage` keeps today's photo count.
+Neither holds a photo or anything from the receipt. Rows from earlier months (`receipt_scan`) and days
+(`receipt_scan_usage`) are deleted at the next scan, and everything goes with the account. Anonymous
+accounts are refused.
 
 Google's terms for paid Gemini API use: content is not used to improve their products, and is logged
 for a limited time (55 days according to the usage policies) to detect abuse. The API key must belong

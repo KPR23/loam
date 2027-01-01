@@ -58,7 +58,7 @@ struct AddFriendCard<Accessory: View, Content: View>: View {
 }
 
 /// The member's own code to pass on. It is created as soon as the card shows, unless the free plan's
-/// one connection is already used.
+/// one place is already taken.
 struct OwnConnectionCodeCard: View {
     @Binding var invitation: ConnectionInvitation?
 
@@ -151,7 +151,7 @@ struct OwnConnectionCodeCard: View {
         AddFriendCard(title: "Invite more people") {
             ProBadge()
         } content: {
-            Text("Loam Free includes one connection. Upgrade to invite more.")
+            Text("Loam Free includes one person. Upgrade to invite more. Entering a friend’s code is always free.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -168,7 +168,7 @@ struct OwnConnectionCodeCard: View {
 
     /// The server enforces the same limit; checking first skips a request that would be refused.
     private var needsPro: Bool {
-        !subscriptions.isPro && connectionStore.connections.filter { !$0.isPlaceholder }.count >= SubscriptionStore.freeConnectionLimit
+        !subscriptions.isPro && connectionStore.connections.count >= FreePlan.people
     }
 
     private func loadOrCreate() async {

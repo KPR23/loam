@@ -1,21 +1,16 @@
 import SwiftUI
 
-/// How often a new expense repeats, on a tile that sits next to its date. Without Pro it opens the paywall.
+/// How often a new expense repeats, on a tile that sits next to its date. Once the free plan’s places are taken it opens the paywall.
 struct RepeatFieldTile: View {
     @Binding var schedule: RepeatSchedule
-    let isPro: Bool
-    /// The demo unlocks the field and still marks it.
-    let isDemo: Bool
+    /// False once a free account has all the repeating expenses its plan includes.
+    let canStart: Bool
     let onRequiresPro: () -> Void
 
     var body: some View {
         // A schedule picked before Pro lapsed can still be turned off.
-        if isPro || schedule.isRepeating {
-            MenuFieldTile(
-                title: "Repeat",
-                value: schedule.preset?.displayName ?? String(localized: "Never"),
-                showsProBadge: isDemo && !schedule.isRepeating
-            ) {
+        if canStart || schedule.isRepeating {
+            MenuFieldTile(title: "Repeat", value: schedule.preset?.displayName ?? String(localized: "Never")) {
                 Picker("Repeat", selection: Binding(get: { schedule.preset }, set: { preset in LoamMotion.animate { schedule.select(preset) } })) {
                     Text("Never").tag(RecurringPreset?.none)
                     ForEach(RecurringPreset.allCases) { Text($0.displayName).tag(Optional($0)) }
@@ -71,24 +66,5 @@ private struct EndDateFieldTile: View {
             }
         }
         .datePickerPopover("End date", isPresented: $showsPicker, date: Binding(get: { endDate ?? startDate }, set: { endDate = $0 }), in: startDate...Date.distantFuture)
-    }
-}
-
-/// The expense's note. Without Pro it opens the paywall, but an existing note stays editable after Pro lapses.
-struct NoteFieldTile: View {
-    @Binding var note: String
-    let onRequiresPro: () -> Void
-
-    @EnvironmentObject private var subscriptions: SubscriptionStore
-    @EnvironmentObject private var authSession: AuthSession
-
-    var body: some View {
-        if subscriptions.isPro || !note.isEmpty {
-            FloatingLabelField(title: "Note", label: "Note (optional)", text: $note, axis: .vertical, showsProBadge: authSession.isTryingDemo)
-                .lineLimit(1...3)
-                .demoProNote()
-        } else {
-            ProFieldTile(title: "Note", onTap: onRequiresPro)
-        }
     }
 }

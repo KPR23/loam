@@ -6,6 +6,8 @@ import VisionKit
 /// device, also asks the server's model when the member agreed to that, and hands back the better
 /// reading.
 struct ReceiptScanMenu<MenuLabel: View>: View {
+    /// The expense the photos are for, which counts as one scan however many there are.
+    let scanId: UUID
     let onScanned: (ParsedReceipt) -> Void
     let onFailure: (String) -> Void
     /// True from the moment a photo is picked until its items are handed back, so the form can
@@ -127,13 +129,13 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
         // The photo only leaves the phone for the account that scanned it and agreed to that.
         if let account, account == remoteUserId {
             if AppPreferences.receiptAIChoice(for: account) == true {
-                switch await ReceiptRemoteReader.read(images) {
+                switch await ReceiptRemoteReader.read(images, scanId: scanId) {
                 case .read(let remote):
                     setAside = ReceiptRemoteReader.rejection(local: combined, remote: remote)
                     combined = ReceiptRemoteReader.preferred(local: combined, remote: remote)
                 case .limitReached:
                     limitReached = true
-                    setAside = "AI failed: daily limit"
+                    setAside = "AI failed: scan limit"
                 case .unavailable(let reason):
                     setAside = "AI failed: \(reason)"
                 }
@@ -156,7 +158,7 @@ struct ReceiptScanMenu<MenuLabel: View>: View {
         if unreadPages > 0, setAside != nil {
             onFailure(String(localized: "Part of the receipt couldn't be read. Check the items."))
         } else if limitReached {
-            onFailure(String(localized: "You've used all of today's AI scans, so this receipt was read on your phone."))
+            onFailure(String(localized: "You've reached the AI scan limit, so this receipt was read on your phone."))
         }
     }
 }

@@ -13,7 +13,11 @@ actor SupabaseConnectionRepository {
         let (connections, placeholderRows) = try await (rows, placeholders)
         let placeholderIds = Set(placeholderRows.map(\.userId))
         return connections.map {
-            SplitPartnerOption(userId: $0.userId, displayName: $0.displayName, isPlaceholder: placeholderIds.contains($0.userId))
+            SplitPartnerOption(
+                userId: $0.userId, displayName: $0.displayName, isPlaceholder: placeholderIds.contains($0.userId),
+                // The server lists them oldest first.
+                isFreePlaceholder: $0.userId == placeholderRows.first?.userId
+            )
         }
     }
     /// Everyone on the caller's expenses, including people only another participant is connected to.
@@ -46,7 +50,6 @@ actor SupabaseConnectionRepository {
         do {
             try await client.rpc("rename_placeholder_friend", params: Params(pUserId: userId, pName: name)).execute()
         } catch let error as PostgrestError {
-            if error.message.hasPrefix("People without an account need Loam Pro") { throw ConnectionError.placeholderProRequired }
             throw ConnectionError.rejected(error.message)
         }
     }

@@ -33,10 +33,10 @@ struct ProComparisonCard: View {
                         .font(.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     mark(feature.free, tint: .secondary)
-                        .frame(width: Self.columnWidth)
+                        .frame(minWidth: Self.columnWidth)
                         .modifier(FallsOff(isFallen: isUnlocked, order: row + 1, reduceMotion: reduceMotion))
                     mark(feature.pro, tint: HomeTheme.accent)
-                        .frame(width: Self.columnWidth)
+                        .frame(minWidth: Self.columnWidth)
                         .keyframeAnimator(initialValue: 1.0, trigger: isUnlocked) { mark, scale in
                             mark.scaleEffect(reduceMotion ? 1 : scale)
                         } keyframes: { _ in
@@ -73,9 +73,11 @@ struct ProComparisonCard: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.tertiary)
         case .limit(let value):
+            // "5/dzień" is wider than a checkmark; the column grows rather than break it.
             Text(value)
                 .font(.system(.body, design: .rounded).weight(.semibold))
                 .foregroundStyle(tint)
+                .fixedSize()
         }
     }
 }
@@ -118,22 +120,22 @@ private struct ProFeature: Identifiable {
             accessibilityLabel: String(localized: "Personal and shared expenses: included on Free and Pro")
         ),
         ProFeature(
-            title: String(localized: "Connections"),
-            free: .limit("\(SubscriptionStore.freeConnectionLimit)"),
+            title: String(localized: "People you split with"),
+            free: .limit("\(FreePlan.people)"),
             pro: .limit("∞"),
-            accessibilityLabel: String(localized: "Connections: \(SubscriptionStore.freeConnectionLimit) on Free, unlimited on Pro")
+            accessibilityLabel: String(localized: "People you split with: \(FreePlan.people) on Free, unlimited on Pro")
         ),
         ProFeature(
-            title: String(localized: "Recurring expenses"),
-            free: .missing,
-            pro: .included,
-            accessibilityLabel: String(localized: "Recurring expenses: Pro only")
+            title: String(localized: "Repeating expenses"),
+            free: .limit("\(FreePlan.recurringExpenses)"),
+            pro: .limit("∞"),
+            accessibilityLabel: String(localized: "Repeating expenses: \(FreePlan.recurringExpenses) on Free, unlimited on Pro")
         ),
         ProFeature(
-            title: String(localized: "Notes on expenses"),
-            free: .missing,
-            pro: .included,
-            accessibilityLabel: String(localized: "Notes on expenses: Pro only")
+            title: String(localized: "AI receipt scans"),
+            free: .limit(String(localized: "\(FreePlan.receiptScansPerMonth)/mo", comment: "A short monthly limit in the paywall's table")),
+            pro: .limit(String(localized: "\(FreePlan.proReceiptScansPerDay)/day", comment: "A short daily limit in the paywall's table")),
+            accessibilityLabel: String(localized: "AI receipt scans: \(FreePlan.receiptScansPerMonth) a month on Free, \(FreePlan.proReceiptScansPerDay) a day on Pro")
         ),
         ProFeature(
             title: String(localized: "Custom categories"),

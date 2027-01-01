@@ -58,9 +58,15 @@ actor SupabaseExpenseRepository: ExpenseRepository {
 
     func createRecurringExpense(_ expense: ExpenseRecord, rule: RecurringRuleRecord) async throws {
         try expense.validate()
-        try await client.rpc("create_recurring_expense", params: CreateRecurringExpenseParams(
-            pRule: RecurringRuleInsertDTO(from: rule), pExpense: ExpenseInsertDTO(from: expense)
-        )).execute()
+        let params = CreateRecurringExpenseParams(pRule: RecurringRuleInsertDTO(from: rule), pExpense: ExpenseInsertDTO(from: expense))
+        do {
+            try await client.rpc("create_recurring_expense", params: params).execute()
+        } catch let error as PostgrestError where error.message.hasPrefix("The free plan includes") {
+            // A fresh purchase can beat RevenueCat's webhook to the backend.
+            guard await SubscriptionStore.shared.isPro else { throw error }
+            await SubscriptionStore.shared.syncBackendEntitlement()
+            try await client.rpc("create_recurring_expense", params: params).execute()
+        }
     }
 
     func updateRecurringRule(_ rule: RecurringRuleRecord) async throws {

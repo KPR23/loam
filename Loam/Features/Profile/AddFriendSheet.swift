@@ -115,6 +115,10 @@ struct AddFriendSheet: View {
     /// The grab handle and the navigation bar above the content.
     private static let barHeight: CGFloat = 72
 
+    private var canAddWithoutAccount: Bool {
+        subscriptions.isPro || connectionStore.connections.count < FreePlan.people
+    }
+
     private var title: LocalizedStringKey {
         step == .withoutAccount ? "Person without an account" : "Add a friend"
     }
@@ -205,11 +209,11 @@ struct AddFriendSheet: View {
     private var withoutAccountButton: some View {
         Button {
             LoamFeedback.tap()
-            if subscriptions.isPro { show(.withoutAccount) } else { showsPaywall = true }
+            if canAddWithoutAccount { show(.withoutAccount) } else { showsPaywall = true }
         } label: {
             row {
                 ListRow("Add without an account", symbol: "person.badge.plus") {
-                    if isDemo { DemoProBadge() } else if !subscriptions.isPro { ProBadge() }
+                    if isDemo { DemoProBadge() } else if !canAddWithoutAccount { ProBadge() }
                 }
             }
         }
@@ -357,7 +361,7 @@ struct AddFriendSheet: View {
             do { finish(with: try await connectionStore.createPlaceholder(name: chosen)) }
             catch { self.error = UserFacingError.message(for: error) }
         }
-        catch ConnectionError.placeholderProRequired { self.error = String(localized: "Adding people without an account needs Loam Pro.") }
+        catch ConnectionError.placeholderProRequired { showsPaywall = true }
         catch { self.error = UserFacingError.message(for: error) }
     }
 

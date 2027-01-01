@@ -5,6 +5,10 @@ struct SplitPartnerOption: Identifiable, Equatable, Hashable, Codable, Sendable 
     let displayName: String
     /// Someone added by name who has no account. Expenses with them are accepted at once.
     var isPlaceholder: Bool = false
+    // The first one added, which stays usable in new splits on Free. Optional, and disabled below,
+    // because copies saved by older versions have no such key.
+    // swiftlint:disable:next discouraged_optional_boolean - see above
+    var isFreePlaceholder: Bool?
 
     var id: UUID { userId }
 

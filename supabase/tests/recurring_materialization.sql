@@ -27,6 +27,8 @@ do $$ begin
 end $$;
 select 'ok 1 - generation is callable by owners and scheduled hourly' as result;
 
+-- These cases need more rules than the free plan's two.
+select public.record_pro_entitlement(current_setting('test.a')::uuid,true,null);
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
 select public.save_recurring_rule(pg_temp.rule(jsonb_build_object('id',current_setting('test.weekly'),'interval_unit','week',
