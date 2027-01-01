@@ -2,55 +2,65 @@
 import Foundation
 
 extension SpendingPeriodReader {
-    func written(in question: SpendingQuestionWords, at index: Int) -> (Written, Int)? { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
-        let words = question.words
-        if let date = words[index].date { return (.day(date.day, month: date.month, year: date.year), index + 1) }
+    func written(in question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+        if let date = question.words[index].date { return (.day(date.day, month: date.month, year: date.year), index + 1) }
         if let (whole, length) = toDate(question, at: index) { return (.toDate(whole), index + length) }
         if let (period, length) = relative(question, at: index) { return (.fixed(period), index + length) }
-        let word = words[index].normalized
-        if index > 1, question.length(of: "poprzednim|poprzedniego|zeszlym|zeszlego|ubieglym|ubieglego", at: index) != nil { return (.previous, index + 1) }
-        if index > 1, let length = question.length(of: "previous|prior one", at: index) { return (.previous, index + length) }
-        if index > 1, index == words.count - 1, word == "previous" { return (.previous, index + 1) }
+        return previous(question, at: index) ?? day(question, at: index) ?? month(question, at: index)
+            ?? writtenQuarter(question, at: index) ?? writtenYear(question, at: index)
+    }
 
+    private func previous(_ question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+        guard index > 1 else { return nil }
+        if question.length(of: "poprzednim|poprzedniego|zeszlym|zeszlego|ubieglym|ubieglego", at: index) != nil { return (.previous, index + 1) }
+        if let length = question.length(of: "previous|prior one", at: index) { return (.previous, index + length) }
+        return index == question.words.count - 1 && question.words[index].normalized == "previous" ? (.previous, index + 1) : nil
+    }
+
+    /// A day that starts with its number.
+    private func day(_ question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+        let words = question.words.map(\.normalized)
+        guard let day = Self.dayNumber(words[index]) else { return nil }
         // "December 1st to 10th": the second day is of the month before the first.
-        if let day = Self.dayNumber(word), index > 2, Self.dayJoiners.contains(words[index - 1].normalized),
-           Self.dayNumber(words[index - 2].normalized) != nil, Self.isEnglishMonth(words[index - 3].normalized) {
+        if index > 2, Self.dayJoiners.contains(words[index - 1]), Self.dayNumber(words[index - 2]) != nil, Self.isEnglishMonth(words[index - 3]) {
             let (year, end) = yearAfter(question, at: index + 1)
-            return (.day(day, month: Self.months[words[index - 3].normalized], year: year), end)
+            return (.day(day, month: Self.months[words[index - 3]], year: year), end)
         }
         // "15 grudnia 2025", "15th of December"
-        if let day = Self.dayNumber(word) {
-            var next = index + 1
-            if next < words.count, words[next].normalized == "of" { next += 1 }
-            if next < words.count, let month = Self.months[words[next].normalized] {
-                let (year, end) = yearAfter(question, at: next + 1)
-                return (.day(day, month: month, year: year), end)
-            }
-            // "od 1 do 15 marca"
-            if index + 2 < words.count, Self.dayJoiners.contains(words[index + 1].normalized), Self.dayNumber(words[index + 2].normalized) != nil {
-                return (.day(day, month: nil, year: nil), index + 1)
-            }
+        let next = words.dropFirst(index + 1).first == "of" ? index + 2 : index + 1
+        if next < words.count, let month = Self.months[words[next]] {
+            let (year, end) = yearAfter(question, at: next + 1)
+            return (.day(day, month: month, year: year), end)
         }
-        if let month = Self.months[word] {
-            // "December 15, 2025", but "December 2025" and "December 15 to 20" aren't one day of 2025.
-            if index + 1 < words.count, let day = Self.dayNumber(words[index + 1].normalized), Self.isEnglishMonth(word) {
-                let (year, end) = yearAfter(question, at: index + 2)
-                return (.day(day, month: month, year: year), end)
-            }
-            let (year, end) = yearAfter(question, at: index + 1)
-            return (.month(month, year: year), end)
+        // "od 1 do 15 marca"
+        guard index + 2 < words.count, Self.dayJoiners.contains(words[index + 1]), Self.dayNumber(words[index + 2]) != nil else { return nil }
+        return (.day(day, month: nil, year: nil), index + 1)
+    }
+
+    /// A month, or a day that starts with its month.
+    private func month(_ question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+        let word = question.words[index].normalized
+        guard let month = Self.months[word] else { return nil }
+        // "December 15, 2025", but "December 2025" and "December 15 to 20" aren't one day of 2025.
+        if index + 1 < question.words.count, let day = Self.dayNumber(question.words[index + 1].normalized), Self.isEnglishMonth(word) {
+            let (year, end) = yearAfter(question, at: index + 2)
+            return (.day(day, month: month, year: year), end)
         }
-        if let (quarter, length) = quarter(question, at: index) {
-            let (year, end) = yearAfter(question, at: index + length)
-            return (.quarter(quarter, year: year), end)
-        }
-        if let year = Self.year(word) {
-            var next = index + 1
-            if next < words.count, let month = Self.months[words[next].normalized] { return (.month(month, year: year), next + 1) }
-            if next < words.count, ["roku", "rok", "r"].contains(words[next].normalized) { next += 1 }
-            return (.year(year), next)
-        }
-        return nil
+        let (year, end) = yearAfter(question, at: index + 1)
+        return (.month(month, year: year), end)
+    }
+
+    private func writtenQuarter(_ question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+        guard let (quarter, length) = quarter(question, at: index) else { return nil }
+        let (year, end) = yearAfter(question, at: index + length)
+        return (.quarter(quarter, year: year), end)
+    }
+
+    private func writtenYear(_ question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+        guard let year = Self.year(question.words[index].normalized) else { return nil }
+        guard let next = question.words.dropFirst(index + 1).first?.normalized else { return (.year(year), index + 1) }
+        if let month = Self.months[next] { return (.month(month, year: year), index + 2) }
+        return (.year(year), ["roku", "rok", "r"].contains(next) ? index + 2 : index + 1)
     }
 
     /// The year right after a month or day: "2025", "in 2025", "zeszłego roku".
@@ -100,97 +110,138 @@ extension SpendingPeriodReader {
         return nil
     }
 
-    /// "yesterday", "w zeszłym tygodniu", "last 3 months" and the like, and how many words they take.
-    private func relative(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? { // swiftlint:disable:this cyclomatic_complexity function_body_length - Older than the limit.
-        func found(_ phrase: String) -> Int? { question.length(of: phrase, at: index) }
-        func days(_ first: Int, _ last: Int) -> SpendingPeriod {
-            .days(from: today.adding(first, calendar: calendar), through: today.adding(last, calendar: calendar))
-        }
-        let thisMonth = SpendingPeriod.month(year: today.year, month: today.month)
+    /// A period and the phrases that mean it. Most words start none of them, so its dates are only worked out on a match.
+    private struct Candidate {
+        let period: () -> SpendingPeriod
+        let phrases: [String]
 
-        if let length = found("dzis|dzisiaj|today") { return (days(0, 0), length) }
-        if let length = found("day before yesterday") ?? found("przedwczoraj") { return (days(-2, -2), length) }
-        if let length = found("wczoraj|yesterday") { return (days(-1, -1), length) }
-
-        if let length = found("\(Self.this) \(Self.month)") { return (thisMonth, length) }
-        if let length = found("\(Self.last) \(Self.month)") { return (thisMonth.previous(calendar: calendar), length) }
-        if let length = found("\(Self.this) \(Self.year)") { return (.year(today.year), length) }
-        if let length = found("\(Self.last) \(Self.year)") { return (.year(today.year - 1), length) }
-
-        if let length = found("rok temu") ?? found("a|one year ago") { return (.month(year: today.year - 1, month: today.month), length) }
-        if let length = found("rocznie|yearly|annually") ?? found("per|a year") { return (.year(today.year), length) }
-        if let length = found("miesiac temu") ?? found("a|one month ago") { return (thisMonth.previous(calendar: calendar), length) }
-
-        let weekday = calendar.component(.weekday, from: today.date(in: calendar))
-        let sinceWeekStart = (weekday - calendar.firstWeekday + 7) % 7
-        if let length = found("\(Self.this) \(Self.week)") { return (days(-sinceWeekStart, 6 - sinceWeekStart), length) }
-        if let length = found("tydzien temu") ?? found("a|one week ago") { return (days(-sinceWeekStart - 7, -sinceWeekStart - 1), length) }
-        if let (count, unit) = numberAgo(question, at: index) {
-            switch unit {
-            case .day: return (days(-count, -count), 3)
-            case .week: return (days(-sinceWeekStart - 7 * count, -sinceWeekStart - 7 * count + 6), 3)
-            case .month:
-                let month = SpendingPeriod.shifted(year: today.year, month: today.month, by: -count)
-                return (.month(year: month.year, month: month.month), 3)
-            }
+        init(_ period: @escaping @autoclosure () -> SpendingPeriod, _ phrases: [String]) {
+            self.period = period
+            self.phrases = phrases
         }
-        if let length = found("\(Self.last) \(Self.week)") { return (days(-sinceWeekStart - 7, -sinceWeekStart - 1), length) }
-        // "podsumowanie roku", "summary of the year"
-        if index > 0, question.matches(["podsum*|statyst*|wydatk*"], at: index - 1)
-            || index > 2 && question.matches(["summary|recap|overview|stats of the"], at: index - 3) {
-            if let length = found(Self.year) { return (.year(today.year), length) }
-            if let length = found(Self.month) { return (thisMonth, length) }
-            if let length = found(Self.week) { return (days(-sinceWeekStart, 6 - sinceWeekStart), length) }
-        }
-        for (offset, name) in Self.weekdays.enumerated() {
-            // The latest one: today counts, unless it is "last Thursday".
-            let back = (weekday - 1 - offset + 7) % 7
-            if let length = found(name) { return (days(-back, -back), length) }
-            if let length = found("\(Self.last) \(name)") ?? found("ostatnia|zeszla|poprzednia|ubiegla|ostatniej|zeszlej|poprzedniej|ubieglej \(name)") {
-                let back = back == 0 ? 7 : back
-                return (days(-back, -back), length)
-            }
-        }
-        // Saturday is 7: on Sunday the weekend began yesterday, and on a weekday the latest one is over.
-        let sinceSaturday = weekday % 7
-        let isWeekend = sinceSaturday < 2
-        if let length = found("\(Self.last) \(Self.weekend)") {
-            let start = -sinceSaturday - (isWeekend ? 7 : 0)
-            return (days(start, start + 1), length)
-        }
-        if let length = found("\(Self.this) \(Self.weekend)") ?? found("w weekend") ?? found("on|over the weekend") {
-            return (days(-sinceSaturday, -sinceSaturday + 1), length)
-        }
-
-        let quarterStart = SpendingPeriod.month(year: today.year, month: (today.month - 1) / 3 * 3 + 1)
-        let quarterEnd = SpendingPeriod.shifted(year: today.year, month: quarterStart.firstDay.month, by: 2)
-        let thisQuarter = SpendingPeriod.days(
-            from: quarterStart.firstDay, through: SpendingPeriod.month(year: quarterEnd.year, month: quarterEnd.month).lastDay(calendar: calendar)
-        )
-        if let length = found("\(Self.this) \(Self.quarter)") { return (thisQuarter, length) }
-        if let length = found("\(Self.last) \(Self.quarter)") { return (thisQuarter.previous(calendar: calendar), length) }
-
-        // "last few months" and "lately" are what charts are asked for.
-        if let length = found("ostatnie|ostatnich miesiace|miesiacach|miesiecy") ?? found("last|past|recent few|couple of months")
-            ?? found("last|past|recent few|couple months") ?? found("recent months") {
-            return (.lastMonths(6, now: today.date(in: calendar), calendar: calendar), length)
-        }
-        if let length = found("ostatnio|recently|lately") { return (days(-29, 0), length) }
-        return lastNumber(question, at: index)
     }
 
-    private enum AgoUnit { case day, week, month }
+    /// The first period one of whose phrases starts at `index`, and how many words the phrase takes.
+    private func first(of candidates: [Candidate], in question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
+        for candidate in candidates {
+            for phrase in candidate.phrases {
+                if let length = question.length(of: phrase, at: index) { return (candidate.period(), length) }
+            }
+        }
+        return nil
+    }
+
+    /// Days counted from today, which is 0.
+    private func days(_ first: Int, _ last: Int) -> SpendingPeriod {
+        .days(from: today.adding(first, calendar: calendar), through: today.adding(last, calendar: calendar))
+    }
+
+    private var thisMonth: SpendingPeriod { .month(year: today.year, month: today.month) }
+
+    /// 1 is Sunday, as in `Calendar`.
+    private var weekday: Int { calendar.component(.weekday, from: today.date(in: calendar)) }
+
+    /// The week `offset` weeks from this one.
+    private func week(_ offset: Int) -> SpendingPeriod {
+        let start = 7 * offset - (weekday - calendar.firstWeekday + 7) % 7
+        return days(start, start + 6)
+    }
+
+    /// "yesterday", "w zeszłym tygodniu", "last 3 months" and the like, and how many words they take.
+    /// Earlier ones win: "last week" has to be read before "last" can stand for anything else.
+    private func relative(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
+        first(of: [
+            Candidate(days(0, 0), ["dzis|dzisiaj|today"]),
+            Candidate(days(-2, -2), ["day before yesterday", "przedwczoraj"]),
+            Candidate(days(-1, -1), ["wczoraj|yesterday"]),
+            Candidate(thisMonth, ["\(Self.this) \(Self.month)"]),
+            Candidate(thisMonth.previous(calendar: calendar), ["\(Self.last) \(Self.month)"]),
+            Candidate(.year(today.year), ["\(Self.this) \(Self.year)"]),
+            Candidate(.year(today.year - 1), ["\(Self.last) \(Self.year)"]),
+            Candidate(.month(year: today.year - 1, month: today.month), ["rok temu", "a|one year ago"]),
+            Candidate(.year(today.year), ["rocznie|yearly|annually", "per|a year"]),
+            Candidate(thisMonth.previous(calendar: calendar), ["miesiac temu", "a|one month ago"]),
+            Candidate(week(0), ["\(Self.this) \(Self.week)"]),
+            Candidate(week(-1), ["tydzien temu", "a|one week ago"]),
+        ], in: question, at: index)
+            ?? numberAgo(question, at: index)
+            ?? first(of: [Candidate(week(-1), ["\(Self.last) \(Self.week)"])], in: question, at: index)
+            ?? summarized(question, at: index)
+            ?? namedWeekday(question, at: index)
+            ?? weekend(question, at: index)
+            ?? quarterOrLately(question, at: index)
+            ?? lastNumber(question, at: index)
+    }
+
+    /// "podsumowanie roku", "summary of the year"
+    private func summarized(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
+        guard index > 0 && question.matches(["podsum*|statyst*|wydatk*"], at: index - 1)
+            || index > 2 && question.matches(["summary|recap|overview|stats of the"], at: index - 3) else { return nil }
+        return first(of: [
+            Candidate(.year(today.year), [Self.year]), Candidate(thisMonth, [Self.month]), Candidate(week(0), [Self.week]),
+        ], in: question, at: index)
+    }
+
+    /// The latest one: today counts, unless it is "last Thursday".
+    private func namedWeekday(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
+        let today = weekday
+        let candidates = Self.weekdays.enumerated().flatMap { offset, name -> [Candidate] in
+            let back = (today - 1 - offset + 7) % 7
+            let lastBack = back == 0 ? 7 : back
+            return [
+                Candidate(days(-back, -back), [name]),
+                Candidate(days(-lastBack, -lastBack), [
+                    "\(Self.last) \(name)", "ostatnia|zeszla|poprzednia|ubiegla|ostatniej|zeszlej|poprzedniej|ubieglej \(name)",
+                ]),
+            ]
+        }
+        return first(of: candidates, in: question, at: index)
+    }
+
+    private func weekend(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
+        // Saturday is 7: on Sunday the weekend began yesterday, and on a weekday the latest one is over.
+        let latest = -(weekday % 7)
+        let isWeekend = latest > -2
+        let last = isWeekend ? latest - 7 : latest
+        return first(of: [
+            Candidate(days(last, last + 1), ["\(Self.last) \(Self.weekend)"]),
+            Candidate(days(latest, latest + 1), ["\(Self.this) \(Self.weekend)", "w weekend", "on|over the weekend"]),
+        ], in: question, at: index)
+    }
+
+    private var thisQuarter: SpendingPeriod {
+        let start = (today.month - 1) / 3 * 3 + 1
+        return .days(
+            from: SpendingDay(year: today.year, month: start, day: 1),
+            through: SpendingPeriod.month(year: today.year, month: start + 2).lastDay(calendar: calendar)
+        )
+    }
+
+    private func quarterOrLately(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
+        first(of: [
+            Candidate(thisQuarter, ["\(Self.this) \(Self.quarter)"]),
+            Candidate(thisQuarter.previous(calendar: calendar), ["\(Self.last) \(Self.quarter)"]),
+            // "last few months" and "lately" are what charts are asked for.
+            Candidate(.lastMonths(6, now: today.date(in: calendar), calendar: calendar), [
+                "ostatnie|ostatnich miesiace|miesiacach|miesiecy", "last|past|recent few|couple of months", "last|past|recent few|couple months",
+                "recent months",
+            ]),
+            Candidate(days(-29, 0), ["ostatnio|recently|lately"]),
+        ], in: question, at: index)
+    }
 
     /// "two weeks ago", "3 miesiące temu".
-    private func numberAgo(_ question: SpendingQuestionWords, at index: Int) -> (Int, AgoUnit)? {
+    private func numberAgo(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
         let words = question.words
         guard index + 2 < words.count, question.length(of: "ago|temu", at: index + 2) != nil,
               let number = Int(words[index].normalized) ?? Self.numbers[words[index].normalized], (1...400).contains(number)
         else { return nil }
-        if question.length(of: "dni|day|days", at: index + 1) != nil { return (number, .day) }
-        if question.length(of: "tygodnie|tygodni|week|weeks", at: index + 1) != nil { return (number, .week) }
-        if question.length(of: "miesiace|miesiecy|month|months", at: index + 1) != nil { return (number, .month) }
-        return nil
+        let month = SpendingPeriod.shifted(year: today.year, month: today.month, by: -number)
+        return first(of: [
+            Candidate(days(-number, -number), ["dni|day|days"]),
+            Candidate(week(-number), ["tygodnie|tygodni|week|weeks"]),
+            Candidate(.month(year: month.year, month: month.month), ["miesiace|miesiecy|month|months"]),
+        ], in: question, at: index + 1).map { ($0.0, 3) }
     }
 
     /// "ostatnie 3 miesiące", "last 30 days", "przez ostatni tydzień" is not one of these.
