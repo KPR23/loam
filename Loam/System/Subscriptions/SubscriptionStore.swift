@@ -25,6 +25,9 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
             AppIconStore.shared.hasPro = isPro
         }
     }
+    /// The demo shows everything Pro does, without a purchase.
+    var isTryingDemo = false { didSet { updatePlan() } }
+    private var hasEntitlement = false { didSet { updatePlan() } }
     @Published private(set) var customerInfo: CustomerInfo?
     /// False when no RevenueCat key is set for this build; everyone stays on the free plan.
     let isAvailable = Purchases.isConfigured
@@ -69,7 +72,7 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
         requestedUserId = .some(userId)
         // Until this account's entitlement loads, it has none; a failed switch
         // must never leave it with the previous account's Pro.
-        isPro = false
+        hasEntitlement = false
         customerInfo = nil
         isSwitchingAccount = true
         do {
@@ -80,7 +83,7 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
                 apply(info)
                 resumePromotion()
                 // Purchases made before sign-in move to this account; let the backend see them.
-                if isPro { await syncBackendEntitlement() }
+                if hasEntitlement { await syncBackendEntitlement() }
             } else {
                 let info = Purchases.shared.isAnonymous
                     ? try await Purchases.shared.customerInfo()
@@ -190,13 +193,18 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
     /// `syncOnGrant` is only for stream updates: `identify` and `didUpdate` sync the backend
     /// themselves, so they must not send a second request for the same change.
     private func apply(_ info: CustomerInfo, syncOnGrant: Bool = false) {
-        let wasPro = isPro
+        let wasPro = hasEntitlement
         customerInfo = info
-        isPro = info.entitlements.active[Self.entitlementId] != nil
+        hasEntitlement = info.entitlements.active[Self.entitlementId] != nil
         // Pro that arrives while signed in (a redeemed code) reaches the backend right away.
-        if syncOnGrant, isPro, !wasPro, case .some(.some) = requestedUserId {
+        if syncOnGrant, hasEntitlement, !wasPro, case .some(.some) = requestedUserId {
             Task { await syncBackendEntitlement() }
         }
+    }
+
+    private func updatePlan() {
+        let unlocked = hasEntitlement || isTryingDemo
+        if isPro != unlocked { isPro = unlocked }
     }
 
     private static var apiKey: String? {

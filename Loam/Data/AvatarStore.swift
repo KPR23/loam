@@ -38,7 +38,7 @@ final class AvatarStore: ObservableObject {
 
     func load(_ userId: UUID) async {
         if let checkedAt = checkedAt[userId], Date().timeIntervalSince(checkedAt) < Self.recheckInterval { return }
-        guard let client = SupabaseClientProvider.shared else { return }
+        guard !AppServices.shared.authSession.isTryingDemo, let client = SupabaseClientProvider.shared else { return }
         struct Row: Decodable {
             let avatarPath: String?
             enum CodingKeys: String, CodingKey { case avatarPath = "avatar_path" }

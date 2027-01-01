@@ -34,14 +34,23 @@ final class CategoryCustomizer: @unchecked Sendable {
     @ObservationIgnored private let lock = NSLock()
     @ObservationIgnored private var overrides: [String: CategoryStyleOverride]
     @ObservationIgnored private var active = false
+    @ObservationIgnored private var isTryingDemo = false
 
-    private init() {
-        if let data = UserDefaults.standard.data(forKey: Self.defaultsKey),
-           let saved = try? JSONDecoder().decode([String: CategoryStyleOverride].self, from: data) {
-            overrides = saved
-        } else {
-            overrides = [:]
-        }
+    private init() { overrides = Self.saved() }
+
+    private static func saved() -> [String: CategoryStyleOverride] {
+        guard let data = UserDefaults.standard.data(forKey: defaultsKey) else { return [:] }
+        return (try? JSONDecoder().decode([String: CategoryStyleOverride].self, from: data)) ?? [:]
+    }
+
+    /// The demo starts from the built-in styles and its changes are never saved: the saved ones
+    /// belong to whoever uses Loam Pro on this device.
+    func setTryingDemo(_ isTrying: Bool) {
+        lock.lock()
+        isTryingDemo = isTrying
+        overrides = isTrying ? [:] : Self.saved()
+        lock.unlock()
+        revision += 1
     }
 
     /// Follows the account's Pro status; customizations are kept but ignored without it.
@@ -92,6 +101,7 @@ final class CategoryCustomizer: @unchecked Sendable {
     }
 
     private func persistLocked() {
+        guard !isTryingDemo else { return }
         if overrides.isEmpty {
             UserDefaults.standard.removeObject(forKey: Self.defaultsKey)
         } else if let data = try? JSONEncoder().encode(overrides) {

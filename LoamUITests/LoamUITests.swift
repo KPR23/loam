@@ -243,6 +243,53 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Continue without account (demo)"].waitForExistence(timeout: 5))
     }
 
+    func testTryingLoamWithoutAnAccount() {
+        app.launch()
+        let tryOut = app.buttons["Try without an account"]
+        XCTAssertTrue(tryOut.waitForExistence(timeout: 60), "The sign-in screen doesn't offer the demo")
+        tryOut.tap()
+
+        for title in ["Your month at a glance", "Add an expense in seconds", "Your balances and history"] {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10), "The tour doesn't reach “\(title)”")
+            app.buttons["Next"].tap()
+        }
+        let explore = app.buttons["Start exploring"]
+        XCTAssertTrue(explore.waitForExistence(timeout: 10))
+        explore.tap()
+
+        let dinner = expenseRow(containing: "Dinner out")
+        XCTAssertTrue(dinner.waitForExistence(timeout: 10), "The sample month is missing")
+        // Depending on the day, the row can sit under the bar at the bottom, which would take the press.
+        drag(from: 0.6, to: 0.35)
+        dinner.press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Edit split"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Delete"].exists, "The demo lets people delete its expenses")
+        app.buttons["Edit split"].tap()
+        XCTAssertTrue(cancelButton.waitForExistence(timeout: 5))
+        cancelButton.tap()
+        dinner.tap()
+        XCTAssertTrue(app.navigationBars["Details"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Expense actions"].exists, "The demo lets people delete an expense from its details")
+        cancelButton.tap()
+        // Scrolling shrank the tab bar to the open tab, and a tap on that brings the others back.
+        tab("Expenses").tap()
+        XCTAssertTrue(tab("Balances").waitForExistence(timeout: 5))
+        tab("Balances").tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Julia")).firstMatch.waitForExistence(timeout: 5))
+
+        tab("Profile").tap()
+        let categories = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Categories")).firstMatch
+        XCTAssertTrue(categories.waitForExistence(timeout: 5))
+        app.tapClearOfAskBar(categories)
+        XCTAssertTrue(app.buttons["Add category"].waitForExistence(timeout: 5), "Loam Pro is locked in the demo")
+
+        app.buttons["Create account"].tap()
+        let leave = app.buttons["Leave demo"]
+        XCTAssertTrue(leave.waitForExistence(timeout: 5))
+        leave.tap()
+        XCTAssertTrue(tryOut.waitForExistence(timeout: 10), "Leaving the demo doesn't return to sign-in")
+    }
+
     // MARK: - Steps
 
     private func signInToDemo() {
@@ -312,6 +359,12 @@ final class LoamUITests: XCTestCase {
         }
         XCTAssertTrue(element.isHittable, "Scrolled \(maxSwipes) times without reaching the element")
         return element
+    }
+
+    /// Drags up or down the middle of the screen, between two fractions of its height.
+    private func drag(from start: CGFloat, to end: CGFloat) {
+        let point = { self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: $0)) }
+        point(start).press(forDuration: 0.1, thenDragTo: point(end))
     }
 
     private func tab(_ name: String) -> XCUIElement {

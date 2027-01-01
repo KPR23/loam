@@ -66,6 +66,34 @@ private struct SignOutSection: View {
     }
 }
 
+/// Nothing in the demo is worth keeping, so leaving it needs no confirmation.
+private struct LeaveDemoSection: View {
+    @EnvironmentObject private var authSession: AuthSession
+
+    var body: some View {
+        Section {
+            Button { Task { await authSession.leaveDemo() } } label: {
+                ListRow("Leave demo", symbol: "rectangle.portrait.and.arrow.right", destructive: true)
+            }
+        }
+        .listRowCard()
+    }
+}
+
+/// Its own section with a footer, so people learn the automation exists without digging.
+private struct ApplePaySection: View {
+    var body: some View {
+        Section {
+            NavigationLink { ApplePayAutomationView() } label: {
+                ListRow("Auto-add Apple Pay payments", symbol: "wave.3.right")
+            }
+        } footer: {
+            Text("Pay with Apple Pay and the expense adds itself. Set up in a minute.")
+        }
+        .listRowCard()
+    }
+}
+
 struct ProfileView: View {
     static let avatarSize: CGFloat = 96
 
@@ -90,26 +118,20 @@ struct ProfileView: View {
                 }
 
                 Section {
-                    NavigationLink { PersonalDetailsView() } label: {
-                        ListRow("Personal details", symbol: "person.text.rectangle")
+                    if !authSession.isTryingDemo {
+                        NavigationLink { PersonalDetailsView() } label: {
+                            ListRow("Personal details", symbol: "person.text.rectangle")
+                        }
                     }
                     NavigationLink { FriendsView() } label: {
                         ListRow("Friends", symbol: "person.2")
                     }
                     CategoriesRow()
-                    SubscriptionRow()
+                    if !authSession.isTryingDemo { SubscriptionRow() }
                 }
                 .listRowCard()
 
-                // Its own section with a footer, so people learn the automation exists without digging.
-                Section {
-                    NavigationLink { ApplePayAutomationView() } label: {
-                        ListRow("Auto-add Apple Pay payments", symbol: "wave.3.right")
-                    }
-                } footer: {
-                    Text("Pay with Apple Pay and the expense adds itself. Set up in a minute.")
-                }
-                .listRowCard()
+                if !authSession.isTryingDemo { ApplePaySection() }
 
                 Section {
                     NavigationLink { AppSettingsView() } label: {
@@ -135,17 +157,20 @@ struct ProfileView: View {
                 }
                 .listRowCard()
 
-                SignOutSection()
+                if authSession.isTryingDemo { LeaveDemoSection() } else { SignOutSection() }
 
                 #if DEBUG
-                Section {
-                    NavigationLink {
-                        ProfileDeveloperView()
-                    } label: {
-                        ListRow("Developer", symbol: "hammer")
+                // It can clear every expense, and the demo allows no deleting.
+                if !authSession.isTryingDemo {
+                    Section {
+                        NavigationLink {
+                            ProfileDeveloperView()
+                        } label: {
+                            ListRow("Developer", symbol: "hammer")
+                        }
                     }
+                    .listRowCard()
                 }
-                .listRowCard()
                 #endif
 
                 // Dev and RC builds only: which branch and commit this is, so it's clear what is installed.

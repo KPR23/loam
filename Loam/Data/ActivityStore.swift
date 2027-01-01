@@ -99,7 +99,7 @@ final class ActivityStore: ObservableObject {
         if isInboxVisible, generation == current { await markSeen(userId: userId) }
     }
 
-    private func reset() {
+    func reset() {
         // Nothing still loading for the account that signed out may show its answer or its error.
         generation += 1
         isLoading = false

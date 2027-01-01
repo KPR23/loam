@@ -58,7 +58,8 @@ struct AppSettingsView: View {
             }
 
             Section {
-                AppLockToggle()
+                // The lock is kept for the whole device, so the demo leaves it as its owner set it.
+                if !authSession.isTryingDemo { AppLockToggle() }
                 if let userId = analyticsUserId(authSession) {
                     AnalyticsToggle(userId: userId)
                 }
@@ -67,7 +68,7 @@ struct AppSettingsView: View {
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    AppLockFooter()
+                    if !authSession.isTryingDemo { AppLockFooter() }
                     if analyticsUserId(authSession) != nil {
                         Text("The usage analytics setting does not control subscription events sent by RevenueCat to PostHog.")
                     }

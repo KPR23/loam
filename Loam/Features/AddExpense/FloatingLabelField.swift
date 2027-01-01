@@ -15,6 +15,8 @@ struct FloatingLabelField: View {
     var focusesOnAppear = false
     /// Raising it starts editing, to move on here from the field before.
     var focusRequests = 0
+    /// In the demo, marks an empty field as part of Loam Pro.
+    var showsProBadge = false
 
     @FocusState private var isFocused: Bool
     @State private var hasBeenFocused = false
@@ -46,6 +48,14 @@ struct FloatingLabelField: View {
             }
             // Full height by itself, so the text stays put when the clear button appears next to it.
             .fieldTileHeight()
+
+            if showsProBadge, text.isEmpty {
+                DemoProBadge()
+                    .padding(.leading, 8)
+                    .fieldTileHeight()
+                    .fixedSize(horizontal: true, vertical: false)
+                    .allowsHitTesting(false)
+            }
 
             if isFocused, !text.isEmpty {
                 Button { text = "" } label: {
@@ -183,6 +193,8 @@ struct DateFieldTile: View {
 struct MenuFieldTile<Items: View>: View {
     let title: LocalizedStringKey
     let value: String
+    /// In the demo, marks the field as part of Loam Pro.
+    var showsProBadge = false
     @ViewBuilder let items: Items
 
     var body: some View {
@@ -194,6 +206,9 @@ struct MenuFieldTile<Items: View>: View {
                     // Half a row on a narrow iPhone is tight for "Every 3 months" at larger text.
                     Text(value).minimumScaleFactor(0.75)
                 }
+                // The badge leaves the title less room, too little for "Powtarzaj" at larger text.
+                .minimumScaleFactor(showsProBadge ? 0.75 : 1)
+                if showsProBadge { DemoProBadge().fixedSize() }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)

@@ -89,7 +89,7 @@ private struct ExpenseActionsHost: ViewModifier {
                     expense: expense,
                     onEdit: isOwner(of: expense) ? { presentOverDetail(.edit(expense)) } : nil,
                     onSplit: isOwner(of: expense) ? { presentOverDetail(.split(expense)) } : nil,
-                    onDelete: isOwner(of: expense) ? { deleteFromDetail(expense) } : nil,
+                    onDelete: isOwner(of: expense) && !authSession.isTryingDemo ? { deleteFromDetail(expense) } : nil,
                     onProposeEdit: canPropose(expense) ? { presentOverDetail(.proposeEdit(expense)) } : nil,
                     onMarkRefunded: canMarkRefund(expense) ? { markRefundedFromDetail(expense) } : nil,
                     pendingActions: pendingActions(for: expense)

@@ -19,18 +19,36 @@ struct ProProfileAvatar: View {
     }
 }
 
-/// The upgrade card at the top of Profile. Only free accounts see it.
+/// The card about Loam Pro at the top of Profile, for free accounts and the demo.
 struct ProUpgradeSection: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
+    @EnvironmentObject private var authSession: AuthSession
     /// Redraws the card's accent wash when the accent changes in Settings.
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
     @State private var showsPaywall = false
 
     var body: some View {
-        if subscriptions.isAvailable && !subscriptions.isPro {
+        if authSession.isTryingDemo {
             Section {
                 Button { showsPaywall = true } label: {
-                    ProUpgradeCard()
+                    ProUpgradeCard(
+                        status: "Free in the demo",
+                        summary: "Everything marked PRO works here, so try it all. With your own account it takes a subscription.",
+                        action: "See what’s in Pro"
+                    )
+                }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $showsPaywall) { DemoProSheet() }
+                .listCardRow(ProUpgradeCard.background)
+            }
+        } else if subscriptions.isAvailable && !subscriptions.isPro {
+            Section {
+                Button { showsPaywall = true } label: {
+                    ProUpgradeCard(
+                        status: "Free plan",
+                        summary: "Unlimited friends, recurring bills and custom categories.",
+                        action: "Upgrade to Loam Pro"
+                    )
                 }
                 .buttonStyle(.plain)
                 .proPaywall(isPresented: $showsPaywall, source: "profile_upgrade")
@@ -40,8 +58,13 @@ struct ProUpgradeSection: View {
     }
 }
 
-/// A card that names what Pro unlocks and ends in an Upgrade button.
+/// A card that says what Pro is and ends in what looks like a button; the whole card is one.
 private struct ProUpgradeCard: View {
+    let status: LocalizedStringKey
+    /// Names what Pro unlocks instead of repeating the paywall's tagline.
+    let summary: LocalizedStringKey
+    let action: LocalizedStringKey
+
     /// Redraws the accent-tinted controls when the accent changes in Settings.
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
 
@@ -63,7 +86,7 @@ private struct ProUpgradeCard: View {
                 ProMark(height: 24)
                     .accessibilityHidden(true)
                 Spacer(minLength: 8)
-                Text("Free plan")
+                Text(status)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary)
             }
@@ -71,12 +94,11 @@ private struct ProUpgradeCard: View {
                 Text("Loam Pro")
                     .font(.system(.title3, design: .rounded).weight(.semibold))
                     .foregroundStyle(.primary)
-                // Names what Pro unlocks instead of repeating the paywall's tagline.
-                Text("Unlimited friends, recurring bills and custom categories.")
+                Text(summary)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
-            Text("Upgrade to Loam Pro")
+            Text(action)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
@@ -86,8 +108,8 @@ private struct ProUpgradeCard: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Upgrade to Loam Pro")
-        .accessibilityHint("Unlimited friends, recurring bills and custom categories")
+        .accessibilityLabel(action)
+        .accessibilityHint(summary)
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -95,6 +117,7 @@ private struct ProUpgradeCard: View {
 /// Pro opens the category editor; Free accounts see the paywall.
 struct CategoriesRow: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
+    @EnvironmentObject private var authSession: AuthSession
     @State private var showsPaywall = false
 
     var body: some View {
@@ -102,7 +125,7 @@ struct CategoriesRow: View {
             NavigationLink {
                 CategorySettingsView()
             } label: {
-                ListRow("Categories", symbol: "square.grid.2x2")
+                ListRow("Categories", symbol: "square.grid.2x2") { if authSession.isTryingDemo { DemoProBadge() } }
             }
         } else {
             Button { showsPaywall = true } label: {

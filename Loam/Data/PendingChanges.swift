@@ -461,7 +461,8 @@ final class OfflineSync: ObservableObject {
 
         var synced = 0
         var failures: [String] = []
-        while self.userId == userId, let entry = changes.first {
+        // The demo can start mid-send, and the rest must not go to its storage.
+        while isEnabled(), self.userId == userId, let entry = changes.first {
             sendingId = entry.id
             // Saved before the send: iOS can end the app after the server got it and before it answers.
             changes[0].mayHaveBeenSent = true

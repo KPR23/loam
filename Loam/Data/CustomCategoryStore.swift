@@ -108,8 +108,9 @@ final class CustomCategoryStore {
         await load(userId: userId)
     }
 
+    /// Nothing can be deleted from the demo.
     func delete(_ category: CustomCategory) async throws {
-        guard let userId else { return }
+        guard let userId, userId != DemoAccount.userId else { return }
         try await repository.delete(category, userId: userId)
         await load(userId: userId)
     }
@@ -117,7 +118,7 @@ final class CustomCategoryStore {
     /// Each call replaces the whole list on the server, so calls run one at a time and each
     /// starts from the list the previous one saved; otherwise two quick removals would undo one another.
     func setHidden(_ category: ExpenseCategory, _ isHidden: Bool) async throws {
-        guard let userId, category != .other else { return }
+        guard let userId, userId != DemoAccount.userId, category != .other else { return }
         while let running = hiddenWrite { _ = await running.result }
         guard self.userId == userId else { return }
         let write = Task { [self] in

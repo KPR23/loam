@@ -112,7 +112,7 @@ final class BalanceStore: ObservableObject {
             throw error
         }
         Telemetry.capture(.repaymentRecorded)
-        ReviewPrompt.standard.record(.repaymentRecorded)
+        if userId != DemoAccount.userId { ReviewPrompt.standard.record(.repaymentRecorded) }
         guard delivery == .sent else { return }
         await recordLocalActivity(repayment, userId: userId)
         // The server answers for whoever is signed in now, so never load again for an account left meanwhile.

@@ -42,6 +42,8 @@ The Development Team is configured in `project.yml`. Enable **Sign in with Apple
 
 Without a real anon key, the app runs in **demo mode** (Continue without account).
 
+The App Store app has a demo too: **Try without an account** on the sign-in screen opens a month of sample data (`DemoAccount`) with a short tour (`DemoTour`). Loam Pro is unlocked there and marked PRO. It runs on the same on-device storage, never reaches the backend, and is removed when the person leaves, signs in or reopens Loam.
+
 ### 3. Environment configuration
 
 Use the environment-specific files:

@@ -81,6 +81,7 @@ struct HomeView: View {
                             isAmountHidden: isTopBarCollapsed,
                             displayedReveal: $arcReveal
                         )
+                        .demoTourTarget(.month)
                         .id(expenseStore.period)
                         .transition(monthContentTransition)
                         .reportHomeHeroScrollOffset()
@@ -100,7 +101,7 @@ struct HomeView: View {
                     }
                 }
 
-                if expenseStore.period == .currentMonth && !isLoadingMonth {
+                if expenseStore.period == .currentMonth && !isLoadingMonth && !authSession.isTryingDemo {
                     FirstStepsCard(
                         onAddExpense: onAddExpense,
                         onInviteFriend: { navigator.pendingScreen = .profile },
@@ -330,6 +331,7 @@ struct HomeView: View {
         .buttonStyle(.borderedProminent)
         .tint(HomeTheme.accentFill)
         .buttonBorderShape(.capsule)
+        .demoTourTarget(.addExpense)
         .padding(.horizontal, 20)
     }
 

@@ -200,6 +200,25 @@ final class OfflineSyncTests: LocalStorageTestCase { // swiftlint:disable:this t
         XCTAssertEqual(relaunchedSync.pendingChanges(for: me).count, 1)
     }
 
+    func testTheDemoStartingMidSyncLeavesTheRestInTheQueue() async throws {
+        let store = makeStore()
+        online = false
+        for title in ["Bread", "Milk"] {
+            try await store.addPersonal(amountMinor: 900, category: .groceries, title: title, note: nil, spentAt: Date(), userId: me)
+        }
+        var demoStarted = false
+        sync.isEnabled = { !demoStarted }
+        sync.makeExpenseRepository = {
+            demoStarted = true
+            return LocalExpenseRepository()
+        }
+        online = true
+
+        await sync.flush(userId: me)
+
+        XCTAssertEqual(sync.changes.count, 1, "The second change waits for its own account")
+    }
+
     func testDeletingAnExpenseAddedOfflineLeavesNothingToSync() async throws {
         let store = makeStore()
         await store.refresh(userId: me)

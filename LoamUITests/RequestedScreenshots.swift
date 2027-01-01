@@ -22,7 +22,67 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             }
             test.app.launchEnvironment["LOAM_MESSAGE_SCREEN"] = nil
         },
+        // The demo without an account: its button on the sign-in screen, every step of the tour and what follows.
+        "demo": { try captureDemo($0) },
     ]
+
+    private static func captureDemo(_ test: ScreenshotTestCase) throws {
+        test.app.launch()
+        let tryOut = test.app.buttons["Try without an account"]
+        XCTAssertTrue(tryOut.waitForExistence(timeout: 30), "The sign-in screen doesn't offer the demo")
+        test.settle(1)
+        try test.capture("demo-0-sign-in")
+        tryOut.tap()
+        let steps = [("Your month at a glance", "month"), ("Add an expense in seconds", "add"), ("Your balances and history", "balances"), ("Now try it yourself", "account")]
+        for (index, step) in steps.enumerated() {
+            XCTAssertTrue(test.app.staticTexts[step.0].waitForExistence(timeout: 10), "The tour doesn't reach “\(step.0)”")
+            test.settle(2)
+            try test.capture("demo-\(index + 1)-\(step.1)")
+            test.app.buttons[index == steps.count - 1 ? "Start exploring" : "Next"].tap()
+        }
+        test.settle(1.5)
+        try test.capture("demo-5-home")
+        try captureDemoPro(test)
+        test.app.buttons["Create account"].tap()
+        XCTAssertTrue(test.app.buttons["Leave demo"].waitForExistence(timeout: 5))
+        test.settle(1)
+        try test.capture("demo-6-sign-up")
+        test.app.buttons["Leave demo"].tap()
+        XCTAssertTrue(tryOut.waitForExistence(timeout: 10), "Leaving the demo doesn't return to sign-in")
+        test.app.terminate()
+    }
+
+    /// Where the demo marks what belongs to Loam Pro.
+    private static func captureDemoPro(_ test: ScreenshotTestCase) throws {
+        let app: XCUIApplication = test.app
+        app.buttons["Add expense"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["Amount"].waitForExistence(timeout: 5))
+        app.textFields["Amount"].tap()
+        app.textFields["Amount"].typeText("42")
+        app.buttons["Add details"].firstMatch.tap()
+        test.settle(1)
+        try test.capture("demo-pro-details")
+        app.buttons["Back"].firstMatch.tap()
+        test.settle(1)
+        test.closeForm()
+        test.settle(1)
+
+        app.buttons["Balances"].firstMatch.tap()
+        app.buttons["Add a friend"].firstMatch.tap()
+        test.settle(1.5)
+        try test.capture("demo-pro-add-friend")
+        app.buttons["Close"].firstMatch.tap()
+        test.settle(1)
+
+        app.buttons["Profile"].firstMatch.tap()
+        test.settle(1)
+        try test.capture("demo-pro-profile")
+        app.buttons["See what’s in Pro"].firstMatch.tap()
+        test.settle(1.5)
+        try test.capture("demo-pro-sheet")
+        app.buttons["Close"].firstMatch.tap()
+        test.settle(1)
+    }
 
     static let steps: [String: (ScreenshotTestCase) throws -> Void] = [
         // The standard screens one by one, for PRs that change just one of them.

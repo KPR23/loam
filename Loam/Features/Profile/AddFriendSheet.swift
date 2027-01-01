@@ -18,6 +18,8 @@ struct AddFriendSheet: View {
 
     /// Off while an expense is being filled in, which already is what the follow-ups lead to.
     let offersFollowUps: Bool
+    /// The demo can add people without an account; codes and imports need the server.
+    let isDemo: Bool
     let onAdded: (SplitPartnerOption) -> Void
     let onFollowUp: (FollowUp) -> Void
 
@@ -31,6 +33,7 @@ struct AddFriendSheet: View {
     @State private var error: String?
     @State private var isWorking = false
     @State private var showsPaywall = false
+    @State private var showsSignUp = false
     @State private var hasOpened = false
     @State private var measuredHeight: CGFloat?
     /// The friend's code card is as tall as it opens.
@@ -47,11 +50,18 @@ struct AddFriendSheet: View {
     /// measured, a close guess.
     private static var openingHeights: [Bool: CGFloat] = [:]
 
-    init(offersFollowUps: Bool, onAdded: @escaping (SplitPartnerOption) -> Void, onFollowUp: @escaping (FollowUp) -> Void) {
+    init(
+        offersFollowUps: Bool,
+        isDemo: Bool = false,
+        onAdded: @escaping (SplitPartnerOption) -> Void,
+        onFollowUp: @escaping (FollowUp) -> Void
+    ) {
         self.offersFollowUps = offersFollowUps
+        self.isDemo = isDemo
         self.onAdded = onAdded
         self.onFollowUp = onFollowUp
-        let height = Self.openingHeights[offersFollowUps] ?? UIFontMetrics.default.scaledValue(for: offersFollowUps ? 418 : 356)
+        let guess: CGFloat = isDemo ? 190 : offersFollowUps ? 418 : 356
+        let height = (isDemo ? nil : Self.openingHeights[offersFollowUps]) ?? UIFontMetrics.default.scaledValue(for: guess)
         _openingDetent = State(initialValue: .height(height + Self.barHeight))
     }
 
@@ -87,7 +97,7 @@ struct AddFriendSheet: View {
             guard let measuredHeight else { return }
             sheet.fit(measuredHeight + Self.barHeight)
             // Someone quick may already be somewhere else, which isn't how the sheet opens next time.
-            guard step == .codes, !hasExpandedCodeEntry else { return }
+            guard step == .codes, !hasExpandedCodeEntry, !isDemo else { return }
             Self.openingHeights[offersFollowUps] = measuredHeight
         }
         .presentationDragIndicator(.visible)
@@ -98,6 +108,7 @@ struct AddFriendSheet: View {
             // Upgraded on the paywall: carry on to the name now that it's gone.
             if subscriptions.isPro { show(.withoutAccount) }
         }
+        .sheet(isPresented: $showsSignUp) { DemoSignUpSheet() }
         .errorToast($error)
     }
 
@@ -129,6 +140,7 @@ struct AddFriendSheet: View {
     @ViewBuilder
     private var content: some View {
         switch step {
+        case .codes where isDemo: demoStep.transition(.opacity)
         case .codes: codesStep.transition(.opacity)
         case .confirm(let name): confirmStep(name: name).transition(.opacity)
         case .withoutAccount: withoutAccountStep.transition(.opacity)
@@ -150,16 +162,9 @@ struct AddFriendSheet: View {
             )
                 .onChange(of: code) { enteredOwnCode = false }
             VStack(spacing: 0) {
-                Button {
-                    LoamFeedback.tap()
-                    if subscriptions.isPro { show(.withoutAccount) } else { showsPaywall = true }
-                } label: {
-                    row { ListRow("Add without an account", symbol: "person.badge.plus") { if !subscriptions.isPro { ProBadge() } } }
-                }
+                withoutAccountButton
                 if offersFollowUps {
-                    Divider()
-                        .padding(.leading, HomeTheme.rowPadding + ListMark.size + ListMark.spacing)
-                        .padding(.trailing, HomeTheme.rowInsets.trailing)
+                    rowDivider
                     Button {
                         LoamFeedback.tap()
                         onFollowUp(.importFromSplitwise)
@@ -173,6 +178,47 @@ struct AddFriendSheet: View {
             .disabled(isWorking)
             .background(HomeTheme.surface, in: HomeTheme.cardShape)
         }
+    }
+
+    private var demoStep: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(spacing: 0) {
+                withoutAccountButton
+                rowDivider
+                Button {
+                    LoamFeedback.tap()
+                    showsSignUp = true
+                } label: {
+                    row { ListRow("Connect with a code", symbol: "person.2") }
+                }
+            }
+            .buttonStyle(.plain)
+            .background(HomeTheme.surface, in: HomeTheme.cardShape)
+            Text("A code connects you with a real person, so it takes an account.")
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, HomeTheme.rowPadding)
+        }
+    }
+
+    private var withoutAccountButton: some View {
+        Button {
+            LoamFeedback.tap()
+            if subscriptions.isPro { show(.withoutAccount) } else { showsPaywall = true }
+        } label: {
+            row {
+                ListRow("Add without an account", symbol: "person.badge.plus") {
+                    if isDemo { DemoProBadge() } else if !subscriptions.isPro { ProBadge() }
+                }
+            }
+        }
+    }
+
+    private var rowDivider: some View {
+        Divider()
+            .padding(.leading, HomeTheme.rowPadding + ListMark.size + ListMark.spacing)
+            .padding(.trailing, HomeTheme.rowInsets.trailing)
     }
 
     private func row(@ViewBuilder _ label: () -> some View) -> some View {
@@ -366,6 +412,7 @@ private struct AddFriendSheetModifier: ViewModifier {
     let offersFollowUps: Bool
     let onAdded: (SplitPartnerOption) -> Void
 
+    @EnvironmentObject private var authSession: AuthSession
     @State private var followUp: AddFriendSheet.FollowUp?
     @State private var asksForNotifications = false
     @State private var splitPartner: SplitPartnerOption?
@@ -378,6 +425,7 @@ private struct AddFriendSheetModifier: ViewModifier {
             .sheet(isPresented: $isPresented, onDismiss: carryOn) {
                 AddFriendSheet(
                     offersFollowUps: offersFollowUps,
+                    isDemo: authSession.isTryingDemo,
                     onAdded: { friend in
                         if !friend.isPlaceholder { asksForNotifications = true }
                         onAdded(friend)
