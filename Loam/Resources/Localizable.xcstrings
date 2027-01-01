@@ -1,6 +1,336 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "A code connects you with a real person, so it takes an account.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kod łączy Cię z prawdziwą osobą, więc potrzebujesz konta."
+          }
+        }
+      }
+    },
+    "Add, split and settle up as much as you like. Loam Pro is on too, so try whatever is marked PRO. The sample data disappears when you create an account.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodawaj, dziel i rozliczaj, ile chcesz. Loam Pro też działa, więc wypróbuj wszystko z oznaczeniem PRO. Przykładowe dane znikną, gdy założysz konto."
+          }
+        }
+      }
+    },
+    "Connect with a code": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Połącz się za pomocą kodu"
+          }
+        }
+      }
+    },
+    "Everything marked PRO works here, so try it all. With your own account it takes a subscription.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystko z oznaczeniem PRO tu działa, więc próbuj do woli. Na własnym koncie wymaga to subskrypcji."
+          }
+        }
+      }
+    },
+    "Free in the demo": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Za darmo w demo"
+          }
+        }
+      }
+    },
+    "Loam is free. What was marked PRO in the demo comes with a Loam Pro subscription.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loam jest darmowy. Funkcje oznaczone w demo jako PRO wymagają subskrypcji Loam Pro."
+          }
+        }
+      }
+    },
+    "Part of Loam Pro, free in the demo": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Część Loam Pro, w demo za darmo"
+          }
+        }
+      }
+    },
+    "Repeating expenses and notes belong to the paid Loam Pro plan. In the demo you can try them for free.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatki cykliczne i notatki należą do płatnego planu Loam Pro. W demo wypróbujesz je za darmo."
+          }
+        }
+      }
+    },
+    "See what’s in Pro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobacz, co daje Pro"
+          }
+        }
+      }
+    },
+    "See who owes whom and how much. Tap a friend for the expenses you’ve shared and the repayments between you.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobacz, kto komu ile jest winien. Dotknij znajomego, a zobaczysz Wasze wspólne wydatki i spłaty."
+          }
+        }
+      }
+    },
+    "Try whatever is marked PRO right here. Connecting with friends takes an account, where Loam is free and Pro is an optional subscription.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypróbuj tu wszystko z oznaczeniem PRO. Połączenie ze znajomymi wymaga konta. Loam jest na nim darmowy, a Pro to dodatkowa subskrypcja."
+          }
+        }
+      }
+    },
+    "Your balances and history": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wasze salda i historia"
+          }
+        }
+      }
+    },
+    "Names, icons and colors you change here last until you leave the demo.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nazwy, ikony i kolory zmienione tutaj obowiązują do wyjścia z demo."
+          }
+        }
+      }
+    },
+    "Add an expense in seconds": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj wydatek w kilka sekund"
+          }
+        }
+      }
+    },
+    "Cinema": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kino"
+          }
+        }
+      }
+    },
+    "Coffee": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kawa"
+          }
+        }
+      }
+    },
+    "Concert tickets": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilety na koncert"
+          }
+        }
+      }
+    },
+    "Create account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Załóż konto"
+          }
+        }
+      }
+    },
+    "Create your account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Załóż swoje konto"
+          }
+        }
+      }
+    },
+    "Demo with sample data": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo z przykładowymi danymi"
+          }
+        }
+      }
+    },
+    "End tour": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakończ samouczek"
+          }
+        }
+      }
+    },
+    "Everything you spent this month, with each category in its own color.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie wydatki z tego miesiąca. Każda kategoria ma swój kolor."
+          }
+        }
+      }
+    },
+    "Leave demo": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wyjdź z demo"
+          }
+        }
+      }
+    },
+    "Now try it yourself": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teraz Twoja kolej"
+          }
+        }
+      }
+    },
+    "Philip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filip"
+          }
+        }
+      }
+    },
+    "Phone bill": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rachunek za telefon"
+          }
+        }
+      }
+    },
+    "Rent": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Czynsz"
+          }
+        }
+      }
+    },
+    "Shoes": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buty"
+          }
+        }
+      }
+    },
+    "Start exploring": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaczynam"
+          }
+        }
+      }
+    },
+    "Start with an empty month and your own friends. The sample data and anything you added to the demo will be removed.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaczniesz z pustym miesiącem i własnymi znajomymi. Przykładowe dane i wszystko, co dodasz w demo, zostanie usunięte."
+          }
+        }
+      }
+    },
+    "Tap + and type the amount. You can split it with a friend right there.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stuknij + i wpisz kwotę. Od razu możesz podzielić ją ze znajomymi."
+          }
+        }
+      }
+    },
+    "Train tickets": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilety na pociąg"
+          }
+        }
+      }
+    },
+    "Try without an account": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wypróbuj bez konta"
+          }
+        }
+      }
+    },
     "Welcome to Loam Pro": {
       "localizations": {
         "pl": {

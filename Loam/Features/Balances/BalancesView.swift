@@ -70,7 +70,7 @@ struct BalancesView: View {
                         }
                     }
 
-                    peopleSection(String(localized: "Owed to you"), balances: netBalances.filter { $0.balance.amountMinor > 0 })
+                    peopleSection(String(localized: "Owed to you"), balances: netBalances.filter { $0.balance.amountMinor > 0 }, tourTarget: .balances)
                     peopleSection(String(localized: "You owe"), balances: netBalances.filter { $0.balance.amountMinor < 0 })
                     managedSection
 
@@ -127,7 +127,7 @@ struct BalancesView: View {
     }
 
     @ViewBuilder
-    private func peopleSection(_ title: String, balances: [NetBalance]) -> some View {
+    private func peopleSection(_ title: String, balances: [NetBalance], tourTarget: DemoTour.Step? = nil) -> some View {
         if !balances.isEmpty {
             Section {
                 ForEach(balances) { net in
@@ -147,7 +147,8 @@ struct BalancesView: View {
             } header: {
                 sectionHeader(title)
             }
-            .listRowCard()
+            .listRowInsets(HomeTheme.rowInsets)
+            .listCardRow(HomeTheme.surface.demoTourTarget(tourTarget))
         }
     }
 

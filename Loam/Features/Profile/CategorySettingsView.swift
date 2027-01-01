@@ -39,8 +39,10 @@ struct CategorySettingsView: View {
                     }
                     .swipeActions(edge: .trailing) {
                         // Avoid `role: .destructive` — it removes the row before the confirmation.
-                        Button("Delete", systemImage: "trash") { pendingDeletion = category }
-                            .tint(.red)
+                        if !authSession.isTryingDemo {
+                            Button("Delete", systemImage: "trash") { pendingDeletion = category }
+                                .tint(.red)
+                        }
                     }
                     .confirmationDialog(
                         "Delete \u{201C}\(category.name)\u{201D}?",
@@ -88,7 +90,7 @@ struct CategorySettingsView: View {
                         )
                     }
                     .swipeActions(edge: .trailing) {
-                        if category != .other {
+                        if category != .other, !authSession.isTryingDemo {
                             Button("Remove", systemImage: "minus.circle") { setHidden(category, true) }
                                 .tint(.red)
                         }
@@ -97,7 +99,11 @@ struct CategorySettingsView: View {
             } header: {
                 Text("Built-in")
             } footer: {
-                Text("Swipe to remove a category from the list you pick from. Expenses already in it keep it. Names, icons and colors you change here show up on this device.")
+                if authSession.isTryingDemo {
+                    Text("Names, icons and colors you change here last until you leave the demo.")
+                } else {
+                    Text("Swipe to remove a category from the list you pick from. Expenses already in it keep it. Names, icons and colors you change here show up on this device.")
+                }
             }
             .listRowCard()
 

@@ -178,7 +178,9 @@ struct AddExpenseView: View {
                     } else {
                         FieldTilePair {
                             DateFieldTile(title: "Date", date: $form.spentAt)
-                            RepeatFieldTile(schedule: $form.repeatSchedule, isPro: subscriptions.isPro) { showsPaywall = true }
+                            RepeatFieldTile(schedule: $form.repeatSchedule, isPro: subscriptions.isPro, isDemo: authSession.isTryingDemo) {
+                                showsPaywall = true
+                            }
                         }
                         if form.repeatSchedule.isRepeating {
                             VStack(spacing: FieldTileMetrics.spacing) {
@@ -188,7 +190,7 @@ struct AddExpenseView: View {
                         }
                     }
 
-                    noteField
+                    NoteFieldTile(note: $form.note) { showsPaywall = true }
                 }
             }
 
@@ -279,17 +281,6 @@ struct AddExpenseView: View {
                !SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured) {
                 form.split.partnerIds = []
             }
-        }
-    }
-
-    /// An existing note stays editable after Pro lapses.
-    @ViewBuilder
-    private var noteField: some View {
-        if subscriptions.isPro || !form.note.isEmpty {
-            FloatingLabelField(title: "Note", label: "Note (optional)", text: $form.note, axis: .vertical)
-                .lineLimit(1...3)
-        } else {
-            ProFieldTile(title: "Note") { showsPaywall = true }
         }
     }
 
@@ -465,7 +456,7 @@ struct AddExpenseView: View {
             }
             close(saved: true)
             // A friend's answer is what notifications are for, so ask once the first split is out.
-            if createdSplit { await PushNotificationStore.shared.requestPermissionInContext(trigger: "shared_expense") }
+            if createdSplit, !authSession.isTryingDemo { await PushNotificationStore.shared.requestPermissionInContext(trigger: "shared_expense") }
         } catch {
             errorMessage = UserFacingError.message(for: error)
         }

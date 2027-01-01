@@ -34,7 +34,12 @@ struct RootView: View {
                 // Someone who signs up again right after deleting an account skipped
                 // onboarding on the sign-in screen, where the deletion status showed instead.
                 if hasCompletedOnboarding || !hasRecordedOnboarding || LaunchEnvironment.isUITesting {
-                    MainTabView()
+                    // Separate branches, so no open screen or sheet of the demo carries over to a new account.
+                    if authSession.isTryingDemo {
+                        DemoContainer { MainTabView() }
+                    } else {
+                        MainTabView()
+                    }
                 } else {
                     OnboardingView { finishOnboarding() }
                         .transition(.opacity)

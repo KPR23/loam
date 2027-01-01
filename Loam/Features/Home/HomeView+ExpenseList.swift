@@ -24,7 +24,7 @@ extension HomeView {
                     ForEach(section.expenses) { expense in
                         expenseRow(expense)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                if isCreator(of: expense) {
+                                if canDelete(expense) {
                                     // Avoid `role: .destructive` — it triggers immediate row removal
                                     // before the confirmation alert; tint keeps the delete styling.
                                     Button {
@@ -256,7 +256,7 @@ extension HomeView {
                     actionRequest = .split(expense)
                 }
             }
-            if isCreator(of: expense) {
+            if canDelete(expense) {
                 Button(role: .destructive) {
                     actionRequest = .delete(expense)
                 } label: {
@@ -267,6 +267,9 @@ extension HomeView {
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Shows expense details")
     }
+
+    /// Nothing can be deleted from the demo.
+    private func canDelete(_ expense: ExpenseRecord) -> Bool { isCreator(of: expense) && !authSession.isTryingDemo }
 
     // Only the creator can change or delete an expense; the server rejects anyone else.
     private func isCreator(of expense: ExpenseRecord) -> Bool {

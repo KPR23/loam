@@ -14,6 +14,9 @@ struct FriendsView: View {
 
     @State private var listHeight: CGFloat = 0
 
+    /// Nobody can be removed from the demo.
+    private var canRemove: Bool { !authSession.isTryingDemo }
+
     private var visibleFriends: [SplitPartnerOption] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return connectionStore.connections }
@@ -105,8 +108,10 @@ struct FriendsView: View {
                     .swipeActions(edge: .trailing) {
                         // Avoid `role: .destructive` — it removes the row before the confirmation;
                         // the explicit tint keeps the destructive color the app tint would replace.
-                        Button("Remove", systemImage: "person.badge.minus") { confirmRemoval(of: friend) }
-                            .tint(.red)
+                        if canRemove {
+                            Button("Remove", systemImage: "person.badge.minus") { confirmRemoval(of: friend) }
+                                .tint(.red)
+                        }
                         if friend.isPlaceholder {
                             Button("Rename", systemImage: "pencil") { friendBeingRenamed = friend }
                         }
@@ -115,8 +120,10 @@ struct FriendsView: View {
                         if friend.isPlaceholder {
                             Button("Rename", systemImage: "pencil") { friendBeingRenamed = friend }
                         }
-                        Button("Remove friend", systemImage: "person.badge.minus", role: .destructive) {
-                            confirmRemoval(of: friend)
+                        if canRemove {
+                            Button("Remove friend", systemImage: "person.badge.minus", role: .destructive) {
+                                confirmRemoval(of: friend)
+                            }
                         }
                     }
                     // On the row, so on iOS 26 the confirmation points at the friend being removed

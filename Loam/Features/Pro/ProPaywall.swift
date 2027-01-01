@@ -14,6 +14,7 @@ extension View {
 
 private struct ProPaywallModifier: ViewModifier {
     @EnvironmentObject private var subscriptions: SubscriptionStore
+    @EnvironmentObject private var authSession: AuthSession
     @Binding var isPresented: Bool
     let source: String
     let onDismiss: (() -> Void)?
@@ -21,7 +22,10 @@ private struct ProPaywallModifier: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
             Group {
-                if subscriptions.isAvailable {
+                if authSession.isTryingDemo {
+                    // A purchase belongs to an account.
+                    DemoSignUpSheet()
+                } else if subscriptions.isAvailable {
                     ProPaywallView(source: source)
                 } else {
                     PurchasesUnavailableView()

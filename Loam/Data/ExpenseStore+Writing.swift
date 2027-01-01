@@ -52,7 +52,7 @@ extension ExpenseStore {
 
         Telemetry.capture(.expenseCreated(shared: expense.isShared, recurring: rule != nil, participantCount: expense.shares.count, source: source))
         Telemetry.captureExpenseCreated(shared: expense.isShared, source: source)
-        ReviewPrompt.standard.record(.expenseSaved)
+        if userId != DemoAccount.userId { ReviewPrompt.standard.record(.expenseSaved) }
         if expense.isShared {
             RecentSplitPartners.record(expense.participants(besides: userId), for: userId)
         } else if source != .applePay {
@@ -146,6 +146,7 @@ extension ExpenseStore {
     // MARK: Deleting
 
     func delete(id: UUID, userId: UUID, recurringMode: RecurringDeletionMode? = nil) async {
+        guard userId != DemoAccount.userId else { return }
         await stagedChanges.settle(id)
         do {
             var expense = knownExpense(id: id)
@@ -192,8 +193,9 @@ extension ExpenseStore {
         if sync.isEnabled() { OfflineSnapshot.apply(change, userId: userId) }
     }
 
-    /// Hides the expense at once and deletes it when its Undo toast goes away.
+    /// Hides the expense at once and deletes it when its Undo toast goes away. Nothing can be deleted from the demo.
     func deleteWithUndo(id: UUID, userId: UUID, recurringMode: RecurringDeletionMode? = nil) async {
+        guard userId != DemoAccount.userId else { return }
         await stagedChanges.settle(id)
         guard let expense = knownExpense(id: id) else {
             return await delete(id: id, userId: userId, recurringMode: recurringMode)

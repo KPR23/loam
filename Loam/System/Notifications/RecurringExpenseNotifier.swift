@@ -44,7 +44,8 @@ final class RecurringExpenseNotifier {
         let token = UUID()
         // Signing out or a newer call stops this one wherever it is.
         func isCurrent() -> Bool { isSignedIn(as: userId) && rescheduleToken == token }
-        guard isEnabled, isSignedIn(as: userId) else { return }
+        // A reminder would outlive the demo, which ends when Loam is closed.
+        guard isEnabled, isSignedIn(as: userId), userId != DemoAccount.userId else { return }
         rescheduleToken = token
         let pending = await center.pendingNotificationRequests()
         guard isCurrent() else { return }

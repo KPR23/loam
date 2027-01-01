@@ -33,7 +33,8 @@ final class AppServices {
                 try await Task.sleep(for: .milliseconds(100))
             }
         }
-        guard authSession.state == .signedIn, let userId = authSession.userId else {
+        // An expense Siri or Apple Pay adds is real, and the demo's are thrown away.
+        guard authSession.state == .signedIn, !authSession.isTryingDemo, let userId = authSession.userId else {
             throw LoamIntentError.signedOut
         }
         return userId

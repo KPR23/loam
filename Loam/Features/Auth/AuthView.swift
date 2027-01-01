@@ -1,9 +1,8 @@
 import SwiftUI
-import AuthenticationServices
 
 struct AuthView: View {
     @EnvironmentObject private var authSession: AuthSession
-    @Environment(\.colorScheme) private var colorScheme
+    @State private var isStartingDemo = false
 
     var body: some View {
         // Centered on tall phones; scrolls instead of clipping at large text sizes.
@@ -36,25 +35,22 @@ struct AuthView: View {
                             deletionStatusCard
                         }
 
-                        SignInWithAppleButton(.continue) { request in
-                            request.requestedScopes = [.fullName, .email]
-                            request.nonce = authSession.prepareAppleSignInNonce()
-                        } onCompletion: { result in
-                            Task { await handleAppleSignIn(result) }
+                        AppleSignInButton()
+
+                        if offersDemo {
+                            Button {
+                                LoamFeedback.tap()
+                                startDemo()
+                            } label: {
+                                Text("Try without an account")
+                            }
+                            .buttonStyle(LoamSecondaryButtonStyle())
+                            .disabled(isStartingDemo)
                         }
-                        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-                        .frame(height: 58)
-                        .clipShape(Capsule())
-                        // The button doesn't restyle itself when the appearance changes.
-                        .id(colorScheme)
 
                         developmentOptions
 
-                        Text(legalNotice)
-                            .font(.footnote)
-                            .foregroundStyle(HomeTheme.secondary)
-                            .tint(HomeTheme.text)
-                            .multilineTextAlignment(.center)
+                        SignInLegalNotice()
 
                         Text("Loam sends crash reports and, only if you agree after signing in, a few usage counts.")
                             .font(.footnote)
@@ -75,25 +71,19 @@ struct AuthView: View {
         .background(HomeTheme.background)
     }
 
-    private var legalNotice: LocalizedStringKey {
-        "By continuing, you agree to Loam's [Terms](\(LegalPages.termsOfUse.absoluteString)) and [Privacy Policy](\(LegalPages.privacyPolicy.absoluteString))."
+    /// Without a backend the button below opens the empty on-device account, whose expenses the sample data would replace.
+    private var offersDemo: Bool {
+        !authSession.deletionPending && (SupabaseConfig.isConfigured || LaunchEnvironment.isUITesting)
     }
 
-    private func handleAppleSignIn(_ result: Result<ASAuthorization, Error>) async {
-        switch result {
-        case .success(let authorization):
-            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
-                authSession.lastError = String(localized: "Sign in with Apple didn't finish. Try again.")
-                return
-            }
-            await authSession.signInWithApple(credential: credential)
-        case .failure(let error):
-            // Simulator / no capability: fall back to demo for Phase 0.
-            if !SupabaseConfig.isConfigured {
-                authSession.signInDemo()
-            } else {
-                authSession.lastError = UserFacingError.message(for: error)
-            }
+    private func startDemo() {
+        isStartingDemo = true
+        // Before the tabs appear, so they report where the tour should point.
+        DemoTour.shared.start()
+        Task {
+            await authSession.startDemo()
+            if !authSession.isTryingDemo { DemoTour.shared.end() }
+            isStartingDemo = false
         }
     }
 

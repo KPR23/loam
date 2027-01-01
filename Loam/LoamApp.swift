@@ -138,9 +138,14 @@ struct LoamApp: App {
             .onChange(of: messagePreferences, initial: true) { _, settings in
                 if !LaunchEnvironment.isAutomatedTest { settings.publish() }
             }
-            .onChange(of: authSession.userId) { _, userId in
+            .onChange(of: authSession.userId) { oldUserId, userId in
                 Telemetry.setUser(accountId)
-                if userId == nil { Task { await closeAccount() } }
+                if userId == nil {
+                    Task { await closeAccount() }
+                } else if oldUserId != nil {
+                    // Straight from the demo to an account: its badge loads only once the demo's inbox is gone.
+                    activityStore.reset()
+                }
             }
             .onChange(of: connectivity.isOnline) { _, isOnline in
                 guard let userId = accountId, authSession.state == .signedIn else { return }
@@ -234,7 +239,7 @@ struct LoamApp: App {
     private var showsAppLock: Bool { appLock.isLocked && authSession.state == .signedIn }
 
     private var messagePreferences: MessagePreferences {
-        MessagePreferences(owner: authSession.userId, currency: defaultCurrency,
+        MessagePreferences(owner: authSession.isTryingDemo ? nil : authSession.userId, currency: defaultCurrency,
                            timeZone: timeZoneIdentifier, requiresUnlock: appLock.isEnabled)
     }
 

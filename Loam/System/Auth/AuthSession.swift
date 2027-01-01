@@ -20,7 +20,14 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         didSet {
             // Another account taking over (a Debug test account, say) must not inherit the last one's results.
             if let oldValue, userId != oldValue { ExpenseSpotlight.removeAll() }
-            ExpenseSpotlight.activeUserId = userId
+            ExpenseSpotlight.activeUserId = isTryingDemo ? nil : userId
+            guard (oldValue == DemoAccount.userId) != isTryingDemo else { return }
+            // The demo starts on this month, which its tour describes, and so does whoever comes after it.
+            AppServices.shared.expenseStore.applyPeriod(.currentMonth)
+            SubscriptionStore.shared.isTryingDemo = isTryingDemo
+            CategoryCustomizer.shared.setTryingDemo(isTryingDemo)
+            // However the demo ends (a new account included), nothing of it stays.
+            if !isTryingDemo { DemoAccount.removeData() }
         }
     }
     @Published private(set) var displayName: String?
@@ -41,8 +48,11 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
     /// Whether the keychain holds a session, even one that couldn't be restored yet.
     nonisolated static var hasStoredSession: Bool { SupabaseClientProvider.shared?.auth.currentSession != nil }
 
-    /// Local-only session used only when Supabase is not configured.
+    /// Local-only session: the demo anyone can try, or any sign-in when Supabase is not configured.
     private(set) var usesDemoMode = false
+
+    /// Trying Loam with sample data, without an account.
+    var isTryingDemo: Bool { userId == DemoAccount.userId }
 
     private var authChangesTask: Task<Void, Never>?
 
@@ -97,6 +107,7 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         activeTestAccount = nil
         #endif
         SupabaseClientProvider.activate(.main)
+        DemoAccount.removeLeftovers()
         await refreshDeletionStatus()
         guard let client = SupabaseClientProvider.shared else {
             usesDemoMode = true
@@ -174,7 +185,9 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         let nonce = appleNonce
         appleNonce = nil
 
-        if usesDemoMode || SupabaseClientProvider.shared == nil {
+        // The demo's own changes finish before its data goes.
+        if isTryingDemo { await settleChangesWaitingOnUndo() }
+        if (usesDemoMode && !isTryingDemo) || SupabaseClientProvider.shared == nil {
             activateDemoSession(
                 displayName: formattedAppleName(from: credential.fullName) ?? "You"
             )
@@ -215,8 +228,29 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         } catch {
             LoamErrorCapture.capture("auth.apple_sign_in_failed")
             lastError = UserFacingError.message(for: error)
-            state = .signedOut
+            // Someone trying the demo carries on with it.
+            if !isTryingDemo { state = .signedOut }
         }
+    }
+
+    /// Opens Loam with sample data. Nothing leaves the device and nothing is kept afterwards.
+    func startDemo() async {
+        await DemoAccount.install()
+        // A saved session may have been restored meanwhile; it wins.
+        guard state == .signedOut else { return DemoAccount.removeData() }
+        usesDemoMode = true
+        ExpenseRepositoryFactory.setUsesLocalStorage(true)
+        displayName = String(localized: "You")
+        email = nil
+        userId = DemoAccount.userId
+        state = .signedIn
+    }
+
+    func leaveDemo() async {
+        guard isTryingDemo else { return }
+        await settleChangesWaitingOnUndo()
+        // A saved session may have been restored meanwhile; it stays signed in.
+        if isTryingDemo { clearSession() }
     }
 
     func signInDemo() {
@@ -380,14 +414,10 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
     }
 
     private func deleteDemoAccount(_ accountId: UUID) {
-        for key in [
-            Self.demoUserIdKey, Self.demoDisplayNameKey,
-            "loam.local.expenses", "loam.local.recurring", "loam.local.proposals",
-            "loam.local.trust", "loam.local.trust.v2", "loam.local.households", "loam.local.household",
-            "loam.local.repayments", "loam.local.activity.v1",
-        ] {
+        for key in [Self.demoUserIdKey, Self.demoDisplayNameKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
+        LocalStorage.removeAll()
         LocalCustomCategoryRepository.removeData(for: accountId)
         clearSession()
     }
@@ -576,7 +606,7 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         return formatted.isEmpty ? nil : formatted
     }
 
-    private func apply(user: User) {
+    func apply(user: User) {
         usesDemoMode = false
         ExpenseRepositoryFactory.setUsesLocalStorage(SupabaseClientProvider.shared == nil)
         userId = user.id
