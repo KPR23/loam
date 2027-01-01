@@ -146,6 +146,11 @@ final class LoamUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
             XCTAssertEqual(field.value(forKey: "hasKeyboardFocus") as? Bool, true, "The keyboard went away after \(question)")
         }
+
+        let newChat = app.buttons["New chat"].firstMatch
+        newChat.tap()
+        XCTAssertTrue(app.staticTexts["This month vs last month"].firstMatch.waitForNonExistence(timeout: 5), "The conversation is still there")
+        XCTAssertFalse(newChat.isEnabled, "There is nothing left to clear")
     }
 
     func testAskLoamBarShowsWithTheTabBar() throws {

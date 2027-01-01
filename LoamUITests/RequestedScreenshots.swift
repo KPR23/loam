@@ -146,7 +146,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             field.typeText("This month vs last month\n")
             test.settle(3)
             try test.capture("ask-loam-answer")
-            test.app.buttons["Done"].firstMatch.tap()
+            test.app.buttons["Close"].firstMatch.tap()
             test.settle(1)
         },
         // One answer of each shape. Every question starts a new conversation, so its card is at the top.
@@ -166,7 +166,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
                 if starter.exists, starter.isHittable { starter.tap() } else { field.typeText(question + "\n") }
                 test.settle(3)
                 try test.capture("ask-loam-\(name)")
-                test.app.buttons["Done"].firstMatch.tap()
+                test.app.buttons["Close"].firstMatch.tap()
                 test.settle(1)
             }
         },
