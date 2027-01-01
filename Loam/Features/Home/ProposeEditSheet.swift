@@ -92,10 +92,7 @@ struct ProposeEditSheet: View {
                             .autocorrectionDisabled()
 
                         FieldTilePair {
-                            FloatingLabelField(title: "Amount", label: "Amount (\(expense.currency))", text: $formState.amountText.sanitizingAmountInput)
-                                .keyboardType(.decimalPad)
-                                .monospacedDigit()
-                                .selectsAllOnFocus()
+                            AmountFieldTile(label: "Amount (\(expense.currency))", text: $formState.amountText)
                             DateFieldTile(title: "Date", date: $formState.spentAt)
                         }
 

@@ -45,6 +45,19 @@ final class MoneyTests: XCTestCase {
         XCTAssertEqual(Money.sanitizeTypingInput("1,2,3"), "1,23")
         XCTAssertEqual(Money.sanitizeTypingInput(""), "")
     }
+
+    func testTypingStopsAtTheLargestAmount() {
+        XCTAssertEqual(Money.typedAmount("9999999.99", replacing: "9999999,9"), "9999999,99")
+        XCTAssertEqual(Money.typedAmount("12345678", replacing: "1234567"), "1234567")
+        XCTAssertEqual(Money.typedAmount("123456789012,99", replacing: "42"), "42", "A pasted amount was cut to another one")
+        XCTAssertEqual(Money.typedAmount("99999999999999999999", replacing: ""), "", "More digits than fit in Int")
+        XCTAssertEqual(Money.typedAmount("", replacing: "42"), "")
+    }
+
+    func testAStoredAmountOverTheLimitCanBeShortened() {
+        XCTAssertEqual(Money.typedAmount("12000000,5", replacing: "12000000,50"), "12000000,5")
+        XCTAssertEqual(Money.typedAmount("120000000", replacing: "12000000"), "12000000")
+    }
 }
 
 final class MoneyFormatterTests: XCTestCase {

@@ -22,19 +22,21 @@ struct AmountRow: View {
             ListMark(.person(person.userId, name: person.name))
             Text(person.name)
             Spacer()
-            TextField("0,00", text: Binding(
+            AmountInput(text: Binding(
                 get: { text },
                 set: { newValue in
-                    text = Money.sanitizeTypingInput(newValue)
+                    text = newValue
                     minor = Money(majorString: text, currencyCode: currencyCode)?.amountMinor
                 }
-            ))
-            .keyboardType(.decimalPad)
-            .multilineTextAlignment(.trailing)
-            .monospacedDigit()
-            .focused($isFocused)
-            .selectsAllOnFocus()
-            .frame(maxWidth: 110)
+            )) { typed in
+                TextField("0,00", text: typed)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                    .focused($isFocused)
+                    .selectsAllOnFocus()
+                    .frame(maxWidth: 110)
+            }
             Text(currencyCode).foregroundStyle(.secondary)
         }
         .tapsToFocus($isFocused)

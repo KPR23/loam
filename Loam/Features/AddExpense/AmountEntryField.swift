@@ -25,15 +25,17 @@ struct AmountEntryField: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                TextField("", text: $text.sanitizingAmountInput)
-                    .keyboardType(.decimalPad)
-                    .focused(focus)
-                    .opacity(0.015)
-                    .accessibilityLabel("Amount")
-                    .multilineTextAlignment(.center)
-                    // A repayment opens with the debt filled in; typing should replace it, not extend it.
-                    .selectsAllOnFocus()
-                    .padding(.trailing, currencySelection == nil ? 0 : Self.currencyClearance)
+                AmountInput(text: $text) { typed in
+                    TextField("", text: typed)
+                        .keyboardType(.decimalPad)
+                        .focused(focus)
+                        .opacity(0.015)
+                        .accessibilityLabel("Amount")
+                        .multilineTextAlignment(.center)
+                        // A repayment opens with the debt filled in; typing should replace it, not extend it.
+                        .selectsAllOnFocus()
+                        .padding(.trailing, currencySelection == nil ? 0 : Self.currencyClearance)
+                }
             }
             .padding(.horizontal, 28)
             .contentShape(Rectangle())
@@ -147,11 +149,28 @@ struct CurrencyOptions: View {
     }
 }
 
-extension Binding where Value == String {
-    var sanitizingAmountInput: Binding<String> {
-        Binding(
-            get: { wrappedValue },
-            set: { wrappedValue = Money.sanitizeTypingInput($0) }
-        )
+/// Wraps an amount's text field, so that it holds only what `Money.typedAmount` lets through.
+///
+/// The field edits a text of its own, which is then set back to the accepted one. Filtering in the binding's setter
+/// isn't enough: a refused digit leaves the value as it was, so SwiftUI doesn't update the field and it keeps showing it.
+struct AmountInput<Field: View>: View {
+    @Binding private var text: String
+    @State private var typed: String
+    private let field: (Binding<String>) -> Field
+
+    init(text: Binding<String>, @ViewBuilder field: @escaping (Binding<String>) -> Field) {
+        _text = text
+        _typed = State(initialValue: text.wrappedValue)
+        self.field = field
+    }
+
+    var body: some View {
+        field($typed)
+            .onChange(of: typed) { _, newValue in
+                let accepted = Money.typedAmount(newValue, replacing: text)
+                if text != accepted { text = accepted }
+                if typed != accepted { typed = accepted }
+            }
+            .onChange(of: text) { _, newValue in typed = newValue }
     }
 }

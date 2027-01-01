@@ -89,10 +89,7 @@ private struct ItemEditorSheet: View {
                                 .textInputAutocapitalization(.sentences)
                                 .submitLabel(.next)
                                 .onSubmit { amountFocusRequests += 1 }
-                            FloatingLabelField(title: "Amount", label: "Amount (\(currencyCode))", text: amountBinding, focusRequests: amountFocusRequests)
-                                .keyboardType(.decimalPad)
-                                .monospacedDigit()
-                                .selectsAllOnFocus()
+                            AmountFieldTile(label: "Amount (\(currencyCode))", text: amountBinding, focusRequests: amountFocusRequests)
                         }
                     }
                 }
@@ -186,7 +183,7 @@ private struct ItemEditorSheet: View {
         Binding(
             get: { amountText },
             set: { newValue in
-                amountText = Money.sanitizeTypingInput(newValue)
+                amountText = newValue
                 item.amountMinor = Money(majorString: amountText, currencyCode: currencyCode)?.amountMinor ?? 0
             }
         )

@@ -91,6 +91,22 @@ final class LoamUITests: XCTestCase {
         XCTAssertTrue(expenseRow(containing: typed + " 2").waitForExistence(timeout: 5))
     }
 
+    /// The edit form shows the field's own text, so a refused digit left in it would show an amount that isn't saved.
+    func testEditingStopsAtTheLargestAmount() {
+        signInToDemo()
+        addExpense(amount: "45")
+        let row = expenseRow(containing: "Groceries")
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let edit = app.buttons["Edit"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5))
+        edit.tap()
+
+        XCTAssertTrue(amountField.waitForExistence(timeout: 5))
+        typeAmount(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "12345678")
+        XCTAssertEqual(amountField.value as? String, "1234567")
+    }
+
     /// From iOS 26 the form is its own tab: Cancel returns to the tab it was opened from, Save goes to Expenses,
     /// and each visit starts empty.
     func testAddTabReturnsToTheRightTabAndStartsEmpty() throws {

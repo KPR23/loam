@@ -91,6 +91,8 @@ enum UserFacingError {
         case "23505": return String(localized: "That already exists.")
         case "23503": return String(localized: "Something this needs was removed. Refresh and try again.")
         case "23514", "22P02", "22023", "23502": return String(localized: "Some details aren't valid. Check them and try again.")
+        // A number over what its column holds, which for amounts is 21 million.
+        case "22003": return String(localized: "That amount is too large.")
         case "PGRST301", "PGRST302": return sessionExpired
         case "PGRST116": return String(localized: "That's no longer available.")
         case "57014": return String(localized: "Loam took too long to respond. Try again.")
