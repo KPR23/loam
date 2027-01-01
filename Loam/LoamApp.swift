@@ -18,7 +18,7 @@ struct LoamApp: App {
     @StateObject private var navigator = AppServices.shared.navigator
     @StateObject private var appLock = AppServices.shared.appLock
     @StateObject private var activityStore = ActivityStore()
-    @StateObject private var subscriptionStore = SubscriptionStore()
+    @StateObject private var subscriptionStore = SubscriptionStore.shared
     @StateObject private var pushStore = PushNotificationStore.shared
     @StateObject private var connectivity = Connectivity.shared
     @StateObject private var toastCenter = ToastCenter.shared
@@ -75,6 +75,9 @@ struct LoamApp: App {
             .environmentObject(activityStore)
             .environmentObject(connectionStore)
             .environmentObject(subscriptionStore)
+            .onChange(of: purchaseAccount, initial: true) { _, id in
+                subscriptionStore.setActiveAccount(id)
+            }
             .environmentObject(pushStore)
             .environmentObject(appLock)
             .background(
@@ -233,6 +236,11 @@ struct LoamApp: App {
     private var messagePreferences: MessagePreferences {
         MessagePreferences(owner: authSession.userId, currency: defaultCurrency,
                            timeZone: timeZoneIdentifier, requiresUnlock: appLock.isEnabled)
+    }
+
+    private var purchaseAccount: UUID? {
+        guard scenePhase == .active, !showsAppLock, authSession.state == .signedIn else { return nil }
+        return accountId
     }
 
     /// Demo IDs are not real accounts, so their purchases and telemetry stay anonymous.
