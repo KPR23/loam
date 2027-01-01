@@ -34,7 +34,7 @@ private struct AskLoamAccessory: View {
                     .frame(width: 22, height: 22)
                 if placement == .inline {
                     Text("Ask Loam AI")
-                        .fontWeight(.medium)
+                        .foregroundStyle(.secondary)
                 } else {
                     Text("Ask about your spending")
                         .foregroundStyle(.secondary)
