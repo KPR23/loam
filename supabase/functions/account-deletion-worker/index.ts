@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { avatarFiles } from "../_shared/avatar_files.ts";
 import { requireAppleRevocationSuccess } from "../_shared/apple_revoke.ts";
 import { deletePostHogPerson } from "../_shared/posthog_delete.ts";

@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { accountIdsInWebhook, fetchProState, testStoreAllowed } from "../_shared/revenuecat.ts";
 import { matchesSecret } from "../_shared/secret.ts";
 
