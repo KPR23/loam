@@ -25,6 +25,7 @@ on:
       - project.yml
       - scripts/check-localizations.py
       - .github/workflows/ios.yml
+      - .github/actions/start-simulator/**
 
 permissions:
   contents: read
@@ -72,7 +73,7 @@ jobs:
           if [[ $GITHUB_EVENT_NAME != pull_request ]] \
             || ! git cat-file -e "origin/${BASE_REF}^{commit}" 2>/dev/null \
             || git diff --name-only "origin/${BASE_REF}"...HEAD \
-              | grep -qE '^(Loam/|LoamMessages/|LoamTests/|LoamUITests/|Loam\.xcodeproj/|project\.yml$|scripts/check-localizations\.py$|\.github/workflows/ios\.yml$)'; then
+              | grep -qE '^(Loam/|LoamMessages/|LoamTests/|LoamUITests/|Loam\.xcodeproj/|project\.yml$|scripts/check-localizations\.py$|\.github/workflows/ios\.yml$|\.github/actions/start-simulator/)'; then
             echo app=true >> "$GITHUB_OUTPUT"
           else
             echo app=false >> "$GITHUB_OUTPUT"
@@ -88,7 +89,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files="$(git ls-tree HEAD -- Loam LoamMessages LoamTests LoamUITests Loam.xcodeproj project.yml scripts/check-localizations.py .github/workflows/ios.yml)"
+          files="$(git ls-tree HEAD -- Loam LoamMessages LoamTests LoamUITests Loam.xcodeproj project.yml scripts/check-localizations.py .github/workflows/ios.yml .github/actions/start-simulator)"
           hash="$(git hash-object --stdin <<< "$files")"
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           [[ $GITHUB_EVENT_NAME == push && ( $GITHUB_REF == refs/heads/main || $GITHUB_REF == refs/tags/rc/* ) ]] || exit 0
@@ -342,11 +343,13 @@ jobs:
         # Keep in step with SHARDS in the changes job.
         shard: ${{ fromJSON(needs.changes.outputs.shard_ids) }}
     steps:
-      - name: Start the simulator
+      # Only the actions: the tests come from the build.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+
+      - name: Create a simulator
         id: simulator
-        env:
-          SIMSLIM_VERSION: 0.19.2
-          SIMSLIM_SHA256: a9cc1429d03f6a26094ae8112bb4fc4b94c39e87ee6512729048f9ea95e11e06
         run: |
           python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
           import json, subprocess, sys
@@ -368,21 +371,11 @@ jobs:
           read -r DEVICE_TYPE RUNTIME < "$RUNNER_TEMP/device.txt"
           DEVICE_ID="$(xcrun simctl create "Loam CI ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$DEVICE_TYPE" "$RUNTIME")"
           echo "device_id=${DEVICE_ID}" >> "$GITHUB_OUTPUT"
-          # A stock simulator runs about 180 background services (Siri, Spotlight, News, iCloud sync), which take
-          # most of this Mac's 7 GB of memory. simslim turns them off before the first boot, and the test jobs take
-          # about half as long. A test that needs one of them (`simslim profiles` lists them) needs it kept on with
-          # --except. Only the release with this checksum runs; without it the tests use the stock simulator.
-          slim="$RUNNER_TEMP/simslim"
-          mkdir -p "$slim"
-          if curl --fail --silent --show-error --location --retry 3 --max-time 60 --output "$slim/simslim.tar.gz" \
-              "https://github.com/MobAI-App/simslim/releases/download/v$SIMSLIM_VERSION/simslim-v$SIMSLIM_VERSION-macos-arm64.tar.gz" \
-            && echo "$SIMSLIM_SHA256  $slim/simslim.tar.gz" | shasum -a 256 -c - \
-            && tar -C "$slim" -xzf "$slim/simslim.tar.gz"; then
-            "$slim/simslim" on "$DEVICE_ID" --no-boot || echo "::warning::simslim failed, so this simulator may run every service"
-          else
-            echo "::warning::simslim couldn't be downloaded, so the tests use the stock simulator"
-          fi
-          nohup xcrun simctl bootstatus "$DEVICE_ID" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+
+      - name: Start the simulator
+        uses: ./.github/actions/start-simulator
+        with:
+          device: ${{ steps.simulator.outputs.device_id }}
 
       # The newest attempt's build: re-running only failed test jobs keeps the earlier attempt's Build.
       - name: Download the build

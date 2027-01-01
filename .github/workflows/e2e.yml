@@ -28,6 +28,7 @@ on:
       - .github/workflows/e2e.yml
       - .github/actions/app-build/**
       - .github/actions/find-app-build/**
+      - .github/actions/start-simulator/**
 
 permissions:
   contents: read
@@ -155,13 +156,16 @@ jobs:
         with:
           path: .ci
           sparse-checkout: .github/actions
-      - name: Start the simulator
+      - name: Pick a simulator
         id: simulator
         run: |
           device_id="$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | test("SimRuntime.iOS")) | .key as $runtime | .value[] | select(.name | startswith("iPhone 17")) | {$runtime, udid}] | sort_by(.runtime) | last.udid // empty')"
           [[ -n $device_id ]] || { echo "No iPhone 17 simulator on this runner" >&2; exit 1; }
           echo "device_id=$device_id" >> "$GITHUB_OUTPUT"
-          nohup xcrun simctl bootstatus "$device_id" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+      - name: Start the simulator
+        uses: ./.ci/.github/actions/start-simulator
+        with:
+          device: ${{ steps.simulator.outputs.device_id }}
       - name: Get the app
         id: app
         uses: ./.ci/.github/actions/app-build
