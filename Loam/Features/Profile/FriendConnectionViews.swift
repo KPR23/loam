@@ -6,6 +6,7 @@ struct FriendsView: View {
     @EnvironmentObject private var connectionStore: ConnectionStore
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
+    @EnvironmentObject private var expenseStore: ExpenseStore
     @State private var showsAddFriend = false
     @State private var searchText = ""
     @State private var friendPendingRemoval: SplitPartnerOption?
@@ -155,11 +156,13 @@ struct FriendsView: View {
 
     private func remove(_ friend: SplitPartnerOption) {
         friendPendingRemoval = nil
+        let userId = authSession.userId
         Task {
             do {
                 try await connectionStore.remove(friend)
                 // The server settled or declined what was open between the two of you.
                 balanceStore.markStale()
+                if let userId { await expenseStore.refreshUnlessSwitched(userId: userId) }
             } catch { self.error = UserFacingError.message(for: error) }
         }
     }
