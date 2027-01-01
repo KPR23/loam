@@ -520,6 +520,21 @@ final class ActivityTests: LocalStorageTestCase {
     }
 
     @MainActor
+    func testABadgeCountFinishingAfterSignOutIsIgnored() async throws {
+        try await LocalActivityRepository().record(event(.edited, at: 100, expenseId: UUID()), audience: [TestUser.alice, TestUser.bob])
+        let store = ActivityStore()
+        await store.refresh(userId: TestUser.alice)
+        XCTAssertEqual(store.badgeCount, 1)
+
+        let count = Task { await store.refreshBadgeCount(userId: TestUser.alice) }
+        await Task.yield()
+        await store.refresh(userId: nil)
+        await count.value
+        XCTAssertTrue(store.events.isEmpty)
+        XCTAssertEqual(store.badgeCount, 0)
+    }
+
+    @MainActor
     func testOpeningActivityClearsTheBadgeButKeepsEventsUnread() async throws {
         let repository = LocalActivityRepository()
         try await repository.record(event(.edited, at: 100, expenseId: UUID()), audience: [TestUser.alice, TestUser.bob])
