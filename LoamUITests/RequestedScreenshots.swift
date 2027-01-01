@@ -341,6 +341,14 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             try test.capture("profile-settings-bottom")
             test.swipeBack()
         },
+        "plan-limits": { test in
+            test.openProfile()
+            test.openProfileRow("Plan limits")
+            XCTAssertTrue(test.app.staticTexts["Repeating expenses"].waitForExistence(timeout: 10), "The limits are missing")
+            test.settle(1)
+            try test.capture("plan-limits")
+            test.swipeBack()
+        },
         "friends": { test in
             test.openProfile()
             test.openProfileRow("Friends")
