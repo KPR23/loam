@@ -161,10 +161,26 @@ struct RepaymentOption: Identifiable, Hashable, Sendable {
 /// Balances leave it out until they accept.
 struct AwaitingBalance: Identifiable, Codable, Hashable, Sendable {
     let personId: UUID
+    /// Optional so copies saved by an older version still load.
+    private let serverName: String?
     let amountMinor: Int
     let currencyCode: String
     let expenseCount: Int
 
+    enum CodingKeys: String, CodingKey {
+        case personId, amountMinor, currencyCode, expenseCount
+        case serverName = "displayName"
+    }
+
+    init(personId: UUID, displayName: String? = nil, amountMinor: Int, currencyCode: String, expenseCount: Int) {
+        self.personId = personId
+        self.serverName = displayName
+        self.amountMinor = amountMinor
+        self.currencyCode = currencyCode
+        self.expenseCount = expenseCount
+    }
+
+    var displayName: String { serverName.map(ServerName.localized) ?? SplitPartnerOption.displayName(for: personId) }
     var id: String { "\(personId.uuidString)-\(currencyCode.uppercased())" }
     var money: Money { Money(amountMinor: amountMinor, currencyCode: currencyCode) }
 }
@@ -234,6 +250,20 @@ struct BalanceSnapshot: Codable, Hashable, Sendable {
 
     func awaiting(from personId: UUID) -> [AwaitingBalance] {
         awaiting.filter { $0.personId == personId }.sorted { $0.currencyCode < $1.currencyCode }
+    }
+
+    /// Who still has to accept something, however many currencies or expenses that is.
+    var awaitingPeople: Set<UUID> { Set(awaiting.map(\.personId)) }
+
+    /// People without an open balance: the viewer's friends, then anyone else who still has to accept a share,
+    /// such as a friend removed since. Together with `balances` this covers all of `awaitingPeople`.
+    func peopleWithoutBalance(friends: [SplitPartnerOption]) -> [SplitPartnerOption] {
+        let open = Set(balances.map(\.personId))
+        let others = awaitingPeople.subtracting(friends.map(\.userId)).compactMap { id in
+            awaiting.first { $0.personId == id }.map { SplitPartnerOption(userId: id, displayName: $0.displayName) }
+        }
+        .sorted { ($0.displayName, $0.userId.uuidString) < ($1.displayName, $1.userId.uuidString) }
+        return (friends + others).filter { !open.contains($0.userId) }
     }
 
     private func totals(where include: (PersonBalance) -> Bool, sign: Int) -> [Money] {

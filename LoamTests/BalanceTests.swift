@@ -298,6 +298,34 @@ final class BalanceSnapshotTests: XCTestCase {
         XCTAssertNotEqual(owing.id, PersonBalance(personId: TestUser.bob, displayName: "B", amountMinor: 1, currencyCode: "EUR").id)
     }
 
+    func testEveryoneWhoStillHasToAcceptIsListedEvenWhenTheyAreNotAFriend() throws {
+        let removed = UUID()
+        func awaiting(_ id: UUID, _ name: String, _ currency: String) -> AwaitingBalance {
+            AwaitingBalance(personId: id, displayName: name, amountMinor: 500, currencyCode: currency, expenseCount: 2)
+        }
+        let friends = [
+            SplitPartnerOption(userId: TestUser.alice, displayName: "Alice"),
+            SplitPartnerOption(userId: TestUser.bob, displayName: "Bob"),
+        ]
+        let snapshot = BalanceSnapshot(
+            balances: [balance(TestUser.bob, 1_000, "PLN"), balance(TestUser.carol, -1_000, "PLN")],
+            awaiting: [
+                awaiting(TestUser.bob, "Bob", "PLN"), awaiting(TestUser.carol, "Carol", "PLN"),
+                awaiting(removed, "Removed", "PLN"), awaiting(removed, "Removed", "EUR"),
+            ]
+        )
+        let withoutBalance = snapshot.peopleWithoutBalance(friends: friends)
+        XCTAssertEqual(withoutBalance.map(\.displayName), ["Alice", "Removed"], "One row per person, and none twice")
+        XCTAssertEqual(snapshot.awaitingPeople.count, 3, "People are counted, not currencies or expenses")
+        let listed = Set(snapshot.balances.map(\.personId)).union(withoutBalance.map(\.userId))
+        XCTAssertTrue(snapshot.awaitingPeople.isSubset(of: listed))
+
+        let saved = try JSONDecoder().decode(BalanceSnapshot.self, from: JSONEncoder().encode(snapshot))
+        XCTAssertEqual(saved, snapshot, "The name is kept for offline")
+        let older = Data(#"{"personId":"\#(removed.uuidString)","amountMinor":500,"currencyCode":"PLN","expenseCount":2}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(AwaitingBalance.self, from: older).amountMinor, 500)
+    }
+
     private let rateDay = AppPreferences.calendar.date(from: DateComponents(year: 2026, month: 10, day: 5))!
     private let rates = ExchangeRates(days: ["2026-10-05": ["PLN": 4.0, "USD": 1.25]], fetchedAt: ["2026-10": Date()])
 
