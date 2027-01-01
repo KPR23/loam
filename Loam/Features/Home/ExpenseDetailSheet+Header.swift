@@ -186,7 +186,7 @@ extension ExpenseDetailSheet {
                 if let convertedAmount, let exchangeRate {
                     InfoRow(
                         expense.isShared ? "Your share in \(defaultCurrency)" : "In \(defaultCurrency)",
-                        value: "≈ \(MoneyFormatter.string(from: convertedAmount))"
+                        value: ConvertedAmount.marked(MoneyFormatter.string(from: convertedAmount), isConverted: true)
                     )
                     InfoRow(expense.spentAt > Date() ? "Today’s rate" : "Rate that day", value: exchangeRate)
                 }
