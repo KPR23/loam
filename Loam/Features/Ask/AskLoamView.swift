@@ -44,8 +44,9 @@ struct AskLoamView: View {
             .navigationTitle(Text(verbatim: "Loam AI"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                ToolbarItem(placement: .topBarLeading) { newChatButton }
+                ToolbarItem(placement: .topBarTrailing) {
+                    SheetCloseButton { dismiss() }
                 }
             }
         }
@@ -53,6 +54,19 @@ struct AskLoamView: View {
         // The sheet's glass otherwise keeps the style it opened with when the Appearance setting changes.
         .preferredColorScheme(appearance.colorScheme)
         .onAppear { isFocused = true }
+    }
+
+    /// A new model drops the questions, what "and in November?" goes on from, and an answer still on its way.
+    private var newChatButton: some View {
+        Button {
+            LoamFeedback.tap()
+            model = AskLoamModel()
+        } label: {
+            Label("New chat", systemImage: "square.and.pencil")
+        }
+        .labelStyle(.iconOnly)
+        .tint(HomeTheme.text)
+        .disabled(model.messages.isEmpty)
     }
 
     private var arrival: AnyTransition {

@@ -14470,6 +14470,16 @@
         }
       }
     },
+    "New chat": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowy czat"
+          }
+        }
+      }
+    },
     "No expenses match “%@”.": {
       "localizations": {
         "pl": {
