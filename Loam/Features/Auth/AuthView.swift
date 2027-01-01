@@ -117,12 +117,6 @@ struct AuthView: View {
         }
 
         #if DEBUG
-        if SupabaseConfig.isConfigured {
-            Text("Connected to Supabase")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-
         if SupabaseConfig.allowsTestAccounts, !TestAccount.configured.isEmpty {
             VStack(spacing: 8) {
                 Text("Test accounts")

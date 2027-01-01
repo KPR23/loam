@@ -4190,16 +4190,6 @@
         }
       }
     },
-    "Connected to Supabase": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Połączono z Supabase"
-          }
-        }
-      }
-    },
     "Connecting allows shared expenses. It does not expose personal expenses or approve splits automatically.": {
       "localizations": {
         "pl": {
