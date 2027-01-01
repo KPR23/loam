@@ -3,7 +3,7 @@ name: End-to-end
 # One flow through the app against a real backend: two people split an expense, accept it and settle up
 # (LoamUITests/EndToEndTests). Like Screenshots, the backend is a fresh local Supabase on Linux, reached from
 # the macOS simulator through a temporary public tunnel. Free tunnels break now and then, so this is not a
-# required check.
+# required check. The app comes from the iOS workflow when that builds the same commit, and is built here otherwise.
 #
 # An rc tag runs it with the newest App Store version of the app against the rc's backend: production migrates
 # before Apple approves the update, so that is what people will be running.
@@ -26,6 +26,8 @@ on:
       - scripts/screenshots/seed-backend.sh
       - scripts/screenshots/e2e-seed.sql
       - .github/workflows/e2e.yml
+      - .github/actions/app-build/**
+      - .github/actions/find-app-build/**
 
 permissions:
   contents: read
@@ -47,10 +49,15 @@ jobs:
   plan:
     name: Plan
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     outputs:
       app: ${{ steps.app.outputs.ref }}
       run: ${{ steps.app.outputs.run }}
+      # The iOS run with the app's build, or empty to build it here.
+      build: ${{ steps.build.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,7 +74,15 @@ jobs:
             echo "::notice::$APP was released before the end-to-end flow existed, so it wasn't run against this backend"
             run=false
           fi
-          printf 'ref=%s\nrun=%s\n' "${APP:-$GITHUB_SHA}" "$run" >> "$GITHUB_OUTPUT"
+          commit=""
+          if [[ $run == true ]]; then commit="$(git rev-parse "${APP:-HEAD}^{commit}")"; fi
+          printf 'ref=%s\nrun=%s\ncommit=%s\n' "${APP:-$GITHUB_SHA}" "$run" "$commit" >> "$GITHUB_OUTPUT"
+      - id: build
+        if: steps.app.outputs.run == 'true'
+        uses: ./.github/actions/find-app-build
+        with:
+          commit: ${{ github.event.pull_request.head.sha || steps.app.outputs.commit }}
+          built: ${{ steps.app.outputs.commit }}
 
   backend:
     name: Backend
@@ -134,9 +149,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history, so every file's time can be set to its last commit (below).
-          fetch-depth: 0
           ref: ${{ needs.plan.outputs.app }}
+      # The workflow's own actions: an older release's checkout doesn't have them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: .ci
+          sparse-checkout: .github/actions
       - name: Start the simulator
         id: simulator
         run: |
@@ -144,74 +162,11 @@ jobs:
           [[ -n $device_id ]] || { echo "No iPhone 17 simulator on this runner" >&2; exit 1; }
           echo "device_id=$device_id" >> "$GITHUB_OUTPUT"
           nohup xcrun simctl bootstatus "$device_id" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
-      - name: Cache Swift packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Get the app
+        id: app
+        uses: ./.ci/.github/actions/app-build
         with:
-          path: .spm
-          key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-${{ runner.os }}-
-      - name: Show Xcode version
-        id: xcode
-        run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
-      # Build products from main's newest iOS run, so only the files that changed since then compile. Keep the
-      # path and key in step with ios.yml, which saves them. This workflow only reads them.
-      - name: Restore build products
-        id: derived-data
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/DerivedData
-          key: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-${{ github.run_id }}
-          restore-keys: ios-build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'project.yml') }}-
-      # Xcode rebuilds every file whose time changed, and a checkout changes them all. Each file gets its last
-      # commit's time, the one it had in main's run, and every file that differs from the commit the restored
-      # build was made from gets the current time, so it compiles again. ios.yml explains this in more detail.
-      - name: Prepare restored build products
-        if: steps.derived-data.outputs.cache-matched-key != ''
-        run: |
-          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
-          rm -f "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun
-          python3 - <<'PY'
-          import os, subprocess
-          pending = set(subprocess.check_output(["git", "ls-files", "-z"], text=True).split("\0")) - {""}
-          log = subprocess.Popen(["git", "log", "--format=@%ct", "--name-only", "--no-renames"], stdout=subprocess.PIPE, text=True)
-          stamp = None
-          for line in log.stdout:
-              line = line.rstrip("\n")
-              if line.startswith("@"):
-                  stamp = int(line[1:])
-              elif line in pending:
-                  pending.discard(line)
-                  if os.path.lexists(line) and not os.path.islink(line):
-                      os.utime(line, (stamp, stamp))
-                  if not pending:
-                      break
-          log.kill()
-          PY
-          cached="$(cat "$RUNNER_TEMP/DerivedData/loam-commit" 2>/dev/null || true)"
-          if [[ $cached =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$cached^{commit}" 2>/dev/null; then
-            echo "Restored build is from $cached"
-            git diff --name-only -z --no-renames "$cached" HEAD | while IFS= read -r -d '' path; do
-              if [[ -e $path && ! -L $path ]]; then touch "$path"; fi
-            done
-          else
-            echo "The restored build doesn't say which commit it's from, so every app file compiles again"
-            rm -rf "$RUNNER_TEMP/DerivedData/Build/Intermediates.noindex/Loam.build"
-          fi
-      - name: Build
-        run: |
-          xcodebuild build-for-testing \
-            -project Loam.xcodeproj \
-            -scheme Loam \
-            -destination "generic/platform=iOS Simulator" \
-            -only-testing:LoamUITests \
-            -clonedSourcePackagesDirPath .spm \
-            -skipPackagePluginValidation \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
-          grep -cE '^SwiftCompile normal' "$RUNNER_TEMP/build.log" | sed 's/^/Swift files compiled: /' || true
+          run: ${{ needs.plan.outputs.build }}
       - name: Wait for the backend
         id: backend
         env:
@@ -235,13 +190,14 @@ jobs:
           exit 1
       - name: Test
         env:
+          PRODUCTS: ${{ steps.app.outputs.products }}
           TEST_RUNNER_E2E_BACKEND_URL: ${{ steps.backend.outputs.url }}
           TEST_RUNNER_E2E_BACKEND_ANON_KEY: ${{ steps.backend.outputs.anon_key }}
         run: |
           xcrun simctl bootstatus "${{ steps.simulator.outputs.device_id }}" -b
           status=0
           xcodebuild test-without-building \
-            -xctestrun "$(ls "$RUNNER_TEMP"/DerivedData/Build/Products/*.xctestrun | head -1)" \
+            -xctestrun "$(ls "$PRODUCTS"/*.xctestrun | head -1)" \
             -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
             -only-testing:LoamUITests/EndToEndTests \
             -collect-test-diagnostics never \

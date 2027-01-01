@@ -10,7 +10,8 @@ on:
   push:
     tags: ["rc/*"]
   workflow_dispatch:
-  # Only to try a change to the QA run itself.
+  # Only to try a change to the QA run itself. The app-build actions are left out: End-to-end tries those, and
+  # every QA run uses up the Claude subscription.
   pull_request:
     branches: [main]
     paths:
@@ -34,8 +35,30 @@ env:
   SAMPLE_PHILIP_PASSWORD: screenshot-philip
 
 jobs:
+  # An rc's app is built by the iOS workflow. Without a build there, the test job builds it.
+  build:
+    name: Find the app build
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.build.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+      - id: build
+        uses: ./.github/actions/find-app-build
+        with:
+          commit: ${{ github.event.pull_request.head.sha || github.sha }}
+          built: ${{ github.sha }}
+
   backend:
     name: Backend
+    needs: build
     # A fork's code must not get a public tunnel.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -89,6 +112,7 @@ jobs:
 
   qa:
     name: Test the app
+    needs: build
     # A fork gets no secrets.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: macos-26
@@ -111,28 +135,11 @@ jobs:
           [[ -n $device_id ]] || { echo "No iPhone 17 simulator on this runner" >&2; exit 1; }
           echo "device_id=$device_id" >> "$GITHUB_OUTPUT"
           nohup xcrun simctl bootstatus "$device_id" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
-      - name: Cache Swift packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Get the app
+        id: build
+        uses: ./.github/actions/app-build
         with:
-          path: .spm
-          key: spm-${{ runner.os }}-${{ hashFiles('Loam.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
-          restore-keys: spm-${{ runner.os }}-
-      - name: Build
-        run: |
-          xcodebuild build \
-            -project Loam.xcodeproj \
-            -scheme Loam \
-            -configuration Debug \
-            -destination "generic/platform=iOS Simulator" \
-            -clonedSourcePackagesDirPath .spm \
-            -skipPackagePluginValidation \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
-            CODE_SIGNING_ALLOWED=NO \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            "LOAM_TEST_JULIA_USER_ID=$SAMPLE_JULIA_ID" "LOAM_TEST_JULIA_EMAIL=$SAMPLE_JULIA_EMAIL" "LOAM_TEST_JULIA_PASSWORD=$SAMPLE_JULIA_PASSWORD" \
-            "LOAM_TEST_PHILIP_USER_ID=$SAMPLE_PHILIP_ID" "LOAM_TEST_PHILIP_EMAIL=$SAMPLE_PHILIP_EMAIL" "LOAM_TEST_PHILIP_PASSWORD=$SAMPLE_PHILIP_PASSWORD" \
-            > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E 'error:' "$RUNNER_TEMP/build.log" | head -40; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          run: ${{ needs.build.outputs.run }}
       - name: Wait for the backend
         id: backend
         env:
@@ -159,17 +166,21 @@ jobs:
         id: app
         env:
           UDID: ${{ steps.simulator.outputs.device_id }}
+          PRODUCTS: ${{ steps.build.outputs.products }}
           URL: ${{ steps.backend.outputs.url }}
           ANON_KEY: ${{ steps.backend.outputs.anon_key }}
         run: |
-          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Loam.app"
+          app="$PRODUCTS/Debug-iphonesimulator/Loam.app"
           for pair in "SUPABASE_URL=$URL" "LOAM_TEST_SUPABASE_URL=$URL" "SUPABASE_ANON_KEY=$ANON_KEY"; do
             plutil -replace "${pair%%=*}" -string "${pair#*=}" "$app/Info.plist"
           done
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$app"
           echo "bundle=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" >> "$GITHUB_OUTPUT"
-          agent-device prepare ios-runner --platform ios --udid "$UDID" --timeout 600000
+          # On a Mac that hasn't compiled the app itself, xcodebuild can need longer than the 20 seconds agent-device
+          # gives it to find the simulator, so a failed start gets a second try.
+          prepare() { agent-device prepare ios-runner --platform ios --udid "$UDID" --timeout 600000; }
+          prepare || prepare || { tail -n 40 ~/.agent-device/sessions/*/runner.log; exit 1; }
       - name: Test the app
         timeout-minutes: 40
         env:

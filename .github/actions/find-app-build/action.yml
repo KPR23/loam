@@ -1,0 +1,73 @@
+name: Find the app build
+description: Waits for the iOS workflow to build a commit, and says which run holds the build.
+
+# Runs on Linux, so no Mac sits idle while another one builds the same app.
+inputs:
+  commit:
+    description: The commit the iOS run is for. For a pull request that is its head commit, not the merge.
+    required: true
+  built:
+    description: Take only a build of exactly this commit, such as a pull request's merge. Empty takes any build of the run.
+    required: false
+outputs:
+  run:
+    description: The iOS run that holds the build, or nothing when none does. The app-build action then builds the app itself.
+    value: ${{ steps.find.outputs.run }}
+  built:
+    description: The commit that build was made from. For a pull request that is its merge with the base.
+    value: ${{ steps.find.outputs.built }}
+
+runs:
+  using: composite
+  steps:
+    - name: Find the app build
+      id: find
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        COMMIT: ${{ inputs.commit }}
+        WANTED: ${{ inputs.built }}
+      run: |
+        api="repos/$GITHUB_REPOSITORY/actions"
+        declare -A ruled_out=()
+        failed=""
+        waiting=false
+        SECONDS=0
+        # A failed API call is just another wait.
+        while (( SECONDS < 2400 )); do
+          waiting=false
+          # A fork's run never counts: its build is somebody else's code. Nor does a pull request's run when the
+          # commit itself is wanted: it builds the merge.
+          runs="$(gh api "$api/workflows/ios.yml/runs?head_sha=$COMMIT&per_page=30" \
+            --jq '.workflow_runs[] | select(.head_repository.id == .repository.id and (.event != "pull_request" or env.WANTED != env.COMMIT))
+              | "\(.id) \(.status)"')" || { sleep 20; continue; }
+          while read -r id status; do
+            [[ -n $id && -z ${ruled_out[$id]:-} ]] || continue
+            # How the job ended, then its compile step: a lost download isn't an app that doesn't build.
+            job="$(gh api "$api/runs/$id/jobs?per_page=100" --jq '[.jobs[] | select(.name == "Build")][0]
+              | "\(.conclusion // "")|\([.steps[]? | select(.name == "Build")][0].conclusion // "")"')" \
+              || { waiting=true; continue; }
+            IFS='|' read -r build compiled <<< "$job"
+            if [[ -z $build && $status != completed ]]; then waiting=true; continue; fi
+            # The commit that was built, when the run still holds both it and the build.
+            built="$(gh api "$api/runs/$id/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.expired | not) | .name] | select(any(startswith("test-products-")))
+                | map(select(startswith("built-commit-")) | ltrimstr("built-commit-"))[0] // ""')" \
+              || { waiting=true; continue; }
+            if [[ -n $built && $built == "${WANTED:-$built}" ]]; then
+              echo "iOS run $id has the build of $built"
+              printf 'run=%s\nbuilt=%s\n' "$id" "$built" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            ruled_out[$id]=1
+            if [[ $compiled == failure ]]; then failed="$id"; fi
+          done <<< "$runs"
+          # The iOS run of the same push can show up a little later than this one.
+          if [[ $waiting == false ]] && (( SECONDS >= 60 )); then break; fi
+          sleep 20
+        done
+        if [[ $waiting == false && -n $failed ]]; then
+          echo "::error::The app doesn't build at this commit: https://github.com/$GITHUB_REPOSITORY/actions/runs/$failed"
+          exit 1
+        fi
+        echo "No iOS run has a build of $COMMIT, so the app gets built here"
