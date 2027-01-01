@@ -564,6 +564,40 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             try test.capture("expense-items-details")
             test.closeSheet(titled: ["Details"])
         },
+        "details-after-edit": { test in
+            var results: [String] = []
+            for round in 0..<5 {
+                let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Sunday barbecue")).firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 5))
+                if round % 2 == 0 {
+                    for _ in 0..<4 {
+                        let start = test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                        let end = test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+                        test.settle(1)
+                    }
+                }
+                row.tap()
+                test.settle(1.5)
+                test.chooseExpenseAction(["Edit"])
+                test.app.swipeUp()
+                test.settle(1)
+                try test.capture("round-\(round)")
+                test.closeSheet(titled: ["Edit expense"])
+                let details = test.app.navigationBars["Details"]
+                // Checking first would give the sheet more time than the failing flow had.
+                if round >= 4 { results.append("\(round) closed=\(details.exists)") }
+                test.app.swipeUp()
+                test.settle(1)
+                let afterSwipe = details.exists
+                try test.capture("after-\(round)")
+                let isBack = details.exists
+                results.append("\(round): swipe=\(afterSwipe) flip=\(isBack)")
+                if isBack { test.closeSheet(titled: ["Details"]) }
+                test.settle(1)
+            }
+            XCTFail("RESULTS " + results.joined(separator: " | "))
+        },
         // A new expense split by items: before the first one, the sheet that adds it, and the list.
         "expense-items-new": { test in
             test.app.buttons["Add expense"].firstMatch.tap()
