@@ -1,0 +1,113 @@
+name: Run iOS tests
+description: Boots a simulator and runs the given tests from a build made for testing. Used by ios.yml.
+
+inputs:
+  only:
+    description: The -only-testing arguments to pass to xcodebuild.
+    required: true
+  shard:
+    description: Names the result bundle's upload.
+    required: true
+  download:
+    description: "true on a test Mac, which first downloads the build that the Build job shared."
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Create a simulator
+      id: simulator
+      shell: bash
+      run: |
+        python3 - > "$RUNNER_TEMP/device.txt" <<'PY'
+        import json, subprocess, sys
+        data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"], text=True))
+        runtimes = sorted(r for r in data["devices"] if "SimRuntime.iOS" in r)
+        for name in ["iPhone 17", "iPhone 16", "iPhone 16e", "iPhone 17 Pro"]:
+            for runtime in reversed(runtimes):
+                for device in data["devices"][runtime]:
+                    if device.get("isAvailable") and device["name"] == name:
+                        print(device["deviceTypeIdentifier"], runtime)
+                        sys.exit(0)
+        for runtime in reversed(runtimes):
+            for device in data["devices"][runtime]:
+                if device.get("isAvailable") and "iPhone" in device["name"]:
+                    print(device["deviceTypeIdentifier"], runtime)
+                    sys.exit(0)
+        sys.exit("No suitable iPhone simulator found on runner")
+        PY
+        read -r DEVICE_TYPE RUNTIME < "$RUNNER_TEMP/device.txt"
+        DEVICE_ID="$(xcrun simctl create "Loam CI ${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$DEVICE_TYPE" "$RUNTIME")"
+        echo "device_id=${DEVICE_ID}" >> "$GITHUB_OUTPUT"
+
+    - name: Start the simulator
+      uses: ./.github/actions/start-simulator
+      with:
+        device: ${{ steps.simulator.outputs.device_id }}
+
+    # The newest attempt's build: re-running only failed test jobs keeps the earlier attempt's Build.
+    - name: Download the build
+      if: inputs.download == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/products"
+        mkdir -p "$dir"
+        # The runners' calls to GitHub sometimes time out, so each one gets three tries.
+        retry() { "$@" || { sleep 10; "$@"; } || { sleep 30; "$@"; }; }
+        lookup() {
+          name="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '[.artifacts[] | select((.name | startswith("test-products-")) and (.expired | not)) | .name] | sort_by(ltrimstr("test-products-") | tonumber) | last // ""')"
+        }
+        retry lookup
+        [[ -n $name ]] || { echo "The build has expired; re-run all jobs" >&2; exit 1; }
+        # A download cut off part way leaves files that the next try would refuse to overwrite.
+        download() { rm -rf "$dir" && gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$name" --dir "$dir"; }
+        retry download
+        tar -C "$dir" -xf "$dir/products.tar"
+        ls "$dir"/Products/*.xctestrun
+
+    - name: Wait for the simulator
+      # Launching tests into a half-booted simulator fails with "server died".
+      shell: bash
+      run: |
+        xcrun simctl bootstatus "${{ steps.simulator.outputs.device_id }}"
+        xcrun simctl list devices | grep "${{ steps.simulator.outputs.device_id }}"
+
+    - name: Test
+      # A failed test launch otherwise waits 10 minutes for simulator diagnostics.
+      # The .xctestrun file skips loading the project and resolving the packages.
+      # Failing tests are re-run up to twice. A test that passed only on a retry still failed
+      # once, so `retried` makes the result bundle upload for that flake too.
+      id: test
+      env:
+        ONLY: ${{ inputs.only }}
+        PRODUCTS: ${{ inputs.download == 'true' && format('{0}/products/Products', runner.temp) || format('{0}/DerivedData/Build/Products', runner.temp) }}
+      shell: bash
+      run: |
+        set -o pipefail
+        read -ra only <<< "$ONLY"
+        xcodebuild test-without-building \
+          -xctestrun "$(ls "$PRODUCTS"/*.xctestrun | head -1)" \
+          -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}" \
+          "${only[@]}" \
+          -collect-test-diagnostics never \
+          -retry-tests-on-failure \
+          -test-iterations 3 \
+          -resultBundlePath "$RUNNER_TEMP/Loam.xcresult" \
+          | tee "$RUNNER_TEMP/test.log"
+        if grep -qE "^Test Case '.*' failed" "$RUNNER_TEMP/test.log"; then
+          echo "retried=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    # Diagnostics are off, so the result bundle is what shows why a CI-only failure happened.
+    - name: Upload test results
+      if: failure() || steps.test.outputs.retried == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: test-results-${{ inputs.shard }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/Loam.xcresult
+        retention-days: 7
+        if-no-files-found: ignore

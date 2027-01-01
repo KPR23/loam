@@ -32,4 +32,6 @@ runs:
         else
           echo "::warning::simslim couldn't be downloaded, so the simulator runs every service"
         fi
-        nohup xcrun simctl bootstatus "$DEVICE" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+        # Returns while the device is still booting. A `bootstatus -b` in the background would still be about to
+        # boot it when the next step does the same, which fails with "Unable to boot device in current state: Booted".
+        xcrun simctl boot "$DEVICE"
