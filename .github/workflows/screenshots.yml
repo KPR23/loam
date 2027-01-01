@@ -309,7 +309,8 @@ jobs:
           sparse-checkout: .github/actions
 
       # Booting takes minutes, so it starts first and runs in the background.
-      - name: Start the simulator
+      - name: Pick a simulator
+        id: device
         env:
           DEVICE_KIND: ${{ needs.gate.outputs.device }}
         run: |
@@ -329,7 +330,12 @@ jobs:
                           sys.exit(0)
           sys.exit("No suitable simulator found on runner")
           PY
-          nohup xcrun simctl bootstatus "$(cat "$RUNNER_TEMP/device.txt")" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
+          echo "udid=$(cat "$RUNNER_TEMP/device.txt")" >> "$GITHUB_OUTPUT"
+
+      - name: Start the simulator
+        uses: ./.ci/.github/actions/start-simulator
+        with:
+          device: ${{ steps.device.outputs.udid }}
 
       - name: Get the app
         id: app

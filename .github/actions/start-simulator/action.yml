@@ -1,0 +1,35 @@
+name: Start the simulator
+description: Boots a simulator in the background without the services the tests don't need.
+
+# Wait for the boot with `xcrun simctl bootstatus <udid> -b` before using it.
+inputs:
+  device:
+    description: The simulator's UDID. It has to be shut down.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # A stock simulator runs about 180 background services (Siri, Spotlight, News, iCloud sync). They take most of
+    # the Mac's 7 GB of memory and are busiest in the first minutes after the boot, which is when the tests run.
+    # simslim turns them off before the boot, and the iOS test jobs take about half as long. A test that needs one
+    # of them (`simslim profiles` lists them) needs it kept on with --except. Only the release with this checksum
+    # runs; without it the simulator starts as it is.
+    - name: Start the simulator
+      shell: bash
+      env:
+        DEVICE: ${{ inputs.device }}
+        SIMSLIM_VERSION: 0.19.2
+        SIMSLIM_SHA256: a9cc1429d03f6a26094ae8112bb4fc4b94c39e87ee6512729048f9ea95e11e06
+      run: |
+        slim="$RUNNER_TEMP/simslim"
+        mkdir -p "$slim"
+        if curl --fail --silent --show-error --location --retry 3 --max-time 60 --output "$slim/simslim.tar.gz" \
+            "https://github.com/MobAI-App/simslim/releases/download/v$SIMSLIM_VERSION/simslim-v$SIMSLIM_VERSION-macos-arm64.tar.gz" \
+          && echo "$SIMSLIM_SHA256  $slim/simslim.tar.gz" | shasum -a 256 -c - \
+          && tar -C "$slim" -xzf "$slim/simslim.tar.gz"; then
+          "$slim/simslim" on "$DEVICE" --no-boot || echo "::warning::simslim failed, so this simulator may run every service"
+        else
+          echo "::warning::simslim couldn't be downloaded, so the simulator runs every service"
+        fi
+        nohup xcrun simctl bootstatus "$DEVICE" -b > "$RUNNER_TEMP/boot.log" 2>&1 &
