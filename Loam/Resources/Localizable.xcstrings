@@ -14874,16 +14874,6 @@
         }
       }
     },
-    "Converted": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Po przeliczeniu"
-          }
-        }
-      }
-    },
     "about %@": {
       "localizations": {
         "pl": {
