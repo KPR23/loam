@@ -5,7 +5,7 @@ private enum AddExpenseStep {
     case details
 }
 
-struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older than the limit.
+struct AddExpenseView: View {
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var connectionStore: ConnectionStore
@@ -21,37 +21,16 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
     private var isTab: Bool { onClose != nil }
 
     @State private var step: AddExpenseStep = .amount
-    @State private var amountText = ""
-    /// Nil until picked, so a new expense follows the default currency and an edit keeps its own.
-    @State private var pickedCurrency: String?
-    @State private var category: SpendCategory = .builtIn(.groceries)
-    @State private var title = ""
-    @State private var merchant = ""
-    @State private var note = ""
-    @State private var location: ExpenseLocation?
-    @State private var spentAt = Date()
-    @State private var repeatSchedule = RepeatSchedule()
-    /// Who is in the expense, who paid, its items and who has what.
-    @State private var split = ItemSplitDraft()
-    /// Items are part of a split, so an expense that is only mine lists them only when it was saved with some,
-    /// or when they have to be fixed before saving. Once listed they stay, so fixing one doesn't hide them.
-    @State private var showsSoloItems = false
+    @State private var form: ExpenseForm
     /// Set after a receipt scan or picking people, to bring what comes next into view once the details are showing.
     @State private var scrollTarget: String?
     private static let splitScrollId = "expense-split"
-    @State private var hasScannedReceipt = false
     @State private var editedItem: ItemEditorTarget?
     @State private var isScanning = false
     @State private var scanTask: Task<Void, Never>?
-    /// The date the form opened with: a scan may replace it only while it is still this one.
-    @State private var openedDate = Date()
     @State private var isSaving = false
     @State private var errorMessage: String?
-    @State private var scanNote: String?
     @State private var showsPaywall = false
-    /// The people page's own paywall, which presents from that page rather than the form under it.
-    @State private var showsSplitPaywall = false
-    @State private var showsAddFriend = false
     /// Drives the amount's entrance each time the Add tab is shown. A sheet brings its own motion, so it starts shown.
     @State private var isShown: Bool
     /// A tab has no dismiss animation of its own, so a saved expense gets a short checkmark before the tab closes.
@@ -59,14 +38,7 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
     @FocusState private var amountFocused: Bool
 
     private var isEditing: Bool { existingExpense != nil }
-    private var isSplit: Bool { split.isSplit }
-    private var currencyCode: String { pickedCurrency ?? existingExpense?.currency ?? AppPreferences.defaultCurrencyCode }
-    private var currencySelection: Binding<String> {
-        Binding(
-            get: { currencyCode },
-            set: { pickedCurrency = $0 }
-        )
-    }
+    private var isSplit: Bool { form.split.isSplit }
 
     /// `partner` starts a new expense already split with them.
     init(
@@ -77,37 +49,13 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
         self.existingExpense = existingExpense
         self.onClose = onClose
         _isShown = State(initialValue: onClose == nil)
-        let now = Date()
-        _spentAt = State(initialValue: now)
-        _openedDate = State(initialValue: now)
-        guard let expense = existingExpense else {
-            // New expenses start on a category the member can see; only edits keep a removed one.
-            let options = CustomCategoryStore.shared.pickerOptions(isPro: CategoryCustomizer.shared.isActive)
-            if !options.contains(.builtIn(.groceries)), let first = options.first {
-                _category = State(initialValue: first)
-            }
-            if let partner {
-                var draft = ItemSplitDraft()
-                draft.partnerIds = [partner.userId]
-                _split = State(initialValue: draft)
-            }
-            return
+        if let existingExpense {
+            _form = State(initialValue: ExpenseForm(editing: existingExpense))
+            // Editing is one form with the amount and category included, so there is no amount step.
+            _step = State(initialValue: .details)
+        } else {
+            _form = State(initialValue: ExpenseForm(partner: partner))
         }
-
-        // Editing is one form with the amount and category included, so there is no amount step.
-        _step = State(initialValue: .details)
-
-        _amountText = State(
-            initialValue: MoneyFormatter.editableAmount(from: expense.money)
-        )
-        _category = State(initialValue: expense.spendCategory)
-        _title = State(initialValue: expense.title ?? "")
-        _merchant = State(initialValue: expense.merchant ?? "")
-        _note = State(initialValue: expense.note ?? "")
-        _location = State(initialValue: expense.location)
-        _spentAt = State(initialValue: expense.spentAt)
-        _split = State(initialValue: ItemSplitDraft(expense: expense, myUserId: expense.createdBy))
-        _showsSoloItems = State(initialValue: !expense.items.isEmpty)
     }
 
     var body: some View {
@@ -156,67 +104,15 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
     }
 
     private var navigationTitle: String {
-        switch step {
-        case .amount:
-            return isEditing ? String(localized: "Edit expense") : String(localized: "Add expense")
-        case .details:
-            return isEditing ? String(localized: "Edit expense") : String(localized: "Details")
-        }
+        if isEditing { return String(localized: "Edit expense") }
+        return step == .amount ? String(localized: "Add expense") : String(localized: "Details")
     }
-
-    // MARK: - Amount step
 
     private var amountStep: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-
-            amountDisplay
-
-            Spacer(minLength: 0)
-
-            VStack(spacing: 10) {
-                ExpenseCategoryPicker(category: $category, style: .chip)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(spacing: 10) {
-                    if !isEditing {
-                        Button {
-                            amountFocused = false
-                            Task { await save() }
-                        } label: {
-                            Label("Add now", systemImage: "checkmark")
-                        }
-                        .buttonStyle(.loamSecondary)
-                        .accessibilityHint("Saves this expense without opening details")
-                    }
-
-                    Button {
-                        LoamFeedback.tap()
-                        step = .details
-                        amountFocused = false
-                    } label: {
-                        Label("Next", systemImage: "arrow.right")
-                    }
-                    .buttonStyle(.loamPrimary)
-                    .accessibilityLabel("Add details")
-                }
-                .disabled(!canContinue || isScanning)
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-        }
-        // On wide windows the amount and its buttons stay together in a centred column.
-        .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
-        .frame(maxHeight: .infinity)
-        .background(HomeTheme.background.ignoresSafeArea())
-    }
-
-    private var amountDisplay: some View {
-        AmountEntryField(text: $amountText, currencyCode: currencyCode, currencySelection: currencySelection, focus: $amountFocused)
-            .scaleEffect(isShown ? 1 : 0.9)
-            .opacity(isShown ? 1 : 0)
-            .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: isShown)
+        ExpenseAmountStep(
+            form: $form, isShown: isShown, isScanning: isScanning, focus: $amountFocused,
+            onAddNow: { Task { await save() } }, onNext: { step = .details }
+        )
     }
 
     /// Covers the form while the keyboard drops, then the tab hands over to Expenses.
@@ -259,39 +155,39 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
             Section {
                 FieldTileStack(endsGroup: !canShowSplitRow) {
                     // Without a title the expense is named after its merchant, so the prompt shows that name.
-                    FloatingLabelField(title: "Title", text: $title, prompt: ExpenseName.trimmed(merchant))
+                    FloatingLabelField(title: "Title", text: $form.title, prompt: ExpenseName.trimmed(form.merchant))
                         .textInputAutocapitalization(.sentences)
 
-                    FloatingLabelField(title: "Merchant", text: $merchant)
+                    FloatingLabelField(title: "Merchant", text: $form.merchant)
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
 
                     // A scan skips the amount step, and a receipt from abroad says its total but not its currency.
-                    if isEditing || hasScannedReceipt {
+                    if isEditing || form.hasScannedReceipt {
                         FieldTilePair {
-                            FloatingLabelField(title: "Amount", text: $amountText.sanitizingAmountInput)
+                            FloatingLabelField(title: "Amount", text: $form.amountText.sanitizingAmountInput)
                                 .keyboardType(.decimalPad)
                                 .monospacedDigit()
                                 .selectsAllOnFocus()
-                            MenuFieldTile(title: "Currency", value: currencyCode) {
-                                CurrencyOptions(currencyCode: currencySelection)
+                            MenuFieldTile(title: "Currency", value: form.currencyCode) {
+                                CurrencyOptions(currencyCode: $form.currencyCode)
                             }
                         }
                     }
 
                     if isEditing {
-                        DateFieldTile(title: "Date", date: $spentAt)
-                        ExpenseCategoryPicker(category: $category, style: .field)
+                        DateFieldTile(title: "Date", date: $form.spentAt)
+                        ExpenseCategoryPicker(category: $form.category, style: .field)
                     } else {
                         FieldTilePair {
-                            DateFieldTile(title: "Date", date: $spentAt)
-                            RepeatFieldTile(schedule: $repeatSchedule, isPro: subscriptions.isPro) { showsPaywall = true }
+                            DateFieldTile(title: "Date", date: $form.spentAt)
+                            RepeatFieldTile(schedule: $form.repeatSchedule, isPro: subscriptions.isPro) { showsPaywall = true }
                         }
-                        if repeatSchedule.isRepeating {
+                        if form.repeatSchedule.isRepeating {
                             VStack(spacing: FieldTileMetrics.spacing) {
-                                RepeatOptionFields(schedule: $repeatSchedule, startDate: spentAt)
+                                RepeatOptionFields(schedule: $form.repeatSchedule, startDate: form.spentAt)
                             }
-                            .fieldNote(Text(repeatFooterText))
+                            .fieldNote(Text(form.repeatNote))
                         }
                     }
 
@@ -303,7 +199,14 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
                 if canShowSplitRow {
                     Section {
                         NavigationLink {
-                            peoplePage(userId: userId)
+                            ExpensePeoplePage(
+                                userId: userId,
+                                partners: splitPartners,
+                                keptPartnerIds: Set(existingExpense?.shares.map(\.userId) ?? []).subtracting([userId]),
+                                selectedPartnerIds: $form.split.partnerIds,
+                                onNext: { scrollTarget = Self.splitScrollId }
+                            )
+                            .disabled(isSaving)
                         } label: {
                             ListRow("People", symbol: splitRowSystemImage, value: splitSummaryText)
                         }
@@ -312,38 +215,38 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
                     } header: {
                         Text("split-noun", comment: "Section title for how an expense is divided; a noun, unlike the Split button")
                     } footer: {
-                        if !isSplit, !showsSoloItems, !split.items.isEmpty {
+                        if !isSplit, !form.showsSoloItems, !form.split.items.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("Your items are kept. Add people to split them.")
-                                if let scanNote { Text(verbatim: scanNote) }
+                                if let scanNote = form.scanNote { Text(verbatim: scanNote) }
                             }
                         }
                     }
 
                     if isSplit {
-                        Section { PaidByRow(draft: $split, myUserId: userId, partners: splitPartners) }
+                        Section { PaidByRow(draft: $form.split, myUserId: userId, partners: splitPartners) }
                     }
                 }
 
                 ExpenseItemsSection(
-                    totalMinor: parsedMoney?.amountMinor ?? 0,
-                    currencyCode: currencyCode,
+                    totalMinor: form.amountMinor,
+                    currencyCode: form.currencyCode,
                     myUserId: userId,
                     participants: itemParticipants,
-                    draft: $split,
+                    draft: $form.split,
                     editedItem: $editedItem,
                     onScanned: applyScan,
                     onScanFailure: { errorMessage = $0 },
                     isScanning: $isScanning,
                     scanTask: $scanTask,
-                    scanNote: scanNote,
-                    showsItemsWithoutPeople: showsSoloItems
+                    scanNote: form.scanNote,
+                    showsItemsWithoutPeople: form.showsSoloItems
                 )
             }
 
             if FeatureFlags.places {
                 Section {
-                    ExpenseLocationPicker(location: $location)
+                    ExpenseLocationPicker(location: $form.location)
                         .formCardRow()
                 } header: {
                     // Only the gap: the row says what it is.
@@ -353,11 +256,8 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
                 }
             }
         }
-        .onChange(of: spentAt) { _, newValue in
-            if let endDate = repeatSchedule.endDate, endDate < newValue { repeatSchedule.endDate = newValue }
-        }
-        .onChange(of: split.soloItemsNeedFixing(totalMinor: parsedMoney?.amountMinor ?? 0), initial: true) { _, needsFixing in
-            if needsFixing { showsSoloItems = true }
+        .onChange(of: form.split.soloItemsNeedFixing(totalMinor: form.amountMinor), initial: true) { _, needsFixing in
+            if needsFixing { form.showsSoloItems = true }
         }
         // The first tiles have no section header, so the form's own top margin would leave a gap.
         .contentMargins(.top, 8, for: .scrollContent)
@@ -369,9 +269,9 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
         .proPaywall(isPresented: $showsPaywall, source: "add_expense")
         .itemEditor(
             $editedItem,
-            draft: $split,
-            totalMinor: parsedMoney?.amountMinor ?? 0,
-            currencyCode: currencyCode,
+            draft: $form.split,
+            totalMinor: form.amountMinor,
+            currencyCode: form.currencyCode,
             participants: itemParticipants
         )
         .onAppear {
@@ -380,7 +280,7 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
             if !isEditing,
                isSplit,
                !SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured) {
-                split.partnerIds = []
+                form.split.partnerIds = []
             }
         }
     }
@@ -388,8 +288,8 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
     /// An existing note stays editable after Pro lapses.
     @ViewBuilder
     private var noteField: some View {
-        if subscriptions.isPro || !note.isEmpty {
-            FloatingLabelField(title: "Note", label: "Note (optional)", text: $note, axis: .vertical)
+        if subscriptions.isPro || !form.note.isEmpty {
+            FloatingLabelField(title: "Note", label: "Note (optional)", text: $form.note, axis: .vertical)
                 .lineLimit(1...3)
         } else {
             ProFieldTile(title: "Note") { showsPaywall = true }
@@ -405,7 +305,7 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
                     .tint(HomeTheme.text)
             }
 
-            if !isEditing, authSession.userId != nil {
+            if authSession.userId != nil {
                 ToolbarItem(placement: .primaryAction) {
                     ReceiptScanMenu(onScanned: applyScan, onFailure: { errorMessage = $0 }, isReading: $isScanning, task: $scanTask) {
                         Label("Scan receipt", systemImage: "doc.text.viewfinder")
@@ -440,7 +340,7 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
                     SavingActionLabel(title: "Save", isSaving: isSaving)
                 }
                 .fontWeight(.semibold)
-                .disabled(isSaving || isScanning || (isEditing && !canContinue))
+                .disabled(isSaving || isScanning || (isEditing && form.amountMinor <= 0))
             }
         }
     }
@@ -478,16 +378,7 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
 
     private var itemParticipants: [ItemParticipant] {
         guard let userId = authSession.userId else { return [] }
-        return ItemParticipant.list(split.participants(myUserId: userId), myUserId: userId, partners: splitPartners)
-    }
-
-    private var recentSplitPartners: [SplitPartnerOption] {
-        guard let userId = authSession.userId else { return [] }
-        return SplitPartnerOption.recent(
-            available: splitPartners,
-            myUserId: userId,
-            seedingFrom: expenseStore.expenses
-        )
+        return ItemParticipant.list(form.split.participants(myUserId: userId), myUserId: userId, partners: splitPartners)
     }
 
     private var canShowSplitRow: Bool {
@@ -496,7 +387,7 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
 
     private var splitSummaryText: String {
         // Counts everyone on the expense, including people who are no longer friends.
-        let partnerIds = split.partnerIds
+        let partnerIds = form.split.partnerIds
         guard !partnerIds.isEmpty else { return String(localized: "Not split") }
         if partnerIds.count == 1, let partnerId = partnerIds.first {
             return String(localized: "With \(SplitPartnerOption.displayName(for: partnerId))")
@@ -506,54 +397,21 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
     }
 
     private var splitRowSystemImage: String {
-        if let userId = authSession.userId, let paidByUserId = split.paidBy, paidByUserId != userId {
+        if let userId = authSession.userId, let paidByUserId = form.split.paidBy, paidByUserId != userId {
             return "arrow.trianglehead.pull"
         }
         return "arrow.trianglehead.branch"
     }
 
-    private var parsedMoney: Money? {
-        Money(majorString: amountText, currencyCode: currencyCode)
-    }
-
     /// Fills the form from a scanned receipt and opens the items, ready to be given out.
     private func applyScan(_ receipt: ParsedReceipt) {
-        // App Store builds carry no stamp and never say who read a receipt.
-        if BuildStamp.current != nil { scanNote = receipt.readBy }
-        let typed = parsedMoney?.amountMinor ?? 0
-        let kept = split.items.reduce(0) { $0 + $1.amountMinor }
-        let omitted = split.addScannedItems(receipt)
-        let items = split.items.reduce(0) { $0 + $1.amountMinor }
-        // What the member typed stays. Otherwise the amount is the receipt's total, on top of items
-        // already there. It is never less than the items, even when the total was misread: the
-        // form couldn't be saved.
-        let total = max(typed > 0 ? typed : receipt.totalMinor.map { $0 + kept } ?? 0, items)
-        if total > 0 {
-            amountText = MoneyFormatter.editableAmount(from: Money(amountMinor: total, currencyCode: currencyCode))
-        }
-        if ExpenseName.trimmed(merchant) == nil, let name = receipt.merchant { merchant = name }
-        if !isEditing, spentAt == openedDate, let date = receipt.spendDate(calendar: AppPreferences.calendar) { spentAt = date }
+        let omitted = form.fill(from: receipt)
         if omitted > 0 {
             errorMessage = String(localized: "An expense can have at most 100 items. Left out from the receipt: \(omitted)")
         }
         amountFocused = false
-        hasScannedReceipt = true
         step = .details
         scrollTarget = ExpenseItemsSection.scrollId
-    }
-
-    private var canContinue: Bool {
-        (parsedMoney?.amountMinor ?? 0) > 0
-    }
-
-    private var repeatFooterText: String {
-        let schedule = (repeatSchedule.description ?? "").lowercased()
-        var text = String(localized: "Creates a recurring expense like a subscription. Repeats \(schedule), starting from the date above.")
-        if let endDate = repeatSchedule.endDate {
-            let end = endDate.formattedInAppTimeZone(.init(date: .abbreviated, time: .omitted))
-            text += " " + String(localized: "Ends on \(end).")
-        }
-        return text
     }
 
     private func focusAmountField() async {
@@ -563,50 +421,13 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
         amountFocused = true
     }
 
-    /// Searching for people and adding friends, one step in from the form.
-    private func peoplePage(userId: UUID) -> some View {
-        Form {
-            SplitPeopleSections(
-                myUserId: userId,
-                availablePartners: splitPartners,
-                recentPartners: recentSplitPartners,
-                keptPartnerIds: Set(existingExpense?.shares.map(\.userId) ?? []).subtracting([userId]),
-                selectedPartnerUserIds: $split.partnerIds,
-                showsPaywall: $showsSplitPaywall,
-                showsAddFriend: $showsAddFriend
-            )
-        }
-        .listSectionSpacing(FieldTileMetrics.spacing)
-        .contentMargins(.top, 8, for: .scrollContent)
-        .scrollContentBackground(.hidden)
-        .readableContentWidth(AdaptiveLayout.formColumnWidth)
-        .background(HomeTheme.background.ignoresSafeArea())
-        .navigationTitle("People")
-        .navigationBarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if isSplit {
-                SplitNextButton { scrollTarget = Self.splitScrollId }
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        // It would cover a checkbox; scrolling the list hides the keyboard too.
-        .hidesFloatingKeyboardButton()
-        .splitPeopleSheets(
-            selectedPartnerUserIds: $split.partnerIds,
-            showsPaywall: $showsSplitPaywall,
-            showsAddFriend: $showsAddFriend
-        )
-        .disabled(isSaving)
-        .task { await connectionStore.refresh(userId: userId) }
-    }
-
     private func save() async {
         guard !isSaving, !isScanning else { return }
         guard let userId = authSession.userId else {
             errorMessage = ExpenseRepositoryError.notSignedIn.localizedDescription
             return
         }
-        guard let money = parsedMoney, money.amountMinor > 0 else {
+        guard let money = form.money, money.amountMinor > 0 else {
             errorMessage = String(localized: "Enter a valid amount.")
             if !isEditing {
                 step = .amount
@@ -618,23 +439,20 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
         isSaving = true
         defer { isSaving = false }
 
-        if let validationError = split.validationError(totalMinor: money.amountMinor, myUserId: authSession.userId) {
+        if let validationError = form.split.validationError(totalMinor: money.amountMinor, myUserId: authSession.userId) {
             errorMessage = validationError
             return
         }
 
+        let draft = form.draft(money: money, userId: userId)
         do {
             if let existingExpense {
-                try await saveEdit(
-                    expense: existingExpense,
-                    money: money,
-                    userId: userId
-                )
+                try await expenseStore.update(existingExpense.id, .details(draft), userId: userId, undoable: true)
                 // Cross-month edits are revealed inside `ExpenseStore.update`; same-month edits stay put.
             } else {
-                try await saveCreate(money: money, userId: userId)
+                try await expenseStore.add(draft, userId: userId, recurring: form.recurringRule(money: money, userId: userId))
                 // Kick the month change without holding Save on a second full refresh.
-                let target = DatePeriod(from: spentAt)
+                let target = DatePeriod(from: form.spentAt)
                 if expenseStore.isOpen(for: userId), expenseStore.applyPeriod(target) {
                     Task { await expenseStore.refreshUnlessSwitched(userId: userId) }
                 }
@@ -655,45 +473,6 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
             errorMessage = UserFacingError.message(for: error)
         }
     }
-
-    private func saveCreate(money: Money, userId: UUID) async throws {
-        let recurring: RecurringRuleRecord?
-        if repeatSchedule.isRepeating {
-            recurring = RecurringRuleRecord(
-                ownerUserId: userId,
-                amountMinor: money.amountMinor,
-                currency: currencyCode,
-                category: category.builtInCategory,
-                customCategory: category.customCategory,
-                title: ExpenseName.trimmed(title),
-                merchant: ExpenseName.trimmed(merchant),
-                note: ExpenseName.trimmed(note),
-                location: location,
-                intervalUnit: repeatSchedule.unit,
-                intervalCount: max(1, repeatSchedule.count),
-                startDate: spentAt,
-                endDate: repeatSchedule.endDate
-            )
-        } else {
-            recurring = nil
-        }
-
-        try await expenseStore.add(draft(money: money, userId: userId), userId: userId, recurring: recurring)
-    }
-
-    private func saveEdit(expense: ExpenseRecord, money: Money, userId: UUID) async throws {
-        try await expenseStore.update(expense.id, .details(draft(money: money, userId: userId)), userId: userId, undoable: true)
-    }
-
-    private func draft(money: Money, userId: UUID) -> ExpenseDraft {
-        ExpenseDraft(
-            amountMinor: money.amountMinor, currency: money.currencyCode, category: category,
-            title: title, merchant: merchant, note: note, location: location, spentAt: spentAt,
-            split: split.expenseSplit(totalMinor: money.amountMinor, myUserId: userId),
-            items: split.savedItems(myUserId: userId)
-        )
-    }
-
 }
 
 #Preview {
