@@ -115,6 +115,23 @@ final class FasterSaveTests: SlowStoreTestCase {
         XCTAssertTrue(store.expenses.isEmpty)
     }
 
+    func testAWriteFinishingAfterSignOutLeavesTheStoreEmpty() async throws {
+        let store = await loadedStore()
+        try await add("Bread", to: store)
+        let bread = try XCTUnwrap(store.expenses.first)
+        await repository.configure(latency: latency)
+        let refund = Task { await store.markRefunded(id: bread.id, refunded: true, userId: me) }
+        try await Task.sleep(for: .milliseconds(50))
+
+        await store.refresh(userId: nil)
+        await refund.value
+
+        XCTAssertTrue(store.expenses.isEmpty)
+        XCTAssertFalse(store.hasLoadedPeriod)
+        let stored = try await repository.fetchExpenses(ids: [bread.id])
+        XCTAssertEqual(stored.first?.isRefunded, true)
+    }
+
     func testTheExpenseShowsAsSoonAsSaveReturns() async throws {
         let store = await loadedStore()
         var balancesMarkedStale = 0

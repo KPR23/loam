@@ -43,8 +43,9 @@ final class SplitwiseImporter: ObservableObject {
         progress = Progress(done: 0, total: 0, step: String(localized: "Preparing"))
         Task {
             let outcome = await run(request, connectionStore: connectionStore)
-            await expenseStore.refresh(userId: request.me)
-            await balanceStore.refresh(userId: request.me)
+            // An import outlives its screen, so the member may have signed out by now.
+            await expenseStore.refreshUnlessSwitched(userId: request.me)
+            if expenseStore.isOpen(for: request.me) { await balanceStore.refresh(userId: request.me) }
             progress = nil
             finished = outcome
             AppIconStore.shared.refreshSoon()

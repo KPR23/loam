@@ -611,7 +611,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
             detachedExpenses.removeAll { $0.id == id }
             return nil
         }
-        setDetached(shown)
+        if isOpen(for: userId) { setDetached(shown) }
         return shown
     }
 
@@ -649,7 +649,9 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         guard currentUserId == userId else { return }
         if let proposals = try? await repository.fetchPendingProposals(for: userId), currentUserId == userId {
             showProposals(proposals)
-            proposalExpenses = withStagedChanges(await fetchProposalExpenses())
+            let forProposals = await fetchProposalExpenses()
+            guard currentUserId == userId else { return }
+            proposalExpenses = withStagedChanges(forProposals)
         }
         // A change waiting on Undo stays as shown until it is saved.
         guard stagedChanges[expenseId] == nil,
@@ -719,10 +721,15 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         await refreshUnlessSwitched(userId: userId)
     }
 
-    /// A store that has loaded nothing yet, as in a Siri launch, loads this account.
+    /// A store that has loaded nothing yet, as in a Siri launch, can load this account.
     /// One that has moved on to another account, or signed out, stays there.
-    private func refreshUnlessSwitched(userId: UUID) async {
-        if currentUserId == userId || (currentUserId == nil && !isSignedOut) { await refresh(userId: userId) }
+    func isOpen(for userId: UUID) -> Bool {
+        currentUserId == userId || (currentUserId == nil && !isSignedOut)
+    }
+
+    /// The reload after a write, during which the member may have signed out.
+    func refreshUnlessSwitched(userId: UUID) async {
+        if isOpen(for: userId) { await refresh(userId: userId) }
     }
 
     /// Returns the new expense's id, so a notification can offer to undo it. `reloads: false`
@@ -818,11 +825,8 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         let periodAtStart = period
         try await persist()
         // Don't yank Home if the user already changed month while this save ran.
-        if movedMonth, period == periodAtStart, period != target {
-            await setPeriod(target, userId: userId)
-        } else {
-            await refresh(userId: userId)
-        }
+        if movedMonth, period == periodAtStart, isOpen(for: userId) { applyPeriod(target) }
+        await refreshUnlessSwitched(userId: userId)
     }
 
     /// Marks or clears a merchant refund. Creator or payer. Balances drop the obligation; repayments stay.
@@ -843,7 +847,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         await recordActivity(
             refunded ? .refunded : .refundUndone, expense: expense, userId: userId, recipients: expense.participants(besides: userId)
         )
-        await refresh(userId: userId)
+        await refreshUnlessSwitched(userId: userId)
         LoamFeedback.success()
     }
 
@@ -856,7 +860,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
             if expense == nil { expense = await fetchExpense(id: id, userId: userId) }
             guard let expense else { throw ExpenseRepositoryError.notFound }
             try await performDelete(expense, userId: userId, recurringMode: recurringMode)
-            await refresh(userId: userId)
+            await refreshUnlessSwitched(userId: userId)
         } catch {
             lastError = UserFacingError.message(for: error)
         }
@@ -930,7 +934,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     func clearAllExpenses(userId: UUID) async {
         do {
             try await repository.deleteAllCreatedBy(userId)
-            await refresh(userId: userId)
+            await refreshUnlessSwitched(userId: userId)
             if !expenses.isEmpty {
                 lastError = String(localized: "Cleared expenses you created. \(expenses.count) shared expenses from others remain.")
             }
@@ -1076,7 +1080,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
             lastError = UserFacingError.message(for: error)
             return false
         }
-        await refresh(userId: userId)
+        await refreshUnlessSwitched(userId: userId)
         return true
     }
 
@@ -1115,7 +1119,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         } catch {
             failure = error
         }
-        await refresh(userId: userId)
+        await refreshUnlessSwitched(userId: userId)
         if let failure { lastError = UserFacingError.message(for: failure) }
         if let lookupWarning, lastError == nil { lastError = lookupWarning }
     }
@@ -1160,7 +1164,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         }
         await recordActivity(.proposalCreated, expense: expense, userId: userId, recipients: [expense.createdBy])
         RecentSplitPartners.record(proposal.shares.map(\.userId).filter { $0 != userId }, for: userId)
-        await refresh(userId: userId)
+        await refreshUnlessSwitched(userId: userId)
     }
 
     func respondToProposal(proposalId: UUID, userId: UUID, accept: Bool) async {
@@ -1193,7 +1197,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
             // Saved now, or a reload that loses its connection would bring it back from the copy.
             if sync.isEnabled() { OfflineSnapshot.update(period, userId: userId) { $0.proposals.removeAll(where: isAnswered) } }
         }
-        await refresh(userId: userId)
+        await refreshUnlessSwitched(userId: userId)
     }
 
     /// The backend records activity itself; demo storage needs a local row.
