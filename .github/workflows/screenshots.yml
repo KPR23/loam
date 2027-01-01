@@ -196,7 +196,7 @@ jobs:
           ssh-keygen -q -t ed25519 -N '' -f "$logs/key"
           ssh_options=(-T -i "$logs/key" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null
             -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ExitOnForwardFailure=yes)
-          docker run -d --name tunnel --network host cloudflare/cloudflared:2025.8.1@sha256:b77d84e8704db38db22c22661cf7e56468c526e3a6a5fe9c8b7c151452fa1472 tunnel --no-autoupdate --url http://127.0.0.1:54321 > /dev/null \
+          docker run -d --name tunnel --network host cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4 tunnel --no-autoupdate --url http://127.0.0.1:54321 > /dev/null \
             || echo "cloudflared did not start" >&2
           nohup ssh "${ssh_options[@]}" -p 443 -R0:127.0.0.1:54321 free.pinggy.io > "$logs/pinggy.log" 2>&1 < /dev/null &
           nohup ssh "${ssh_options[@]}" -R 80:127.0.0.1:54321 nokey@localhost.run > "$logs/localhostrun.log" 2>&1 < /dev/null &
