@@ -29,10 +29,22 @@ extension SpendingQuestionParser {
                     if isSpending || openers.contains(word) || goesOn { break }
                 }
                 excluded.insert(index)
-                if !question.isUsed(index), !isSpending && !plainWords.contains(word) || isShoppingItself(index, in: question) { hasNamedSomething = true }
+                let isName = !plainWords.contains(word) || isNameSpelledAsARequest(at: index, in: question)
+                if !question.isUsed(index), !isSpending && isName || isShoppingItself(index, in: question) { hasNamedSomething = true }
             }
         }
         return excluded
+    }
+
+    /// "At Quick" names a shop, although "quick" otherwise only says how to answer. A place follows "at" however it is
+    /// written; after other words the capital tells.
+    private static func isNameSpelledAsARequest(at index: Int, in question: SpendingQuestionWords) -> Bool {
+        let word = question.words[index]
+        guard index > 0, requestWords.contains(word.normalized) else { return false }
+        var before = index - 1
+        if before > 0, question.words[before].normalized == "the" { before -= 1 }
+        let opener = question.words[before].normalized
+        return opener == "at" || beforeNames.contains(opener) && word.original.first?.isUppercase == true
     }
 
     private static let shoppingWords = ["zakupy", "shopping"]
@@ -57,28 +69,69 @@ extension SpendingQuestionParser {
         "percent|procent*", "niz zwykle|zazwyczaj", "than usual|usually|normal", "can|could i|we", "kto wyda*|zaplac*|placi*", "who spen*|paid|pays",
     ]
 
+    /// What a request starts with around the word that says what is wanted: "can I see", "czy mogę prosić o".
+    private static let openingWords: Set<String> = [
+        "a", "and", "i", "we", "d", "m", "s", "can", "could", "may", "would", "do", "you", "to", "me", "us", "please", "just", "hey", "hi", "loam", "ai",
+        "hej", "czesc", "czy", "moge", "moglbym", "moglabym", "mozna", "mozemy", "o", "mi", "nam", "sie", "prosze", "tylko",
+    ]
+    private static let wishWords: Set<String> = [
+        "see", "get", "have", "know", "want", "need", "like", "wonder", "interested",
+        "chce", "chcemy", "chcialbym", "chcialabym", "potrzebuje", "potrzebujemy", "prosic", "poprosic", "zobaczyc", "obejrzec", "dostac",
+        "wiedziec", "dowiedziec", "poznac", "interesuje", "ciekawi",
+    ]
+
+    /// Uses "I'd like to see" and the like, and says whether there was one. Only at the start: "how much can I spend"
+    /// and "how much do I need" ask for something else.
+    static func takeOpening(_ question: inout SpendingQuestionWords) -> Bool {
+        var end = 0
+        for (index, word) in question.words.map(\.normalized).enumerated() {
+            if wishWords.contains(word) {
+                end = index + 1
+            } else if !openingWords.contains(word), !requestWords.contains(word) {
+                break
+            }
+        }
+        question.use(0..<end)
+        return end > 0
+    }
+
     /// Any of these makes a question one about spending.
     static let spendingWords = [
-        "wyda*", "wydat*", "spend*|spent", "koszt*|cost|costs|costing", "zaplac*|place|placi|placil*|placimy|placic|platno*|paid|pay|paying|payment*", "kupi*|kupow*|bought|buy", "zakup*|shopping|purchase*",
-        "expense*|transak*|transaction*", "ile", "how much", "poszlo",
+        "wyda*", "wydat*", "spend*|spent", "koszt*|cost|costs|costing", "zaplac*|place|placi|placil*|placimy|placic|platno*|paid|pay|paying|payment*", "kupi*|kupow*|kupuj*|bought|buy", "zakup*|shopping|purchase*",
+        "expense*|transak*|transaction*", "ile", "how much", "poszlo|poszly", "przepusci*|przepuszcz*",
+    ]
+
+    /// Words that only ask for an answer or say how it should look: "zrób", "przygotuj krótkie", "make me a quick".
+    static let requestWords: Set<String> = [
+        "zrob", "zrobcie", "zrobic", "zrobisz", "zrobil", "zrobila", "przygotuj", "przygotujcie", "przygotowac", "przygotujesz", "stworz", "stworzyc",
+        "utworz", "utworzyc", "wygeneruj", "wygenerowac", "generuj", "opracuj", "sporzadz", "wyswietl", "wyswietlic", "wypisz", "wylistuj",
+        "pokaz", "pokazcie", "pokazac", "pokazesz", "pokazuj", "powiedz", "powiedziec", "powiesz", "podaj", "podac", "podasz", "daj", "dajcie", "dawaj", "znac",
+        "wylicz", "wyliczyc", "oblicz", "obliczyc", "policz", "policzyc", "podlicz", "podliczyc", "zlicz", "zsumuj", "zsumowac", "sprawdz", "sprawdzic", "sprawdzisz",
+        "zobacz", "zerknij", "znajdz", "wyszukaj", "wymien", "przedstaw", "zaprezentuj", "narysuj", "opisz", "opowiedz", "wyjasnij", "napisz", "pomoz", "wez",
+        "prosze", "poprosze", "mozesz", "moglbys", "moglabys", "zebys", "dzieki", "dziekuje", "ok", "okej", "okay",
+        "krotkie", "krotka", "krotki", "krotko", "szybkie", "szybka", "szybki", "szybko", "pelne", "pelna", "pelny", "dokladne", "dokladnie", "szczegolowe", "szczegolowo",
+        "jakies", "jakis", "jakas", "caly", "cala", "cale", "calego", "calej", "calym",
+        "make", "create", "generate", "prepare", "produce", "provide", "display", "show", "tell", "give", "gimme", "list", "find", "draw", "write",
+        "calculate", "count", "check", "explain", "describe", "help", "let", "lets", "put", "together", "please", "kindly", "thanks", "thank", "hello",
+        "quick", "quickly", "short", "brief", "briefly", "full", "detailed", "complete", "entire", "everything", "some",
     ]
 
     /// Words that don't change what is asked. Anything not here and not understood is searched for.
-    static let plainWords: Set<String> = [
+    static let plainWords: Set<String> = requestWords.union([
         "a", "i", "oraz", "lub", "albo", "ale", "to", "ten", "ta", "te", "tym", "sie", "co", "czy", "jak", "jaki", "jaka", "jakie", "jakich", "jakim", "jakiej", "ktore", "ktory", "ktorych", "ktorym", "ktorej", "ktora", "wedlug", "wg", "chodze", "chodzilem", "chodzilam", "ile", "ilu",
         "w", "we", "na", "z", "ze", "za", "o", "u", "przy", "dla", "przez", "ja", "mi", "mnie", "mna", "moj", "moja", "moje", "moich", "mam", "mialem", "mialam",
-        "jest", "sa", "byl", "byla", "bylo", "byly", "bylem", "bylam", "bywam", "prosze", "pokaz", "powiedz", "podaj", "daj", "wymien", "policz", "sprawdz",
+        "jest", "sa", "byl", "byla", "bylo", "byly", "bylem", "bylam", "bywam", "ida", "idzie",
         "wszystko", "wszystkie", "wszystkich", "razem", "lacznie", "suma", "sume", "sumie", "calosc", "kwota", "kwote", "pieniadze", "pieniedzy", "kasy", "kasa", "kase", "hajs", "hajsu", "forsa", "forsy", "changing", "change",
         "tylko", "juz", "zwykle", "ciagu", "przeciagu", "okresie", "mniej", "wiecej", "niz", "porownaniu", "porownaj", "porownanie", "roznica", "roznice", "stosunku",
         "wzgledem", "vs", "versus", "hej", "czesc", "loam", "ai", "dotad", "dotychczas", "zl", "pln",
         "the", "an", "my", "me", "we", "our", "us", "you", "your", "it", "its", "s", "m", "ve", "ll", "d", "re", "is", "are", "was", "were", "am", "be", "been",
         "do", "does", "did", "have", "has", "had", "can", "could", "will", "would", "how", "much", "many", "what", "which", "who", "whom", "that", "this", "these",
-        "in", "on", "at", "of", "for", "from", "by", "with", "and", "or", "than", "more", "less", "as", "so", "far", "just", "only", "please", "hey", "hi",
-        "show", "tell", "give", "list", "find", "calculate", "check", "all", "total", "totals", "altogether", "overall", "sum", "amount", "money",
+        "in", "on", "at", "of", "for", "from", "by", "with", "and", "or", "than", "more", "less", "as", "so", "far", "just", "only", "hey", "hi",
+        "all", "total", "totals", "altogether", "overall", "sum", "amount", "money",
         "compare", "compared", "comparison", "difference", "against", "about", "go", "goes", "going", "gone", "went", "usually", "during", "within", "course", "typically", "currently", "there",
         "kto", "komu", "kogo", "somebody", "someone", "anyone", "ktos", "jestem", "jeszcze", "still", "robie", "robilem", "robilam", "zrobilem", "zrobilam", "visit", "visited", "go", "been",
         "spending", "money", "people", "ludzie", "osoby", "teraz", "now", "obecnie", "aktualnie", "kiedy", "when", "last",
-    ]
+    ])
 
     // MARK: Categories
 
@@ -193,9 +246,10 @@ extension SpendingQuestionParser {
         for index in question.words.indices where !question.isUsed(index) {
             let word = question.words[index]
             // "Who owes Will?" is about someone called Will.
-            let isAPerson = aboutPeople && index > 0 && word.original.count > 1 && word.normalized != "loam"
+            let isAPerson = aboutPeople && index > 0 && word.original.count > 1 && word.normalized != "loam" && !requestWords.contains(word.normalized)
                 && word.original.first?.isUppercase == true && word.original != word.original.uppercased()
-            guard isAPerson || !plainWords.contains(word.normalized), !question.matches(spendingWords, at: index) else { continue }
+            guard isAPerson || !plainWords.contains(word.normalized) || isNameSpelledAsARequest(at: index, in: question),
+                  !question.matches(spendingWords, at: index) else { continue }
             let isExcluded = excluded.contains(index)
             // "kawa ze Starbucksa" is one search with both words; "kawa i herbata" is two.
             let gap = lastIndex.map { ($0 + 1)..<index } ?? index..<index
@@ -212,6 +266,33 @@ extension SpendingQuestionParser {
             lastIndex = index
         }
         return places
+    }
+
+    /// Whether a question of this kind still has an answer once a word in it is left out. "How much did coffee cost"
+    /// and "when did I last refuel" don't: there the word is what they are about.
+    static func makesSenseWithoutNames(_ kind: SpendingQuery.Kind) -> Bool {
+        switch kind {
+        case .summary, .ranking, .largest, .average, .changes, .forecast: true
+        case .total, .count, .lastTime, .balances: false
+        }
+    }
+
+    /// The words taken for names, at `places`, that nothing marks as one: no "at" or "na" before them, no capital
+    /// and no name right before. Each may as well be a verb missing from `requestWords`.
+    static func unsureWords(at places: [Int], in question: SpendingQuestionWords) -> [String] {
+        let skipped: Set<String> = ["the", "a", "an", "my", "our", "moj", "moja", "moje", "moich", "mojej", "mojego"]
+        let openers = beforeNames.subtracting(joiners).union(["for", "of", "za", "dla", "o", "kategorii", "category"])
+        var sure: Set<Int> = []
+        for index in places {
+            var before = index - 1
+            while before >= 0, skipped.contains(question.words[before].normalized) { before -= 1 }
+            let opener = before >= 0 ? question.words[before].normalized : ""
+            let isIntroduced = openers.contains(opener) || before >= 0 && question.matches(["kupi*|kupow*|kupuj*|bought|buy|visit|visited"], at: before)
+            let goesOn = sure.contains(index - 1) || joiners.contains(opener) && sure.contains(before - 1)
+            let isCapitalized = index > 0 && question.words[index].original.first?.isUppercase == true
+            if isIntroduced || goesOn || isCapitalized { sure.insert(index) }
+        }
+        return places.filter { !sure.contains($0) }.map { question.words[$0].original }
     }
 
     static func add(_ word: String, to names: inout [String], startsNew: Bool) {

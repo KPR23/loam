@@ -181,9 +181,14 @@ struct SpendingFilter: Equatable, Sendable {
         if !categories.isEmpty, !categories.contains(category) { return false }
         if excludedCategories.contains(category) { return false }
         guard !names.isEmpty || !excludedNames.isEmpty else { return true }
-        let words = SpendingWords.split([expense.title, expense.merchant].compactMap { $0 }.joined(separator: " "))
+        let words = Self.searchedWords(expense)
         if !names.isEmpty, !names.contains(where: { SpendingWords.all(of: $0, appearIn: words) }) { return false }
         return !excludedNames.contains { SpendingWords.all(of: $0, appearIn: words) }
+    }
+
+    /// The words names are looked for in.
+    static func searchedWords(_ expense: ExpenseRecord) -> [String] {
+        SpendingWords.split([expense.title, expense.merchant].compactMap { $0 }.joined(separator: " "))
     }
 
     /// This filter as a follow-up to `previous`: "and without Lidl?" narrows it further, "and transport?" replaces it.
@@ -236,9 +241,25 @@ struct SpendingQuery: Equatable, Sendable {
     var limit: Int?
     /// The whole month or year `period` is part of when it was asked for "to date".
     var wholePeriod: SpendingPeriod?
+    /// Words in `filter.names` that may be no name at all, such as "zapodaj" in "zapodaj podsumowanie".
+    var unsureWords: [String] = []
 }
 
 extension SpendingQuery {
+    /// The question without the unsure words that are in none of `expenses`, and those words.
+    func leavingOutUnknownWords(in expenses: [ExpenseRecord]) -> (query: SpendingQuery, unknown: [String]) {
+        guard !unsureWords.isEmpty else { return (self, []) }
+        let known = Array(Set(expenses.flatMap(SpendingFilter.searchedWords)))
+        let unknown = unsureWords.filter { !SpendingWords.all(of: $0, appearIn: known) }
+        var query = self
+        query.unsureWords = []
+        query.filter.names = filter.names.compactMap { name in
+            let words = name.components(separatedBy: " ").filter { !unknown.contains($0) }
+            return words.isEmpty ? nil : words.joined(separator: " ")
+        }
+        return (query, unknown)
+    }
+
     /// What came before `period`: for the month to date, as many days of the month before.
     func previousPeriod(now: Date, calendar: Calendar) -> SpendingPeriod {
         let before = (wholePeriod ?? period).previous(calendar: calendar)

@@ -5,6 +5,7 @@ extension SpendingPeriodReader {
     func written(in question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
         if let date = question.words[index].date { return (.day(date.day, month: date.month, year: date.year), index + 1) }
         if let (whole, length) = toDate(question, at: index) { return (.toDate(whole), index + length) }
+        if let named = namedYear(question, at: index) { return named }
         if let (period, length) = relative(question, at: index) { return (.fixed(period), index + length) }
         return previous(question, at: index) ?? day(question, at: index) ?? month(question, at: index)
             ?? writtenQuarter(question, at: index) ?? writtenYear(question, at: index)
@@ -63,10 +64,21 @@ extension SpendingPeriodReader {
         return (.year(year), ["roku", "rok", "r"].contains(next) ? index + 2 : index + 1)
     }
 
-    /// The year right after a month or day: "2025", "in 2025", "zeszłego roku".
+    /// "roku 2025", "cały rok 2025", "the whole year of 2025": one year, not this one and another.
+    private func namedYear(_ question: SpendingQuestionWords, at index: Int) -> (Written, Int)? {
+        for phrase in ["\(Self.year)", "\(Self.this)|\(Self.whole) \(Self.year)"].flatMap({ [$0, $0 + " of"] }) {
+            guard let length = question.length(of: phrase, at: index), index + length < question.words.count,
+                  let year = Self.year(question.words[index + length].normalized) else { continue }
+            return (.year(year), index + length + 1)
+        }
+        return nil
+    }
+
+    /// The year right after a month or day: "2025", "in 2025", "roku 2025", "zeszłego roku".
     private func yearAfter(_ question: SpendingQuestionWords, at start: Int) -> (Int?, Int) {
         var index = start
         if index < question.words.count, ["w", "in", "of"].contains(question.words[index].normalized) { index += 1 }
+        if index + 1 < question.words.count, question.words[index].normalized == "roku", Self.year(question.words[index + 1].normalized) != nil { index += 1 }
         guard index < question.words.count else { return (nil, start) }
         if let year = Self.year(question.words[index].normalized) {
             index += 1
@@ -89,8 +101,9 @@ extension SpendingPeriodReader {
     }
 
     private static let this = "ten|tym|tego|biezacy|biezacym|biezacego|obecnym|this|current"
+    private static let whole = "caly|calym|calego|whole|entire"
     static let last = "zeszly|zeszlym|zeszlego|poprzedni|poprzednim|poprzedniego|ubiegly|ubieglym|ubieglego|ostatni|ostatnim|ostatniego|last|previous|past"
-    static let month = "miesiac|miesiacu|miesiaca|miesiacem|month"
+    static let month = "miesiac|miesiacu|miesiaca|miesiacem|miech|miechu|miecha|month"
     static let year = "rok|roku|rokiem|year"
     static let week = "tydzien|tygodniu|tygodnia|tygodniem|week"
     static let quarter = "kwartal|kwartale|kwartalu|quarter"
@@ -156,7 +169,7 @@ extension SpendingPeriodReader {
             Candidate(days(-1, -1), ["wczoraj|yesterday"]),
             Candidate(thisMonth, ["\(Self.this) \(Self.month)"]),
             Candidate(thisMonth.previous(calendar: calendar), ["\(Self.last) \(Self.month)"]),
-            Candidate(.year(today.year), ["\(Self.this) \(Self.year)"]),
+            Candidate(.year(today.year), ["\(Self.this)|\(Self.whole) \(Self.year)"]),
             Candidate(.year(today.year - 1), ["\(Self.last) \(Self.year)"]),
             Candidate(.month(year: today.year - 1, month: today.month), ["rok temu", "a|one year ago"]),
             Candidate(.year(today.year), ["rocznie|yearly|annually", "per|a year"]),
@@ -173,10 +186,10 @@ extension SpendingPeriodReader {
             ?? lastNumber(question, at: index)
     }
 
-    /// "podsumowanie roku", "summary of the year"
+    /// "podsumowanie roku", "summary of the year", "zestawienie miesiąca"
     private func summarized(_ question: SpendingQuestionWords, at index: Int) -> (SpendingPeriod, Int)? {
-        guard index > 0 && question.matches(["podsum*|statyst*|wydatk*"], at: index - 1)
-            || index > 2 && question.matches(["summary|recap|overview|stats of the"], at: index - 3) else { return nil }
+        guard index > 0 && question.matches(["podsum*|statyst*|wydatk*|\(SpendingQuestionParser.reportWords)"], at: index - 1)
+            || index > 2 && question.matches(["summary|recap|overview|stats|\(SpendingQuestionParser.reportWords) of the"], at: index - 3) else { return nil }
         return first(of: [
             Candidate(.year(today.year), [Self.year]), Candidate(thisMonth, [Self.month]), Candidate(week(0), [Self.week]),
         ], in: question, at: index)
