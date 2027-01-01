@@ -1,4 +1,4 @@
-import { exportJWK, generateKeyPair, SignJWT } from "npm:jose@5.10.0";
+import { exportJWK, generateKeyPair, SignJWT } from "npm:jose@6.3.1";
 import { assertEquals, type Call, loadHandler, stubFetch } from "../_shared/handler_harness.ts";
 
 const backend = "https://project.supabase.test";
