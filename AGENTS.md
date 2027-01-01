@@ -43,6 +43,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 - After merging an app change, watch the iOS run on `main`: unless the PR ran them all, it is the first one to run every UI test. If it fails, fix it or revert the PR before anything else merges.
 - Watch your open PRs: rebase ready PRs that have conflicts, fix real failures and re-run flaky jobs without asking.
 - Optimise CI for wall-clock time, not runner minutes.
+- Only the owner raises a CI time limit (`timeout-minutes`). Make a slow job faster instead.
 - The iOS and Lint workflows run only for PRs whose base is `main` or `release/**`, and not while the PR conflicts with its base. A PR stacked on another branch is not built or tested until it is retargeted.
 
 ## Building and testing
