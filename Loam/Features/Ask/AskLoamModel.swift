@@ -40,8 +40,8 @@ final class AskLoamModel {
                 }
                 return try await self.content(for: query, userId: userId)
             case let .query(query):
-                // A name that matches nothing stays in the answer as "nothing found". Another reading could only
-                // find something by leaving the name out.
+                // A name that matches nothing stays in the answer as "no expenses match". Another reading could only
+                // find something by leaving the name out without saying so.
                 return try await self.content(for: query, userId: userId)
             }
         }
@@ -78,7 +78,7 @@ final class AskLoamModel {
         messages.append(AskLoamMessage(content: content))
         if case let .answer(answer) = content {
             lastQuery = answer.query
-            suggestions = answer.isEmpty ? [] : SpendingSuggestion.following(answer.query)
+            suggestions = answer.isEmpty ? SpendingSuggestion.widening(answer.query) : SpendingSuggestion.following(answer.query)
         }
     }
 
@@ -100,9 +100,12 @@ final class AskLoamModel {
                 group.addTask { await ExchangeRateStore.shared.ensureRates(for: month) }
             }
         }
-        return .answer(SpendingQueryEngine.answer(
-            query, expenses: expenses, userId: userId, rates: ExchangeRateStore.shared.rates, calendar: SpendingPeriodTitle.calendar
-        ))
+        let (known, unknownWords) = query.leavingOutUnknownWords(in: expenses)
+        var answer = SpendingQueryEngine.answer(
+            known, expenses: expenses, userId: userId, rates: ExchangeRateStore.shared.rates, calendar: SpendingPeriodTitle.calendar
+        )
+        answer.unknownWords = unknownWords
+        return .answer(answer)
     }
 
     private func balances(with filter: SpendingFilter, userId: UUID) async throws -> AskLoamMessage.Content {

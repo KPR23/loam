@@ -43,6 +43,8 @@ struct SpendingAnswer: Equatable, Sendable {
     var estimate: Money?
     /// The names a filter by words found, biggest first, so the person sees what was counted.
     var matchedNames: [String] = []
+    /// Words of the question that are in no expense and were left out of it.
+    var unknownWords: [String] = []
     /// Whether an expense in another currency is missing from the numbers, also from the months a forecast learns from.
     var isMissingRates = false
 

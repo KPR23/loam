@@ -24,6 +24,14 @@ struct SpendingSuggestion: Equatable, Identifiable, Sendable {
         ]
     }
 
+    /// What to offer when no expense matched: the same question without the names nothing was found for.
+    static func widening(_ query: SpendingQuery) -> [SpendingSuggestion] {
+        guard !query.filter.names.isEmpty, query.kind != .lastTime, query.kind != .balances else { return [] }
+        var all = query
+        all.filter = SpendingFilter()
+        return [SpendingSuggestion(title: String(localized: "All expenses"), query: all)]
+    }
+
     /// Up to three questions that go on from an answer, about the same period and the same expenses.
     static func following(
         _ query: SpendingQuery, now: Date = Date(), calendar: Calendar = SpendingPeriodTitle.calendar

@@ -5,8 +5,9 @@ import Foundation
 /// iPhone, also in Polish, which Apple's on-device model doesn't support.
 ///
 /// It accounts for every word. Each one is part of a period, of what is being asked, of a category, or
-/// one of the few words that change nothing; whatever is left is searched for in titles and shops. So a word
-/// it doesn't know leads to "nothing found for …", never to a total that quietly ignored it.
+/// one of the words that change nothing; whatever is left is searched for in titles and shops. So a word it
+/// doesn't know leads to "no expenses match …", or is left out with a note when it may be no name at all
+/// (`SpendingQuery.unsureWords`), but never to a total that quietly ignored it.
 enum SpendingQuestionParser {
     enum Reading: Equatable {
         case query(SpendingQuery)
@@ -38,9 +39,11 @@ enum SpendingQuestionParser {
     ) -> Reading {
         var question = SpendingQuestionWords(text)
         guard !question.words.isEmpty else { return .unclear }
-        let isFollowUp = previous != nil && question.startsWith(["a", "and", "i", "oraz", "co z", "what about", "how about"])
-
         let limit = question.takeLimit()
+        let isAWish = takeOpening(&question)
+        // In "I want to see …" the "I" isn't the Polish "and".
+        let isFollowUp = previous != nil && question.startsWith(["a", "and", "oraz", "co z", "what about", "how about"] + (isAWish ? [] : ["i"]))
+
         // "When did I last …" has to go before "last month" is looked for.
         // "When did I spend the most last month" isn't about the last time.
         var kind: SpendingQuery.Kind? = !question.contains(["najwiecej|most"]) && lastTimeRules.contains { question.takeAll($0) } ? .lastTime : nil
@@ -85,7 +88,8 @@ enum SpendingQuestionParser {
         return answer(
             to: Asked(
                 kind: kind, limit: limit, periods: periods, filter: filter,
-                comparesThings: comparesThings, mentionsMoney: mentionsMoney, isFollowUp: isFollowUp
+                comparesThings: comparesThings, mentionsMoney: mentionsMoney, isFollowUp: isFollowUp,
+                unsureWords: kind.map(makesSenseWithoutNames) == true ? unsureWords(at: namePlaces, in: question) : []
             ),
             after: previous
         )
@@ -100,6 +104,7 @@ enum SpendingQuestionParser {
         var comparesThings: Bool
         var mentionsMoney: Bool
         var isFollowUp: Bool
+        var unsureWords: [String]
 
         var namesOnlyPeople: Bool { filter == SpendingFilter(names: filter.names, excludedNames: filter.excludedNames) }
     }
@@ -197,7 +202,7 @@ enum SpendingQuestionParser {
         }
         var query = SpendingQuery(
             period: resolved, comparison: comparison, filter: filter, kind: kind, limit: question.limit ?? (asked == nil ? previous?.limit : nil),
-            wholePeriod: periods.hasAny ? periods.periodToDate : previous?.wholePeriod
+            wholePeriod: periods.hasAny ? periods.periodToDate : previous?.wholePeriod, unsureWords: question.unsureWords
         )
         if kind == .changes, comparison == nil { query.comparison = query.previousPeriod(now: periods.today.date(in: periods.calendar), calendar: periods.calendar) }
         return .query(query)
@@ -298,17 +303,23 @@ enum SpendingQuestionParser {
             ["na co"], ["what", "spend|spent|spending"], ["podzial*|rozklad|struktur*|breakdown"], ["break down"], ["kategorie|kategoriach|categories"],
             ["by|per|which|what category|categories"], ["wedlug|wg|ktorej|jakiej|ktorych|jakich kategorii|kategoriach"], ["najwiecej|most"],
         ]),
+        (.summary, [[reportWords]]),
         // "What did I buy yesterday?" is the same list, just not asking for the biggest.
         (.largest, [
-            ["co|jakie|pokaz|wymien|lista", "wydatki|zakupy|transakcje|platnosci"], ["co", "kupi*|kupow*"],
+            ["co|jakie|pokaz|wymien|lista", "wydatki|zakupy|transakcje|platnosci"], ["co", "kupi*|kupow*|kupuj*"],
             ["what|show|list", "expenses|purchases|transactions|payments"], ["what", "buy|bought"],
         ]),
     ]
 
+    /// "Zrób raport": a summary, unless the question says what the report is of, such as "by category".
+    static let reportWords = "zestawien*|raport*|report|reports|analiza|analize|analizuj|przeanalizuj|analysis|analyze|analyse"
+
     /// Words that go with a kind and add nothing to it, taken once one is found.
     private static let kindFillers = [
         "najwiecej", "the most", "most", "najczesciej", "top", "do konca miesiaca|tego", "do konca tego miesiaca", "end of the|this month",
-        "by the end of the|this month", "najwieksz*|biggest|largest", "najdrozsz*", "drogi|droga|drogo|expensive", "ranking|lista|list", "kategorie|kategoriach|categories|category", "kategorii", "tygodnia",
+        "by the end of the|this month", "najwieksz*|biggest|largest", "najdrozsz*", "drogi|droga|drogo|expensive", "ranking|lista|liste|list", "kategorie|kategoriach|categories|category", "kategorii", "tygodnia",
+        // "Podsumuj, co się zmieniło" is about the change.
+        "podsum*|summar*|statyst*|statistic*|stats|overview|recap|przeglad", reportWords,
     ]
 
     private static func takeKind(_ question: inout SpendingQuestionWords) -> SpendingQuery.Kind? {

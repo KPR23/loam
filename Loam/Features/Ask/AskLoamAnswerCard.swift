@@ -9,8 +9,11 @@ struct AskLoamAnswerCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(scope).font(.subheadline).foregroundStyle(.secondary)
+            if !answer.unknownWords.isEmpty {
+                Text("I didn't recognize “\(answer.unknownWords.joined(separator: ", "))”, so I answered without it.").font(.subheadline)
+            }
             if answer.isEmpty {
-                Text("No expenses found.").font(.headline)
+                emptyText.font(.headline)
             } else {
                 headline
                 details
@@ -29,6 +32,11 @@ struct AskLoamAnswerCard: View {
         let excluded = filter.excludedCategories.map(\.displayName) + filter.excludedNames.map { "“\($0)”" }
         if !excluded.isEmpty { parts.append(String(localized: "Without \(excluded.formatted(.list(type: .and)))")) }
         return parts.joined(separator: " · ")
+    }
+
+    private var emptyText: Text {
+        let names = query.filter.names
+        return names.isEmpty ? Text("No expenses found.") : Text("No expenses match “\(names.joined(separator: ", "))”.")
     }
 
     // MARK: The number

@@ -463,6 +463,110 @@ final class SpendingQuestionFilterTests: SpendingQuestionTestCase {
     }
 }
 
+/// Everyday ways to ask, where the words around the question must not turn into a shop to search for.
+final class SpendingQuestionPhrasingTests: SpendingQuestionTestCase {
+    private func assertReads(_ text: String, _ kind: SpendingQuery.Kind, _ period: SpendingPeriod, after previous: SpendingQuery? = nil, line: UInt = #line) {
+        let query = parse(text, after: previous)
+        XCTAssertEqual(query?.kind, kind, text, line: line)
+        XCTAssertEqual(query?.period, period, text, line: line)
+        XCTAssertEqual(query?.filter, SpendingFilter(), text, line: line)
+    }
+
+    func testPolishRequests() {
+        assertReads("zrób podsumowanie 2026", .summary, .year(2026))
+        assertReads("Zrób mi krótkie podsumowanie wydatków za 2026 rok", .summary, .year(2026))
+        assertReads("przygotuj raport za listopad", .summary, november)
+        assertReads("pokaż mi zestawienie wydatków z listopada", .summary, november)
+        assertReads("Mogę prosić o podsumowanie roku 2026?", .summary, .year(2026))
+        assertReads("podsumuj cały rok 2025", .summary, .year(2025))
+        assertReads("czy możesz pokazać, ile wydałem w listopadzie?", .total, november)
+        assertReads("daj znać, ile wydałem w tym miesiącu", .total, december)
+        assertReads("oblicz ile poszło w listopadzie", .total, november)
+        assertReads("chciałbym zobaczyć największe wydatki w 2026", .largest, .year(2026))
+        assertReads("zrób listę największych wydatków", .largest, december)
+        assertReads("wygeneruj wykres wydatków w 2026", .ranking(.month), .year(2026))
+        assertReads("przygotuj raport według kategorii za listopad", .ranking(.category), november)
+        assertReads("Podsumuj, co się zmieniło w listopadzie", .changes, november)
+        assertReads("gdzie przepuściłem najwięcej w zeszłym miechu", .ranking(.merchant), november)
+    }
+
+    func testEnglishRequests() {
+        assertReads("make a summary of 2026", .summary, .year(2026))
+        assertReads("Give me a quick recap of last year", .summary, .year(2025))
+        assertReads("Create a report for November", .summary, november)
+        assertReads("Can I see a summary of 2026?", .summary, .year(2026))
+        assertReads("can you show me how much I spent in November", .total, november)
+        assertReads("I'd like to know where I spent the most in 2026", .ranking(.merchant), .year(2026))
+        assertReads("let me see the biggest expenses in November", .largest, november)
+        assertReads("prepare a breakdown of my expenses in 2026", .ranking(.category), .year(2026))
+        assertReads("generate a chart of 2026", .ranking(.month), .year(2026))
+        // The English "I" doesn't go on from the last question the way the Polish "i" does.
+        assertReads("I want to see a summary of 2026", .summary, .year(2026), after: parse("groceries in november"))
+    }
+
+    func testRequestsKeepWhatTheyAreAbout() {
+        XCTAssertEqual(parse("zrób podsumowanie wydatków w Biedronce w 2026"), SpendingQuery(period: .year(2026), filter: SpendingFilter(names: ["Biedronce"]), kind: .summary))
+        XCTAssertEqual(parse("show me a summary of transport in 2026")?.filter.categories, [.builtIn(.transport)])
+        XCTAssertEqual(parse("Hej! Zrób listę, kto mi wisi kasę")?.filter, SpendingFilter())
+        // Asking politely is fine; asking what may be spent still has no answer.
+        XCTAssertEqual(read("can I spend more this month"), .unsupported)
+        XCTAssertEqual(read("mogę wydać więcej w tym miesiącu?"), .unsupported)
+    }
+
+    func testAShopSpelledLikeARequestWordKeepsItsName() {
+        XCTAssertEqual(parse("how much did I spend at Quick in November")?.filter.names, ["Quick"])
+        XCTAssertEqual(parse("how much did I spend at quick in November")?.filter.names, ["quick"])
+        XCTAssertEqual(parse("ile wydałem w Quick w listopadzie")?.filter.names, ["Quick"])
+        XCTAssertEqual(parse("spending without Quick in November")?.filter.excludedNames, ["Quick"])
+    }
+
+    func testAReportOfTheYearIsASummary() {
+        assertReads("report of the year", .summary, .year(2026))
+        assertReads("zestawienie roku", .summary, .year(2026))
+        assertReads("raport miesiąca", .summary, december)
+    }
+
+    func testAYearNamedTwiceIsOneYear() {
+        assertReads("podsumowanie roku 2025", .summary, .year(2025))
+        assertReads("how much did I spend in the whole year of 2025", .total, .year(2025))
+        assertReads("ile wydałem w marcu roku 2025", .total, .month(year: 2025, month: 3))
+        assertReads("ile wydałem przez cały rok", .total, .year(2026))
+    }
+
+    func testAnUnknownWordIsLeftOutOnlyWhenNoExpenseHasIt() throws {
+        var expense = personalExpense(1000, spentAt: day(2026, 5, 1))
+        expense.merchant = "Biedronka"
+        let request = try XCTUnwrap(parse("zapodaj podsumowanie 2026"))
+        XCTAssertEqual(request.unsureWords, ["zapodaj"])
+        let answered = request.leavingOutUnknownWords(in: [expense])
+        XCTAssertEqual(answered.query, SpendingQuery(period: .year(2026), kind: .summary))
+        XCTAssertEqual(answered.unknown, ["zapodaj"])
+
+        expense.title = "Zapodaj"
+        XCTAssertEqual(request.leavingOutUnknownWords(in: [expense]).query.filter.names, ["zapodaj"])
+
+        let narrowed = try XCTUnwrap(parse("zapodaj podsumowanie Biedronki")).leavingOutUnknownWords(in: [])
+        XCTAssertEqual(narrowed.query.filter.names, ["Biedronki"])
+    }
+
+    func testWhatTheQuestionIsAboutIsNeverLeftOut() {
+        for text in [
+            "podsumowanie w biedronce", "summary of fuel", "gdzie kupuję kawę", "największe wydatki na kawę i herbatę", "biggest expenses at travel planet",
+            "how much did coffee cost", "kiedy ostatnio tankowałem", "ile razy tankowałem w 2026", "kawa w listopadzie",
+        ] {
+            let query = parse(text)
+            XCTAssertEqual(query?.unsureWords, [], text)
+            XCTAssertEqual(query?.filter.names.isEmpty, false, text)
+        }
+    }
+
+    func testNothingFoundOffersAllExpenses() throws {
+        let query = try XCTUnwrap(parse("how much did I spend at Lidl in November"))
+        XCTAssertEqual(SpendingSuggestion.widening(query).map(\.query), [SpendingQuery(period: november)])
+        XCTAssertEqual(SpendingSuggestion.widening(SpendingQuery(period: november)), [])
+    }
+}
+
 private extension SpendingPeriod {
     /// January to December is written as the year.
     var isEqualYear: SpendingPeriod { .spanning(firstDay, lastDay(calendar: calendar), calendar: calendar) }

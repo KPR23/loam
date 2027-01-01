@@ -14450,6 +14450,36 @@
         }
       }
     },
+    "All expenses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie wydatki"
+          }
+        }
+      }
+    },
+    "I didn't recognize “%@”, so I answered without it.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nierozpoznane: „%@”. Odpowiedź tego nie uwzględnia."
+          }
+        }
+      }
+    },
+    "No expenses match “%@”.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brak wydatków pasujących do „%@”."
+          }
+        }
+      }
+    },
     "No expenses found.": {
       "localizations": {
         "pl": {
