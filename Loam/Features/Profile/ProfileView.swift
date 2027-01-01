@@ -127,7 +127,11 @@ struct ProfileView: View {
                         ListRow("Friends", symbol: "person.2")
                     }
                     CategoriesRow()
-                    if !authSession.isTryingDemo { SubscriptionRow() }
+                    // The demo has no plan of its own.
+                    if !authSession.isTryingDemo {
+                        SubscriptionRow()
+                        PlanLimitsRow()
+                    }
                 }
                 .listRowCard()
 
