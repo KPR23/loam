@@ -54,7 +54,8 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 - Only one `xcb.sh` runs at a time on the Mac, so a call can wait for another session's build first. Start it in the background rather than under a short timeout, and don't call `xcodebuild` directly to skip the wait or with your own `-derivedDataPath`: a new path means a cold build.
 - Don't pipe its output through `grep`, `tail` or `head`; it already prints only errors and the result, and a pipe hides the exit code.
 - Don't wait for anything with a foreground `sleep`: run the thing itself in the background.
-- When asked for a local test or simulator run, pass `-only-testing:` with what the change touches, and `retest` instead of `test` when nothing changed. Don't create or clone simulators, and shut down any you boot.
+- When asked for a local test or simulator run, pass `-only-testing:` with what the change touches, and `retest` instead of `test` when nothing changed. Don't create or clone simulators.
+- Once your screenshots or tests on a local simulator are done, shut down every simulator you used (`xcrun simctl shutdown <udid>`), also one a script left running (`--keep`). A booted one holds about 4 GB of memory. Leave it on only when the owner asks for that, and don't touch one another thread is using.
 - When a local simulator run was asked for, take screenshots with `scripts/sim-shot.sh out.png [udid]`, which waits for the screen to settle. Don't chain `sleep` and `simctl io screenshot`.
 
 ## Checking on the phone
