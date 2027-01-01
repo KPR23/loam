@@ -19,11 +19,11 @@ struct ProProfileAvatar: View {
     }
 }
 
-/// The card about Loam Pro at the top of Profile, for free accounts and the demo.
+/// The entry point to Loam Pro at the top of Profile, for free accounts and the demo.
 struct ProUpgradeSection: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @EnvironmentObject private var authSession: AuthSession
-    /// Redraws the card's accent wash when the accent changes in Settings.
+    /// Redraws the demo card's accent wash when the accent changes in Settings.
     @AppStorage("loam.accentColor") private var accentColor: AppAccentColor = .blue
     @State private var showsPaywall = false
 
@@ -44,17 +44,35 @@ struct ProUpgradeSection: View {
         } else if subscriptions.isAvailable && !subscriptions.isPro {
             Section {
                 Button { showsPaywall = true } label: {
-                    ProUpgradeCard(
-                        status: "Free plan",
-                        summary: "Unlimited friends, recurring bills and custom categories.",
-                        action: "Upgrade to Loam Pro"
-                    )
+                    ProUpgradeRow()
                 }
                 .buttonStyle(.plain)
                 .proPaywall(isPresented: $showsPaywall, source: "profile_upgrade")
-                .listCardRow(ProUpgradeCard.background)
             }
+            .listRowCard()
         }
+    }
+}
+
+private struct ProUpgradeRow: View {
+    var body: some View {
+        ListRowLayout {
+            ProMark(height: 22)
+                .accessibilityHidden(true)
+        } content: {
+            Text("Upgrade to Loam Pro")
+                .font(.system(.body, design: .rounded, weight: .semibold))
+                .foregroundStyle(HomeTheme.text)
+            Text("Unlimited friends, recurring bills and custom categories")
+                .font(.subheadline)
+                .foregroundStyle(HomeTheme.secondary)
+        } trailing: {
+            Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .multilineTextAlignment(.leading)
     }
 }
 
