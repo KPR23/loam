@@ -147,6 +147,7 @@ enum UserFacingError {
             ("Balance changed. Check it again", String(localized: "The balance changed in the meantime. Check it and try again.")),
             ("Repayment far exceeds the debt", String(localized: "That's far more than the debt. Check the amount.")),
             ("Repayment exceeds confirmed debt", String(localized: "That's more than the confirmed balance.")),
+            ("The free plan includes 2 repeating expenses", String(localized: "Loam Free includes 2 repeating expenses.")),
             ("Custom categories need Loam Pro", String(localized: "Custom categories need Loam Pro.")),
             ("People without an account need Loam Pro", String(localized: "Adding people without an account needs Loam Pro.")),
             ("Removing categories needs Loam Pro", String(localized: "Hiding categories needs Loam Pro.")),

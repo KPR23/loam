@@ -50,6 +50,7 @@ struct ExpenseItemsSection: View {
     /// Where a scanned receipt's items go. Without it the section has no scan row.
     var onScanned: ((ParsedReceipt) -> Void)?
     var onScanFailure: (String) -> Void = { _ in }
+    var scanId: UUID?
     var isScanning: Binding<Bool> = .constant(false)
     var scanTask: Binding<Task<Void, Never>?> = .constant(nil)
     /// Who read the last scanned receipt. Only Dev and RC builds pass it, so it isn't translated.
@@ -66,7 +67,7 @@ struct ExpenseItemsSection: View {
     private var canAssign: Bool { participants.count > 1 }
     private var unlistedMinor: Int { draft.unlistedMinor(totalMinor: totalMinor) }
     private var overTotal: Bool { totalMinor > 0 && unlistedMinor < 0 }
-    private var showsScanRow: Bool { onScanned != nil && draft.items.count < ItemSplitDraft.maxItems }
+    private var showsScanRow: Bool { onScanned != nil && scanId != nil && draft.items.count < ItemSplitDraft.maxItems }
     /// The rest needs items to be the rest of, and something left over.
     private var showsRestRow: Bool { !draft.items.isEmpty && unlistedMinor > 0 }
 
@@ -266,8 +267,8 @@ struct ExpenseItemsSection: View {
             .disabled(draft.items.count >= ItemSplitDraft.maxItems)
             .formCardRow(hasMark: true)
 
-            if let onScanned, showsScanRow {
-                ReceiptScanMenu(onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
+            if let onScanned, let scanId, showsScanRow {
+                ReceiptScanMenu(scanId: scanId, onScanned: onScanned, onFailure: onScanFailure, isReading: isScanning, task: scanTask) {
                     ListRow("Scan receipt", symbol: "doc.text.viewfinder")
                 }
                 .buttonStyle(.plain)

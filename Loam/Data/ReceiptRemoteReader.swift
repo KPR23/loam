@@ -7,6 +7,8 @@ enum ReceiptRemoteReader {
     struct Request: Encodable, Sendable {
         var image: String
         var mimeType = "image/jpeg"
+        /// The same for every photo of one expense, which counts as one scan.
+        var scanId: UUID
     }
 
     struct Response: Decodable, Sendable {
@@ -41,6 +43,19 @@ enum ReceiptRemoteReader {
         }
     }
 
+    /// The AI scans used of this month's on Free, or of today's on Pro.
+    struct Allowance: Decodable, Sendable {
+        var used: Int
+        var allowed: Int
+        var monthly: Bool
+    }
+
+    static func allowance() async -> Allowance? {
+        guard let client = SupabaseClientProvider.shared else { return nil }
+        let rows: [Allowance]? = try? await client.rpc("my_receipt_scan_allowance").execute().value
+        return rows?.first
+    }
+
     private static let longEdge: CGFloat = 1800
     /// A little longer than the function gives the model, so a slow answer still arrives.
     private static let timeout: Duration = .seconds(100)
@@ -49,12 +64,12 @@ enum ReceiptRemoteReader {
         case read(ParsedReceipt)
         /// The server can't be reached, failed or took too long, with the reason in a few words.
         case unavailable(String)
-        /// The account has had all of today's scans.
+        /// The account has had all the scans its plan includes for now.
         case limitReached
     }
 
     /// Pages are sent together, each with its own time to answer, and joined in order.
-    static func read(_ images: [UIImage], calendar: Calendar = AppPreferences.calendar) async -> Outcome {
+    static func read(_ images: [UIImage], scanId: UUID, calendar: Calendar = AppPreferences.calendar) async -> Outcome {
         guard let client = SupabaseClientProvider.shared else { return .unavailable("no server configured") }
         let pages = images.compactMap(jpeg)
         guard pages.count == images.count else { return .unavailable("couldn't prepare the photo") }
@@ -65,7 +80,7 @@ enum ReceiptRemoteReader {
                         do {
                             let response: Response = try await client.functions.invoke(
                                 "scan-receipt",
-                                options: FunctionInvokeOptions(body: Request(image: page.base64EncodedString()))
+                                options: FunctionInvokeOptions(body: Request(image: page.base64EncodedString(), scanId: scanId))
                             )
                             return .read(response.receipt(calendar: calendar))
                         } catch {

@@ -31,6 +31,7 @@ struct AddExpenseView: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var showsPaywall = false
+    @State private var recurringCount: Int?
     /// Drives the amount's entrance each time the Add tab is shown. A sheet brings its own motion, so it starts shown.
     @State private var isShown: Bool
     /// A tab has no dismiss animation of its own, so a saved expense gets a short checkmark before the tab closes.
@@ -150,6 +151,10 @@ struct AddExpenseView: View {
         }
     }
 
+    private var canStartRepeating: Bool {
+        subscriptions.isPro || (recurringCount ?? 0) < FreePlan.recurringExpenses
+    }
+
     private var detailsForm: some View {
         Form {
             Section {
@@ -178,9 +183,7 @@ struct AddExpenseView: View {
                     } else {
                         FieldTilePair {
                             DateFieldTile(title: "Date", date: $form.spentAt)
-                            RepeatFieldTile(schedule: $form.repeatSchedule, isPro: subscriptions.isPro, isDemo: authSession.isTryingDemo) {
-                                showsPaywall = true
-                            }
+                            RepeatFieldTile(schedule: $form.repeatSchedule, canStart: canStartRepeating) { showsPaywall = true }
                         }
                         if form.repeatSchedule.isRepeating {
                             VStack(spacing: FieldTileMetrics.spacing) {
@@ -190,7 +193,7 @@ struct AddExpenseView: View {
                         }
                     }
 
-                    NoteFieldTile(note: $form.note) { showsPaywall = true }
+                    noteField
                 }
             }
 
@@ -236,6 +239,7 @@ struct AddExpenseView: View {
                     editedItem: $editedItem,
                     onScanned: applyScan,
                     onScanFailure: { errorMessage = $0 },
+                    scanId: form.scanId,
                     isScanning: $isScanning,
                     scanTask: $scanTask,
                     scanNote: form.scanNote,
@@ -266,6 +270,9 @@ struct AddExpenseView: View {
         .background(HomeTheme.background.ignoresSafeArea())
         .keepsFieldsClearOfKeyboardButton()
         .proPaywall(isPresented: $showsPaywall, source: "add_expense")
+        .task {
+            if !isEditing, let userId = authSession.userId { recurringCount = await expenseStore.activeRecurringCount(userId: userId) }
+        }
         .itemEditor(
             $editedItem,
             draft: $form.split,
@@ -284,6 +291,11 @@ struct AddExpenseView: View {
         }
     }
 
+    private var noteField: some View {
+        FloatingLabelField(title: "Note", label: "Note (optional)", text: $form.note, axis: .vertical)
+            .lineLimit(1...3)
+    }
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         switch step {
@@ -295,7 +307,7 @@ struct AddExpenseView: View {
 
             if authSession.userId != nil {
                 ToolbarItem(placement: .primaryAction) {
-                    ReceiptScanMenu(onScanned: applyScan, onFailure: { errorMessage = $0 }, isReading: $isScanning, task: $scanTask) {
+                    ReceiptScanMenu(scanId: form.scanId, onScanned: applyScan, onFailure: { errorMessage = $0 }, isReading: $isScanning, task: $scanTask) {
                         Label("Scan receipt", systemImage: "doc.text.viewfinder")
                     }
                     .tint(HomeTheme.text)

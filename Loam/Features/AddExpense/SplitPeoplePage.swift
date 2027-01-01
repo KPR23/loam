@@ -241,10 +241,11 @@ struct SplitPeopleSections: View {
         .accessibilityHint(isSelected ? "Selected for split" : "Select to split")
     }
 
-    /// People without an account are a Loam Pro feature. On Free they stay listed (and stay in
-    /// splits they're already part of) but can't be added to one.
+    /// Free includes the first person without an account. Others stay listed (and stay in splits
+    /// they're already part of) but can't be added to one.
     private func needsPro(_ partner: SplitPartnerOption) -> Bool {
-        partner.isPlaceholder && !subscriptions.isPro && !selectedPartnerUserIds.contains(partner.userId)
+        partner.isPlaceholder && partner.isFreePlaceholder != true && !subscriptions.isPro
+            && !selectedPartnerUserIds.contains(partner.userId)
     }
 
     private func togglePartner(_ userId: UUID) {

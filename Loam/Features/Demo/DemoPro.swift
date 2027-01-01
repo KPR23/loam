@@ -59,20 +59,3 @@ struct DemoProSheet: View {
         .sheet(isPresented: $showsSignUp) { DemoSignUpSheet() }
     }
 }
-
-extension View {
-    /// In the demo, says under the field that it is paid.
-    func demoProNote() -> some View { modifier(DemoProNote()) }
-}
-
-private struct DemoProNote: ViewModifier {
-    @EnvironmentObject private var authSession: AuthSession
-
-    func body(content: Content) -> some View {
-        if authSession.isTryingDemo {
-            content.fieldNote("Repeating expenses and notes belong to the paid Loam Pro plan. In the demo you can try them for free.")
-        } else {
-            content
-        }
-    }
-}

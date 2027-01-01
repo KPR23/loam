@@ -14,10 +14,6 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
     private var activeAccount: UUID?
     static let entitlementId = "loam_pro"
 
-    /// Free accounts may hold this many connections before inviting needs Pro.
-    /// Joining someone else's code is always free, so this never limits invitees.
-    nonisolated static let freeConnectionLimit = 1
-
     @Published private(set) var isPro = false {
         // Category customizations and the full set of app icons are Pro features, so they follow the plan.
         didSet {

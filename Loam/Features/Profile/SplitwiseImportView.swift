@@ -196,16 +196,12 @@ struct SplitwiseImportView: View {
         guard let me = authSession.userId else { return }
         var chosen: [Int: Target] = [:]
         for column in involved { chosen[column] = binding(for: column, export: export).wrappedValue }
-        // People without an account, new or already added, are a Loam Pro feature. Matching
-        // everyone to friends with an account works on any plan.
-        let placeholderIds = Set(friends.filter(\.isPlaceholder).map(\.userId))
-        let needsPro = chosen.values.contains { target in
-            switch target {
-            case .new: true
-            case let .existing(id): placeholderIds.contains(id)
-            }
+        // Matching everyone to friends with an account works on any plan.
+        let placeholders = friends.filter { friend in
+            friend.isPlaceholder && chosen.values.contains { if case let .existing(id) = $0 { id == friend.userId } else { false } }
         }
-        if !subscriptions.isPro, needsPro {
+        let newPeople = chosen.values.filter { if case .new = $0 { true } else { false } }.count
+        if !subscriptions.isPro, !FreePlan.allowsImport(newPeople: newPeople, placeholders: placeholders, hasFriends: !friends.isEmpty) {
             showsPaywall = true
             return
         }

@@ -132,3 +132,23 @@ final class SplitPartnerDisplayNameTests: XCTestCase {
         XCTAssertEqual(SplitPartnerOption.partnerUserIds(in: expense, myUserId: TestUser.alice), [TestUser.bob, TestUser.carol])
     }
 }
+
+final class FreePlanTests: XCTestCase {
+    func testImportMayUseTheFreePlaceOnce() {
+        XCTAssertTrue(FreePlan.allowsImport(newPeople: 1, placeholders: [], hasFriends: false))
+        XCTAssertFalse(FreePlan.allowsImport(newPeople: 2, placeholders: [], hasFriends: false))
+        XCTAssertFalse(FreePlan.allowsImport(newPeople: 1, placeholders: [], hasFriends: true))
+    }
+
+    func testImportMayOnlyUseTheFirstPersonWithoutAnAccount() {
+        let first = SplitPartnerOption(userId: UUID(), displayName: "Ola", isPlaceholder: true, isFreePlaceholder: true)
+        let second = SplitPartnerOption(userId: UUID(), displayName: "Kuba", isPlaceholder: true, isFreePlaceholder: false)
+        XCTAssertTrue(FreePlan.allowsImport(newPeople: 0, placeholders: [first], hasFriends: true))
+        XCTAssertFalse(FreePlan.allowsImport(newPeople: 0, placeholders: [second], hasFriends: true))
+    }
+
+    func testFriendsSavedByAnOlderVersionStillLoad() throws {
+        let saved = Data(#"{"userId":"11111111-1111-1111-1111-111111111111","displayName":"Ola","isPlaceholder":true}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(SplitPartnerOption.self, from: saved).isFreePlaceholder)
+    }
+}

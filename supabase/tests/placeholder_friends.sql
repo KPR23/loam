@@ -34,36 +34,39 @@ do $$ begin
  assert (select display_name from public.list_connections() where user_id=current_setting('test.p')::uuid)='Zofia','Rename not stored trimmed';
 end $$;
 
--- Back on Free: the placeholder stays, but renaming needs Pro again.
+-- Back on Free: the placeholder stays, fills the one free place and can still be renamed.
 reset role;
 select public.record_pro_entitlement(current_setting('test.a')::uuid,false,null);
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+select public.rename_placeholder_friend(current_setting('test.p')::uuid,'Zosia');
 do $$ begin
  assert exists(select 1 from public.list_placeholder_friends() where user_id=current_setting('test.p')::uuid),'Placeholder lost when Pro ended';
- begin
-  perform public.rename_placeholder_friend(current_setting('test.p')::uuid,'Zosia');
-  assert false,'A free account renamed a placeholder';
- exception when raise_exception then
-  assert sqlerrm='People without an account need Loam Pro','Unexpected error: '||sqlerrm;
- end;
+ assert (select display_name from public.list_connections() where user_id=current_setting('test.p')::uuid)='Zosia','A free account could not rename';
 end $$;
-select 'ok 3 - the owner renames a placeholder on Pro, and it stays on Free' as result;
+select 'ok 3 - the owner renames a placeholder on any plan, and it stays on Free' as result;
 
 do $$ begin
  begin
   perform public.create_placeholder_friend('Kuba');
-  assert false,'A free account added someone without an account';
+  assert false,'A free account added a second person';
  exception when raise_exception then
   assert sqlerrm='People without an account need Loam Pro','Unexpected error: '||sqlerrm;
  end;
 end $$;
-select 'ok 4 - adding someone without an account needs Pro' as result;
-
+select set_config('request.jwt.claim.sub',current_setting('test.f'),true);
 do $$ begin
- assert (select error_code is null from public.create_connection_invitation()),'Placeholder used up the free connection';
+ assert (select code is not null from public.create_connection_invitation()),'A free account with nobody got no code';
+ assert (select count(*) from public.create_placeholder_friend('Ola'))=1,'A free account could not add its one person';
+ assert not exists(select 1 from public.active_connection_invitation()),'A code made earlier still adds a second person';
 end $$;
-select 'ok 5 - placeholders do not count toward the free connection limit' as result;
+select 'ok 4 - Free includes one person without an account' as result;
+
+select set_config('request.jwt.claim.sub',current_setting('test.a'),true);
+do $$ begin
+ assert (select error_code='pro_required' from public.create_connection_invitation()),'Placeholder left the free place open';
+end $$;
+select 'ok 5 - a placeholder fills the free connection' as result;
 
 reset role;
 select public.record_pro_entitlement(current_setting('test.f')::uuid,true,null);
