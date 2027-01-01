@@ -54,7 +54,7 @@ struct AnalyticsConsentSheet: View {
             .multilineTextAlignment(.center)
 
             VStack(alignment: .leading, spacing: 14) {
-                point("checkmark.circle.fill", .green, "When you open the app, how onboarding went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.")
+                point("checkmark.circle.fill", .green, "When you open the app, how onboarding and the demo went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.")
                 point("xmark.circle.fill", .red, "Usage events exclude expense amounts, notes, names and photos. RevenueCat reports subscription changes to PostHog separately.")
                 point("slider.horizontal.3", .secondary, "Change your mind any time in Settings. Crash reports (device model, iOS and app version, never your expenses) are sent unless you turn them off there.")
             }

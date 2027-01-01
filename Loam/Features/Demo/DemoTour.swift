@@ -36,7 +36,9 @@ final class DemoTour: ObservableObject {
         var sideInset: CGFloat { self == .account ? 8 : 0 }
     }
 
-    @Published private(set) var step: Step?
+    @Published private(set) var step: Step? {
+        didSet { if let step { DemoReport.shared.reached(step) } }
+    }
     /// In the window's coordinates.
     @Published private(set) var frames: [Step: CGRect] = [:]
 

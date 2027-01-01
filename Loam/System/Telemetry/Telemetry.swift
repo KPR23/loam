@@ -3,7 +3,8 @@ import PostHog
 import Sentry
 
 /// The PostHog SDK sends usage events for opted-in App Store accounts. RevenueCat
-/// subscription events are a separate server integration outside this SDK switch.
+/// subscription events are a separate server integration outside this SDK switch, and `send` counts
+/// demo visits without the SDK or its IDs.
 /// Sentry can attach a per-install ID. Loam does not supply the account ID to Sentry.
 /// See docs/data-collection.md.
 @MainActor
@@ -28,6 +29,7 @@ enum Telemetry {
         startSentry()
         #endif
         startPostHog()
+        DemoReport.shared.sendWaiting()
     }
 
     /// False in Debug builds and builds without a Sentry DSN, which never report crashes.
@@ -86,6 +88,24 @@ enum Telemetry {
         recordCrumb(for: event)
         guard postHogStarted else { return }
         PostHogSDK.shared.capture(event.name, properties: event.properties)
+    }
+
+    /// Posts a count straight to PostHog, since the SDK adds its device and account IDs to every event.
+    /// The project drops IP addresses. Returns false when it is worth trying again later.
+    static func send(_ count: DemoCount) async -> Bool {
+        guard postHogStarted, let token = infoString("POSTHOG_PROJECT_TOKEN"), let host = infoString("POSTHOG_HOST"),
+              let url = URL(string: host)?.appending(path: DemoCount.path),
+              let body = try? JSONSerialization.data(withJSONObject: count.body(projectToken: token)) else { return true }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // The system's own says which iOS and device model this is.
+        request.setValue("Loam", forHTTPHeaderField: "User-Agent")
+        guard let (_, response) = try? await URLSession(configuration: .ephemeral).data(for: request),
+              let status = (response as? HTTPURLResponse)?.statusCode else { return false }
+        // Anything else it refuses, it would refuse again.
+        return status < 500 && status != 429
     }
 
     /// Sends `first expense created` the first time this account saves an expense. Nothing is
@@ -177,6 +197,7 @@ enum Telemetry {
         postHog.optIn()
         identify(userId)
         OnboardingProgress.reportIfNeeded()
+        if let demo = DemoReport.shared.takeSummary() { capture(demo) }
     }
 
     private static func identify(_ id: String) {
@@ -220,6 +241,9 @@ enum ProductEvent {
     case onboardingPageViewed(page: String, position: Int, secondsIn: Int)
     /// Skip was tapped on `page`. Sent with the summary.
     case onboardingSkipped(fromPage: String)
+    /// The person tried the demo before this account. Kept on the device and sent once, after opt-in.
+    /// `tourStep` is the last step of the tour they saw, counted from 1.
+    case demoTried(tourStep: Int, addedExpense: Bool)
     /// The account's first expense on a fresh install, once per account.
     case firstExpenseCreated(shared: Bool, source: ExpenseSource, hoursSinceInstall: Int)
     /// A friend invitation (code) was created. Not whether it was then sent or used.
@@ -251,6 +275,7 @@ enum ProductEvent {
         case .onboardingFinished: "onboarding finished"
         case .onboardingPageViewed: "onboarding page viewed"
         case .onboardingSkipped: "onboarding skipped"
+        case .demoTried: "demo tried"
         case .firstExpenseCreated: "first expense created"
         case .inviteCreated: "invite created"
         case .paywallViewed: "paywall viewed"
@@ -274,6 +299,8 @@ enum ProductEvent {
             ["page": page, "position": position, "seconds_in": secondsIn]
         case let .onboardingSkipped(fromPage):
             ["from_page": fromPage]
+        case let .demoTried(tourStep, addedExpense):
+            ["tour_step": tourStep, "added_expense": addedExpense]
         case let .firstExpenseCreated(shared, source, hoursSinceInstall):
             ["shared": shared, "source": source.rawValue, "hours_since_install": hoursSinceInstall]
         case let .paywallViewed(source), let .paywallDismissed(source):
@@ -351,6 +378,7 @@ enum SentryScrubber {
     )
 
     static func scrub(_ crumb: Breadcrumb) -> Breadcrumb? {
+        if isDemoCount(crumb.data?["url"] as? String) { return nil }
         crumb.data = crumb.data.map(scrubbed)
         return crumb
     }
@@ -358,11 +386,15 @@ enum SentryScrubber {
     /// Failed requests become events of their own, with the address in `request`.
     static func scrub(_ event: Event) -> Event? {
         guard let request = event.request else { return event }
+        if isDemoCount(request.url) { return nil }
         request.url = request.url.map(withoutIds)
         request.queryString = nil
         request.fragment = nil
         return event
     }
+
+    /// Sentry knows the installation, which the demo counts leave out on purpose.
+    private static func isDemoCount(_ url: String?) -> Bool { url?.contains(DemoCount.path) == true }
 
     static func scrubbed(_ data: [String: Any]) -> [String: Any] {
         var data = data

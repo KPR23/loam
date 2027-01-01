@@ -3656,12 +3656,12 @@
         }
       }
     },
-    "The usage analytics setting does not control subscription events sent by RevenueCat to PostHog.": {
+    "The usage analytics setting does not control subscription events sent by RevenueCat to PostHog, or the demo counts, which have no account or device ID.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ustawienie analityki użycia nie steruje wysyłaniem zdarzeń subskrypcji z RevenueCat do PostHog."
+            "value": "Ustawienie analityki użycia nie steruje wysyłaniem zdarzeń subskrypcji z RevenueCat do PostHog ani licznikami demo, które nie mają identyfikatora konta ani urządzenia."
           }
         }
       }
@@ -7310,12 +7310,12 @@
         }
       }
     },
-    "Loam sends crash reports and, only if you agree after signing in, a few usage counts.": {
+    "Loam sends crash reports and counts, without an account or device ID, how many people try the demo and then sign in. Other usage data is sent only if you agree after signing in.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loam wysyła raporty o awariach oraz, tylko za Twoją zgodą po zalogowaniu, kilka danych o użyciu."
+            "value": "Loam wysyła raporty o awariach i zlicza, bez identyfikatora konta i urządzenia, ile osób próbuje demo, a potem się loguje. Inne dane o użyciu wysyła tylko za Twoją zgodą po zalogowaniu."
           }
         }
       }
@@ -11465,12 +11465,12 @@
         }
       }
     },
-    "When you open the app, how onboarding went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.": {
+    "When you open the app, how onboarding and the demo went, and actions like adding an expense, repaying, inviting or connecting a friend, or opening the Pro screen.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kiedy otwierasz aplikację, jak przebiegło wprowadzenie oraz czynności takie jak dodanie wydatku, spłata, zaproszenie lub połączenie ze znajomym czy otwarcie ekranu Pro."
+            "value": "Kiedy otwierasz aplikację, jak przebiegły wprowadzenie i demo oraz czynności takie jak dodanie wydatku, spłata, zaproszenie lub połączenie ze znajomym czy otwarcie ekranu Pro."
           }
         }
       }

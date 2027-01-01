@@ -45,6 +45,7 @@ setup screens below, sent by hand.
 | `onboarding finished` | `furthest_page`, `skipped` | How onboarding went |
 | `onboarding page viewed` | `page`, `position`, `seconds_in` | Where in onboarding people stop. One per page reached, sent with the summary after sign-in and opt-in |
 | `onboarding skipped` | `from_page` | Skip was tapped on this page |
+| `demo tried` | `tour_step` (1 to 4, the last step seen), `added_expense` | The person tried the demo before this account. Saved on the device and sent once, after sign-in and opt-in |
 | `first expense created` | `shared`, `source`, `hours_since_install` | Activation: the account's first expense, once per account. Only on installs made after this shipped, so older accounts don't report an old expense as their first |
 | `invite created` | none | A friend invitation code was made. Not whether it was shared or used; `friend connected` shows that |
 | `paywall viewed` | `source` (the screen that opened it) | Top of the Pro purchase funnel; purchases come from RevenueCat |
@@ -61,9 +62,26 @@ setup screens below, sent by hand.
 
 PostHog also attaches standard device properties (model, OS and app version, locale). Onboarding runs
 before sign-in, so its progress (which pages, and seconds into onboarding) is saved on the device and sent once, after the user opts in. `hours_since_install` comes from a date stored on the device at the first launch of a fresh install.
-People who leave before sign-in or decline analytics are not counted. The Apple Pay automation runs
+People who leave before sign-in or decline analytics are not counted, except in the demo counts below. The Apple Pay automation runs
 in the background, often with the app closed: its events wait on the device and are sent the next
 time PostHog flushes, so they can arrive late.
+
+### Demo counts
+
+Sent without consent, because people who leave the demo never reach the analytics question. `DemoReport`
+posts them straight to PostHog's capture API instead of the SDK, which adds its device and account IDs.
+App Store builds only, at most one of each per install; a count made offline waits for the next launch.
+
+| Event | Properties | Why |
+| --- | --- | --- |
+| `demo started` | none | How many people choose Try without an account |
+| `demo converted` | `new_account`, `from_demo` (signed in from the demo itself, not later) | The first sign-in after the demo. Conversion is its count with `new_account` true, divided by `demo started` |
+
+Each event has a random `distinct_id` used once, no person profile, `$geoip_disable` and only the day as its time,
+so the two can't be joined by ID: compare their totals, not a funnel. They are not strictly anonymous: with few
+sign-ups, when PostHog received an event could be matched to an account's sign-in time. Don't do that, and don't
+call them anonymous in the app or the policy. `SentryScrubber` drops their requests, since Sentry knows the installation. The PostHog project must keep "Discard client IP data" on.
+The sign-in screen and the privacy policy disclose the counts.
 
 ## Sentry (crashes and errors)
 

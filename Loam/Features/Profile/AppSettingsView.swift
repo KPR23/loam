@@ -70,7 +70,7 @@ struct AppSettingsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     if !authSession.isTryingDemo { AppLockFooter() }
                     if analyticsUserId(authSession) != nil {
-                        Text("The usage analytics setting does not control subscription events sent by RevenueCat to PostHog.")
+                        Text("The usage analytics setting does not control subscription events sent by RevenueCat to PostHog, or the demo counts, which have no account or device ID.")
                     }
                     if Telemetry.isCrashReportingAvailable {
                         Text("Crash reports can include an installation ID.")
