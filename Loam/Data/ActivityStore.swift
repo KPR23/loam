@@ -32,7 +32,10 @@ final class ActivityStore: ObservableObject {
 
     func refreshBadgeCount(userId: UUID?) async {
         guard let userId else { badgeCount = 0; return }
-        guard let count = try? await ActivityRepositoryFactory.make().unseenCount(for: userId), accountId == nil || accountId == userId else { return }
+        let current = generation
+        guard let count = try? await ActivityRepositoryFactory.make().unseenCount(for: userId),
+              // The badge can load before the inbox does, but not after signing out.
+              accountId == userId || (accountId == nil && generation == current) else { return }
         badgeCount = count
     }
 
@@ -54,9 +57,9 @@ final class ActivityStore: ObservableObject {
 
     func refresh(userId: UUID?) async {
         guard let userId else { return reset() }
+        if accountId != nil, accountId != userId { reset() }
         generation += 1
         let current = generation
-        if accountId != userId { hasLoaded = false }
         accountId = userId
         isLoading = true
         lastError = nil
@@ -64,16 +67,16 @@ final class ActivityStore: ObservableObject {
         let keepsCopy = !ExpenseRepositoryFactory.usesLocalStorage
         do {
             let page = try await ActivityRepositoryFactory.make().fetchUnreadEvents(for: userId, before: nil)
-            guard accountId == userId, generation == current else { return }
+            guard generation == current else { return }
             hasLoaded = true
             setEvents(page.events)
             setNextPage(after: page)
             if keepsCopy { OfflineCache.save(page.events, key: Self.cacheKey, userId: userId) }
         } catch where keepsCopy && Connectivity.isOfflineError(error) {
-            guard accountId == userId, generation == current else { return }
+            guard generation == current else { return }
             return showSavedCopy(userId: userId)
         } catch {
-            guard accountId == userId else { return }
+            guard generation == current else { return }
             lastError = UserFacingError.message(for: error)
         }
         await updateSeen(userId: userId)
@@ -86,7 +89,7 @@ final class ActivityStore: ObservableObject {
         defer { if generation == current { isLoading = false } }
         do {
             let page = try await ActivityRepositoryFactory.make().fetchUnreadEvents(for: userId, before: cursor)
-            guard accountId == userId, generation == current else { return }
+            guard generation == current else { return }
             setEvents(events + page.events, keepingFolds: true)
             setNextPage(after: page)
         } catch {
@@ -97,6 +100,9 @@ final class ActivityStore: ObservableObject {
     }
 
     private func reset() {
+        // Nothing still loading for the account that signed out may show its answer or its error.
+        generation += 1
+        isLoading = false
         hasLoaded = false
         accountId = nil
         setEvents([])
