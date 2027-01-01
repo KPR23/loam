@@ -123,6 +123,7 @@
 		4E52C30816772EE4ABCAB9D6 /* MessageDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DE29EA94F0805D1042EF3A /* MessageDetails.swift */; };
 		4F631C07E85493BB19224B38 /* ApplePayIllustrations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 815CFB054F7AB00F2FE52982 /* ApplePayIllustrations.swift */; };
 		4FFDC11B06277359DF451CA0 /* RepaymentMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06A4B037DA71D1D072D16D73 /* RepaymentMessage.swift */; };
+		50416071200C0B9FAFF3060E /* ActivityWording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0866979EE7754C4B0C9A5A76 /* ActivityWording.swift */; };
 		514AFFF39E9DD40030D67CC9 /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5DF03684963376A0DF44675 /* NotificationSettingsView.swift */; };
 		5197538023662FCC33542AE3 /* AppleDeletionAuthorization.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0FEDAFE978A8FB4E4306121 /* AppleDeletionAuthorization.swift */; };
 		525BD46E0AC32657BD8BE55D /* SplitwiseImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1D37523FEAF14ACB93BC96 /* SplitwiseImport.swift */; };
@@ -400,6 +401,7 @@
 		05706E000FCC890A47AF659A /* LocalExpenseRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalExpenseRepository.swift; sourceTree = "<group>"; };
 		06A4B037DA71D1D072D16D73 /* RepaymentMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepaymentMessage.swift; sourceTree = "<group>"; };
 		06E60284BA7A1632C0ED318D /* WalletPayment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletPayment.swift; sourceTree = "<group>"; };
+		0866979EE7754C4B0C9A5A76 /* ActivityWording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityWording.swift; sourceTree = "<group>"; };
 		0998CAF8E264BBC631304002 /* ToastWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastWindow.swift; sourceTree = "<group>"; };
 		0A3D412D891B98D11462EB02 /* Loam.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Loam.entitlements; sourceTree = "<group>"; };
 		0A5130DAA2DDC638E8E04A61 /* MessageSplitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageSplitTests.swift; sourceTree = "<group>"; };
@@ -1057,6 +1059,7 @@
 			children = (
 				F5AA4AD043972EF9AC72D575 /* ActivityChange.swift */,
 				880E7A5E824CC111BEF5B8F4 /* ActivityEvent.swift */,
+				0866979EE7754C4B0C9A5A76 /* ActivityWording.swift */,
 				46CC7796E7D041351235A454 /* BalanceRecord.swift */,
 				EAF09B661CBED7414DBCE520 /* ExpenseDraft.swift */,
 				6CB962B524FB4DB50BDBCECD /* ExpenseDTO.swift */,
@@ -1718,6 +1721,7 @@
 				9DA43EF3DD42CEAC07A17578 /* ActivityRepository.swift in Sources */,
 				679E3D463F9AD2679B3BE776 /* ActivityStore.swift in Sources */,
 				EDB3FB0BA21694BAD6E8AB1C /* ActivityView.swift in Sources */,
+				50416071200C0B9FAFF3060E /* ActivityWording.swift in Sources */,
 				C97DAA0C564F8CB92CEB9E0F /* AdaptiveLayout.swift in Sources */,
 				A385DC89F56B32C668A7375C /* AddExpenseView.swift in Sources */,
 				836200AF0F6DD72C49A44EC4 /* AddFriendSheet.swift in Sources */,
