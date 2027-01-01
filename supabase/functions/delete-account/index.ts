@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.3.1";
 
 const deletionHash = async (value: string) => [...new Uint8Array(

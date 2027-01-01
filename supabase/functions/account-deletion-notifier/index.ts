@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { matchesSecret } from "../_shared/secret.ts";
 
 // No email provider is configured yet, so the notifier only records its heartbeat

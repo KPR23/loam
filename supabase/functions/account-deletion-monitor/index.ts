@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { appleClientSecretExpiry, appleClientSecretNeedsRenewal } from "../_shared/apple_client_secret.ts";
 import { matchesSecret } from "../_shared/secret.ts";
 

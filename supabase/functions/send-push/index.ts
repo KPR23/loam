@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { type ApnsConfig, configForDevice, sendApns } from "../_shared/apns.ts";
 import { type PushEvent, pushAlert, pushContent } from "../_shared/push_content.ts";
 import { matchesSecret } from "../_shared/secret.ts";

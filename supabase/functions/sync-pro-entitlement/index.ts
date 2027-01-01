@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.116.0";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { fetchProState, testStoreAllowed } from "../_shared/revenuecat.ts";
 
 // Called by the app right after a purchase or restore, so the backend knows
