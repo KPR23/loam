@@ -14,14 +14,11 @@ struct BalancesView: View {
     private var snapshot: BalanceSnapshot { balanceStore.snapshot }
     private var netBalances: [NetBalance] { snapshot.netBalances(in: defaultCurrency, rates: exchangeRates.rates) }
 
-    /// Connections with nothing outstanding, so their history stays one tap away.
-    private var settledPeople: [SplitPartnerOption] {
-        let open = Set(snapshot.balances.map(\.personId))
-        return connectionStore.connections.filter { !open.contains($0.userId) }
-    }
+    /// People with no open balance, so their history and what they still have to accept stay one tap away.
+    private var settledPeople: [SplitPartnerOption] { snapshot.peopleWithoutBalance(friends: connectionStore.connections) }
 
     private var isEmpty: Bool {
-        snapshot.balances.isEmpty && (snapshot.managed ?? []).isEmpty && connectionStore.connections.isEmpty
+        snapshot.balances.isEmpty && (snapshot.managed ?? []).isEmpty && settledPeople.isEmpty
     }
 
     /// True from the first frame until the first load ends, so neither the empty state nor a
@@ -181,7 +178,7 @@ struct BalancesView: View {
     /// Expenses you paid still count toward balances only once the other person accepts them. Several currencies,
     /// or an amount too long for one line, give way to how many friends still have to accept.
     private var awaitingSummary: some View {
-        let friends = Set(snapshot.awaiting.map(\.personId)).count
+        let friends = snapshot.awaitingPeople.count
         return HStack(spacing: IconAndTextLabelStyle.spacing) {
             Image(systemName: "hourglass")
                 .accessibilityHidden(true)
