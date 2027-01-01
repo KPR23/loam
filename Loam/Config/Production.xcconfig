@@ -6,7 +6,7 @@
 LOAM_BUNDLE_ID = app.loam.Loam
 LOAM_APP_ICON = AppIcon
 // Every other icon in AppIcon.swift, for Settings > App icon.
-LOAM_ALTERNATE_APP_ICONS = AppIcon-Coral AppIcon-Graphite AppIcon-Lime AppIcon-Pink AppIcon-Forest AppIcon-Dev AppIcon-RC AppIcon-Confetti
+LOAM_ALTERNATE_APP_ICONS = AppIcon-Coral AppIcon-Graphite AppIcon-Lime AppIcon-Pink AppIcon-Forest AppIcon-Dev AppIcon-RC AppIcon-Confetti AppIcon-Sky
 APP_DISPLAY_NAME = Loam
 LOAM_SIRI_NAME = Loam
 LOAM_SIRI_PRONUNCIATION = lohm
