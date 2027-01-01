@@ -82,7 +82,7 @@ private struct ExpenseActionsHost: ViewModifier {
         _isPresentingAction = isPresentingAction
     }
 
-    func body(content: Content) -> some View { // swiftlint:disable:this function_body_length - Older than the limit.
+    func body(content: Content) -> some View {
         content
             .sheet(item: $selectedExpense, onDismiss: { detailSheet = nil }) { expense in
                 ExpenseDetailSheet(
@@ -107,53 +107,52 @@ private struct ExpenseActionsHost: ViewModifier {
             }
             .alert(
                 "Delete this expense?",
-                isPresented: Binding(
-                    get: { expensePendingDelete?.isRecurring == false },
-                    set: { if !$0 { expensePendingDelete = nil } }
-                )
-            ) {
-                if let expense = expensePendingDelete, expense.isShared, isOwner(of: expense) {
-                    Button("Edit split") {
-                        expensePendingDelete = nil
-                        handle(.split(expense))
-                    }
-                    // Fills the button with the accent, so it doesn't look like Cancel. A tint on it is ignored.
-                    .keyboardShortcut(.defaultAction)
+                isPresented: isConfirmingDelete(recurring: false),
+                actions: { deleteActions },
+                message: {
+                    if let expense = expensePendingDelete { Text(deleteConfirmationMessage(for: expense)) }
                 }
-                Button("Delete", role: .destructive) {
-                    guard let expense = expensePendingDelete, let userId = authSession.userId else { return }
-                    Task { await expenseStore.deleteWithUndo(id: expense.id, userId: userId) }
-                    expensePendingDelete = nil
-                }
-                Button("Cancel", role: .cancel) {
-                    expensePendingDelete = nil
-                }
-            } message: {
-                if let expense = expensePendingDelete {
-                    Text(deleteConfirmationMessage(for: expense))
-                }
-            }
+            )
             .alert(
                 "Delete recurring expense?",
-                isPresented: Binding(
-                    get: { expensePendingDelete?.isRecurring == true },
-                    set: { if !$0 { expensePendingDelete = nil } }
-                )
-            ) {
-                Button("Delete this occurrence only", role: .destructive) {
-                    deletePendingRecurringExpense(mode: .occurrenceOnly)
+                isPresented: isConfirmingDelete(recurring: true),
+                actions: { recurringDeleteActions },
+                message: {
+                    if let expense = expensePendingDelete { Text(recurringDeleteConfirmationMessage(for: expense)) }
                 }
-                Button("Delete and stop repeating", role: .destructive) {
-                    deletePendingRecurringExpense(mode: .stopRecurring)
-                }
-                Button("Cancel", role: .cancel) {
-                    expensePendingDelete = nil
-                }
-            } message: {
-                if let expense = expensePendingDelete {
-                    Text(recurringDeleteConfirmationMessage(for: expense))
-                }
+            )
+    }
+
+    private func isConfirmingDelete(recurring: Bool) -> Binding<Bool> {
+        Binding(
+            get: { expensePendingDelete?.isRecurring == recurring },
+            set: { if !$0 { expensePendingDelete = nil } }
+        )
+    }
+
+    @ViewBuilder
+    private var deleteActions: some View {
+        if let expense = expensePendingDelete, expense.isShared, isOwner(of: expense) {
+            Button("Edit split") {
+                expensePendingDelete = nil
+                handle(.split(expense))
             }
+            // Fills the button with the accent, so it doesn't look like Cancel. A tint on it is ignored.
+            .keyboardShortcut(.defaultAction)
+        }
+        Button("Delete", role: .destructive) {
+            guard let expense = expensePendingDelete, let userId = authSession.userId else { return }
+            Task { await expenseStore.deleteWithUndo(id: expense.id, userId: userId) }
+            expensePendingDelete = nil
+        }
+        Button("Cancel", role: .cancel) { expensePendingDelete = nil }
+    }
+
+    @ViewBuilder
+    private var recurringDeleteActions: some View {
+        Button("Delete this occurrence only", role: .destructive) { deletePendingRecurringExpense(mode: .occurrenceOnly) }
+        Button("Delete and stop repeating", role: .destructive) { deletePendingRecurringExpense(mode: .stopRecurring) }
+        Button("Cancel", role: .cancel) { expensePendingDelete = nil }
     }
 
     /// Stacks the action's sheet over the detail screen, so closing it, saved

@@ -210,8 +210,10 @@ struct SplitwiseImportView: View {
             return
         }
         importer.start(
-            export: export, meIndex: meIndex, me: me, targets: chosen,
-            accountIds: Set(friends.filter { !$0.isPlaceholder }.map(\.userId)),
+            SplitwiseImporter.Request(
+                export: export, meIndex: meIndex, me: me, targets: chosen,
+                accountIds: Set(friends.filter { !$0.isPlaceholder }.map(\.userId))
+            ),
             connectionStore: connectionStore, expenseStore: expenseStore, balanceStore: balanceStore
         )
         // Back to the main screen; the progress stays on top while it uploads.

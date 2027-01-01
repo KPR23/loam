@@ -15,23 +15,16 @@ final class ConnectionStore: ObservableObject {
     private var accountId: UUID?
     private var requestID = UUID()
 
-    func refresh(userId: UUID?) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
+    func refresh(userId: UUID?) async {
         if accountId != userId {
-            connections = []
-            sharedPeople = []
-            ConnectionDirectory.shared.replace([])
-            hasLoadedConnections = false
+            clear()
             lastError = nil
         }
         accountId = userId
-        guard let userId, let client = SupabaseClientProvider.shared else {
-            connections = []
-            sharedPeople = []
-            ConnectionDirectory.shared.replace([])
-            hasLoadedConnections = false
-            return
-        }
-        let token = UUID(); requestID = token; isLoading = true
+        guard let userId, let client = SupabaseClientProvider.shared else { return clear() }
+        let token = UUID()
+        requestID = token
+        isLoading = true
         defer { if requestID == token { isLoading = false } }
         do {
             let repository = SupabaseConnectionRepository(client: client)
@@ -40,26 +33,36 @@ final class ConnectionStore: ObservableObject {
             let fetched = try await repository.listConnections()
             let people = await shared
             guard requestID == token, accountId == userId else { return }
-            connections = fetched; hasLoadedConnections = true; lastError = nil
-            if let people {
-                setSharedPeople(people, userId: userId)
-            } else {
-                if sharedPeople.isEmpty { sharedPeople = savedSharedPeople(userId: userId) }
-                ConnectionDirectory.shared.replace(fetched, sharedPeople: sharedPeople)
-            }
+            show(fetched, sharedPeople: people ?? (sharedPeople.isEmpty ? savedSharedPeople(userId: userId) : sharedPeople))
+            if let people { OfflineCache.save(people, key: "shared-people", userId: userId) }
             OfflineCache.save(fetched, key: "connections", userId: userId)
-        } catch where Connectivity.isOfflineError(error) {
-            // Offline, friends as last loaded, so expenses can still be split with them.
+        } catch {
             guard requestID == token, accountId == userId else { return }
-            if let saved = OfflineCache.load([SplitPartnerOption].self, key: "connections", userId: userId) {
-                connections = saved; hasLoadedConnections = true; lastError = nil
-                sharedPeople = savedSharedPeople(userId: userId)
-                ConnectionDirectory.shared.replace(saved, sharedPeople: sharedPeople)
+            // Offline, friends as last loaded, so expenses can still be split with them.
+            if Connectivity.isOfflineError(error),
+               let saved = OfflineCache.load([SplitPartnerOption].self, key: "connections", userId: userId) {
+                show(saved, sharedPeople: savedSharedPeople(userId: userId))
             } else {
                 lastError = UserFacingError.message(for: error)
             }
-        } catch { guard requestID == token else { return }; lastError = UserFacingError.message(for: error) }
+        }
     }
+
+    private func clear() {
+        connections = []
+        sharedPeople = []
+        ConnectionDirectory.shared.replace([])
+        hasLoadedConnections = false
+    }
+
+    private func show(_ people: [SplitPartnerOption], sharedPeople shared: [SplitPartnerOption]) {
+        connections = people
+        sharedPeople = shared
+        ConnectionDirectory.shared.replace(people, sharedPeople: shared)
+        hasLoadedConnections = true
+        lastError = nil
+    }
+
     /// Loads names again when an expense has someone without one yet, such as an expense shared since the last refresh.
     func loadMissingNames(for userIds: [UUID]) async {
         let token = requestID
