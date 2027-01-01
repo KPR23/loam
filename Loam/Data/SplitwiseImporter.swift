@@ -26,49 +26,42 @@ final class SplitwiseImporter: ObservableObject {
 
     func dismissResult() { finished = nil }
 
-    func start( // swiftlint:disable:this function_parameter_count - Older than the limit.
-        export: SplitwiseImport.Export,
-        meIndex: Int,
-        me: UUID,
-        targets: [Int: SplitwiseImport.Target],
-        accountIds: Set<UUID>,
-        connectionStore: ConnectionStore,
-        expenseStore: ExpenseStore,
-        balanceStore: BalanceStore
-    ) {
+    /// A file and who its people are in Loam.
+    struct Request {
+        var export: SplitwiseImport.Export
+        var meIndex: Int
+        var me: UUID
+        /// By column in the file.
+        var targets: [Int: SplitwiseImport.Target]
+        /// Friends with an account of their own, who have to accept what is shared with them.
+        var accountIds: Set<UUID>
+    }
+
+    func start(_ request: Request, connectionStore: ConnectionStore, expenseStore: ExpenseStore, balanceStore: BalanceStore) {
         guard !isRunning else { return }
         finished = nil
         progress = Progress(done: 0, total: 0, step: String(localized: "Preparing"))
         Task {
-            let outcome = await run(
-                export: export, meIndex: meIndex, me: me, targets: targets, accountIds: accountIds,
-                connectionStore: connectionStore
-            )
-            await expenseStore.refresh(userId: me)
-            await balanceStore.refresh(userId: me)
+            let outcome = await run(request, connectionStore: connectionStore)
+            await expenseStore.refresh(userId: request.me)
+            await balanceStore.refresh(userId: request.me)
             progress = nil
             finished = outcome
             AppIconStore.shared.refreshSoon()
         }
     }
 
-    private func run(
-        export: SplitwiseImport.Export,
-        meIndex: Int,
-        me: UUID,
-        targets: [Int: SplitwiseImport.Target],
-        accountIds: Set<UUID>,
-        connectionStore: ConnectionStore
-    ) async -> Outcome {
+    private func run(_ request: Request, connectionStore: ConnectionStore) async -> Outcome {
+        let (export, meIndex, me) = (request.export, request.meIndex, request.me)
         do {
             var mapping: [Int: UUID] = [:]
             for column in SplitwiseImport.involvedPeople(in: export, meIndex: meIndex) {
-                switch targets[column] ?? .new {
+                switch request.targets[column] ?? .new {
                 case .existing(let id): mapping[column] = id
                 case .new: mapping[column] = try await connectionStore.createPlaceholder(name: export.people[column]).userId
                 }
             }
-            let plan = SplitwiseImport.plan(export, meIndex: meIndex, me: me, mapping: mapping, pendingUsers: accountIds)
+            let plan = SplitwiseImport.plan(export, meIndex: meIndex, me: me, mapping: mapping, pendingUsers: request.accountIds)
             let expenses = ExpenseRepositoryFactory.make()
 
             progress = Progress(done: 0, total: 0, step: String(localized: "Checking what you already have"))

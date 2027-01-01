@@ -52,41 +52,73 @@ final class ActivityStore: ObservableObject {
         await refresh(userId: userId)
     }
 
-    func refresh(userId: UUID?) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
-        guard let userId else {
-            hasLoaded = false; accountId = nil; events = []; foldedIds = [:]; canLoadMore = false; nextCursor = nil; lastError = nil; badgeCount = 0
-            return
-        }
+    func refresh(userId: UUID?) async {
+        guard let userId else { return reset() }
         generation += 1
         let current = generation
         if accountId != userId { hasLoaded = false }
-        accountId = userId; isLoading = true; lastError = nil
+        accountId = userId
+        isLoading = true
+        lastError = nil
         defer { if generation == current { isLoading = false } }
-        let repository = ActivityRepositoryFactory.make()
         let keepsCopy = !ExpenseRepositoryFactory.usesLocalStorage
         do {
-            let page = try await repository.fetchUnreadEvents(for: userId, before: nil)
+            let page = try await ActivityRepositoryFactory.make().fetchUnreadEvents(for: userId, before: nil)
             guard accountId == userId, generation == current else { return }
             hasLoaded = true
-            setEvents(page.events); nextCursor = page.nextCursor; canLoadMore = page.hasMore && page.nextCursor != nil
+            setEvents(page.events)
+            setNextPage(after: page)
             if keepsCopy { OfflineCache.save(page.events, key: Self.cacheKey, userId: userId) }
         } catch where keepsCopy && Connectivity.isOfflineError(error) {
-            // Offline: the inbox as last loaded; more pages come back with the connection.
             guard accountId == userId, generation == current else { return }
-            if let saved = OfflineCache.load([ActivityEvent].self, key: Self.cacheKey, userId: userId) { setEvents(saved) }
-            hasLoaded = true
-            nextCursor = nil; canLoadMore = false
-            return
-        } catch { guard accountId == userId else { return }; lastError = UserFacingError.message(for: error) }
-        if isInboxVisible { await markSeen(userId: userId) } else { await refreshBadgeCount(userId: userId) }
+            return showSavedCopy(userId: userId)
+        } catch {
+            guard accountId == userId else { return }
+            lastError = UserFacingError.message(for: error)
+        }
+        await updateSeen(userId: userId)
     }
 
     func loadMore(userId: UUID) async {
-        guard !isLoading, canLoadMore, let cursor = nextCursor else { return }; isLoading = true
+        guard !isLoading, canLoadMore, let cursor = nextCursor else { return }
+        isLoading = true
         let current = generation
         defer { if generation == current { isLoading = false } }
-        do { let page = try await ActivityRepositoryFactory.make().fetchUnreadEvents(for: userId, before: cursor); guard accountId == userId, generation == current else { return }; setEvents(events + page.events, keepingFolds: true); nextCursor = page.nextCursor; canLoadMore = page.hasMore && page.nextCursor != nil } catch { guard generation == current else { return }; lastError = UserFacingError.message(for: error) }
+        do {
+            let page = try await ActivityRepositoryFactory.make().fetchUnreadEvents(for: userId, before: cursor)
+            guard accountId == userId, generation == current else { return }
+            setEvents(events + page.events, keepingFolds: true)
+            setNextPage(after: page)
+        } catch {
+            guard generation == current else { return }
+            lastError = UserFacingError.message(for: error)
+        }
         if isInboxVisible, generation == current { await markSeen(userId: userId) }
+    }
+
+    private func reset() {
+        hasLoaded = false
+        accountId = nil
+        setEvents([])
+        setNextPage(after: nil)
+        lastError = nil
+        badgeCount = 0
+    }
+
+    private func setNextPage(after page: ActivityPage?) {
+        nextCursor = page?.nextCursor
+        canLoadMore = page?.hasMore == true && nextCursor != nil
+    }
+
+    /// Offline: the inbox as last loaded; more pages come back with the connection.
+    private func showSavedCopy(userId: UUID) {
+        if let saved = OfflineCache.load([ActivityEvent].self, key: Self.cacheKey, userId: userId) { setEvents(saved) }
+        hasLoaded = true
+        setNextPage(after: nil)
+    }
+
+    private func updateSeen(userId: UUID) async {
+        if isInboxVisible { await markSeen(userId: userId) } else { await refreshBadgeCount(userId: userId) }
     }
 
     /// Takes the events out of the inbox right away; a failed save puts them back.

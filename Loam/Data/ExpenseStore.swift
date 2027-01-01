@@ -1087,7 +1087,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     }
 
     /// Accepts or rejects multiple pending shares, refreshing once at the end.
-    func respondToShares(expenseIds: [UUID], userId: UUID, action: ExpenseShareResponseAction) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
+    func respondToShares(expenseIds: [UUID], userId: UUID, action: ExpenseShareResponseAction) async {
         for id in expenseIds { await settleStagedChange(for: id) }
         var targets = expenseIds.compactMap { knownExpense(id: $0) }.filter { $0.isPendingAcceptance(for: userId) }
         guard !targets.isEmpty else { return }
@@ -1097,21 +1097,40 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         // Trusting a creator also accepts everything else they are still waiting on you for,
         // including months other than the one on screen.
         if action == .acceptWithTrust {
-            var candidates = expenses + detachedExpenses
+            // Taken before the lookup, during which another month can replace what is loaded.
+            let loaded = expenses + detachedExpenses
             do {
-                candidates += try await repository.fetchPendingAcceptance(for: userId)
+                targets += otherRequests(like: targets, in: loaded + (try await repository.fetchPendingAcceptance(for: userId)), userId: userId)
             } catch {
                 // The chosen expenses are still answered; only the older ones can't be found.
                 LoamErrorCapture.capture("expense.pending_lookup_failed")
                 lookupWarning = String(localized: "Couldn't check for older requests from this person. They are still waiting for your answer.")
-            }
-            let creators = Set(targets.map(\.createdBy))
-            var handled = Set(targets.map(\.id))
-            targets += candidates.filter {
-                creators.contains($0.createdBy) && $0.isPendingAcceptance(for: userId) && handled.insert($0.id).inserted
+                targets += otherRequests(like: targets, in: loaded, userId: userId)
             }
         }
 
+        var failure: Error?
+        do {
+            try await sendAnswers(action, to: targets, userId: userId)
+        } catch {
+            failure = error
+        }
+        await refresh(userId: userId)
+        if let failure { lastError = UserFacingError.message(for: failure) }
+        if let lookupWarning, lastError == nil { lastError = lookupWarning }
+    }
+
+    /// What else the same people wait on `userId` for, each once.
+    private func otherRequests(like targets: [ExpenseRecord], in known: [ExpenseRecord], userId: UUID) -> [ExpenseRecord] {
+        let creators = Set(targets.map(\.createdBy))
+        var handled = Set(targets.map(\.id))
+        return known.filter {
+            creators.contains($0.createdBy) && $0.isPendingAcceptance(for: userId) && handled.insert($0.id).inserted
+        }
+    }
+
+    /// Shows the answers at once, then sends them one by one.
+    private func sendAnswers(_ action: ExpenseShareResponseAction, to targets: [ExpenseRecord], userId: UUID) async throws {
         for expense in targets {
             updateLoaded(expense.id) { loaded in
                 guard let index = loaded.shares.firstIndex(where: { $0.userId == userId && $0.status == .pending }) else { return }
@@ -1119,27 +1138,17 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
                 loaded.shares[index].respondedAt = Date()
             }
         }
-
-        var failure: Error?
-        do {
-            var trusted: Set<UUID> = []
-            for expense in targets {
-                // Trust is given once per creator.
-                let answer = action == .acceptWithTrust && !trusted.insert(expense.createdBy).inserted ? .accept : action
-                let isSent = try await submit(
-                    .respondToShare(expense, action: answer), userId: userId, failureEvent: "expense.share_response_failed"
-                )
-                if isSent {
-                    await recordActivity(answer == .reject ? .rejected : .accepted, expense: expense, userId: userId, recipients: [expense.createdBy])
-                }
-            }
-            if action != .reject { AppIconStore.shared.refreshSoon() }
-        } catch {
-            failure = error
+        var trusted: Set<UUID> = []
+        for expense in targets {
+            // Trust is given once per creator.
+            let answer = action == .acceptWithTrust && !trusted.insert(expense.createdBy).inserted ? .accept : action
+            let isSent = try await submit(
+                .respondToShare(expense, action: answer), userId: userId, failureEvent: "expense.share_response_failed"
+            )
+            guard isSent else { continue }
+            await recordActivity(answer == .reject ? .rejected : .accepted, expense: expense, userId: userId, recipients: [expense.createdBy])
         }
-        await refresh(userId: userId)
-        if let failure { lastError = UserFacingError.message(for: failure) }
-        if let lookupWarning, lastError == nil { lastError = lookupWarning }
+        if action != .reject { AppIconStore.shared.refreshSoon() }
     }
 
     func proposeEdit(_ proposal: ExpenseEditProposal, for expense: ExpenseRecord, userId: UUID) async throws {

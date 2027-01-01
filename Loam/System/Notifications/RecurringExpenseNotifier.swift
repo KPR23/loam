@@ -40,41 +40,40 @@ final class RecurringExpenseNotifier {
         await removePendingRecurringRequests()
     }
 
-    func reschedule(rules: [RecurringRuleRecord], userId: UUID) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
-        guard isEnabled, isSignedIn(as: userId) else { return }
+    func reschedule(rules: [RecurringRuleRecord], userId: UUID) async {
         let token = UUID()
+        // Signing out or a newer call stops this one wherever it is.
+        func isCurrent() -> Bool { isSignedIn(as: userId) && rescheduleToken == token }
+        guard isEnabled, isSignedIn(as: userId) else { return }
         rescheduleToken = token
         let pending = await center.pendingNotificationRequests()
-        guard isSignedIn(as: userId), rescheduleToken == token else { return }
+        guard isCurrent() else { return }
         let otherPending = pending.filter { !$0.identifier.hasPrefix(Self.identifierPrefix) }.count
-        let reminderBudget = max(0, Self.systemPendingLimit - otherPending)
         await removePendingRecurringRequests()
-        guard isSignedIn(as: userId), rescheduleToken == token else { return }
-        guard await canNotify() else { return }
-        guard isSignedIn(as: userId), rescheduleToken == token else { return }
+        guard isCurrent(), await canNotify() else { return }
+        for request in requests(for: rules.filter(\.isActive), userId: userId, limit: Self.systemPendingLimit - otherPending) {
+            guard isCurrent() else { return }
+            try? await center.add(request)
+        }
+    }
 
+    /// At most `limit` reminders, shared out so that no rule takes them all.
+    private func requests(for rules: [RecurringRuleRecord], userId: UUID, limit: Int) -> [UNNotificationRequest] {
         let calendar = AppPreferences.calendar
-        let activeRules = rules.filter(\.isActive)
-        var scheduled = 0
-        let ruleCount = activeRules.count
-        for (index, rule) in activeRules.enumerated() {
-            guard isSignedIn(as: userId), rescheduleToken == token else { return }
-            let rulesLeft = ruleCount - index
-            let remaining = reminderBudget - scheduled
+        var requests: [UNNotificationRequest] = []
+        for (index, rule) in rules.enumerated() {
+            let remaining = limit - requests.count
             guard remaining > 0 else { break }
-            let perRule = min(Self.maxPerRule, max(1, remaining / rulesLeft))
-            let schedules = RecurringMaterializer.upcomingReminders(for: rule, limit: perRule, calendar: calendar)
-            for schedule in schedules {
-                guard isSignedIn(as: userId), rescheduleToken == token else { return }
-                let content = makeContent(rule: rule, chargeDay: schedule.chargeDay, userId: userId)
-                let trigger = calendarTrigger(on: schedule.reminderDay, calendar: calendar)
-                let dayKey = CalendarDateCodec.string(from: schedule.chargeDay)
-                let identifier = Self.identifierPrefix + rule.id.uuidString + "." + dayKey
-                try? await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
-                guard isSignedIn(as: userId), rescheduleToken == token else { return }
-                scheduled += 1
+            let perRule = min(Self.maxPerRule, max(1, remaining / (rules.count - index)))
+            requests += RecurringMaterializer.upcomingReminders(for: rule, limit: perRule, calendar: calendar).map { schedule in
+                UNNotificationRequest(
+                    identifier: Self.identifierPrefix + rule.id.uuidString + "." + CalendarDateCodec.string(from: schedule.chargeDay),
+                    content: makeContent(rule: rule, chargeDay: schedule.chargeDay, userId: userId),
+                    trigger: calendarTrigger(on: schedule.reminderDay, calendar: calendar)
+                )
             }
         }
+        return requests
     }
 
     private func removePendingRecurringRequests() async {

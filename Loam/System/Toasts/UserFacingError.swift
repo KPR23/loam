@@ -8,31 +8,31 @@ enum UserFacingError {
     static let fallback = String(localized: "Something went wrong. Try again.")
 
     /// Nil when nothing should be shown, such as a cancelled request or sign-in.
-    static func message(for error: Error) -> String? { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
+    static func message(for error: Error) -> String? {
         if isCancellation(error) { return nil }
+        switch error {
         // Apple sign-in errors have their own answer, so they are settled before the backend cases.
-        if let error = error as? ASAuthorizationError {
+        case let error as ASAuthorizationError:
             return error.code == .canceled ? nil : String(localized: "Sign in with Apple didn't finish. Try again.")
+        case let error as URLError: return urlMessage(for: error)
+        case let error as PostgrestError: return message(postgrestCode: error.code, text: error.message)
+        case let error as HTTPError: return message(status: error.response.statusCode)
+        case let error as AuthError: return authMessage(for: error)
+        case let FunctionsError.httpError(code, _): return message(status: code)
+        case is FunctionsError: return unreachable
+        case is DecodingError, is EncodingError: return unexpectedResponse
+        default: return ownMessage(of: error) ?? fallback
         }
-        if let error = error as? URLError { return urlMessage(for: error) }
-        if let error = error as? PostgrestError { return message(postgrestCode: error.code, text: error.message) }
-        if let error = error as? HTTPError { return message(status: error.response.statusCode) }
-        if let error = error as? AuthError { return authMessage(for: error) }
-        if let error = error as? FunctionsError {
-            if case let .httpError(code, _) = error { return message(status: code) }
-            return unreachable
-        }
-        if error is DecodingError || error is EncodingError { return unexpectedResponse }
-        if let error = error as? LocalizedError, let description = error.errorDescription, !description.isEmpty {
-            // Loam's own errors are written for people; known backend wording is reworded.
+    }
+
+    /// Loam's own errors carry sentences written for people; known backend wording is reworded.
+    private static func ownMessage(of error: Error) -> String? {
+        if let description = (error as? LocalizedError)?.errorDescription, !description.isEmpty {
             return serverMessages[normalized(description)] ?? description
         }
         let nsError = error as NSError
-        // Loam's own NSErrors carry sentences written for people.
-        if nsError.domain.hasPrefix("Loam"), let description = nsError.userInfo[NSLocalizedDescriptionKey] as? String {
-            return description
-        }
-        return fallback
+        guard nsError.domain.hasPrefix("Loam") else { return nil }
+        return nsError.userInfo[NSLocalizedDescriptionKey] as? String
     }
 
     // MARK: - Network
@@ -158,7 +158,7 @@ enum UserFacingError {
         return Dictionary(pairs.map { (normalized($0.0), $0.1) }, uniquingKeysWith: { first, _ in first })
     }()
 
-    private static func isCancellation(_ error: Error) -> Bool {
+    static func isCancellation(_ error: Error) -> Bool {
         if error is CancellationError { return true }
         if (error as? URLError)?.code == .cancelled { return true }
         let nsError = error as NSError

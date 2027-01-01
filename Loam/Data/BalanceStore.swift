@@ -40,7 +40,7 @@ final class BalanceStore: ObservableObject {
 
     func isHistoryStale(for personId: UUID) -> Bool { staleHistoryIds.contains(personId) }
 
-    func refresh(userId: UUID?) async { // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
+    func refresh(userId: UUID?) async {
         // Never show one account's balances to the next one on this device.
         if userId != accountId { snapshot = .empty; hasLoaded = false; lastError = nil; accountId = userId; historyCache = [:] }
         guard let userId else { return }
@@ -59,17 +59,22 @@ final class BalanceStore: ObservableObject {
             loadedEpoch = epoch
             staleHistoryIds = Set(historyCache.keys)
             if sync.isEnabled() { OfflineCache.save(fetched, key: Self.cacheKey, userId: userId) }
-            // Offsetting debts, and repaying them in the default currency, needs today's rates. Balances
-            // don't wait: the lines merge once rates arrive.
-            if fetched.balances.contains(where: { $0.currencyCode.uppercased() != AppPreferences.defaultCurrencyCode }) { Task { await ExchangeRateStore.shared.ensureRates(for: .currentMonth) } }
+            loadRatesIfNeeded()
         } catch where sync.isEnabled() && Connectivity.isOfflineError(error) {
             guard accountId == userId else { return }
             showSavedCopy(userId: userId)
         } catch {
             // Leaving the tab cancels the load; that is not a failure.
-            guard accountId == userId, !(error is CancellationError), (error as? URLError)?.code != .cancelled else { return }
+            guard accountId == userId, !UserFacingError.isCancellation(error) else { return }
             lastError = UserFacingError.message(for: error)
         }
+    }
+
+    /// Offsetting debts, and repaying them in the default currency, needs today's rates. Balances
+    /// don't wait: the lines merge once rates arrive.
+    private func loadRatesIfNeeded() {
+        guard snapshot.balances.contains(where: { $0.currencyCode.uppercased() != AppPreferences.defaultCurrencyCode }) else { return }
+        Task { await ExchangeRateStore.shared.ensureRates(for: .currentMonth) }
     }
 
     /// Balances as last loaded. Repayments made offline count once they sync.

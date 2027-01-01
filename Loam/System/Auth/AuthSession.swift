@@ -310,7 +310,7 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         }
     }
 
-    func deleteAccount(credential: ASAuthorizationAppleIDCredential? = nil) async throws { // swiftlint:disable:this function_body_length - Older than the limit.
+    func deleteAccount(credential: ASAuthorizationAppleIDCredential? = nil) async throws {
         guard let deletingAccountId = userId else {
             throw NSError(domain: "LoamAccount", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "No account is signed in.")])
         }
@@ -321,20 +321,7 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         }
         #endif
 
-        if usesDemoMode {
-            let defaults = UserDefaults.standard
-            for key in [
-                Self.demoUserIdKey, Self.demoDisplayNameKey,
-                "loam.local.expenses", "loam.local.recurring", "loam.local.proposals",
-                "loam.local.trust", "loam.local.trust.v2", "loam.local.households", "loam.local.household",
-                "loam.local.repayments", "loam.local.activity.v1",
-            ] {
-                defaults.removeObject(forKey: key)
-            }
-            if let userId { LocalCustomCategoryRepository.removeData(for: userId) }
-            clearSession()
-            return
-        }
+        if usesDemoMode { return deleteDemoAccount(deletingAccountId) }
 
         guard let client = SupabaseClientProvider.shared else {
             throw NSError(domain: "LoamAccount", code: 3, userInfo: [NSLocalizedDescriptionKey: String(localized: "Account deletion is unavailable right now.")])
@@ -389,6 +376,19 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         savedMainAccount = nil
         #endif
         forgetOfflineData(for: deletingAccountId)
+        clearSession()
+    }
+
+    private func deleteDemoAccount(_ accountId: UUID) {
+        for key in [
+            Self.demoUserIdKey, Self.demoDisplayNameKey,
+            "loam.local.expenses", "loam.local.recurring", "loam.local.proposals",
+            "loam.local.trust", "loam.local.trust.v2", "loam.local.households", "loam.local.household",
+            "loam.local.repayments", "loam.local.activity.v1",
+        ] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        LocalCustomCategoryRepository.removeData(for: accountId)
         clearSession()
     }
 
