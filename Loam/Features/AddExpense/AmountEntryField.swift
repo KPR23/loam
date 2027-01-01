@@ -152,7 +152,8 @@ struct CurrencyOptions: View {
 /// Wraps an amount's text field, so that it holds only what `Money.typedAmount` lets through.
 ///
 /// The field edits a text of its own, which is then set back to the accepted one. Filtering in the binding's setter
-/// isn't enough: a refused digit leaves the value as it was, so SwiftUI doesn't update the field and it keeps showing it.
+/// alone isn't enough: a refused digit leaves the value as it was, so SwiftUI doesn't update the field and it keeps
+/// showing it.
 struct AmountInput<Field: View>: View {
     @Binding private var text: String
     @State private var typed: String
@@ -165,14 +166,16 @@ struct AmountInput<Field: View>: View {
     }
 
     var body: some View {
-        field($typed)
-            // Watched together: what was typed comes back as a change of `text`, when the next digits can already be
-            // in the field. Only a change of `text` alone came from elsewhere and may replace them.
-            .onChange(of: [typed, text]) { old, new in
-                let isTyping = old[0] != new[0]
-                let accepted = isTyping ? Money.typedAmount(new[0], replacing: new[1]) : new[1]
-                if text != accepted { text = accepted }
-                if typed != accepted { typed = accepted }
-            }
+        // Every edit is checked as it is made. Digits typed quickly can reach `onChange` together, and one too many
+        // would then refuse them all.
+        field(Binding(get: { typed }, set: { newValue in
+            // The field can hand back what it shows, which must not undo a change of `text` from elsewhere.
+            guard newValue != typed else { return }
+            text = Money.typedAmount(newValue, replacing: text)
+            typed = newValue
+        }))
+        .onChange(of: [typed, text]) {
+            if typed != text { typed = text }
+        }
     }
 }
