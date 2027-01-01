@@ -16,8 +16,8 @@ if [[ -z ${SENTRY_AUTH_TOKEN:-} ]]; then
 fi
 
 # Pinned and checksum-verified.
-version=3.8.0
-sha256=2c26914636c47ab9bf9e710484ad7b44d371cbec8bd29cafb36b3cf877bf4285
+version=3.8.4
+sha256=b13d1efc827ba06b202e539c44e3ba3633b9b3f028e415de3392f320225ed91b
 cli="$(mktemp -d)/sentry-cli"
 curl --fail --silent --show-error --location --retry 3 --output "$cli" \
   "https://github.com/getsentry/sentry-cli/releases/download/$version/sentry-cli-Darwin-universal"
