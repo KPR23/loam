@@ -80,10 +80,10 @@ final class MoneyFormatterTests: XCTestCase {
         XCTAssertEqual(MoneyFormatter.string(from: Money(amountMinor: -12_50, currencyCode: "PLN"), locale: poland), "-12,50 zł")
     }
 
-    func testEditableAmountIsWhatTheUserWouldHaveTyped() {
+    func testEditableAmountShowsBothFractionDigitsOrNone() {
         XCTAssertEqual(MoneyFormatter.editableAmount(from: Money(amountMinor: 0)), "0")
         XCTAssertEqual(MoneyFormatter.editableAmount(from: Money(amountMinor: 12_00)), "12")
-        XCTAssertEqual(MoneyFormatter.editableAmount(from: Money(amountMinor: 12_50)), "12,5")
+        XCTAssertEqual(MoneyFormatter.editableAmount(from: Money(amountMinor: 12_50)), "12,50")
         XCTAssertEqual(MoneyFormatter.editableAmount(from: Money(amountMinor: 12_05)), "12,05")
         XCTAssertEqual(MoneyFormatter.editableAmount(from: Money(amountMinor: 1_234_567_89)), "1234567,89")
     }
