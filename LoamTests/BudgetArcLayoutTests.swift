@@ -5,6 +5,22 @@ final class BudgetArcLayoutTests: XCTestCase {
     private let canvas = CGSize(width: 360, height: 260)
     private let layout = BudgetArcLayout()
 
+    func testScrubPicksTheNearestLitDot() throws {
+        let tiles = BudgetArcLayout.dots.makeTiles(in: canvas)
+        let slices = [
+            CategorySpendSlice(category: .groceries, amountMinor: 100),
+            CategorySpendSlice(category: .dining, amountMinor: 100),
+        ]
+
+        let first = BudgetArcScrub.focus(at: try XCTUnwrap(tiles.first).point, tiles: tiles, slices: slices)
+        let last = BudgetArcScrub.focus(at: try XCTUnwrap(tiles.last).point, tiles: tiles, slices: slices)
+
+        XCTAssertEqual(first, BudgetArcFocus(tile: 0, category: .builtIn(.groceries)))
+        XCTAssertEqual(last, BudgetArcFocus(tile: tiles.count - 1, category: .builtIn(.dining)))
+        XCTAssertNil(BudgetArcScrub.focus(at: CGPoint(x: 180, y: 250), tiles: tiles, slices: slices, reach: 34))
+        XCTAssertNil(BudgetArcScrub.focus(at: tiles[0].point, tiles: tiles, slices: []))
+    }
+
     func testTileCountMatchesRowsTimesColumns() {
         let tiles = layout.makeTiles(in: canvas)
         XCTAssertEqual(tiles.count, layout.rowCount * layout.columnCount)
