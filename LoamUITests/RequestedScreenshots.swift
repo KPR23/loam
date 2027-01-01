@@ -564,6 +564,33 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
             test.settle(1)
         },
+        "delete-from-details": { test in
+            let row = try test.ownSplitExpenseRow()
+            row.tap()
+            let actions = test.app.buttons["Expense actions"]
+            XCTAssertTrue(actions.waitForExistence(timeout: 5), "The details didn't open")
+            actions.tap()
+            test.app.buttons["Delete"].firstMatch.tap()
+            XCTAssertTrue(test.app.sheets.buttons["Edit split"].waitForExistence(timeout: 5), "The delete confirmation is missing")
+            test.settle(1)
+            try test.capture("delete-from-details")
+            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            test.settle(1)
+            test.closeSheet(titled: ["Details"])
+        },
+        "refund-confirm": { test in
+            let row = try test.ownSplitExpenseRow()
+            row.tap()
+            let refund = test.app.buttons["Mark as refund"].firstMatch
+            XCTAssertTrue(refund.waitForExistence(timeout: 5), "The Refund button is missing")
+            refund.tap()
+            XCTAssertTrue(test.app.sheets.buttons["Mark as refund"].waitForExistence(timeout: 5), "The refund confirmation is missing")
+            test.settle(1)
+            try test.capture("refund-confirm")
+            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            test.settle(1)
+            test.closeSheet(titled: ["Details"])
+        },
         "toast-undo": { test in
             let row = try test.ownSplitExpenseRow()
             row.swipeLeft()
