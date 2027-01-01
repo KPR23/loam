@@ -48,7 +48,6 @@ runs:
               | "\(.conclusion // "")|\([.steps[]? | select(.name == "Build")][0].conclusion // "")"')" \
               || { waiting=true; continue; }
             IFS='|' read -r build compiled <<< "$job"
-            if [[ -z $build && $status != completed ]]; then waiting=true; continue; fi
             # The commit that was built, when the run still holds both it and the build.
             built="$(gh api "$api/runs/$id/artifacts?per_page=100" \
               --jq '[.artifacts[] | select(.expired | not) | .name] | select(any(startswith("test-products-")))
@@ -59,6 +58,8 @@ runs:
               printf 'run=%s\nbuilt=%s\n' "$id" "$built" >> "$GITHUB_OUTPUT"
               exit 0
             fi
+            # The Build job can still be running tests, or not have shared the build yet.
+            if [[ -z $build && $status != completed ]]; then waiting=true; continue; fi
             ruled_out[$id]=1
             if [[ $compiled == failure ]]; then failed="$id"; fi
           done <<< "$runs"
