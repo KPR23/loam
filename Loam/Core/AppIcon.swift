@@ -10,13 +10,14 @@ enum AppIcon: String, CaseIterable, Identifiable {
     case lime = "AppIcon-Lime"
     case rose = "AppIcon-Pink"
     case forest = "AppIcon-Forest"
+    case sky = "AppIcon-Sky"
     case blueprint = "AppIcon-Dev"
     case coralBlueprint = "AppIcon-RC"
     case confetti = "AppIcon-Confetti"
 
     var id: String { rawValue }
 
-    /// How many expenses someone must have added or taken part in. An unlocked icon stays unlocked, so
+    /// How many expenses someone without Pro must have added or taken part in. An unlocked icon stays unlocked, so
     /// after a release a number here may go down but never up.
     var requiredExpenses: Int {
         switch self {
@@ -24,6 +25,7 @@ enum AppIcon: String, CaseIterable, Identifiable {
         case .lime: 10
         case .rose: 25
         case .forest: 50
+        case .sky: 75
         case .blueprint: 100
         case .coralBlueprint: 250
         case .confetti: 500
@@ -38,6 +40,7 @@ enum AppIcon: String, CaseIterable, Identifiable {
         case .lime: String(localized: "Lime", comment: "Name of an app icon color")
         case .rose: String(localized: "Rose", comment: "Name of an app icon color")
         case .forest: String(localized: "Forest", comment: "Name of a dark green app icon")
+        case .sky: String(localized: "Sky", comment: "Name of a light blue app icon")
         case .blueprint: String(localized: "Blueprint", comment: "Name of an app icon drawn like a technical blueprint")
         case .coralBlueprint: String(localized: "Coral blueprint", comment: "Name of an app icon drawn like a technical blueprint")
         case .confetti: String(localized: "Confetti", comment: "Name of an app icon with many colors")

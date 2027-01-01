@@ -11,6 +11,16 @@
         }
       }
     },
+    "Sky": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niebo"
+          }
+        }
+      }
+    },
     "Update": {
       "localizations": {
         "pl": {

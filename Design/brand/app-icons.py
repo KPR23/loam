@@ -33,9 +33,14 @@ COLORS = {
     "AppIcon-Lime": ((LIME, "#152D23"), ("#152D23", LIME)),
     "AppIcon-Pink": ((PINK, PLUM), ("#2A1331", PINK)),
     "AppIcon-Forest": ((FOREST, CREAM), ("#0A2623", CREAM)),
+    # A pair of background colors is a gradient, from top to bottom.
+    "AppIcon-Sky": ((("#DCE9FF", "#A3C2FA"), "#2F7DF6"), (("#27427F", "#0F1D40"), "#DCE8FF")),
     # None keeps the colors drawn in the SVG.
     "AppIcon-Confetti": ((INK, None), ("#151113", None)),
 }
+
+# The glass edge darkens only the sides of a dot, so mid-tone dots on a light background look squashed.
+WITHOUT_GLASS = {"AppIcon-Sky"}
 
 # The brand colors around the arc, for the outer dots and then the inner ones.
 CONFETTI = [CORAL, "#FFC24B", LIME, "#7FB557", "#5986E8", "#B58AE0", "#E68AAA"] + [
@@ -43,9 +48,16 @@ CONFETTI = [CORAL, "#FFC24B", LIME, "#7FB557", "#5986E8", "#B58AE0", "#E68AAA"] 
 ]
 
 
-def solid(color):
+def srgb(color):
     channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    return {"solid": "srgb:" + ",".join(f"{c:.6f}" for c in channels) + ",1.000000"}
+    return "srgb:" + ",".join(f"{c:.6f}" for c in channels) + ",1.000000"
+
+
+def fill(color):
+    if isinstance(color, str):
+        return {"solid": srgb(color)}
+    orientation = {"start": {"x": 0.5, "y": 0}, "stop": {"x": 0.5, "y": 1}}
+    return {"linear-gradient": [srgb(c) for c in color], "orientation": orientation}
 
 
 def recolor(entries, light, dark):
@@ -56,7 +68,7 @@ def recolor(entries, light, dark):
             color = dark if entry.get("appearance") == "dark" else light
             if color is None:
                 continue
-            entry["value"] = solid(color)
+            entry["value"] = fill(color)
         result.append(entry)
     return result
 
@@ -69,6 +81,8 @@ def build(name, light, dark):
     layer = document["groups"][0]["layers"][0]
     document["fill-specializations"] = recolor(document["fill-specializations"], light[0], dark[0])
     layer["fill-specializations"] = recolor(layer["fill-specializations"], light[1], dark[1])
+    if name in WITHOUT_GLASS:
+        layer["glass"] = False
     (target / "icon.json").write_text(json.dumps(document, indent=2) + "\n")
 
     svg = (base / "Assets/final.svg").read_text()
