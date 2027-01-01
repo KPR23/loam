@@ -45,4 +45,16 @@ final class SentryScrubberTests: XCTestCase {
         XCTAssertNil(sent.fragment)
         XCTAssertEqual(sent.method, "GET")
     }
+
+    func testDemoCountsLeaveNoTrace() {
+        let address = "https://eu.i.posthog.com/" + DemoCount.path
+        let crumb = Breadcrumb(level: .info, category: "http")
+        crumb.data = ["url": address]
+        XCTAssertNil(SentryScrubber.scrub(crumb))
+
+        let event = Event()
+        event.request = SentryRequest()
+        event.request?.url = address
+        XCTAssertNil(SentryScrubber.scrub(event))
+    }
 }

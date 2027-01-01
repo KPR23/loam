@@ -185,12 +185,12 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         let nonce = appleNonce
         appleNonce = nil
 
+        // Read now: the sign-in's own auth event can end the demo first.
+        let isFromDemo = isTryingDemo
         // The demo's own changes finish before its data goes.
-        if isTryingDemo { await settleChangesWaitingOnUndo() }
+        if isFromDemo { await settleChangesWaitingOnUndo() }
         if (usesDemoMode && !isTryingDemo) || SupabaseClientProvider.shared == nil {
-            activateDemoSession(
-                displayName: formattedAppleName(from: credential.fullName) ?? "You"
-            )
+            activateDemoSession(displayName: formattedAppleName(from: credential.fullName) ?? "You")
             return
         }
 
@@ -206,6 +206,7 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
             let session = try await client.auth.signInWithIdToken(
                 credentials: OpenIDConnectCredentials(provider: .apple, idToken: idToken, nonce: nonce)
             )
+            DemoReport.shared.signedIn(createdAt: session.user.createdAt, at: session.user.lastSignInAt, fromDemo: isFromDemo)
 
             let appleName = formattedAppleName(from: credential.fullName)
             if let appleName {
@@ -233,7 +234,7 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         }
     }
 
-    /// Opens Loam with sample data. Nothing leaves the device and nothing is kept afterwards.
+    /// Opens Loam with sample data. None of it leaves the device or is kept afterwards; only the visit is counted.
     func startDemo() async {
         await DemoAccount.install()
         // A saved session may have been restored meanwhile; it wins.
@@ -244,6 +245,7 @@ final class AuthSession: ObservableObject { // swiftlint:disable:this type_body_
         email = nil
         userId = DemoAccount.userId
         state = .signedIn
+        DemoReport.shared.started()
     }
 
     func leaveDemo() async {

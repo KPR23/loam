@@ -27,7 +27,7 @@
       <div class="article">
         <div>
           <h1>Polityka prywatności</h1>
-          <p class="updated">Ostatnia aktualizacja 30 grudnia 2026 r.</p>
+          <p class="updated">Ostatnia aktualizacja 1 stycznia 2027 r.</p>
           <p>
             Loam („aplikację”) udostępnia Kacper Zabłudowski / KPR's Lab („my”), administrator opisanych tu danych
             osobowych. Możesz do nas napisać na
@@ -141,6 +141,10 @@
               wprowadzenia, czas ich otwarcia i pominięcie wprowadzenia.
             </li>
             <li>
+              Jeśli najpierw korzystasz z demo, ostatni obejrzany krok samouczka i to, czy dodajesz tam
+              wydatek. Wysyłamy to dopiero po zalogowaniu i za Twoją zgodą.
+            </li>
+            <li>
               Dodanie wydatku, jego podział i cykliczność, liczba uczestników i sposób dodania (w aplikacji,
               przez Siri lub Apple Pay). Przy pierwszym wydatku zapisujemy też liczbę godzin od instalacji,
               sposób dodania i informację o podziale.
@@ -160,6 +164,17 @@
             kwot wydatków, opisów, nazw ani współrzędnych GPS. Na podstawie adresu IP PostHog może
             oszacować kraj lub miasto. Od wersji 1.3.0 aplikacja prosi PostHog o pominięcie tego kroku
             dla zdarzeń użycia.
+          </p>
+          <p>
+            <strong>Liczniki demo.</strong>
+            Loam zlicza, ile osób próbuje aplikacji bez konta i ile z nich potem się loguje, niezależnie od
+            ustawienia analityki użycia. Wysyła do PostHog najwyżej dwa zdarzenia na instalację: o
+            uruchomieniu demo oraz o zalogowaniu się po nim, z informacją, czy konto jest nowe i czy
+            logowanie nastąpiło prosto z demo. Każde zdarzenie ma własny losowy identyfikator użyty tylko raz i nie zawiera
+            identyfikatora konta ani urządzenia, ani niczego, co wpisujesz. Podaje
+            tylko dzień. PostHog zna też czas odebrania zdarzenia, ale nie zapisuje adresu IP. Nie używamy tych zdarzeń do ustalania, kim jesteś,
+            i nie łączymy ich z kontami ani ze sobą. Loam zapamiętuje na
+            urządzeniu, że licznik już zadziałał.
           </p>
           <p>
             <strong>Statystyki subskrypcji.</strong>
@@ -195,6 +210,10 @@
               niezawodności aplikacji).
             </li>
             <li>Aby wewnętrznie zliczać nowe i aktywne konta niezależnie od opcjonalnej analityki.</li>
+            <li>
+              Aby zliczać, bez identyfikatorów konta i urządzenia, ile osób próbuje demo, a potem się loguje (nasz prawnie uzasadniony
+              interes w ocenie, czy demo pomaga w podjęciu decyzji).
+            </li>
             <li>
               Aby za Twoją zgodą analizować użycie aplikacji i ulepszać ją z pomocą PostHog. Zgodę możesz
               wycofać w każdej chwili w sekcji Profil → Ustawienia → Udostępniaj dane analityczne.
@@ -242,7 +261,7 @@
             </li>
             <li>
               <a href="https://posthog.com/privacy">PostHog</a>
-              — opcjonalna analityka użycia aplikacji i osobne statystyki subskrypcji.
+              — opcjonalna analityka użycia aplikacji, liczniki demo i osobne statystyki subskrypcji.
             </li>
             <li>
               <a href="https://www.apple.com/legal/privacy/">Apple</a>

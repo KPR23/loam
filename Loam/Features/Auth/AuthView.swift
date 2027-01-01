@@ -52,7 +52,7 @@ struct AuthView: View {
 
                         SignInLegalNotice()
 
-                        Text("Loam sends crash reports and, only if you agree after signing in, a few usage counts.")
+                        Text("Loam sends crash reports and counts, without an account or device ID, how many people try the demo and then sign in. Other usage data is sent only if you agree after signing in.")
                             .font(.footnote)
                             .foregroundStyle(HomeTheme.secondary)
                             .multilineTextAlignment(.center)

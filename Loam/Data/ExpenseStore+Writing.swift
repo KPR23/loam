@@ -52,7 +52,7 @@ extension ExpenseStore {
 
         Telemetry.capture(.expenseCreated(shared: expense.isShared, recurring: rule != nil, participantCount: expense.shares.count, source: source))
         Telemetry.captureExpenseCreated(shared: expense.isShared, source: source)
-        if userId != DemoAccount.userId { ReviewPrompt.standard.record(.expenseSaved) }
+        if userId == DemoAccount.userId { DemoReport.shared.addedExpense() } else { ReviewPrompt.standard.record(.expenseSaved) }
         if expense.isShared {
             RecentSplitPartners.record(expense.participants(besides: userId), for: userId)
         } else if source != .applePay {
