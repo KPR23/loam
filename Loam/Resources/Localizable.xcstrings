@@ -11,12 +11,42 @@
         }
       }
     },
+    "Every app icon right away": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie ikony od razu"
+          }
+        }
+      }
+    },
+    "Every app icon right away: Pro only": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie ikony od razu: tylko Pro"
+          }
+        }
+      }
+    },
     "Sky": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Niebo"
+          }
+        }
+      }
+    },
+    "Unlock all with Pro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odblokuj wszystkie z Pro"
           }
         }
       }

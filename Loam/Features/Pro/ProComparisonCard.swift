@@ -110,5 +110,11 @@ private struct ProFeature: Identifiable {
             pro: .included,
             accessibilityLabel: String(localized: "Custom categories: Pro only")
         ),
+        ProFeature(
+            title: String(localized: "Every app icon right away"),
+            free: .missing,
+            pro: .included,
+            accessibilityLabel: String(localized: "Every app icon right away: Pro only")
+        ),
     ]
 }

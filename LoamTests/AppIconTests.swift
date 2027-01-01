@@ -69,6 +69,31 @@ final class AppIconTests: XCTestCase {
         XCTAssertEqual(store.expenseCount, 25)
     }
 
+    @MainActor
+    func testProUnlocksEveryIconOnlyWhileItLasts() throws {
+        let domain = "app.loam.tests.app-icon-pro"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defaults.removePersistentDomain(forName: domain)
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let julia = UUID()
+        let store = AppIconStore(defaults: defaults, current: .forest)
+        store.use(julia)
+        XCTAssertNil(store.record(0, for: julia))
+        XCTAssertFalse(store.isUnlocked(.lime))
+        XCTAssertNotNil(store.next)
+
+        store.hasPro = true
+        XCTAssertTrue(AppIcon.allCases.allSatisfy(store.isUnlocked))
+        XCTAssertNil(store.next)
+        _ = store.record(10, for: julia)
+
+        store.hasPro = false
+        XCTAssertTrue(store.isUnlocked(.lime), "Expenses added with Pro should count after it ends")
+        XCTAssertTrue(store.isUnlocked(.forest), "The icon that is on should stay available")
+        XCTAssertFalse(store.isUnlocked(.rose))
+        XCTAssertFalse(store.isUnlocked(.confetti))
+    }
+
     #if DEBUG
     @MainActor
     func testTheDeveloperSwitchUnlocksEveryIconWithoutChangingProgress() {
