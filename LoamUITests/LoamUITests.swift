@@ -217,9 +217,8 @@ final class LoamUITests: XCTestCase {
         let row = expenseRow(containing: "Groceries")
         row.swipeLeft()
         app.buttons["Delete"].firstMatch.tap()
-        let confirm = app.alerts["Delete this expense?"]
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        confirm.buttons["Delete"].tap()
+        XCTAssertTrue(app.staticTexts["Delete this expense?"].waitForExistence(timeout: 5))
+        app.sheets.buttons["Delete"].firstMatch.tap()
 
         XCTAssertTrue(app.staticTexts["No expenses this month yet"].waitForExistence(timeout: 5))
     }

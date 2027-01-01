@@ -13,7 +13,7 @@ struct ExpenseDetailSheet: View {
     private let initialExpense: ExpenseRecord
     var onEdit: (() -> Void)?
     var onSplit: (() -> Void)?
-    var onDelete: (() -> Void)?
+    var onDelete: ((RecurringDeletionMode?) -> Void)?
     var onProposeEdit: (() -> Void)?
     var onMarkRefunded: (() -> Void)?
     var pendingActions: ExpenseDetailPendingActions?
@@ -42,6 +42,7 @@ struct ExpenseDetailSheet: View {
     @State var historyState: HistoryState = .loading
     @State var respondingProposalId: UUID?
     @State var confirmRefund = false
+    @State private var confirmDelete = false
     /// The last version the store had, shown while an expense an edit moved out
     /// of the loaded month is loaded back.
     @State private var lastKnownExpense: ExpenseRecord?
@@ -54,7 +55,7 @@ struct ExpenseDetailSheet: View {
         expense: ExpenseRecord,
         onEdit: (() -> Void)? = nil,
         onSplit: (() -> Void)? = nil,
-        onDelete: (() -> Void)? = nil,
+        onDelete: ((RecurringDeletionMode?) -> Void)? = nil,
         onProposeEdit: (() -> Void)? = nil,
         onMarkRefunded: (() -> Void)? = nil,
         pendingActions: ExpenseDetailPendingActions? = nil
@@ -161,7 +162,7 @@ struct ExpenseDetailSheet: View {
     }
 
     /// Settlement flip lands on whoever paid the merchant, not necessarily the creator.
-    private var refundConfirmMessage: String {
+    var refundConfirmMessage: String {
         if !expense.isShared {
             return String(localized: "The amount is struck through and left out of your spend total. History keeps a record of the refund.")
         }
@@ -261,7 +262,9 @@ struct ExpenseDetailSheet: View {
                 if let onDelete {
                     ToolbarItem(placement: .topBarLeading) {
                         Menu {
-                            Button(role: .destructive, action: onDelete) {
+                            Button(role: .destructive) {
+                                confirmDelete = true
+                            } label: {
                                 DestructiveMenuLabel(title: "Delete", systemImage: "trash")
                             }
                         } label: {
@@ -269,6 +272,12 @@ struct ExpenseDetailSheet: View {
                         }
                         .tint(HomeTheme.text)
                         .accessibilityLabel("Expense actions")
+                        .expenseDeleteDialog(
+                            isPresented: $confirmDelete,
+                            expense: expense,
+                            onEditSplit: onSplit,
+                            onDelete: onDelete
+                        )
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -310,15 +319,6 @@ struct ExpenseDetailSheet: View {
             }
             .task(id: historyReloadKey) {
                 await loadHistory()
-            }
-            .alert("Mark as refund?", isPresented: $confirmRefund) {
-                Button("Mark as refund") {
-                    onMarkRefunded?()
-                }
-                .keyboardShortcut(.defaultAction)
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(refundConfirmMessage)
             }
         }
         .sheet(item: $changesEvent) { event in

@@ -114,6 +114,11 @@ extension ExpenseDetailSheet {
                         actionButton("Undo refund", systemImage: "arrow.uturn.forward", accessibilityLabel: "Undo refund", action: onMarkRefunded)
                     } else {
                         actionButton("Refund", systemImage: "arrow.uturn.backward", accessibilityLabel: "Mark as refund") { confirmRefund = true }
+                            .confirmationDialog("Mark as refund?", isPresented: $confirmRefund, titleVisibility: .visible) {
+                                Button("Mark as refund", action: onMarkRefunded)
+                            } message: {
+                                Text(refundConfirmMessage)
+                            }
                     }
                 }
             }

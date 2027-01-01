@@ -96,16 +96,6 @@ struct PersonalDetailsView: View {
         // A custom back button lets us ask before throwing away an unsaved name.
         // Hiding the system one also turns off swipe-back, which would skip the prompt.
         .navigationBarBackButtonHidden(hasUnsavedChanges)
-        .alert("You have unsaved changes", isPresented: $showsDiscardConfirmation) {
-            if canSave {
-                Button("Save") { save() }
-                    .keyboardShortcut(.defaultAction)
-            }
-            Button("Discard changes", role: .destructive) { dismiss() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Your new name hasn’t been saved yet.")
-        }
         .disabled(isSaving || isDeletingAccount)
         .onAppear {
             name = authSession.displayName ?? ""
@@ -147,6 +137,14 @@ struct PersonalDetailsView: View {
                     }
                     .tint(HomeTheme.text)
                     .accessibilityLabel("Back")
+                    .confirmationDialog("You have unsaved changes", isPresented: $showsDiscardConfirmation, titleVisibility: .visible) {
+                        if canSave {
+                            Button("Save") { save() }
+                        }
+                        Button("Discard changes", role: .destructive) { dismiss() }
+                    } message: {
+                        Text("Your new name hasn’t been saved yet.")
+                    }
                 }
             }
             // Only while the name is being edited, so a saved photo never leaves a greyed-out Save behind.

@@ -123,7 +123,7 @@ extension HomeView {
         List {
             ForEach(searchResultsByDay, id: \.date) { section in
                 Section {
-                    ForEach(section.expenses) { expenseRow($0) }
+                    ForEach(section.expenses) { expenseRow($0, inSearch: true) }
                 } header: {
                     Text(section.date.formatted(
                         Date.FormatStyle(timeZone: AppPreferences.calendar.timeZone).day().month(.abbreviated).year()
