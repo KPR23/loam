@@ -30,6 +30,10 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
     private var requestedUserId: UUID?? = .none
     /// While another account loads, RevenueCat can still report the previous one.
     private var isSwitchingAccount = false
+    /// Set while the paywall buys and celebrates. Applying Pro right away would take the "upgrade" row that
+    /// presents the paywall off screen, and the paywall with it.
+    private var holdsUpdates = false
+    private var heldInfo: CustomerInfo?
 
     /// Call once at launch, before the store is created.
     static func configure() {
@@ -48,7 +52,7 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
         Task { [weak self] in
             for await info in Purchases.shared.customerInfoStream {
                 guard let self else { return }
-                if !self.isSwitchingAccount { self.apply(info, syncOnGrant: true) }
+                self.receive(info)
             }
         }
     }
@@ -57,6 +61,8 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
     func identify(userId: UUID?) async {
         guard isAvailable, requestedUserId != .some(userId) else { return }
         promotion.accountChanged(to: userId)
+        holdsUpdates = false
+        heldInfo = nil
         requestedUserId = .some(userId)
         // Until this account's entitlement loads, it has none; a failed switch
         // must never leave it with the previous account's Pro.
@@ -117,6 +123,26 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
             default:
                 ToastCenter.shared.showError(String(localized: "Purchase didn't go through."))
             }
+        }
+    }
+
+    func holdUpdates() {
+        holdsUpdates = true
+    }
+
+    func releaseUpdates() {
+        holdsUpdates = false
+        guard let info = heldInfo else { return }
+        heldInfo = nil
+        receive(info)
+    }
+
+    private func receive(_ info: CustomerInfo) {
+        guard !isSwitchingAccount else { return }
+        if holdsUpdates {
+            heldInfo = info
+        } else {
+            apply(info, syncOnGrant: true)
         }
     }
 
