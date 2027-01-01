@@ -6,7 +6,7 @@ runs:
   steps:
     - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
       with:
-        version: 2.99.0
+        version: 3.8.0
 
     # The local stack binds 54320-54329, which sit inside Linux's ephemeral port range. An outbound
     # connection during the image pulls can hold one of them and fail `supabase start`.

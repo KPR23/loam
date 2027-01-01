@@ -36,7 +36,7 @@ The Development Team is configured in `project.yml`. Enable **Sign in with Apple
 ### 2. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com)
-2. Apply the complete, ordered `supabase/migrations/` chain (for example, `supabase db push`). Do not run only the initial migration: connections, approvals, and repayments are introduced by later migrations.
+2. Apply the complete, ordered `supabase/migrations/` chain (for example, `supabase link`, then `supabase db push --remote`). Do not run only the initial migration: connections, approvals, and repayments are introduced by later migrations.
 3. Auth → Providers → enable **Apple** (Services ID, key, etc.)
 4. Put the project URL + **anon / publishable** key in `Loam/Config/Config.xcconfig`
 

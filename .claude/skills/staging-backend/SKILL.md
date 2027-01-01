@@ -37,7 +37,7 @@ Keep each change compatible with `main`'s app, because other branches' Loam Dev 
 
 ## Edge function
 
-Deploy it with the connector's `deploy_edge_function`, or `supabase functions deploy <name> --project-ref iazyvupjvtuiezugurvo --use-api`, which bundles without Docker. Keep the `verify_jwt` setting from `supabase/config.toml`. For a function that `main` also has, the next backend deploy from `main` puts main's version back, so deploy again if you still need yours. A function only your branch has stays until someone deletes it: if the branch is dropped, run `supabase functions delete <name> --project-ref iazyvupjvtuiezugurvo`.
+Deploy it with the connector's `deploy_edge_function`, or `supabase functions deploy <name> --remote=iazyvupjvtuiezugurvo --use-api --yes`, which bundles without Docker. Keep the `verify_jwt` setting from `supabase/config.toml`. For a function that `main` also has, the next backend deploy from `main` puts main's version back, so deploy again if you still need yours. A function only your branch has stays until someone deletes it: if the branch is dropped, run `supabase functions delete <name> --remote=iazyvupjvtuiezugurvo --yes`.
 
 ## Sample data
 
