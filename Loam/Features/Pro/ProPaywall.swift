@@ -38,6 +38,8 @@ private struct ProPaywallView: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @Environment(\.dismiss) private var dismiss
     @State private var didUnlockPro = false
+    /// Set while the after-purchase animation plays; resumed when it ends.
+    @State private var celebrationEnd: (() -> Void)?
 
     @State private var packages: [Package] = []
     @State private var selectedId: String?
@@ -109,6 +111,12 @@ private struct ProPaywallView: View {
                 }
             }
         }
+        .overlay {
+            if let celebrationEnd {
+                ProCelebration(onFinish: celebrationEnd)
+                    .transition(.opacity)
+            }
+        }
         .interactiveDismissDisabled(isBusy)
         .task { await loadPackages() }
         .onAppear { Telemetry.capture(.paywallViewed(source: source)) }
@@ -145,6 +153,12 @@ private struct ProPaywallView: View {
         VStack(spacing: 10) {
             ProEmblem()
                 .padding(.bottom, 14)
+            #if DEBUG
+                // Plays the after-purchase animation without buying anything.
+                .onLongPressGesture {
+                    withAnimation { celebrationEnd = { withAnimation { celebrationEnd = nil } } }
+                }
+            #endif
 
             Text("Get Loam Pro")
                 .font(.system(size: 36, weight: .bold))
@@ -425,21 +439,43 @@ private struct ProPaywallView: View {
     private func purchase(_ package: Package) async {
         LoamFeedback.tap()
         isPurchasing = true
-        defer { isPurchasing = false }
+        subscriptions.holdUpdates()
+        defer {
+            isPurchasing = false
+            subscriptions.releaseUpdates()
+        }
         do {
             // With more than one seat, the App Store then offers to invite the others.
             let result = seats > 1
                 ? try await Purchases.shared.purchase(PurchaseParams.Builder(package: package).with(seats: seats).build())
                 : try await Purchases.shared.purchase(package: package)
             guard !result.userCancelled else { return }
-            LoamFeedback.success()
             didUnlockPro = true
+            await celebrate()
             dismiss()
             await subscriptions.didUpdate(result.customerInfo)
         } catch {
             if (error as? ErrorCode) == .purchaseCancelledError { return }
             LoamErrorCapture.capture("subscriptions.purchase_failed")
             ToastCenter.shared.showError(Self.message(for: error, failure: String(localized: "Purchase didn't go through.")))
+        }
+    }
+
+    private func celebrate() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            var isOver = false
+            let end = {
+                guard !isOver else { return }
+                isOver = true
+                continuation.resume()
+            }
+            withAnimation(.easeOut(duration: 0.25)) { celebrationEnd = end }
+            // A session that ends mid-purchase takes the sheet away, so the animation never starts. The
+            // purchase must still finish; longer than the animation ever runs.
+            Task {
+                try? await Task.sleep(for: .seconds(6))
+                end()
+            }
         }
     }
 

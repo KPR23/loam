@@ -1,7 +1,12 @@
 import SwiftUI
 
 struct ProComparisonCard: View {
+    /// After a purchase: the Free column drops off the card and Pro's marks pop.
+    var isUnlocked = false
+
     private static let columnWidth: CGFloat = 52
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Grid(horizontalSpacing: 8, verticalSpacing: 26) {
@@ -12,6 +17,7 @@ struct ProComparisonCard: View {
                 Text("Free")
                     .fixedSize()
                     .frame(minWidth: Self.columnWidth)
+                    .modifier(FallsOff(isFallen: isUnlocked, order: 0, reduceMotion: reduceMotion))
                 Text("Pro")
                     .foregroundStyle(HomeTheme.accent)
                     .fixedSize()
@@ -21,15 +27,23 @@ struct ProComparisonCard: View {
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
 
-            ForEach(ProFeature.all) { feature in
+            ForEach(Array(ProFeature.all.enumerated()), id: \.element.id) { row, feature in
                 GridRow {
                     Text(feature.title)
                         .font(.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     mark(feature.free, tint: .secondary)
                         .frame(width: Self.columnWidth)
+                        .modifier(FallsOff(isFallen: isUnlocked, order: row + 1, reduceMotion: reduceMotion))
                     mark(feature.pro, tint: HomeTheme.accent)
                         .frame(width: Self.columnWidth)
+                        .keyframeAnimator(initialValue: 1.0, trigger: isUnlocked) { mark, scale in
+                            mark.scaleEffect(reduceMotion ? 1 : scale)
+                        } keyframes: { _ in
+                            LinearKeyframe(1, duration: 0.16 + Double(row) * 0.09)
+                            CubicKeyframe(1.7, duration: 0.14)
+                            SpringKeyframe(1, duration: 0.4, spring: .bouncy)
+                        }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(feature.accessibilityLabel)
@@ -63,6 +77,23 @@ struct ProComparisonCard: View {
                 .font(.system(.body, design: .rounded).weight(.semibold))
                 .foregroundStyle(tint)
         }
+    }
+}
+
+/// A piece of the Free column knocked loose: it tips over and drops, one after another down the card.
+private struct FallsOff: ViewModifier {
+    var isFallen: Bool
+    var order: Int
+    var reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let falls = isFallen && !reduceMotion
+        let tip = order.isMultiple(of: 2) ? 1.0 : -1.0
+        return content
+            .rotationEffect(.degrees(falls ? 70 * tip : 0))
+            .offset(x: falls ? 22 * tip : 0, y: falls ? 260 : 0)
+            .opacity(isFallen ? 0 : 1)
+            .animation(reduceMotion ? nil : .easeIn(duration: 0.55).delay(0.16 + Double(order) * 0.09), value: isFallen)
     }
 }
 

@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Welcome to Loam Pro": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Witaj w Loam Pro"
+          }
+        }
+      }
+    },
     "A new version of Loam is available.": {
       "localizations": {
         "pl": {
