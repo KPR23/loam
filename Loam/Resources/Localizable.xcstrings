@@ -9875,6 +9875,16 @@
         }
       }
     },
+    "That amount is too large.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta kwota jest za duża."
+          }
+        }
+      }
+    },
     "That code is unavailable. Check it and try again.": {
       "localizations": {
         "pl": {

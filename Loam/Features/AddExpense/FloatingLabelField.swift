@@ -366,3 +366,21 @@ private struct FieldTileSurface: ViewModifier {
             .contentShape(surface)
     }
 }
+
+/// The field tile an amount is typed in.
+struct AmountFieldTile: View {
+    /// What the tile shows when it also names the currency, such as "Amount (PLN)".
+    var label: LocalizedStringKey?
+    @Binding var text: String
+    /// Raising it starts editing, to move on here from the field before.
+    var focusRequests = 0
+
+    var body: some View {
+        AmountInput(text: $text) { typed in
+            FloatingLabelField(title: "Amount", label: label, text: typed, focusRequests: focusRequests)
+                .keyboardType(.decimalPad)
+                .monospacedDigit()
+                .selectsAllOnFocus()
+        }
+    }
+}

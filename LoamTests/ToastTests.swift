@@ -156,6 +156,13 @@ final class UserFacingErrorTests: XCTestCase {
         XCTAssertEqual(UserFacingError.message(postgrestCode: "42501", text: "new row violates row-level security policy"), "You don't have permission to do that.")
     }
 
+    func testAnAmountTheBackendCannotStoreSaysSo() {
+        XCTAssertEqual(
+            UserFacingError.message(postgrestCode: "22003", text: "value \"12345678901299\" is out of range for type integer"),
+            "That amount is too large."
+        )
+    }
+
     func testStatusCodesMapToShortSentences() {
         XCTAssertEqual(UserFacingError.message(status: 503), "Loam is having trouble right now. Try again shortly.")
         XCTAssertEqual(UserFacingError.message(status: 401), UserFacingError.sessionExpired)

@@ -91,6 +91,21 @@ struct Money: Hashable, Codable, Sendable, Comparable {
         return result
     }
 
+    /// The most an amount field takes: 9 999 999,99. The backend stores minor units, and a month's total of
+    /// them, as 32-bit integers, so a far larger amount could not be saved.
+    static let maxTypedMinor = 999_999_999
+
+    /// What an amount field holds after an edit turned `current` into `raw`. An edit that would make the amount
+    /// too large is refused as a whole: dropping only the extra digits of a pasted number would leave a different one.
+    static func typedAmount(_ raw: String, replacing current: String) -> String {
+        let text = sanitizeTypingInput(raw)
+        guard !text.isEmpty else { return text }
+        // A stored amount can already be over the limit, and must still be possible to shorten.
+        let limit = max(maxTypedMinor, Money(majorString: current)?.amountMinor ?? 0)
+        guard let typed = Money(majorString: text), typed.amountMinor <= limit else { return current }
+        return text
+    }
+
     static func < (lhs: Money, rhs: Money) -> Bool {
         precondition(lhs.currencyCode == rhs.currencyCode, "Cannot compare different currencies")
         return lhs.amountMinor < rhs.amountMinor

@@ -165,10 +165,7 @@ struct AddExpenseView: View {
                     // A scan skips the amount step, and a receipt from abroad says its total but not its currency.
                     if isEditing || form.hasScannedReceipt {
                         FieldTilePair {
-                            FloatingLabelField(title: "Amount", text: $form.amountText.sanitizingAmountInput)
-                                .keyboardType(.decimalPad)
-                                .monospacedDigit()
-                                .selectsAllOnFocus()
+                            AmountFieldTile(text: $form.amountText)
                             MenuFieldTile(title: "Currency", value: form.currencyCode) {
                                 CurrencyOptions(currencyCode: $form.currencyCode)
                             }
