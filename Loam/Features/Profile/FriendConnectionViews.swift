@@ -5,6 +5,7 @@ import SwiftUI
 struct FriendsView: View {
     @EnvironmentObject private var connectionStore: ConnectionStore
     @EnvironmentObject private var authSession: AuthSession
+    @EnvironmentObject private var balanceStore: BalanceStore
     @State private var showsAddFriend = false
     @State private var searchText = ""
     @State private var friendPendingRemoval: SplitPartnerOption?
@@ -157,6 +158,8 @@ struct FriendsView: View {
         Task {
             do {
                 try await connectionStore.remove(friend)
+                // The server settled or declined what was open between the two of you.
+                balanceStore.markStale()
             } catch { self.error = UserFacingError.message(for: error) }
         }
     }
