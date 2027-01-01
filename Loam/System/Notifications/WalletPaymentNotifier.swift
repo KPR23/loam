@@ -155,7 +155,7 @@ final class WalletPaymentNotifier {
         }
         // Answered from a banner while Loam is open, so the list shows the change.
         if UIApplication.shared.applicationState == .active {
-            await services.expenseStore.refresh(userId: userId)
+            await services.expenseStore.refreshUnlessSwitched(userId: userId)
         }
         return true
     }

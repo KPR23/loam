@@ -49,7 +49,7 @@ struct AutoAcceptExpensesToggle: View {
             try await settings.setAutoAcceptsExpenses(enabled)
             isOn = enabled
             // The server also accepted the requests already waiting.
-            if enabled { await expenseStore.refresh(userId: userId) }
+            if enabled { await expenseStore.refreshUnlessSwitched(userId: userId) }
         } catch {
             LoamErrorCapture.capture("profile.auto_accept_failed")
             self.error = UserFacingError.message(for: error)

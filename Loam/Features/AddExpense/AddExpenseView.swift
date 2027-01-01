@@ -635,8 +635,8 @@ struct AddExpenseView: View { // swiftlint:disable:this type_body_length - Older
                 try await saveCreate(money: money, userId: userId)
                 // Kick the month change without holding Save on a second full refresh.
                 let target = DatePeriod(from: spentAt)
-                if expenseStore.applyPeriod(target) {
-                    Task { await expenseStore.refresh(userId: userId) }
+                if expenseStore.isOpen(for: userId), expenseStore.applyPeriod(target) {
+                    Task { await expenseStore.refreshUnlessSwitched(userId: userId) }
                 }
             }
             LoamFeedback.success()
