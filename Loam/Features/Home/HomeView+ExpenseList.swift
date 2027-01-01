@@ -26,9 +26,9 @@ extension HomeView {
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 if canDelete(expense) {
                                     // Avoid `role: .destructive` — it triggers immediate row removal
-                                    // before the confirmation alert; tint keeps the delete styling.
+                                    // before the confirmation; tint keeps the delete styling.
                                     Button {
-                                        actionRequest = .delete(expense)
+                                        askToDelete(expense)
                                     } label: {
                                         Label {
                                             Text("Delete")
@@ -215,8 +215,10 @@ extension HomeView {
         return String(localized: "\(count) expenses in another currency aren't counted in \(currency) totals until exchange rates load.")
     }
 
-    func expenseRow(_ expense: ExpenseRecord) -> some View {
-        HomeExpenseRow(
+    func expenseRow(_ expense: ExpenseRecord, inSearch: Bool = false) -> some View {
+        // Search covers the month list, which can hold the same expense; only the row on screen asks.
+        let asksToDelete = expensePendingDelete?.id == expense.id && inSearch == isSearchPresented
+        return HomeExpenseRow(
             expense: expense,
             myUserId: authSession.userId,
             highlightsRecurringIcon: expenseStore.isInitialRecurringOccurrence(expense),
@@ -258,7 +260,7 @@ extension HomeView {
             }
             if canDelete(expense) {
                 Button(role: .destructive) {
-                    actionRequest = .delete(expense)
+                    askToDelete(expense)
                 } label: {
                     DestructiveMenuLabel(title: "Delete", systemImage: "trash")
                 }
@@ -266,6 +268,25 @@ extension HomeView {
         }
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("Shows expense details")
+        .expenseDeleteDialog(
+            isPresented: Binding(
+                get: { asksToDelete },
+                set: { if !$0, asksToDelete { expensePendingDelete = nil } }
+            ),
+            expense: expense,
+            onEditSplit: canSplit(expense) ? { actionRequest = .split(expense) } : nil,
+            onDelete: { mode in
+                guard let userId = authSession.userId else { return }
+                Task { await expenseStore.deleteWithUndo(id: expense.id, userId: userId, recurringMode: mode) }
+            }
+        )
+    }
+
+    /// Deferred until the swipe actions or menu finish dismissing, so the row stays put until confirmed.
+    private func askToDelete(_ expense: ExpenseRecord) {
+        Task { @MainActor in
+            expensePendingDelete = expense
+        }
     }
 
     /// Nothing can be deleted from the demo.

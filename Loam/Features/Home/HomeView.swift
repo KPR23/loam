@@ -26,6 +26,7 @@ struct HomeView: View {
     @State private var arcReveal: Double = 0
     @State var actionRequest: ExpenseActionRequest?
     @State private var isPresentingExpenseAction = false
+    @State var expensePendingDelete: ExpenseRecord?
     @State var selectedExpense: ExpenseRecord?
     @State var showAllPendingExpenses = false
     @State var searchText = ""
@@ -162,7 +163,7 @@ struct HomeView: View {
             // The month-over-month comparison moves on a day at midnight in Loam's time zone, which can
             // differ from the device's, and catches up on coming back to Loam after one passed.
             .task { await recomputeAtEachMidnight() }
-            .onChange(of: showMonthPicker || showAllPendingExpenses || selectedExpense != nil || actionRequest != nil || isPresentingExpenseAction || isSearchPresented, initial: true) { _, isOpen in
+            .onChange(of: showMonthPicker || showAllPendingExpenses || selectedExpense != nil || actionRequest != nil || expensePendingDelete != nil || isPresentingExpenseAction || isSearchPresented, initial: true) { _, isOpen in
                 hasSheetOpen.wrappedValue = isOpen
             }
             .onAppear {

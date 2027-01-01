@@ -2,14 +2,29 @@ import SwiftUI
 
 private enum PendingBulkDeclineTarget: Identifiable {
     case all
-    case creator(id: UUID, name: String)
+    /// `fromHeader` tells the sender's "For all" menu from the toolbar menu.
+    case creator(id: UUID, name: String, fromHeader: Bool)
 
     var id: String {
         switch self {
         case .all:
             return "all"
-        case .creator(let id, _):
+        case .creator(let id, _, _):
             return id.uuidString
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .all: String(localized: "Decline all pending expenses?")
+        case .creator(_, let name, _): String(localized: "Decline all from \(name)?")
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .all: String(localized: "This declines every expense waiting for your approval.")
+        case .creator(_, let name, _): String(localized: "This declines every pending expense added by \(name).")
         }
     }
 }
@@ -95,6 +110,10 @@ struct PendingExpensesSheet: View {
                     } else {
                         bulkActionsMenu
                             .tint(HomeTheme.text)
+                            .modifier(declineDialog { target in
+                                if case .creator(_, _, true) = target { return false }
+                                return true
+                            })
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -118,24 +137,6 @@ struct PendingExpensesSheet: View {
         }
         .sheet(item: $expensePendingProposeEdit) { expense in
             ProposeEditSheet(expense: expense, myUserId: myUserId)
-        }
-        .alert(
-            declineAlertTitle,
-            isPresented: Binding(
-                get: { bulkDeclineTarget != nil },
-                set: { if !$0 { bulkDeclineTarget = nil } }
-            )
-        ) {
-            Button("Decline all", role: .destructive) {
-                guard let target = bulkDeclineTarget else { return }
-                bulkDeclineTarget = nil
-                Task { await performBulkDecline(target) }
-            }
-            Button("Cancel", role: .cancel) {
-                bulkDeclineTarget = nil
-            }
-        } message: {
-            Text(declineAlertMessage)
         }
     }
 
@@ -172,7 +173,8 @@ struct PendingExpensesSheet: View {
                     Section(group.name) {
                         creatorBulkMenuItems(
                             creatorId: group.id,
-                            creatorName: group.name
+                            creatorName: group.name,
+                            fromHeader: false
                         )
                     }
                 }
@@ -188,7 +190,8 @@ struct PendingExpensesSheet: View {
             } else if let onlyCreator = creatorGroups.first {
                 creatorBulkMenuItems(
                     creatorId: onlyCreator.id,
-                    creatorName: onlyCreator.name
+                    creatorName: onlyCreator.name,
+                    fromHeader: false
                 )
             }
         } label: {
@@ -199,7 +202,7 @@ struct PendingExpensesSheet: View {
     }
 
     @ViewBuilder
-    private func creatorBulkMenuItems(creatorId: UUID, creatorName: String) -> some View {
+    private func creatorBulkMenuItems(creatorId: UUID, creatorName: String, fromHeader: Bool) -> some View {
         Button("Accept all from \(creatorName)", systemImage: "checkmark") {
             Task { await performBulkAccept(creatorId: creatorId, withTrust: false) }
         }
@@ -207,7 +210,7 @@ struct PendingExpensesSheet: View {
             Task { await performBulkAccept(creatorId: creatorId, withTrust: true) }
         }
         Button(role: .destructive) {
-            bulkDeclineTarget = .creator(id: creatorId, name: creatorName)
+            bulkDeclineTarget = .creator(id: creatorId, name: creatorName, fromHeader: fromHeader)
         } label: {
             DestructiveMenuLabel(title: "Decline all from \(creatorName)", systemImage: "xmark")
         }
@@ -235,7 +238,7 @@ struct PendingExpensesSheet: View {
 
             if count > 1 {
                 Menu {
-                    creatorBulkMenuItems(creatorId: creatorId, creatorName: creatorName)
+                    creatorBulkMenuItems(creatorId: creatorId, creatorName: creatorName, fromHeader: true)
                 } label: {
                     Text("For all")
                         .font(.subheadline.weight(.semibold))
@@ -243,9 +246,20 @@ struct PendingExpensesSheet: View {
                 }
                 .disabled(isProcessingBulk)
                 .accessibilityLabel("Actions for all expenses from \(creatorName)")
+                .modifier(declineDialog { target in
+                    if case .creator(let id, _, true) = target, id == creatorId { return true }
+                    return false
+                })
             }
         }
         .textCase(nil)
+    }
+
+    /// Attached to each menu that can decline in bulk, so the dialog points at the one that asked.
+    private func declineDialog(for isMine: @escaping (PendingBulkDeclineTarget) -> Bool) -> BulkDeclineDialog {
+        BulkDeclineDialog(target: $bulkDeclineTarget, isMine: isMine) { target in
+            Task { await performBulkDecline(target) }
+        }
     }
 
     private func respond(to expense: ExpenseRecord, action: ExpenseShareResponseAction) {
@@ -298,7 +312,7 @@ struct PendingExpensesSheet: View {
         switch target {
         case .all:
             ids = expenses.map(\.id)
-        case .creator(let id, _):
+        case .creator(let id, _, _):
             ids = targetExpenseIds(creatorId: id)
         }
         guard !ids.isEmpty else { return }
@@ -315,22 +329,26 @@ struct PendingExpensesSheet: View {
         guard let creatorId else { return expenses.map(\.id) }
         return expenses.filter { $0.createdBy == creatorId }.map(\.id)
     }
+}
 
-    private var declineAlertTitle: String {
-        switch bulkDeclineTarget {
-        case .creator(_, let name):
-            return String(localized: "Decline all from \(name)?")
-        case .all, .none:
-            return String(localized: "Decline all pending expenses?")
-        }
-    }
+private struct BulkDeclineDialog: ViewModifier {
+    @Binding var target: PendingBulkDeclineTarget?
+    let isMine: (PendingBulkDeclineTarget) -> Bool
+    let decline: (PendingBulkDeclineTarget) -> Void
 
-    private var declineAlertMessage: String {
-        switch bulkDeclineTarget {
-        case .creator(_, let name):
-            return String(localized: "This declines every pending expense added by \(name).")
-        case .all, .none:
-            return String(localized: "This declines every expense waiting for your approval.")
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            target?.title ?? "",
+            isPresented: Binding(
+                get: { target.map(isMine) == true },
+                set: { if !$0, target.map(isMine) == true { target = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: target
+        ) { target in
+            Button("Decline all", role: .destructive) { decline(target) }
+        } message: { target in
+            Text(target.message)
         }
     }
 }

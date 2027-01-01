@@ -557,10 +557,11 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             let row = try test.ownSplitExpenseRow()
             test.openMenu(of: row)
             test.app.buttons["Delete"].firstMatch.tap()
-            XCTAssertTrue(test.app.alerts.buttons["Edit split"].waitForExistence(timeout: 5), "The delete confirmation is missing")
+            XCTAssertTrue(test.app.sheets.buttons["Edit split"].waitForExistence(timeout: 5), "The delete confirmation is missing")
             test.settle(1)
             try test.capture("delete-expense")
-            test.app.alerts.buttons["Cancel"].tap()
+            // The popup has no Cancel button: a tap outside dismisses it.
+            test.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
             test.settle(1)
         },
         "toast-undo": { test in
@@ -569,9 +570,9 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             let delete = test.app.buttons["Delete"].firstMatch
             XCTAssertTrue(delete.waitForExistence(timeout: 5), "Delete swipe action is missing")
             delete.tap()
-            let confirm = test.app.alerts["Delete this expense?"]
+            let confirm = test.app.sheets.buttons["Delete"].firstMatch
             XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The delete confirmation is missing")
-            confirm.buttons["Delete"].tap()
+            confirm.tap()
             let toast = test.app.staticTexts["Expense deleted"].firstMatch
             // A change to this expense from an earlier step is saved first, which takes a while over the tunnel.
             XCTAssertTrue(toast.waitForExistence(timeout: 20), "The Undo toast is missing")

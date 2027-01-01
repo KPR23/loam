@@ -6,7 +6,6 @@ enum ExpenseActionRequest: Equatable {
     case edit(ExpenseRecord)
     case split(ExpenseRecord)
     case proposeEdit(ExpenseRecord)
-    case delete(ExpenseRecord)
 }
 
 private enum ExpenseActionSheet: Identifiable {
@@ -58,8 +57,8 @@ extension View {
 private struct ExpenseActionsHost: ViewModifier {
     @Binding var selectedExpense: ExpenseRecord?
     @Binding var request: ExpenseActionRequest?
-    /// True while an action sheet or the delete confirmation started from `request` is showing, so the
-    /// screen behind knows something is still open after the request itself was consumed.
+    /// True while an action sheet started from `request` is showing, so the screen behind knows something
+    /// is still open after the request itself was consumed.
     @Binding var isPresentingAction: Bool
 
     @EnvironmentObject private var authSession: AuthSession
@@ -70,7 +69,6 @@ private struct ExpenseActionsHost: ViewModifier {
     @State private var sheet: ExpenseActionSheet?
     /// An action sheet stacked over the detail screen, which stays underneath.
     @State private var detailSheet: ExpenseActionSheet?
-    @State private var expensePendingDelete: ExpenseRecord?
 
     init(
         selectedExpense: Binding<ExpenseRecord?>,
@@ -89,7 +87,7 @@ private struct ExpenseActionsHost: ViewModifier {
                     expense: expense,
                     onEdit: isOwner(of: expense) ? { presentOverDetail(.edit(expense)) } : nil,
                     onSplit: isOwner(of: expense) ? { presentOverDetail(.split(expense)) } : nil,
-                    onDelete: isOwner(of: expense) && !authSession.isTryingDemo ? { deleteFromDetail(expense) } : nil,
+                    onDelete: isOwner(of: expense) && !authSession.isTryingDemo ? { delete(expense, mode: $0) } : nil,
                     onProposeEdit: canPropose(expense) ? { presentOverDetail(.proposeEdit(expense)) } : nil,
                     onMarkRefunded: canMarkRefund(expense) ? { markRefundedFromDetail(expense) } : nil,
                     pendingActions: pendingActions(for: expense)
@@ -97,62 +95,14 @@ private struct ExpenseActionsHost: ViewModifier {
                 .sheet(item: $detailSheet) { ExpenseActionSheetContent(sheet: $0) }
             }
             .sheet(item: $sheet) { ExpenseActionSheetContent(sheet: $0) }
-            .onChange(of: sheet != nil || expensePendingDelete != nil) { _, isOpen in
+            .onChange(of: sheet != nil) { _, isOpen in
                 isPresentingAction = isOpen
             }
             .onChange(of: request) { _, newValue in
                 guard let newValue else { return }
                 request = nil
-                handle(newValue)
+                sheet = actionSheet(for: newValue)
             }
-            .alert(
-                "Delete this expense?",
-                isPresented: isConfirmingDelete(recurring: false),
-                actions: { deleteActions },
-                message: {
-                    if let expense = expensePendingDelete { Text(deleteConfirmationMessage(for: expense)) }
-                }
-            )
-            .alert(
-                "Delete recurring expense?",
-                isPresented: isConfirmingDelete(recurring: true),
-                actions: { recurringDeleteActions },
-                message: {
-                    if let expense = expensePendingDelete { Text(recurringDeleteConfirmationMessage(for: expense)) }
-                }
-            )
-    }
-
-    private func isConfirmingDelete(recurring: Bool) -> Binding<Bool> {
-        Binding(
-            get: { expensePendingDelete?.isRecurring == recurring },
-            set: { if !$0 { expensePendingDelete = nil } }
-        )
-    }
-
-    @ViewBuilder
-    private var deleteActions: some View {
-        if let expense = expensePendingDelete, expense.isShared, isOwner(of: expense) {
-            Button("Edit split") {
-                expensePendingDelete = nil
-                handle(.split(expense))
-            }
-            // Fills the button with the accent, so it doesn't look like Cancel. A tint on it is ignored.
-            .keyboardShortcut(.defaultAction)
-        }
-        Button("Delete", role: .destructive) {
-            guard let expense = expensePendingDelete, let userId = authSession.userId else { return }
-            Task { await expenseStore.deleteWithUndo(id: expense.id, userId: userId) }
-            expensePendingDelete = nil
-        }
-        Button("Cancel", role: .cancel) { expensePendingDelete = nil }
-    }
-
-    @ViewBuilder
-    private var recurringDeleteActions: some View {
-        Button("Delete this occurrence only", role: .destructive) { deletePendingRecurringExpense(mode: .occurrenceOnly) }
-        Button("Delete and stop repeating", role: .destructive) { deletePendingRecurringExpense(mode: .stopRecurring) }
-        Button("Cancel", role: .cancel) { expensePendingDelete = nil }
     }
 
     /// Stacks the action's sheet over the detail screen, so closing it, saved
@@ -161,12 +111,10 @@ private struct ExpenseActionsHost: ViewModifier {
         detailSheet = actionSheet(for: action)
     }
 
-    /// Deleting closes the detail screen first; the confirmation then asks
-    /// from the list.
-    private func deleteFromDetail(_ expense: ExpenseRecord) {
+    private func delete(_ expense: ExpenseRecord, mode: RecurringDeletionMode?) {
+        guard let userId = authSession.userId else { return }
         selectedExpense = nil
-        // The details stay open across edits, so confirm against the latest version.
-        handle(.delete(expenseStore.knownExpense(id: expense.id) ?? expense))
+        Task { await expenseStore.deleteWithUndo(id: expense.id, userId: userId, recurringMode: mode) }
     }
 
     private func markRefundedFromDetail(_ expense: ExpenseRecord) {
@@ -185,20 +133,6 @@ private struct ExpenseActionsHost: ViewModifier {
         case let .edit(expense): return .edit(latest(expense))
         case let .split(expense): return .split(latest(expense), myUserId: userId)
         case let .proposeEdit(expense): return .proposeEdit(latest(expense), myUserId: userId)
-        case .delete: return nil
-        }
-    }
-
-    private func handle(_ action: ExpenseActionRequest) {
-        switch action {
-        case .edit, .split, .proposeEdit:
-            sheet = actionSheet(for: action)
-        case let .delete(expense):
-            // Defer until swipe actions and sheets finish dismissing so the row
-            // stays put until confirmed.
-            Task { @MainActor in
-                expensePendingDelete = expense
-            }
         }
     }
 
@@ -244,33 +178,64 @@ private struct ExpenseActionsHost: ViewModifier {
             }
         )
     }
+}
 
-    private func deleteConfirmationMessage(for expense: ExpenseRecord) -> String {
+extension View {
+    /// The confirmation before deleting `expense`. Attach it to the row or button that asked, so on
+    /// iOS 26 it points there. `onEditSplit` is offered on a shared expense that doesn't recur.
+    func expenseDeleteDialog(
+        isPresented: Binding<Bool>,
+        expense: ExpenseRecord,
+        onEditSplit: (() -> Void)?,
+        onDelete: @escaping (RecurringDeletionMode?) -> Void
+    ) -> some View {
+        modifier(ExpenseDeleteDialog(isPresented: isPresented, expense: expense, onEditSplit: onEditSplit, onDelete: onDelete))
+    }
+}
+
+private struct ExpenseDeleteDialog: ViewModifier {
+    @Binding var isPresented: Bool
+    let expense: ExpenseRecord
+    let onEditSplit: (() -> Void)?
+    let onDelete: (RecurringDeletionMode?) -> Void
+
+    @EnvironmentObject private var authSession: AuthSession
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            expense.isRecurring ? "Delete recurring expense?" : "Delete this expense?",
+            isPresented: $isPresented,
+            titleVisibility: .visible
+        ) {
+            if expense.isRecurring {
+                Button("Delete this occurrence only", role: .destructive) { onDelete(.occurrenceOnly) }
+                Button("Delete and stop repeating", role: .destructive) { onDelete(.stopRecurring) }
+            } else {
+                if expense.isShared, let onEditSplit {
+                    // No `.defaultAction` in a dialog: iOS 26 fills the button with the accent
+                    // and keeps the label in the accent too, so it can't be read.
+                    Button("Edit split", action: onEditSplit)
+                }
+                Button("Delete", role: .destructive) { onDelete(nil) }
+            }
+        } message: {
+            // A dialog shows only `Text` here; a custom view would be dropped.
+            Text(message)
+        }
+    }
+
+    private var message: String {
         var message = "\(expense.displayTitle) · \(MoneyFormatter.string(from: expense.money))"
+        if expense.isRecurring {
+            message += "\n\n" + String(localized: "Choose whether to remove only this month's charge or stop the recurring expense entirely.")
+        }
         if expense.isShared, let userId = authSession.userId {
             let partnerIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: userId)
             let partnerNames = SplitPartnerOption.displayNames(for: partnerIds)
-            message += "\n\n" + String(localized: "This will also remove the expense for \(partnerNames).")
+            message += "\n\n" + (expense.isRecurring
+                ? String(localized: "Either option removes this occurrence for \(partnerNames).")
+                : String(localized: "This will also remove the expense for \(partnerNames)."))
         }
         return message
-    }
-
-    private func recurringDeleteConfirmationMessage(for expense: ExpenseRecord) -> String {
-        var message = "\(expense.displayTitle) · \(MoneyFormatter.string(from: expense.money))"
-        message += "\n\n" + String(localized: "Choose whether to remove only this month's charge or stop the recurring expense entirely.")
-        if expense.isShared, let userId = authSession.userId {
-            let partnerIds = SplitPartnerOption.partnerUserIds(in: expense, myUserId: userId)
-            let partnerNames = SplitPartnerOption.displayNames(for: partnerIds)
-            message += "\n\n" + String(localized: "Either option removes this occurrence for \(partnerNames).")
-        }
-        return message
-    }
-
-    private func deletePendingRecurringExpense(mode: RecurringDeletionMode) {
-        guard let expense = expensePendingDelete, let userId = authSession.userId else { return }
-        Task {
-            await expenseStore.deleteWithUndo(id: expense.id, userId: userId, recurringMode: mode)
-        }
-        expensePendingDelete = nil
     }
 }

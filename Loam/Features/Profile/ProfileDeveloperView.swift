@@ -79,6 +79,14 @@ struct ProfileDeveloperView: View {
                     Button("Clear expenses I created", role: .destructive) {
                         showClearAllExpensesConfirm = true
                     }
+                    .confirmationDialog("Clear expenses you created?", isPresented: $showClearAllExpensesConfirm, titleVisibility: .visible) {
+                        Button("Clear mine", role: .destructive) {
+                            guard let userId = authSession.userId else { return }
+                            Task { await expenseStore.clearAllExpenses(userId: userId) }
+                        }
+                    } message: {
+                        Text(clearExpensesConfirmationMessage)
+                    }
                 }
                 .listCardRow()
         }
@@ -86,15 +94,6 @@ struct ProfileDeveloperView: View {
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background.ignoresSafeArea())
         .navigationTitle("Developer")
-        .alert("Clear expenses you created?", isPresented: $showClearAllExpensesConfirm) {
-            Button("Clear mine", role: .destructive) {
-                guard let userId = authSession.userId else { return }
-                Task { await expenseStore.clearAllExpenses(userId: userId) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(clearExpensesConfirmationMessage)
-        }
     }
     private var returnToMainAccountTitle: String {
         if let name = authSession.savedMainAccountDisplayName, !name.isEmpty {
