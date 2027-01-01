@@ -2597,7 +2597,7 @@
 			repositoryURL = "https://github.com/supabase/supabase-swift";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
+				minimumVersion = 2.56.0;
 			};
 		};
 		50DB89FE8CA18CDF91ECDA22 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
@@ -2613,7 +2613,7 @@
 			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 9.24.0;
+				minimumVersion = 9.38.0;
 			};
 		};
 		E4E17280AD2A15C47A603C13 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
