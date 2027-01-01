@@ -135,7 +135,7 @@ struct HomeExpenseRow: View {
                         .monospacedDigit()
                 }
                 if let convertedShare {
-                    Text(verbatim: "≈ \(MoneyFormatter.string(from: convertedShare))")
+                    Text(verbatim: ConvertedAmount.marked(MoneyFormatter.string(from: convertedShare), isConverted: true))
                         .font(.system(.caption, design: .rounded))
                         .foregroundStyle(HomeTheme.secondary)
                         .monospacedDigit()

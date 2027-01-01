@@ -299,7 +299,7 @@ enum BalanceTone {
 /// Marks an amount that was converted between currencies, so it doesn't read as the exact debt.
 enum ConvertedAmount {
     static func marked(_ amount: String, isConverted: Bool) -> String {
-        isConverted ? "≈ \(amount)" : amount
+        isConverted ? "≈\(amount)" : amount
     }
 
     /// For VoiceOver, which may skip the symbol.
