@@ -75,8 +75,48 @@ enum SpendingQueryEngine {
         var ownCurrency: String?
     }
 
+    /// The viewer's shares of some expenses, in one currency where there is a rate.
+    private struct Ledger {
+        private(set) var entries: [Entry] = []
+        private var unconverted: [Entry] = []
+        private let currency: String
+        private let calendar: Calendar
+
+        nonisolated init(_ expenses: [ExpenseRecord], userId: UUID, currency: String, rates: ExchangeRates, calendar: Calendar) {
+            self.currency = currency
+            self.calendar = calendar
+            for expense in expenses {
+                let share = expense.acceptedShareMinor(for: userId)
+                guard share != 0 else { continue }
+                if let mine = rates.convert(share, from: expense.currency, to: currency, on: expense.spentAt, calendar: calendar) {
+                    entries.append(Entry(expense: expense, amountMinor: mine))
+                } else {
+                    unconverted.append(Entry(expense: expense, amountMinor: share, ownCurrency: expense.currency))
+                }
+            }
+        }
+
+        nonisolated func entries(in period: SpendingPeriod) -> [Entry] { Self.inside(period.dates(calendar: calendar), entries) }
+
+        nonisolated func unconverted(in period: SpendingPeriod) -> [Entry] { Self.inside(period.dates(calendar: calendar), unconverted) }
+
+        nonisolated func total(_ period: SpendingPeriod) -> SpendingPeriodTotal {
+            let found = entries(in: period), withoutRate = unconverted(in: period).count
+            return SpendingPeriodTotal(
+                period: period,
+                total: Money(amountMinor: SpendingQueryEngine.sum(found), currencyCode: currency),
+                count: found.count + withoutRate,
+                unconvertedCount: withoutRate
+            )
+        }
+
+        private nonisolated static func inside(_ dates: Range<Date>, _ entries: [Entry]) -> [Entry] {
+            entries.filter { dates.contains($0.expense.spentAt) }
+        }
+    }
+
     /// `expenses` may hold more than the query needs; only those spent inside each period count.
-    nonisolated static func answer( // swiftlint:disable:this function_body_length - Older than the limit.
+    nonisolated static func answer(
         _ query: SpendingQuery,
         expenses: [ExpenseRecord],
         userId: UUID,
@@ -85,47 +125,12 @@ enum SpendingQueryEngine {
         now: Date = Date(),
         calendar: Calendar = AppPreferences.calendar
     ) -> SpendingAnswer {
-        var entries: [Entry] = []
-        var unconverted: [Entry] = []
-        for expense in expenses where query.filter.matches(expense, userId: userId) {
-            let share = expense.acceptedShareMinor(for: userId)
-            guard share != 0 else { continue }
-            if let mine = rates.convert(share, from: expense.currency, to: currency, on: expense.spentAt, calendar: calendar) {
-                entries.append(Entry(expense: expense, amountMinor: mine))
-            } else {
-                unconverted.append(Entry(expense: expense, amountMinor: share, ownCurrency: expense.currency))
-            }
-        }
-        func inside(_ period: SpendingPeriod, of entries: [Entry]) -> [Entry] {
-            let dates = period.dates(calendar: calendar)
-            return entries.filter { dates.contains($0.expense.spentAt) }
-        }
-        func total(_ period: SpendingPeriod) -> SpendingPeriodTotal {
-            let found = inside(period, of: entries), withoutRate = inside(period, of: unconverted).count
-            return SpendingPeriodTotal(
-                period: period,
-                total: Money(amountMinor: sum(found), currencyCode: currency),
-                count: found.count + withoutRate,
-                unconvertedCount: withoutRate
-            )
-        }
-
-        var query = query
-        // Months before the first expense would only drag an average or a chart down to zero.
+        let ledger = Ledger(
+            expenses.filter { query.filter.matches($0, userId: userId) }, userId: userId, currency: currency, rates: rates, calendar: calendar
+        )
         let firstSpent = expenses.filter { $0.acceptedShareMinor(for: userId) != 0 }.map(\.spentAt).min()
-        switch query.kind {
-        case .average(.month):
-            query.period = completeMonths(
-                of: startingWhenSpendingDid(query.period, firstSpent: firstSpent, calendar: calendar), now: now, calendar: calendar
-            )
-        case .average(.day), .average(.week):
-            query.period = startingWhenSpendingDid(query.period, firstSpent: firstSpent, calendar: calendar)
-        case .ranking(.month):
-            query.period = withoutMonthsToCome(
-                startingWhenSpendingDid(query.period, firstSpent: firstSpent, calendar: calendar), now: now, calendar: calendar
-            )
-        default: break
-        }
+        var query = query
+        query.period = countedPeriod(of: query, firstSpent: firstSpent, now: now, calendar: calendar)
 
         let elapsed = SpendingPeriod.days(from: query.period.firstDay, through: SpendingDay(now, calendar: calendar))
         // Whichever of the two is still going on, both are cut to the days it has had.
@@ -139,19 +144,19 @@ enum SpendingQueryEngine {
         let isInProgress = query.period.contains(now, calendar: calendar)
         var answer = SpendingAnswer(
             query: query,
-            current: total(query.period),
-            comparison: query.comparison.map(total),
-            comparisonSoFar: sameDays.flatMap { $0.earlier == query.comparison ? nil : total($0.earlier) },
-            currentSoFar: sameDays.map { total($0.current) } ?? (isEstimate && isInProgress ? total(elapsed) : nil)
+            current: ledger.total(query.period),
+            comparison: query.comparison.map { ledger.total($0) },
+            comparisonSoFar: sameDays.flatMap { $0.earlier == query.comparison ? nil : ledger.total($0.earlier) },
+            currentSoFar: sameDays.map { ledger.total($0.current) } ?? (isEstimate && isInProgress ? ledger.total(elapsed) : nil)
         )
         let counted = query.kind == .forecast ? query.months.map { month -> SpendingPeriod in
             guard case let .month(year, number) = month else { return query.period }
             return .month(year: year, month: number)
         } : [query.period] + (query.comparison.map { [$0] } ?? [])
-        answer.isMissingRates = counted.contains { !inside($0, of: unconverted).isEmpty }
-        let current = inside(query.period, of: entries)
+        answer.isMissingRates = counted.contains { !ledger.unconverted(in: $0).isEmpty }
+        let current = ledger.entries(in: query.period)
         // How many and when don't depend on an exchange rate, so neither may leave an expense out.
-        let everything = current + inside(query.period, of: unconverted)
+        let everything = current + ledger.unconverted(in: query.period)
         if !query.filter.names.isEmpty {
             answer.matchedNames = names(in: query.kind == .count || query.kind == .lastTime ? everything : current)
         }
@@ -170,11 +175,11 @@ enum SpendingQueryEngine {
         case let .average(unit):
             answer.estimate = average(current, per: unit, period: query.period, currency: currency, now: now, calendar: calendar)
         case .changes:
-            let earlier = (sameDays?.earlier ?? query.comparison).map { inside($0, of: entries) } ?? []
-            answer.rows = Array(changes(from: earlier, to: sameDays.map { inside($0.current, of: entries) } ?? current, userId: userId).prefix(query.limit ?? 5))
+            let earlier = (sameDays?.earlier ?? query.comparison).map { ledger.entries(in: $0) } ?? []
+            answer.rows = Array(changes(from: earlier, to: sameDays.map { ledger.entries(in: $0.current) } ?? current, userId: userId).prefix(query.limit ?? 5))
         case .forecast:
             answer.estimate = Money(
-                amountMinor: forecast(query.period, entries: entries, firstSpent: firstSpent, now: now, calendar: calendar),
+                amountMinor: forecast(query.period, entries: ledger.entries, firstSpent: firstSpent, now: now, calendar: calendar),
                 currencyCode: currency
             )
         case .lastTime:
@@ -333,6 +338,20 @@ enum SpendingQueryEngine {
     }
 
     // MARK: Periods
+
+    /// The part of the period asked about that counts: months before the first expense would only
+    /// drag an average or a chart down to zero.
+    private nonisolated static func countedPeriod(
+        of query: SpendingQuery, firstSpent: Date?, now: Date, calendar: Calendar
+    ) -> SpendingPeriod {
+        let started = startingWhenSpendingDid(query.period, firstSpent: firstSpent, calendar: calendar)
+        return switch query.kind {
+        case .average(.month): completeMonths(of: started, now: now, calendar: calendar)
+        case .average(.day), .average(.week): started
+        case .ranking(.month): withoutMonthsToCome(started, now: now, calendar: calendar)
+        default: query.period
+        }
+    }
 
     /// `period` without the months before the first expense; one inside a single month stays as it is.
     private nonisolated static func startingWhenSpendingDid(

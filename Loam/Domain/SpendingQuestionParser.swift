@@ -29,7 +29,7 @@ enum SpendingQuestionParser {
     }
 
     /// `previous` is the question answered last, which "and in November?" leans on.
-    nonisolated static func read( // swiftlint:disable:this cyclomatic_complexity - Older than the limit.
+    nonisolated static func read(
         _ text: String,
         categories: [SpendCategory],
         previous: SpendingQuery? = nil,
@@ -54,7 +54,7 @@ enum SpendingQuestionParser {
         // "Travel Planet", "New Balance" and "Under Armour" are shops, not the travel category, a question about balances or a limit.
         let shopNames = shopNamesWithKnownWords(in: question, among: categories)
         question.use(shopNames)
-        if kind == nil { kind = takeKind(&question) }
+        kind = kind ?? takeKind(&question)
         question.release(shopNames)
         // The verb, which would otherwise join the name after it.
         _ = question.take(["i|we shop|shopped"])
@@ -82,24 +82,48 @@ enum SpendingQuestionParser {
         // A shop's name on its own is a question too.
         let isJustAName = question.words.count <= 3 && filter.names.reduce(0) { $0 + SpendingWords.split($1).count } == question.words.count
         guard kind != nil || mentionsMoney || periods.hasAny || !filter.categories.isEmpty || isFollowUp || isJustAName || excluded != nil && previous != nil || comparesThings else { return .unclear }
+        return answer(
+            to: Asked(
+                kind: kind, limit: limit, periods: periods, filter: filter,
+                comparesThings: comparesThings, mentionsMoney: mentionsMoney, isFollowUp: isFollowUp
+            ),
+            after: previous
+        )
+    }
+
+    /// What the words of a question came to, before the previous question fills the gaps.
+    private struct Asked {
+        var kind: SpendingQuery.Kind?
+        var limit: Int?
+        var periods: SpendingPeriodReader
+        var filter: SpendingFilter
+        var comparesThings: Bool
+        var mentionsMoney: Bool
+        var isFollowUp: Bool
+
+        var namesOnlyPeople: Bool { filter == SpendingFilter(names: filter.names, excludedNames: filter.excludedNames) }
+    }
+
+    private static func answer(to question: Asked, after previous: SpendingQuery?) -> Reading {
+        var asked = question
         // A question that doesn't say what it wants to know continues the previous one: "and in November?", "transport?".
-        let continued = isFollowUp || (kind == nil && !mentionsMoney) ? previous : nil
-        if continued?.kind == .balances, kind == nil, !mentionsMoney, !periods.hasAny,
-           !filter.isEmpty, filter == SpendingFilter(names: filter.names, excludedNames: filter.excludedNames) {
+        let continued = asked.isFollowUp || (asked.kind == nil && !asked.mentionsMoney) ? previous : nil
+        if let continued, continued.kind == .balances, asked.kind == nil, !asked.mentionsMoney, !asked.periods.hasAny,
+           !asked.filter.isEmpty, asked.namesOnlyPeople {
             // "And Tom?" or "and without Tom?" after "who owes me".
-            kind = .balances
-            filter = continued.map { filter.continuing($0.filter) } ?? filter
+            asked.kind = .balances
+            asked.filter = asked.filter.continuing(continued.filter)
         }
         // What is owed is a running total: it has no month or category to narrow it to.
-        if kind == .balances, periods.hasAny || filter != SpendingFilter(names: filter.names, excludedNames: filter.excludedNames) { return .unsupported }
-        if let continued { periods.lean(on: continued.period) }
-        if comparesThings {
-            // Side by side they answer "Lidl or Biedronka?".
-            let sideBySide = SpendingQuery.Kind.ranking(filter.categories.isEmpty ? .merchant : .category)
-            guard kind == nil || kind == .ranking(.merchant) || kind == .ranking(.category) else { return .unsupported }
-            return .query(SpendingQuery(period: periods.period ?? continued?.period ?? defaultPeriod(for: sideBySide, now: now, calendar: calendar), filter: filter, kind: sideBySide, limit: limit))
-        }
-        return query(kind: kind, limit: limit, periods: periods, filter: filter, continuing: continued, now: now, calendar: calendar)
+        if asked.kind == .balances, asked.periods.hasAny || !asked.namesOnlyPeople { return .unsupported }
+        if let continued { asked.periods.lean(on: continued.period) }
+        guard asked.comparesThings else { return query(asked, continuing: continued) }
+
+        // Side by side they answer "Lidl or Biedronka?".
+        let sideBySide = SpendingQuery.Kind.ranking(asked.filter.categories.isEmpty ? .merchant : .category)
+        guard asked.kind == nil || asked.kind == .ranking(.merchant) || asked.kind == .ranking(.category) else { return .unsupported }
+        let period = asked.periods.period ?? continued?.period ?? defaultPeriod(for: sideBySide, asked.periods)
+        return .query(SpendingQuery(period: period, filter: asked.filter, kind: sideBySide, limit: asked.limit))
     }
 
     private static func asksForYearlyAverage(_ question: SpendingQuestionWords) -> Bool {
@@ -139,18 +163,15 @@ enum SpendingQuestionParser {
 
     // MARK: Putting it together
 
-    private static func query( // swiftlint:disable:this function_parameter_count - Older than the limit.
-        kind asked: SpendingQuery.Kind?, limit: Int?, periods: SpendingPeriodReader, filter asking: SpendingFilter,
-        continuing previous: SpendingQuery?, now: Date, calendar: Calendar
-    ) -> Reading {
+    private static func query(_ question: Asked, continuing previous: SpendingQuery?) -> Reading {
+        let (asked, periods) = (question.kind, question.periods)
         let previous = previous?.kind == .balances ? nil : previous
         var kind = asked ?? previous?.kind ?? .total
-        let filter = previous.map { asking.continuing($0.filter) } ?? asking
+        let filter = previous.map { question.filter.continuing($0.filter) } ?? question.filter
         // Broken down by category, one category is a single line; the shops in it say more.
         if kind == .ranking(.category), filter.categories.count == 1 { kind = .ranking(.merchant) }
 
-        let today = SpendingDay(now, calendar: calendar)
-        let thisMonth = SpendingPeriod.month(year: today.year, month: today.month)
+        let thisMonth = SpendingPeriod.month(year: periods.today.year, month: periods.today.month)
         var period = periods.period ?? previous?.period
         var comparison = periods.comparison
         if let comparison, period == nil {
@@ -168,29 +189,29 @@ enum SpendingQuestionParser {
             }
         }
 
-        let resolved = period ?? defaultPeriod(for: kind, now: now, calendar: calendar)
+        let resolved = period ?? defaultPeriod(for: kind, periods)
         if kind == .forecast, resolved != thisMonth {
             // A month that is over has a total, not a forecast.
             guard asked != .forecast else { return .unsupported }
             kind = .total
         }
         var query = SpendingQuery(
-            period: resolved, comparison: comparison, filter: filter, kind: kind, limit: limit ?? (asked == nil ? previous?.limit : nil),
+            period: resolved, comparison: comparison, filter: filter, kind: kind, limit: question.limit ?? (asked == nil ? previous?.limit : nil),
             wholePeriod: periods.hasAny ? periods.periodToDate : previous?.wholePeriod
         )
-        if kind == .changes, comparison == nil { query.comparison = query.previousPeriod(now: now, calendar: calendar) }
+        if kind == .changes, comparison == nil { query.comparison = query.previousPeriod(now: periods.today.date(in: periods.calendar), calendar: periods.calendar) }
         return .query(query)
     }
 
     /// The period of a question that names none. The answer always says which one it covers.
-    private static func defaultPeriod(for kind: SpendingQuery.Kind, now: Date, calendar: Calendar) -> SpendingPeriod {
+    private static func defaultPeriod(for kind: SpendingQuery.Kind, _ periods: SpendingPeriodReader) -> SpendingPeriod {
         let months = switch kind {
         case .lastTime: 12
         case .average(.month), .ranking(.month): 6
         case .ranking(.weekday): 3
         default: 1
         }
-        return .lastMonths(months, now: now, calendar: calendar)
+        return .lastMonths(months, now: periods.today.date(in: periods.calendar), calendar: periods.calendar)
     }
 
     // MARK: What is asked
