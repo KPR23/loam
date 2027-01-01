@@ -382,7 +382,7 @@ private struct BalancePersonRow: View {
     let standing: String
     var showsStanding = false
     var money: Money?
-    /// The amount offsets debts in different currencies, so it's marked as approximate.
+    /// The amount offsets debts in different currencies, so it's marked with ≈, and VoiceOver says "about".
     var isConverted = false
     var color: Color = HomeTheme.text
     /// Shares this person hasn't accepted yet, which the balance leaves out.
@@ -410,11 +410,6 @@ private struct BalancePersonRow: View {
                         .font(.system(.body, design: .rounded).weight(.semibold))
                         .foregroundStyle(color)
                 }
-                if isConverted {
-                    Text("Converted")
-                        .font(.system(.caption, design: .rounded))
-                        .foregroundStyle(HomeTheme.secondary)
-                }
                 ForEach(awaiting, id: \.currencyCode) { pending in
                     Text("+ \(MoneyFormatter.string(from: pending)) pending")
                         .font(.system(.caption, design: .rounded))
@@ -432,7 +427,6 @@ private struct BalancePersonRow: View {
     private var accessibilityText: String {
         var parts = [name, standing]
         if let money { parts.append(ConvertedAmount.spoken(MoneyFormatter.string(from: money), isConverted: isConverted)) }
-        if isConverted { parts.append(String(localized: "Converted")) }
         if !awaiting.isEmpty {
             let amounts = awaiting.map { MoneyFormatter.string(from: $0) }.joined(separator: " + ")
             parts.append(String(localized: "\(amounts) awaiting acceptance"))
