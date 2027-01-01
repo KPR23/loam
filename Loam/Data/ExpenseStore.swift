@@ -1,9 +1,7 @@
-// swiftlint:disable file_length - Older than the limit.
 import Foundation
-import UIKit
 
 @MainActor
-final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body_length - Older than the limit.
+final class ExpenseStore: ObservableObject {
     @Published private(set) var expenses: [ExpenseRecord] = []
     @Published private(set) var pendingProposals: [ExpenseEditProposal] = []
     /// Expenses referenced by pending proposals that fall outside the active period.
@@ -57,58 +55,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     /// A newer refresh took over, so this one must not touch what is on screen.
     private struct Superseded: Error {}
 
-    /// A change shown with Undo.
-    private struct StagedChange {
-        enum Kind {
-            /// `index` is where it sat in `expenses` of `period`, to put it back on Undo; nil for one from outside it.
-            case delete(index: Int?, period: DatePeriod)
-            case save(ExpenseRecord)
-        }
-
-        let kind: Kind
-        let original: ExpenseRecord
-        let failureMessage: String
-        /// Writes the change; the refresh after it is the store's.
-        let persist: @MainActor () async throws -> Void
-        var isCommitting = false
-    }
-
-    /// What an edit changes. The rest stays as last known, not as it was when the screen opened.
-    enum Edit {
-        case details(ExpenseDraft)
-        case split(ExpenseDraft.Split, items: [ExpenseItemRecord])
-
-        fileprivate func apply(to expense: inout ExpenseRecord) {
-            switch self {
-            case let .details(draft): expense.apply(draft)
-            case let .split(split, items): expense.apply(split, items: items)
-            }
-        }
-
-        fileprivate var failureEvent: String {
-            switch self {
-            case .details: "expense.update_failed"
-            case .split: "expense.split_setup_failed"
-            }
-        }
-
-        fileprivate func message(for original: ExpenseRecord) -> String {
-            switch self {
-            case .details: String(localized: "Expense updated")
-            case .split where original.isShared: String(localized: "Split updated")
-            case .split: String(localized: "Expense split")
-            }
-        }
-
-        fileprivate func failureMessage(for expense: ExpenseRecord) -> String {
-            switch self {
-            case .details: String(localized: "Couldn't save your changes to \u{201C}\(expense.displayTitle)\u{201D}.")
-            case .split: String(localized: "Couldn't save the split for \u{201C}\(expense.displayTitle)\u{201D}.")
-            }
-        }
-    }
-
-    private var currentUserId: UUID?
+    private(set) var currentUserId: UUID?
     /// Tells a store that was signed out from one that has loaded nothing yet; neither has a `currentUserId`.
     private var isSignedOut = false
     private var refreshID: UUID?
@@ -118,31 +65,21 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     private var spotlightDetachedIds: Set<UUID> = []
     /// True once proposals came from the server for this account; a saved copy of them is then older.
     private var hasFetchedProposals = false
-    /// Recurring generations started and still running, so `refresh` can tell when another one overlapped its own.
-    private var startedGenerations = 0
-    private var runningGenerations = 0
-    private var isFilingShares = false
-    /// A refresh asked for filing while a pass was running; one more pass follows it.
-    private var needsAnotherFilingPass = false
+    private let recurringGeneration = RecurringGeneration()
+    var shareFiling = ShareFiling.idle
     /// `recurringId` → rule `startDate` for expenses in the active period (drives first-occurrence highlight).
     private var recurringStartDatesById: [UUID: Date] = [:]
     /// Set by background writes that skipped the reload, so the list catches up once Loam is open.
-    private var changedInBackground = false
+    var changedInBackground = false
     /// Counts the reloads that got as far as rescheduling the recurring reminders.
     private var reloadReminderReschedules = 0
-    /// Changes shown with Undo, keyed by expense. Nothing reaches the backend until
-    /// their toast goes away, so an undone change never notifies anyone.
-    private var stagedChanges: [UUID: StagedChange] = [:] {
-        didSet { searchRevision += 1 }
-    }
-    /// Saves in flight, so the next change to the same expense waits for its version.
-    private var commitTasks: [UUID: Task<Void, Never>] = [:]
+    private(set) lazy var stagedChanges = StagedExpenseChanges(store: self)
     /// Wallet corrections in flight. An edit waits for one so it starts from the corrected version.
-    private var walletCorrectionTasks: [UUID: Task<Bool, Error>] = [:]
+    var walletCorrectionTasks: [UUID: Task<Bool, Error>] = [:]
 
-    private var repository: any ExpenseRepository { sync.makeExpenseRepository() }
+    var repository: any ExpenseRepository { sync.makeExpenseRepository() }
     /// Whether to reach the server now. Demo storage is always reachable.
-    private var isUsableOnline: Bool { !sync.isEnabled() || sync.isOnline() }
+    var isUsableOnline: Bool { !sync.isEnabled() || sync.isOnline() }
 
     var hasLoadedPeriod: Bool { monthContent == .loaded }
     /// Whether Home shows its skeleton instead of the month.
@@ -154,6 +91,12 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         guard let currentUserId else { return [] }
         return expenses.filter { $0.isPendingAcceptance(for: currentUserId) }
     }
+
+    /// A change waiting on Undo or still saving, which leaving Loam must not lose.
+    var hasUnsavedChanges: Bool { !stagedChanges.isEmpty }
+
+    /// Saves every change still waiting on Undo and waits for every save in flight.
+    func settleStagedChanges() async { await stagedChanges.settleAll() }
 
     // MARK: Month
 
@@ -272,7 +215,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     /// Nothing of one account may stay on screen, wait on Undo or stand in for last month under another.
     private func switchAccount(to userId: UUID?) {
         guard userId == nil || userId != currentUserId else { return }
-        stagedChanges = [:]
+        stagedChanges.removeAll()
         previousMonth = nil
         monthContent = .waiting
         hasFetchedProposals = false
@@ -321,15 +264,10 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     private func fetchMonth(userId: UUID, requestID: UUID) async throws -> [ExpenseRecord] {
         let repository = repository
         let period = period
-        let overlapsEarlier = runningGenerations > 0
-        let startedBefore = startedGenerations
         async let alongside = repository.fetchExpenses(for: userId, in: period)
-        let created = try await generateDueRecurring(userId: userId)
+        let mayHaveAdded = try await recurringGeneration.run(for: userId, in: repository)
         try ensureCurrent(requestID)
-        // Another generation running at the same time may have created the rows this one didn't count.
-        // This one returns only after those are saved, so fetching again now includes them.
-        let overlapped = overlapsEarlier || startedGenerations > startedBefore + 1
-        let fetched = created > 0 || overlapped
+        let fetched = mayHaveAdded
             ? try await repository.fetchExpenses(for: userId, in: period)
             : try await alongside
         try ensureCurrent(requestID)
@@ -388,6 +326,12 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         pendingProposals = proposals
     }
 
+    func removeProposals(where isAnswered: (ExpenseEditProposal) -> Bool, userId: UUID) {
+        pendingProposals.removeAll(where: isAnswered)
+        // Saved now, or a reload that loses its connection would bring them back from the copy.
+        if sync.isEnabled() { OfflineSnapshot.update(period, userId: userId) { $0.proposals.removeAll(where: isAnswered) } }
+    }
+
     /// The expenses pending suggestions are about that the month doesn't hold.
     private func fetchProposalExpenses() async -> [ExpenseRecord] {
         let missingIds = Set(pendingProposals.map(\.expenseId)).subtracting(expenses.map(\.id))
@@ -416,9 +360,11 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
             }
         }
     }
+}
 
-    // MARK: What is on screen
+// MARK: What is on screen
 
+extension ExpenseStore {
     /// Every list an expense can be shown from, the freshest first.
     private static let lists: [ReferenceWritableKeyPath<ExpenseStore, [ExpenseRecord]>] = [\.expenses, \.proposalExpenses, \.detachedExpenses]
 
@@ -426,21 +372,36 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     /// Only a list of a whole `period` gains expenses added there meanwhile.
     private func overlay(_ rows: [ExpenseRecord], userId: UUID, period: DatePeriod? = nil) -> [ExpenseRecord] {
         let waiting = sync.isEnabled() ? sync.pendingChanges(for: userId) : []
-        return withStagedChanges(PendingChange.apply(waiting, to: rows, userId: userId, period: period, addsMissing: period != nil))
+        return stagedChanges.apply(to: PendingChange.apply(waiting, to: rows, userId: userId, period: period, addsMissing: period != nil))
     }
 
-    private func withStagedChanges(_ rows: [ExpenseRecord]) -> [ExpenseRecord] {
-        rows.compactMap { expense in
-            switch stagedChanges[expense.id]?.kind {
-            case .delete: nil
-            case let .save(updated): updated
-            case nil: expense
-            }
+    /// Puts changes waiting on Undo on top of every list.
+    func showStagedChanges() {
+        for list in Self.lists { self[keyPath: list] = stagedChanges.apply(to: self[keyPath: list]) }
+        recomputeSummary()
+    }
+
+    func stagedChangesDidChange() { searchRevision += 1 }
+
+    /// Shows an expense as it was before a change that was undone.
+    func putBack(_ change: StagedExpenseChanges.Change, userId: UUID) {
+        let original = change.original
+        switch change.kind {
+        case let .delete(index?, month):
+            // Another month may be on screen by now; the next refresh finds it there.
+            if month == period { expenses.insert(original, at: min(index, expenses.count)) }
+        case .delete(nil, _): detachedExpenses.append(original)
+        case .save: updateLoaded(original.id) { $0 = original }
         }
+        guard currentUserId == userId else { return }
+        recomputeSummary()
+        // A refresh while Undo was showing may have taken the expense out of Search.
+        updateSpotlightIndex()
+        updateSpotlightForDetached(userId: userId)
     }
 
     /// Shows a change that was sent or kept on the device, in every list and in the copies on the device.
-    private func show(_ change: PendingChange, userId: UUID) {
+    func show(_ change: PendingChange, userId: UUID) {
         // Before the first rows of a month arrive, `expenses` can still hold another month's.
         if monthContent == .waiting { expenses = expenses.filter { period.contains($0.spentAt) } }
         expenses = PendingChange.apply([change], to: expenses, userId: userId, period: period)
@@ -455,14 +416,14 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     }
 
     /// Changes one expense wherever it is loaded.
-    private func updateLoaded(_ id: UUID, _ change: (inout ExpenseRecord) -> Void) {
+    func updateLoaded(_ id: UUID, _ change: (inout ExpenseRecord) -> Void) {
         for list in Self.lists {
             if let index = self[keyPath: list].firstIndex(where: { $0.id == id }) { change(&self[keyPath: list][index]) }
         }
         recomputeSummary()
     }
 
-    private func listsDidChange(userId: UUID) {
+    func listsDidChange(userId: UUID) {
         recomputeSummary()
         searchRevision += 1
         saveCopy(userId: userId)
@@ -567,7 +528,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         let listed = Set(ExpenseSpotlight.indexable(detachedExpenses, userId: userId).map(\.id))
         let loaded = Set(expenses.map(\.id)).union(previousMonth?.expenses.map(\.id) ?? [])
         // One waiting on Undo keeps its entry; the accepted delete removes it.
-        let staged = Set(stagedChanges.keys)
+        let staged = stagedChanges.ids
         ExpenseSpotlight.remove(expenseIds: spotlightDetachedIds.subtracting(listed).subtracting(loaded).subtracting(staged))
         spotlightDetachedIds = listed.union(spotlightDetachedIds.intersection(staged))
         ExpenseSpotlight.update(detachedExpenses, userId: userId)
@@ -585,9 +546,11 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         guard sync.isEnabled(), let previousMonth else { return }
         ExpenseSpotlight.replace(previousMonth.expenses, userId: userId, period: previousMonth.period)
     }
+}
 
-    // MARK: Single expenses
+// MARK: Single expenses
 
+extension ExpenseStore {
     func expense(forProposal proposal: ExpenseEditProposal) -> ExpenseRecord? {
         knownExpense(id: proposal.expenseId)
     }
@@ -607,7 +570,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         if case .delete? = stagedChanges[id]?.kind { return nil }
         if let cached = expenses.first(where: { $0.id == id }) { return cached }
         let fetched = try? await repository.fetchExpenses(ids: [id]).first { $0.shareRecord(for: userId) != nil }
-        guard let shown = withStagedChanges(fetched.map { [$0] } ?? []).first else {
+        guard let shown = stagedChanges.apply(to: fetched.map { [$0] } ?? []).first else {
             detachedExpenses.removeAll { $0.id == id }
             return nil
         }
@@ -621,7 +584,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         do {
             guard let fetched = try await repository.fetchLatestRecurringExpense(
                 recurringId: reminder.ruleId, through: reminder.chargeDay, for: userId
-            ), !Task.isCancelled, let shown = withStagedChanges([fetched]).first else { return nil }
+            ), !Task.isCancelled, let shown = stagedChanges.apply(to: [fetched]).first else { return nil }
             if currentUserId == userId { setDetached(shown) }
             return shown
         } catch {
@@ -640,7 +603,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         let missing = Set(ids.filter { knownExpense(id: $0) == nil })
         guard !missing.isEmpty, let fetched = try? await repository.fetchExpenses(ids: Array(missing)),
               currentUserId == userId else { return }
-        detachedExpenses += withStagedChanges(fetched).filter { $0.shareRecord(for: userId) != nil && knownExpense(id: $0.id) == nil }
+        detachedExpenses += stagedChanges.apply(to: fetched).filter { $0.shareRecord(for: userId) != nil && knownExpense(id: $0.id) == nil }
     }
 
     /// Reloads one expense and the pending proposals so its detail screen shows
@@ -651,7 +614,7 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
             showProposals(proposals)
             let forProposals = await fetchProposalExpenses()
             guard currentUserId == userId else { return }
-            proposalExpenses = withStagedChanges(forProposals)
+            proposalExpenses = stagedChanges.apply(to: forProposals)
         }
         // A change waiting on Undo stays as shown until it is saved.
         guard stagedChanges[expenseId] == nil,
@@ -693,17 +656,19 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         guard let userId, trimmed.count >= 2 else { return [] }
         do {
             let found = try await repository.searchExpenses(matching: trimmed, for: userId, limit: 50)
-            return withStagedChanges(found).filter { !$0.isPendingAcceptance(for: userId) }
+            return stagedChanges.apply(to: found).filter { !$0.isPendingAcceptance(for: userId) }
         } catch {
             lastError = UserFacingError.message(for: error)
             return []
         }
     }
+}
 
-    // MARK: Writing
+// MARK: Writing
 
+extension ExpenseStore {
     /// Sends a change, or keeps it on the device when it can't go now, and shows it. True when the server has it.
-    private func submit(_ change: PendingChange, userId: UUID, failureEvent: String, timeout: Duration? = nil) async throws -> Bool {
+    func submit(_ change: PendingChange, userId: UUID, failureEvent: String, timeout: Duration? = nil) async throws -> Bool {
         let delivery = try await sync.submit(change, userId: userId, failureEvent: failureEvent, timeout: timeout)
         if delivery != .sent, currentUserId == userId { show(change, userId: userId) }
         switch delivery {
@@ -732,44 +697,9 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         if isOpen(for: userId) { await refresh(userId: userId) }
     }
 
-    /// Returns the new expense's id, so a notification can offer to undo it. `reloads: false`
-    /// skips reloading the list, for background work that has only a few seconds to run.
-    @discardableResult
-    func add(
-        _ draft: ExpenseDraft, userId: UUID, recurring: RecurringRuleRecord? = nil, reloads: Bool = true, source: ExpenseSource = .app
-    ) async throws -> UUID {
-        var expense = ExpenseRecord(draft, createdBy: userId)
-        let rule = recurring?.repeating(expense)
-        expense.recurringId = rule?.id
-        let change = PendingChange.saveExpense(expense, isNew: true, rule: rule)
-        let failureEvent = expense.isShared ? "expense.shared_create_failed" : "expense.personal_create_failed"
-        let isSent = try await submit(change, userId: userId, failureEvent: failureEvent, timeout: createTimeout)
-
-        Telemetry.capture(.expenseCreated(shared: expense.isShared, recurring: rule != nil, participantCount: expense.shares.count, source: source))
-        Telemetry.captureExpenseCreated(shared: expense.isShared, source: source)
-        ReviewPrompt.standard.record(.expenseSaved)
-        if expense.isShared {
-            RecentSplitPartners.record(expense.participants(besides: userId), for: userId)
-        } else if source != .applePay {
-            // A Wallet payment's category is a guess; only what the member chose teaches the next one.
-            MerchantCategoryMemory.standard.remember(expense.spendCategory, for: expense.merchant, userId: userId)
-        }
-        if !reloads { changedInBackground = true }
-        guard isSent else { return expense.id }
-
-        if expense.isShared { await recordActivity(.shared, expense: expense, userId: userId, recipients: expense.participants(besides: userId)) }
-        if reloads {
-            await showSaved(change, userId: userId)
-        } else {
-            if currentUserId == userId, UIApplication.shared.applicationState == .active { show(change, userId: userId) }
-            if rule != nil { try await materializeDueRecurring(userId: userId) }
-        }
-        return expense.id
-    }
-
     /// Shows an expense the server has just saved and reloads behind it, so Save doesn't wait for
     /// the reload, which also adds whatever occurrences a new recurring rule already owes.
-    private func showSaved(_ change: PendingChange, userId: UUID) async {
+    func showSaved(_ change: PendingChange, userId: UUID) async {
         guard currentUserId == userId else { return await refreshUnlessSwitched(userId: userId) }
         // A load already running may have read the month before this was saved.
         refreshID = UUID()
@@ -780,465 +710,11 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
         Task { await refreshUnlessSwitched(userId: userId) }
     }
 
-    func update(_ id: UUID, _ edit: Edit, userId: UUID, undoable: Bool = false) async throws {
-        await settleStagedChange(for: id)
-        _ = try? await walletCorrectionTasks[id]?.value
-        guard let original = knownExpense(id: id), original.createdBy == userId else { throw ExpenseRepositoryError.notFound }
-        guard !original.isRefunded else { throw ExpenseRepositoryError.isRefunded }
-        var edited = original
-        edit.apply(to: &edited)
-        edited.updatedAt = Date()
-        // Before Undo is offered, so the screen stays open when the amount changed under the split.
-        try edited.validate()
-        let updated = edited
-        let target = DatePeriod(from: updated.spentAt)
-        let movedMonth = DatePeriod(from: original.spentAt) != target
-        if case .split = edit { RecentSplitPartners.record(updated.participants(besides: userId), for: userId) }
-
-        let persist: @MainActor () async throws -> Void = { [self] in
-            let isSent = try await submit(.saveExpense(updated, isNew: false, rule: nil), userId: userId, failureEvent: edit.failureEvent)
-            // The next Apple Pay payment at this merchant goes to the category chosen here, unless
-            // this is still Apple Intelligence's pick, which isn't the member's choice. Only once the
-            // edit is kept: an undone or failed one leaves what the merchant had learned.
-            if case .details = edit, updated.categoryCorrectedByAI != true {
-                MerchantCategoryMemory.standard.remember(
-                    updated.spendCategory, for: updated.merchant, userId: userId,
-                    correction: updated.spendCategory != original.spendCategory
-                )
-            }
-            guard isSent else { return }
-            // An edit that moved months must also leave the old month's saved copy, or it shows twice.
-            if movedMonth, sync.isEnabled() { OfflineSnapshot.apply(.deleteExpense(original, recurringMode: nil), userId: userId) }
-            let participants = updated.participants(besides: userId)
-            await recordActivity(.edited, expense: updated, userId: userId, recipients: participants)
-            for removed in Set(original.participants(besides: userId)).subtracting(participants) {
-                await recordActivity(.participantRemoved, expense: original, userId: userId, recipients: [removed])
-            }
-        }
-
-        // Only a real date-month change needs an immediate persist + reveal. Editing a detached
-        // expense (or one outside the loaded month) without changing its month still uses Undo.
-        if undoable, !movedMonth {
-            let change = StagedChange(kind: .save(updated), original: original, failureMessage: edit.failureMessage(for: updated), persist: persist)
-            return stage(change, message: edit.message(for: original), userId: userId)
-        }
-        let periodAtStart = period
-        try await persist()
-        // Don't yank Home if the user already changed month while this save ran.
-        if movedMonth, period == periodAtStart, isOpen(for: userId) { applyPeriod(target) }
-        await refreshUnlessSwitched(userId: userId)
-    }
-
-    /// Marks or clears a merchant refund. Creator or payer. Balances drop the obligation; repayments stay.
-    func markRefunded(id: UUID, refunded: Bool, userId: UUID) async {
-        await settleStagedChange(for: id)
-        guard var expense = knownExpense(id: id), expense.canMarkRefund(by: userId) else {
-            lastError = UserFacingError.message(for: ExpenseRepositoryError.notFound)
-            return
-        }
-        if expense.isRefunded == refunded { return }
-        expense.refundedAt = refunded ? Date() : nil
-        do {
-            _ = try await submit(.markRefunded(expense, refunded: refunded), userId: userId, failureEvent: "expense.refund_failed")
-        } catch {
-            lastError = UserFacingError.message(for: error)
-            return
-        }
-        await recordActivity(
-            refunded ? .refunded : .refundUndone, expense: expense, userId: userId, recipients: expense.participants(besides: userId)
-        )
-        await refreshUnlessSwitched(userId: userId)
-        LoamFeedback.success()
-    }
-
-    // MARK: Deleting
-
-    func delete(id: UUID, userId: UUID, recurringMode: RecurringDeletionMode? = nil) async {
-        await settleStagedChange(for: id)
-        do {
-            var expense = knownExpense(id: id)
-            if expense == nil { expense = await fetchExpense(id: id, userId: userId) }
-            guard let expense else { throw ExpenseRepositoryError.notFound }
-            try await performDelete(expense, userId: userId, recurringMode: recurringMode)
-            await refreshUnlessSwitched(userId: userId)
-        } catch {
-            lastError = UserFacingError.message(for: error)
-        }
-    }
-
-    /// Deletes an expense this screen may never have loaded, such as one a Wallet automation saved
-    /// in the background. One still waiting on the device is dropped from the queue, so it never
-    /// reaches the server. Skips the reload, which a background notification action has no time
-    /// for; the caller refreshes when the app is on screen. Returns false when it couldn't be deleted.
-    @discardableResult
-    func deleteSaved(id: UUID, userId: UUID) async -> Bool {
-        await settleStagedChange(for: id)
-        let waiting = sync.isEnabled() ? sync.pendingChanges(for: userId) : []
-        for case let .saveExpense(expense, _, _) in waiting.reversed() where expense.id == id {
-            sync.enqueue(.deleteExpense(expense, recurringMode: nil), userId: userId, announce: false)
-            forget(expense, userId: userId)
-            return true
-        }
-        guard let expense = await fetchExpense(id: id, userId: userId) else { return false }
-        do {
-            try await performDelete(expense, userId: userId, recurringMode: nil)
-            forget(expense, userId: userId)
-            return true
-        } catch {
-            lastError = UserFacingError.message(for: error)
-            return false
-        }
-    }
-
-    /// Drops a deleted expense from the loaded lists and from the saved copy of its month, which
-    /// may not be the month loaded. Otherwise an offline refresh would show it again.
-    private func forget(_ expense: ExpenseRecord, userId: UUID) {
-        changedInBackground = true
-        ExpenseSpotlight.remove(expenseId: expense.id)
-        let change = PendingChange.deleteExpense(expense, recurringMode: nil)
-        if currentUserId == userId { show(change, userId: userId) }
-        if sync.isEnabled() { OfflineSnapshot.apply(change, userId: userId) }
-    }
-
-    /// Hides the expense at once and deletes it when its Undo toast goes away.
-    func deleteWithUndo(id: UUID, userId: UUID, recurringMode: RecurringDeletionMode? = nil) async {
-        await settleStagedChange(for: id)
-        guard let expense = knownExpense(id: id) else {
-            return await delete(id: id, userId: userId, recurringMode: recurringMode)
-        }
-        stage(
-            StagedChange(
-                kind: .delete(index: expenses.firstIndex { $0.id == id }, period: period),
-                original: expense,
-                failureMessage: String(localized: "Couldn't delete \u{201C}\(expense.displayTitle)\u{201D}."),
-                persist: { [self] in try await performDelete(expense, userId: userId, recurringMode: recurringMode) }
-            ),
-            message: recurringMode == .stopRecurring ? String(localized: "Expense deleted and stopped repeating") : String(localized: "Expense deleted"),
-            userId: userId
-        )
-    }
-
-    private func performDelete(_ expense: ExpenseRecord, userId: UUID, recurringMode: RecurringDeletionMode?) async throws {
-        let isSent = try await submit(
-            .deleteExpense(expense, recurringMode: recurringMode), userId: userId, failureEvent: "expense.delete_failed"
-        )
-        // Sent or saved to send: the expense may sit in a month that isn't loaded, so no reload would drop it.
-        ExpenseSpotlight.remove(expenseId: expense.id)
-        guard isSent else { return }
-        await recordActivity(.deleted, expense: expense, userId: userId, recipients: expense.participants(besides: userId))
-        if expense.isRecurring, recurringMode != nil { await rescheduleRecurringReminders(userId: userId) }
-    }
-
-    #if DEBUG
-    /// Deletes expenses (and recurring rules) this user created. Shared rows created by others remain.
-    func clearAllExpenses(userId: UUID) async {
-        do {
-            try await repository.deleteAllCreatedBy(userId)
-            await refreshUnlessSwitched(userId: userId)
-            if !expenses.isEmpty {
-                lastError = String(localized: "Cleared expenses you created. \(expenses.count) shared expenses from others remain.")
-            }
-        } catch {
-            lastError = UserFacingError.message(for: error)
-        }
-    }
-    #endif
-
-    // MARK: Undo
-
-    private func stage(_ change: StagedChange, message: String, userId: UUID) {
-        let id = change.original.id
-        showStaged(change)
-        ToastCenter.shared.show(.undoable(
-            message,
-            undo: { [weak self] in self?.undoStagedChange(id: id, userId: userId) },
-            commit: { [weak self] in self?.commitStagedChange(id: id, userId: userId) }
-        ))
-    }
-
-    private func showStaged(_ change: StagedChange) {
-        stagedChanges[change.original.id] = change
-        for list in Self.lists { self[keyPath: list] = withStagedChanges(self[keyPath: list]) }
-        recomputeSummary()
-    }
-
-    private func undoStagedChange(id: UUID, userId: UUID) {
-        guard let change = stagedChanges[id], !change.isCommitting else { return }
-        stagedChanges[id] = nil
-        switch change.kind {
-        case let .delete(index?, month):
-            // Another month may be on screen by now; the next refresh finds it there.
-            if month == period { expenses.insert(change.original, at: min(index, expenses.count)) }
-        case .delete(nil, _): detachedExpenses.append(change.original)
-        case .save: updateLoaded(id) { $0 = change.original }
-        }
-        if currentUserId == userId {
-            recomputeSummary()
-            // A refresh while Undo was showing may have taken the expense out of Search.
-            updateSpotlightIndex()
-            updateSpotlightForDetached(userId: userId)
-        }
-        LoamFeedback.tap()
-    }
-
-    /// Saves the change. It stays on screen while saving, then the refresh shows the saved copy.
-    private func commitStagedChange(id: UUID, userId: UUID) {
-        guard let change = stagedChanges[id], !change.isCommitting else { return }
-        stagedChanges[id]?.isCommitting = true
-        let previous = commitTasks[id]
-        let task = Task { [weak self] in
-            await previous?.value
-            // Finishes the save if the app moves to the background meanwhile.
-            let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Save expense change")
-            defer { UIApplication.shared.endBackgroundTask(backgroundTask) }
-            var failure: Error?
-            do { try await change.persist() } catch { failure = error }
-            guard let self else { return }
-            stagedChanges[id] = nil
-            // Shows the expense as saved, or as it was when the save failed. A store
-            // that has moved on to another account keeps that account's expenses.
-            if currentUserId == userId { await refresh(userId: userId) }
-            if let failure { offerRetry(change, after: failure, userId: userId) }
-        }
-        commitTasks[id] = task
-        Task { [weak self] in
-            await task.value
-            if self?.commitTasks[id] == task { self?.commitTasks[id] = nil }
-        }
-    }
-
-    /// The sheet is closed by now, so Retry keeps the change instead of losing it.
-    private func offerRetry(_ change: StagedChange, after failure: Error, userId: UUID) {
-        let id = change.original.id
-        let reason = UserFacingError.message(for: failure) ?? UserFacingError.fallback
-        ToastCenter.shared.showError("\(change.failureMessage) \(reason)", action: Toast.Action(title: String(localized: "Retry")) { [weak self] in
-            guard let self, currentUserId == userId, stagedChanges[id] == nil else { return }
-            showStaged(change)
-            commitStagedChange(id: id, userId: userId)
-        })
-    }
-
-    /// A change waiting on Undo or still saving, which leaving Loam must not lose.
-    var hasUnsavedChanges: Bool { !stagedChanges.isEmpty || !commitTasks.isEmpty }
-
-    /// Saves every change still waiting on Undo and waits for every save in flight.
-    func settleStagedChanges() async {
-        for id in Array(stagedChanges.keys) { await settleStagedChange(for: id) }
-        for task in Array(commitTasks.values) { await task.value }
-    }
-
-    /// Saves a change still waiting on Undo, and any save in flight, before the
-    /// expense changes again, so the next save starts from the saved version.
-    private func settleStagedChange(for id: UUID) async {
-        if let change = stagedChanges[id], !change.isCommitting {
-            // Only the toast on screen can hold a change, so ending it commits this one.
-            ToastCenter.shared.expireCurrent()
-            if let userId = currentUserId { commitStagedChange(id: id, userId: userId) }
-        }
-        await commitTasks[id]?.value
-    }
-
-    // MARK: Apple Intelligence corrections
-
-    /// Applies what Apple Intelligence found for an Apple Pay expense, once, while nobody has edited it.
-    /// Returns false when the correction couldn't be sent and is worth trying again later; true once
-    /// the server answered, whether it applied the correction or refused it.
-    @discardableResult
-    func correctWallet(id: UUID, userId: UUID, correction: WalletCorrection) async -> Bool {
-        // The name and the category of one payment can be ready at the same time; they go one after another.
-        while let running = walletCorrectionTasks[id] { _ = try? await running.value }
-        guard stagedChanges[id] == nil, commitTasks[id] == nil,
-              !sync.pendingChanges(for: userId).contains(where: { $0.expenseId == id }) else { return false }
-        let repository = repository
-        let task = Task {
-            // Cleared before the task ends, so whoever waits for it finds it gone.
-            defer { walletCorrectionTasks[id] = nil }
-            return try await repository.correctWallet(id: id, userId: userId, correction: correction)
-        }
-        walletCorrectionTasks[id] = task
-        guard let isCorrected = try? await task.value else { return false }
-        guard isCorrected else { return true }
-
-        changedInBackground = true
-        guard currentUserId == userId else { return true }
-        // Apply exactly what the correction saved, so an edit made next starts from its version
-        // even when the app is in the background or offline. A copy that has moved on is left alone.
-        if stagedChanges[id] == nil { updateLoaded(id) { $0.apply(correction) } }
-        listsDidChange(userId: userId)
-        return true
-    }
-
-    /// Puts back what Apple Intelligence changed. Returns false when the field has been changed since.
-    @discardableResult
-    func revertWalletCorrection(id: UUID, userId: UUID, field: WalletCorrectionField) async -> Bool {
-        await settleStagedChange(for: id)
-        _ = try? await walletCorrectionTasks[id]?.value
-        do {
-            guard try await repository.revertWalletCorrection(id: id, userId: userId, field: field) else { return false }
-        } catch {
-            LoamErrorCapture.capture("expense.revert_ai_failed")
-            lastError = UserFacingError.message(for: error)
-            return false
-        }
-        await refreshUnlessSwitched(userId: userId)
-        return true
-    }
-
-    // MARK: Shares and suggestions
-
-    func respondToShare(expenseId: UUID, userId: UUID, action: ExpenseShareResponseAction) async {
-        await respondToShares(expenseIds: [expenseId], userId: userId, action: action)
-    }
-
-    /// Accepts or rejects multiple pending shares, refreshing once at the end.
-    func respondToShares(expenseIds: [UUID], userId: UUID, action: ExpenseShareResponseAction) async {
-        for id in expenseIds { await settleStagedChange(for: id) }
-        var targets = expenseIds.compactMap { knownExpense(id: $0) }.filter { $0.isPendingAcceptance(for: userId) }
-        guard !targets.isEmpty else { return }
-
-        // Refreshing clears `lastError`, so the lookup warning is restored after it.
-        var lookupWarning: String?
-        // Trusting a creator also accepts everything else they are still waiting on you for,
-        // including months other than the one on screen.
-        if action == .acceptWithTrust {
-            // Taken before the lookup, during which another month can replace what is loaded.
-            let loaded = expenses + detachedExpenses
-            do {
-                targets += otherRequests(like: targets, in: loaded + (try await repository.fetchPendingAcceptance(for: userId)), userId: userId)
-            } catch {
-                // The chosen expenses are still answered; only the older ones can't be found.
-                LoamErrorCapture.capture("expense.pending_lookup_failed")
-                lookupWarning = String(localized: "Couldn't check for older requests from this person. They are still waiting for your answer.")
-                targets += otherRequests(like: targets, in: loaded, userId: userId)
-            }
-        }
-
-        var failure: Error?
-        do {
-            try await sendAnswers(action, to: targets, userId: userId)
-        } catch {
-            failure = error
-        }
-        await refreshUnlessSwitched(userId: userId)
-        if let failure { lastError = UserFacingError.message(for: failure) }
-        if let lookupWarning, lastError == nil { lastError = lookupWarning }
-    }
-
-    /// What else the same people wait on `userId` for, each once.
-    private func otherRequests(like targets: [ExpenseRecord], in known: [ExpenseRecord], userId: UUID) -> [ExpenseRecord] {
-        let creators = Set(targets.map(\.createdBy))
-        var handled = Set(targets.map(\.id))
-        return known.filter {
-            creators.contains($0.createdBy) && $0.isPendingAcceptance(for: userId) && handled.insert($0.id).inserted
-        }
-    }
-
-    /// Shows the answers at once, then sends them one by one.
-    private func sendAnswers(_ action: ExpenseShareResponseAction, to targets: [ExpenseRecord], userId: UUID) async throws {
-        for expense in targets {
-            updateLoaded(expense.id) { loaded in
-                guard let index = loaded.shares.firstIndex(where: { $0.userId == userId && $0.status == .pending }) else { return }
-                loaded.shares[index].status = action == .reject ? .rejected : .accepted
-                loaded.shares[index].respondedAt = Date()
-            }
-        }
-        var trusted: Set<UUID> = []
-        for expense in targets {
-            // Trust is given once per creator.
-            let answer = action == .acceptWithTrust && !trusted.insert(expense.createdBy).inserted ? .accept : action
-            let isSent = try await submit(
-                .respondToShare(expense, action: answer), userId: userId, failureEvent: "expense.share_response_failed"
-            )
-            guard isSent else { continue }
-            await recordActivity(answer == .reject ? .rejected : .accepted, expense: expense, userId: userId, recipients: [expense.createdBy])
-        }
-        if action != .reject { AppIconStore.shared.refreshSoon() }
-    }
-
-    func proposeEdit(_ proposal: ExpenseEditProposal, for expense: ExpenseRecord, userId: UUID) async throws {
-        // A suggestion is checked against the version it was made on, so it needs a connection.
-        guard isUsableOnline else { throw OfflineError.requiresConnection }
-        let repository = repository
-        try await LoamErrorCapture.withCapture("expense.edit_proposal_create_failed") {
-            try await repository.createEditProposal(proposal)
-        }
-        await recordActivity(.proposalCreated, expense: expense, userId: userId, recipients: [expense.createdBy])
-        RecentSplitPartners.record(proposal.shares.map(\.userId).filter { $0 != userId }, for: userId)
-        await refreshUnlessSwitched(userId: userId)
-    }
-
-    func respondToProposal(proposalId: UUID, userId: UUID, accept: Bool) async {
-        guard isUsableOnline else {
-            lastError = OfflineError.requiresConnection.localizedDescription
-            return
-        }
-        let proposal = pendingProposals.first { $0.id == proposalId }
-        if let proposal { await settleStagedChange(for: proposal.expenseId) }
-        let expense = proposal.flatMap { self.expense(forProposal: $0) }
-        let repository = repository
-        do {
-            try await LoamErrorCapture.withCapture("expense.edit_proposal_response_failed") {
-                try await repository.respondToProposal(proposalId: proposalId, accept: accept)
-            }
-        } catch {
-            lastError = UserFacingError.message(for: error)
-            return
-        }
-        if let expense, let proposal {
-            await recordActivity(accept ? .proposalAccepted : .proposalRejected, expense: expense, userId: userId, recipients: [proposal.proposedBy])
-        }
-        // Answered, even if the reload below can't fetch the list again.
-        // Accepting one edit withdraws the others waiting on the same expense.
-        func isAnswered(_ other: ExpenseEditProposal) -> Bool {
-            other.id == proposalId || (accept && other.expenseId == proposal?.expenseId)
-        }
-        if currentUserId == userId {
-            pendingProposals.removeAll(where: isAnswered)
-            // Saved now, or a reload that loses its connection would bring it back from the copy.
-            if sync.isEnabled() { OfflineSnapshot.update(period, userId: userId) { $0.proposals.removeAll(where: isAnswered) } }
-        }
-        await refreshUnlessSwitched(userId: userId)
-    }
-
-    /// The backend records activity itself; demo storage needs a local row.
-    private func recordActivity(_ kind: ActivityEventKind, expense: ExpenseRecord, userId: UUID, recipients: [UUID]) async {
-        // Refund history is written for solo expenses too (creator-only audience).
-        guard ExpenseRepositoryFactory.usesLocalStorage,
-              !recipients.isEmpty || kind == .refunded || kind == .refundUndone else { return }
-        let names = recipients.map { SplitPartnerOption.displayName(for: $0) }
-        let event = ActivityEvent(
-            kind: kind,
-            actorId: userId,
-            actorName: SplitPartnerOption.displayName(for: userId, fallback: String(localized: "You")),
-            recipientId: recipients.count == 1 ? recipients[0] : nil,
-            recipientName: names.count == 1 ? names[0] : nil,
-            recipientNames: names,
-            recipientIds: recipients,
-            expenseId: expense.id,
-            expenseTitle: expense.displayTitle,
-            category: expense.category,
-            affectedShareMinor: recipients.isEmpty
-                ? expense.amountMinor
-                : recipients.reduce(0) { $0 + (expense.shareRecord(for: $1)?.amountMinor ?? 0) },
-            expenseTotalMinor: expense.amountMinor,
-            currency: expense.currency
-        )
-        try? await ActivityRepositoryFactory.make().record(event, audience: Array(Set(recipients + [userId])))
-    }
-
     // MARK: Recurring
 
     /// Adds recurring expenses that came due, without reloading the month on screen.
     func materializeDueRecurring(userId: UUID) async throws {
-        _ = try await generateDueRecurring(userId: userId)
-    }
-
-    /// Returns how many expenses it created.
-    private func generateDueRecurring(userId: UUID) async throws -> Int {
-        startedGenerations += 1
-        runningGenerations += 1
-        defer { runningGenerations -= 1 }
-        return try await repository.materializeRecurringRules(for: userId, through: AppPreferences.calendar.startOfDay(for: Date()))
+        _ = try await recurringGeneration.run(for: userId, in: repository)
     }
 
     func rescheduleRecurringReminders(userId: UUID) async {
@@ -1255,99 +731,5 @@ final class ExpenseStore: ObservableObject { // swiftlint:disable:this type_body
     func isInitialRecurringOccurrence(_ expense: ExpenseRecord) -> Bool {
         guard let startDate = expense.recurringId.flatMap({ recurringStartDatesById[$0] }) else { return false }
         return AppPreferences.calendar.isDate(expense.spentAt, inSameDayAs: startDate)
-    }
-
-    // MARK: Categories of shared expenses
-
-    /// Files accepted shares that have no category of their own yet, in the background: the
-    /// on-device model can take a while, and the expense already shows under the sender's category meanwhile.
-    private func scheduleShareFiling(userId: UUID) {
-        guard filesShareCategories else { return }
-        guard !isFilingShares else {
-            needsAnotherFilingPass = true
-            return
-        }
-        isFilingShares = true
-        Task {
-            repeat {
-                needsAnotherFilingPass = false
-                await fileUnfiledShares(userId: userId)
-            } while needsAnotherFilingPass && currentUserId == userId
-            isFilingShares = false
-        }
-    }
-
-    private static func isUnfiled(_ expense: ExpenseRecord, for userId: UUID) -> Bool {
-        guard expense.createdBy != userId, let share = expense.shareRecord(for: userId) else { return false }
-        return share.status == .accepted && share.ownCategory == nil
-    }
-
-    private func fileUnfiledShares(userId: UUID) async {
-        var seen = Set<UUID>()
-        let unfiled = (expenses + detachedExpenses).filter { Self.isUnfiled($0, for: userId) && seen.insert($0.id).inserted }
-        // Custom categories must be loaded first, or a Pro member's own would never be offered.
-        if CategoryCustomizer.shared.isActive { await CustomCategoryStore.shared.loadIfNeeded(userId: userId) }
-        // A few per pass, so the model never keeps working for long; the rest follow on the next refresh.
-        for expense in unfiled.prefix(20) {
-            guard currentUserId == userId, isUsableOnline else { return }
-            let category = await ShareCategoryResolver.current.resolve(expense, for: userId)
-            // The member may have filed it themselves while the model was thinking.
-            guard currentUserId == userId, let latest = knownExpense(id: expense.id), Self.isUnfiled(latest, for: userId) else { continue }
-            do {
-                let isFiled = try await repository.setShareCategory(
-                    expenseId: latest.id, userId: userId, category: category, onlyIfUnfiled: true
-                )
-                // Skipped when the member (or another device) filed it meanwhile; the next refresh shows theirs.
-                if isFiled { showShareCategory(category, expenseId: latest.id, userId: userId) }
-            } catch where Connectivity.isOfflineError(error) {
-                return
-            } catch {
-                LoamErrorCapture.capture("expense.share_category_failed")
-            }
-        }
-    }
-
-    /// The member's own choice for their share of someone else's expense. It also teaches
-    /// the next expense filed under the same category by that sender.
-    func fileOwnCategory(of expense: ExpenseRecord, as category: SpendCategory, userId: UUID) async {
-        guard expense.createdBy != userId, expense.shareRecord(for: userId)?.status == .accepted else { return }
-        guard isUsableOnline else {
-            lastError = OfflineError.requiresConnection.localizedDescription
-            return
-        }
-        let repository = repository
-        do {
-            try await LoamErrorCapture.withCapture("expense.share_category_failed") {
-                try await repository.setShareCategory(expenseId: expense.id, userId: userId, category: category, onlyIfUnfiled: false)
-            }
-            ShareCategoryMemory.standard.remember(category, forSender: expense.spendCategory, userId: userId)
-            showShareCategory(category, expenseId: expense.id, userId: userId)
-        } catch {
-            lastError = UserFacingError.message(for: error)
-        }
-    }
-
-    /// Pro: adds the category the sender filed the expense under to the member's own and files their share there.
-    func addSenderCategory(for expense: ExpenseRecord, userId: UUID) async {
-        guard let sender = expense.customCategory, sender.ownerId != userId else { return }
-        let copy = CustomCategory(id: UUID(), ownerId: userId, name: sender.name, symbol: sender.symbol, colorHex: sender.colorHex)
-        do {
-            try await CustomCategoryStore.shared.save(copy)
-        } catch {
-            lastError = UserFacingError.message(for: error)
-            return
-        }
-        await fileOwnCategory(of: expense, as: .custom(copy), userId: userId)
-    }
-
-    private func showShareCategory(_ category: SpendCategory, expenseId: UUID, userId: UUID) {
-        // A write that finishes after the account changed must not touch the new account's state.
-        guard currentUserId == userId else { return }
-        updateLoaded(expenseId) { expense in
-            guard let index = expense.shares.firstIndex(where: { $0.userId == userId }) else { return }
-            expense.shares[index].category = category.builtInCategory
-            expense.shares[index].customCategory = category.customCategory
-        }
-        listsDidChange(userId: userId)
     }
 }
