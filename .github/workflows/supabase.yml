@@ -101,7 +101,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-supabase
       - name: Pin the Postgres image
-        # v2.99.0 defaults to 17.6.1.107, which segfaults when a role calls a function it can't execute.
+        # 17.6.1.107, the default in CLI 2.99.0, segfaults when a role calls a function it can't execute.
         run: mkdir -p supabase/.temp && printf 17.6.1.166 > supabase/.temp/postgres-version
       - name: Replay migrations on a clean database
         # The database tests never touch these services, so skipping them speeds up the start.
@@ -143,7 +143,7 @@ jobs:
             # Exactly the migrations that version shipped with, on a clean database.
             rm -rf supabase/migrations
             git checkout --quiet "$tag" -- supabase/migrations
-            supabase db reset --local --no-seed > "$RUNNER_TEMP/reset.log" 2>&1 || { cat "$RUNNER_TEMP/reset.log"; exit 1; }
+            supabase db reset --no-seed > "$RUNNER_TEMP/reset.log" 2>&1 || { cat "$RUNNER_TEMP/reset.log"; exit 1; }
             scripts/check-released-apps.py snapshot "$RUNNER_TEMP/$tag.json"
             scripts/check-released-apps.py compare "$tag" "$RUNNER_TEMP/$tag.json" "$RUNNER_TEMP/now.json" || status=1
           done
@@ -232,7 +232,7 @@ jobs:
             exit 1
           }
       - name: Link project
-        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$PROJECT_REF"
       - name: Validate and install function secrets
         shell: bash
         run: |
@@ -271,8 +271,11 @@ jobs:
               "$PUSH_NOTIFICATION_KEY" "$APNS_KEY_ID" "$APNS_TEAM_ID" "$APNS_BUNDLE_ID" "$APNS_SANDBOX_BUNDLE_ID" "${APNS_KEY_P8//$'\n'/\\n}" >> "$secret_file"
           fi
           if [[ -n $GEMINI_API_KEY ]]; then printf 'GEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" >> "$secret_file"; fi
-          supabase secrets set --project-ref "$PROJECT_REF" --env-file "$secret_file"
-          if ! supabase secrets list --project-ref "$PROJECT_REF" | grep -qw GEMINI_API_KEY; then
+          # CLI v3 ends an unquoted value at the first `#`, so every value is single-quoted, which keeps it as is.
+          if grep -q "'" "$secret_file"; then echo "A function secret contains a single quote, which the env file can't hold." >&2; exit 1; fi
+          sed -i "s/=\(.*\)$/='\1'/" "$secret_file"
+          supabase secrets set --remote="$PROJECT_REF" --env-file "$secret_file" --yes
+          if ! supabase secrets list --remote="$PROJECT_REF" | grep -qw GEMINI_API_KEY; then
             echo "::warning::GEMINI_API_KEY is not set on this Supabase project, so receipt scanning is unavailable."
           fi
       # Open branches try their migrations on staging before they merge (.claude/skills/staging-backend), and
@@ -282,8 +285,10 @@ jobs:
       - name: Allow migrations that open branches applied to staging
         if: github.ref_name == 'main'
         run: |
-          versions="$(supabase migration list --linked --password "$SUPABASE_DB_PASSWORD")"
-          awk -F'|' '$1 ~ /^ *$/ && $2 ~ /^ *[0-9]+ *$/ { gsub(/ /, "", $2); print $2 }' <<< "$versions" | while read -r version; do
+          # Read as JSON: the text table is for people and its format changes between CLI versions.
+          history="$(supabase migration list --remote --output-format json)"
+          only_remote="$(jq -r '.migrations[] | select(.local == "") | .remote' <<< "$history")"
+          for version in $only_remote; do
             echo "::notice::Staging has migration $version from an unmerged branch"
             touch "supabase/migrations/${version}_only_on_staging.sql"
           done
@@ -292,10 +297,10 @@ jobs:
       # release branch needs when a later fix's migration reached an environment before an earlier one did.
       # Without it `db push` refuses and the deploy stops. Never-applied files are the only ones it adds.
       - name: Apply migrations
-        run: supabase db push --include-all
+        run: supabase db push --remote --include-all --yes
       # Deploys every function under supabase/functions. Bundling through the API skips Docker.
       - name: Deploy functions
-        run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api
+        run: supabase functions deploy --remote="$PROJECT_REF" --use-api --yes
       # After the deploy, so the running worker already skips analytics deletion when they go.
       - name: Remove PostHog credentials where analytics are off
         if: env.ANALYTICS_ENABLED != 'true'
