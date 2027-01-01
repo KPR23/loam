@@ -6780,12 +6780,12 @@
         }
       }
     },
-    "Loam Free includes one connection. Upgrade to invite more. Joining with a code someone sends you is always free.": {
+    "Loam Free includes one connection. Upgrade to invite more.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Loam Free obejmuje jedno połączenie. Przejdź na Pro, aby zaprosić więcej osób. Dołączanie za pomocą otrzymanego kodu jest zawsze bezpłatne."
+            "value": "Loam Free obejmuje jedno połączenie. Przejdź na Pro, aby zaprosić więcej osób."
           }
         }
       }

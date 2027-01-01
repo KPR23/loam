@@ -151,7 +151,7 @@ struct OwnConnectionCodeCard: View {
         AddFriendCard(title: "Invite more people") {
             ProBadge()
         } content: {
-            Text("Loam Free includes one connection. Upgrade to invite more. Joining with a code someone sends you is always free.")
+            Text("Loam Free includes one connection. Upgrade to invite more.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
