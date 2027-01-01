@@ -89,7 +89,7 @@ Only publishable keys belong in the app. Use a secret/service-role key only in a
 
 ### 4. Loam Pro (RevenueCat)
 
-Apple processes payments; RevenueCat validates receipts and owns the `loam_pro` entitlement. Loam Free covers personal tracking and one connection. Pro unlocks inviting more connections, recurring expenses and notes. Only the person creating an invite needs Pro: redeeming a code is always free.
+Apple processes payments; RevenueCat validates receipts and owns the `loam_pro` entitlement. Loam Free covers personal tracking and one connection. Pro unlocks inviting more connections, recurring expenses, notes and every app icon right away. Only the person creating an invite needs Pro: redeeming a code is always free.
 
 - `REVENUECAT_API_KEY`: Debug uses the RevenueCat Test Store key (`test_…`), which goes in gitignored `Secrets.xcconfig`, never a committed file. `Production.xcconfig` needs the public Apple key (`appl_…`). `Staging.xcconfig` (TestFlight) leaves it empty: TestFlight is its own app (`app.loam.Loam.rc`), so it needs its own RevenueCat app and products before it can sell anything. The SDK crashes Release builds that use a `test_` key. With no key, purchases are off and everyone stays on Free.
 - Dashboard: products `monthly` and `yearly` (the first-year pay-up-front introductory offer is set in App Store Connect; the paywall also shows free trials), both attached to `loam_pro`, in the current offering as the monthly and annual packages. Pro is subscription-only, with no lifetime purchase; the paywall skips any one-time package. Customer Center is designed there too; the paywall is built in `ProPaywall.swift` and reads prices and trials from the offering.

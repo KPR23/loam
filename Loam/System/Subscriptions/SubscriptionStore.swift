@@ -19,8 +19,11 @@ final class SubscriptionStore: NSObject, ObservableObject, PurchasesDelegate {
     nonisolated static let freeConnectionLimit = 1
 
     @Published private(set) var isPro = false {
-        // Category customizations are a Pro feature, so they follow the plan.
-        didSet { CategoryCustomizer.shared.isActive = isPro }
+        // Category customizations and the full set of app icons are Pro features, so they follow the plan.
+        didSet {
+            CategoryCustomizer.shared.isActive = isPro
+            AppIconStore.shared.hasPro = isPro
+        }
     }
     @Published private(set) var customerInfo: CustomerInfo?
     /// False when no RevenueCat key is set for this build; everyone stays on the free plan.

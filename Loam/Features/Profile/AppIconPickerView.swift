@@ -1,15 +1,25 @@
 import SwiftUI
 
-/// Picks the icon on the Home Screen. Three are free; the rest unlock with the number of expenses.
+/// Picks the icon on the Home Screen. Three are free; the rest unlock with the number of expenses,
+/// or all at once with Loam Pro.
 struct AppIconPickerView: View {
     @EnvironmentObject private var authSession: AuthSession
+    @EnvironmentObject private var subscriptions: SubscriptionStore
+    @State private var showsPaywall = false
     @ScaledMetric(relativeTo: .subheadline) private var columnWidth = 96.0
     private let store = AppIconStore.shared
 
     var body: some View {
         ScrollView {
             VStack(spacing: 28) {
-                AppIconHeader(expenseCount: store.expenseCount, current: store.current)
+                VStack(spacing: 20) {
+                    AppIconHeader(expenseCount: store.expenseCount, next: store.next, current: store.current)
+                    if !subscriptions.isPro && store.next != nil {
+                        Button("Unlock all with Pro") { showsPaywall = true }
+                            .buttonStyle(LoamCapsuleButtonStyle(fillsWidth: false))
+                            .proPaywall(isPresented: $showsPaywall, source: "app_icons")
+                    }
+                }
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: columnWidth), spacing: 12, alignment: .top)],
                     spacing: 24
@@ -40,13 +50,13 @@ struct AppIconPickerView: View {
 /// An arc like the one on Expenses, filling up toward the next icon, which sits where the month total does there.
 private struct AppIconHeader: View {
     let expenseCount: Int
+    let next: AppIcon?
     let current: AppIcon
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 0 until the screen appears, so the arc fills like it does on Expenses.
     @State private var reveal = 0.0
 
-    private var next: AppIcon? { AppIcon.next(expenseCount: expenseCount) }
     private var progress: Double {
         next.map { Double(expenseCount) / Double($0.requiredExpenses) } ?? 1
     }
