@@ -301,11 +301,11 @@ struct MonthlySpendHero: View {
     /// The sizes ask for their full width, so `ViewThatFits` skips one that wouldn't fit instead of
     /// truncating it; only the smallest may shrink further, rather than end in an ellipsis.
     private func amountStack(amount money: Money, size: CGFloat, maxWidth: CGFloat, shrinksToFit: Bool = false) -> some View {
-        let heroAmount = MoneyFormatter.heroAmount(from: money)
         let amountValue = Double(money.amountMinor) / 100.0
 
+        let hero = HeroAmount(money, detailSize: max(16, size * 0.5))
         return VStack(spacing: 0) {
-            Text(heroAmount)
+            Text(hero.amount)
                 .font(.system(size: size, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(HomeTheme.text)
@@ -313,14 +313,36 @@ struct MonthlySpendHero: View {
                 .lineLimit(1)
                 .minimumScaleFactor(shrinksToFit ? 0.4 : 1)
                 .fixedSize(horizontal: !shrinksToFit, vertical: false)
-            Text(money.currencyCode)
-                .font(.system(size: max(14, size * 0.33), weight: .semibold, design: .rounded))
-                .foregroundStyle(HomeTheme.secondary)
+            Text(hero.currency)
                 .lineLimit(1)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: shrinksToFit ? maxWidth : nil)
         .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: amountValue)
+    }
+}
+
+/// Home stacks the currency below the digits. Inline totals scale both parts together.
+struct HeroAmount {
+    let amount: AttributedString
+    let currency: AttributedString
+
+    var inline: AttributedString {
+        amount + AttributedString("\u{2009}") + currency
+    }
+
+    init(_ money: Money, detailSize: CGFloat, isConverted: Bool = false, locale: Locale = .current) {
+        var detail = AttributeContainer()
+        detail.font = Font.system(size: detailSize, weight: .semibold, design: .rounded)
+        detail.foregroundColor = HomeTheme.secondary.opacity(0.94)
+        currency = AttributedString(money.currencyCode, attributes: detail)
+
+        let digits = MoneyFormatter.heroAmount(from: money, locale: locale)
+        var text = AttributedString(ConvertedAmount.marked(digits, isConverted: isConverted))
+        if money.amountMinor % 100 != 0, let separator = text.range(of: locale.decimalSeparator ?? ".", options: .backwards) {
+            text[separator.lowerBound..<text.endIndex].setAttributes(detail)
+        }
+        amount = text
     }
 }
 

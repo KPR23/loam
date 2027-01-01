@@ -106,22 +106,16 @@ struct HomeCollapsingTopBar: View {
     private var collapsedAmount: some View {
         let amountValue = Double(amount.amountMinor) / 100.0
 
-        return HStack(alignment: .lastTextBaseline, spacing: 4) {
-            Text(MoneyFormatter.heroAmount(from: amount))
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(HomeTheme.text)
-                .contentTransition(.numericText(value: amountValue))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-
-            Text(amount.currencyCode)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundStyle(HomeTheme.secondary)
-        }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: amountValue)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("You spent \(MoneyFormatter.string(from: amount)) this month")
+        return Text(HeroAmount(amount, detailSize: 15).inline)
+            .font(.system(size: 22, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(HomeTheme.text)
+            .contentTransition(.numericText(value: amountValue))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: amountValue)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("You spent \(MoneyFormatter.string(from: amount)) this month")
     }
 }
 

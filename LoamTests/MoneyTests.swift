@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Loam
 
@@ -66,6 +67,26 @@ final class MoneyFormatterTests: XCTestCase {
     func testHeroAmountDropsFractionOnlyForWholeUnits() {
         XCTAssertEqual(MoneyFormatter.heroAmount(from: Money(amountMinor: 250_00), locale: english), "250")
         XCTAssertEqual(MoneyFormatter.heroAmount(from: Money(amountMinor: 250_40), locale: english), "250.40")
+    }
+
+    func testHeroAmountStylesTheFractionAndSeparatorLikeTheCurrency() {
+        func parts(_ amountMinor: Int, _ locale: String, isConverted: Bool = false) -> [String] {
+            let hero = HeroAmount(
+                Money(amountMinor: amountMinor), detailSize: 22, isConverted: isConverted, locale: Locale(identifier: locale)
+            )
+            let text = hero.amount
+            XCTAssertEqual(hero.currency.swiftUI.font, Font.system(size: 22, weight: .semibold, design: .rounded))
+            XCTAssertEqual(hero.currency.swiftUI.foregroundColor, HomeTheme.secondary.opacity(0.94))
+            return text.runs.map { run in
+                let color = run[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self]
+                if color != nil { XCTAssertEqual(run.attributes, hero.currency.runs.first?.attributes) }
+                return (color == nil ? "" : "gray ") + String(text[run.range].characters)
+            }
+        }
+        XCTAssertEqual(parts(166_68, "pl_PL", isConverted: true), ["≈166", "gray ,68"])
+        XCTAssertEqual(parts(1_234_50, "en_US"), ["1,234", "gray .50"])
+        XCTAssertEqual(parts(250_00, "en_US"), ["250"])
+        XCTAssertEqual(parts(1_234_00, "en_US"), ["1,234"])
     }
 
     func testCurrencyStringUsesTheMoneyCurrency() {
