@@ -152,7 +152,8 @@ private struct AppIconTile: View {
                     .padding(5)
                     .overlay {
                         if isSelected {
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            // Keeps the 2 pt gap around the icon even in the corners.
+                            RoundedRectangle(cornerRadius: 26, style: .continuous)
                                 .strokeBorder(HomeTheme.accent, lineWidth: 3)
                         }
                     }
