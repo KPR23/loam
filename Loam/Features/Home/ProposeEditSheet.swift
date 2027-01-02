@@ -36,10 +36,8 @@ struct ProposeEditSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var formState: ProposeEditFormState
-    @State private var editedItem: ItemEditorTarget?
     @State private var isSaving = false
     @State private var candidateIds: Set<UUID> = []
-    @State private var showsPaywall = false
     @State private var errorMessage: String?
 
     private var splitPartners: [SplitPartnerOption] {
@@ -48,22 +46,6 @@ struct ProposeEditSheet: View {
         // The owner can only accept their own friends, besides who is already on the expense.
         let allowed = candidateIds.union(expense.shares.map(\.userId))
         return partners.filter { allowed.contains($0.userId) }
-    }
-
-    private var recentSplitPartners: [SplitPartnerOption] {
-        SplitPartnerOption.recent(
-            available: splitPartners,
-            myUserId: myUserId,
-            seedingFrom: expenseStore.expenses
-        )
-    }
-
-    private var participants: [ItemParticipant] {
-        ItemParticipant.list(
-            formState.split.participants(myUserId: myUserId, creatorId: expense.createdBy),
-            myUserId: myUserId,
-            partners: splitPartners
-        )
     }
 
     init(expense: ExpenseRecord, myUserId: UUID) {
@@ -83,7 +65,7 @@ struct ProposeEditSheet: View {
                 }
 
                 Section {
-                    FieldTileStack {
+                    FieldTileStack(endsGroup: !FeatureFlags.places) {
                         FloatingLabelField(title: "Title", text: $formState.title, prompt: ExpenseName.trimmed(formState.merchant))
                             .textInputAutocapitalization(.sentences)
 
@@ -115,33 +97,16 @@ struct ProposeEditSheet: View {
                     }
                 }
 
-                SplitPeopleSections(
-                    myUserId: myUserId,
-                    availablePartners: splitPartners,
-                    recentPartners: recentSplitPartners,
-                    keptPartnerIds: Set(expense.shares.map(\.userId)).subtracting([myUserId]),
-                    requiresPartner: true,
-                    allowsAddingFriends: false,
-                    selectedPartnerUserIds: $formState.split.partnerIds,
-                    showsPaywall: $showsPaywall,
-                    showsAddFriend: .constant(false)
-                )
-
-                if formState.split.isSplit {
-                    Section {
-                        PaidByRow(draft: $formState.split, myUserId: myUserId, creatorId: expense.createdBy, partners: splitPartners)
+                Section {
+                    SplitSummaryLink(draft: formState.split, userId: myUserId, creatorId: expense.createdBy, totalMinor: amountMinor, editing: $formState.split) { edit in
+                        ExpensePeoplePage(
+                            userId: myUserId, creatorId: expense.createdBy, partners: splitPartners,
+                            keptPartnerIds: Set(expense.shares.map(\.userId)).subtracting([myUserId]),
+                            requiresPartner: true, allowsAddingFriends: false,
+                            totalMinor: amountMinor, currencyCode: expense.currency, draft: edit
+                        )
                     }
                 }
-
-                ExpenseItemsSection(
-                    totalMinor: amountMinor,
-                    currencyCode: expense.currency,
-                    myUserId: myUserId,
-                    creatorId: expense.createdBy,
-                    participants: participants,
-                    draft: $formState.split,
-                    editedItem: $editedItem
-                )
 
                 Section {
                     FieldTileStack(startsGroup: true) {
@@ -159,15 +124,11 @@ struct ProposeEditSheet: View {
             .keepsFieldsClearOfKeyboardButton()
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
-            .task { await connectionStore.refresh(userId: myUserId) }
+            .onChange(of: amountMinor) { _, total in
+                let people = formState.split.participants(myUserId: myUserId, creatorId: expense.createdBy)
+                formState.split.fillRemainder(totalMinor: total, among: people)
+            }
             .task { candidateIds = await connectionStore.expenseCandidates(expenseId: expense.id) }
-            .splitPeopleSheets(
-                allowsAddingFriends: false,
-                selectedPartnerUserIds: $formState.split.partnerIds,
-                showsPaywall: $showsPaywall,
-                showsAddFriend: .constant(false)
-            )
-            .itemEditor($editedItem, draft: $formState.split, totalMinor: amountMinor, currencyCode: expense.currency, participants: participants)
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
             .navigationTitle("Suggest changes")

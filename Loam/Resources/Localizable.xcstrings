@@ -1894,6 +1894,17 @@
         }
       }
     },
+    "%@ · %@": {
+      "comment": "People in a split followed by the split method",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        }
+      }
+    },
     "%@ · %@ %@": {
       "localizations": {
         "pl": {
@@ -4224,16 +4235,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wybierz z biblioteki"
-          }
-        }
-      }
-    },
-    "Choose how to split": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wybierz sposób podziału"
           }
         }
       }
@@ -8982,6 +8983,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Szukaj na mapie"
+          }
+        }
+      }
+    },
+    "Choose people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz osoby"
+          }
+        }
+      }
+    },
+    "Hide people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwiń listę osób"
           }
         }
       }

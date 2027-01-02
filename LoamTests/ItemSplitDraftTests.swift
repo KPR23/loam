@@ -106,6 +106,19 @@ final class ItemSplitDraftTests: XCTestCase { // swiftlint:disable:this type_bod
         XCTAssertFalse(draft.soloItemsNeedFixing(totalMinor: 1000))
     }
 
+    func testItemsNeedFixingOnceEveryoneLeavesTheSplit() {
+        for mode in ItemSplitDraft.Mode.allCases {
+            var draft = draft(items: [ExpenseItemRecord(name: "Soup", amountMinor: 1500)])
+            draft.setMode(mode, totalMinor: 1000, myUserId: me)
+            draft.partnerIds = []
+            XCTAssertTrue(draft.soloItemsNeedFixing(totalMinor: 1000), "\(mode)")
+
+            draft.removeItems(atOffsets: [0])
+            XCTAssertFalse(draft.soloItemsNeedFixing(totalMinor: 1000), "\(mode)")
+            XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me), "\(mode)")
+        }
+    }
+
     func testSharesFollowTheItems() {
         let beer = ExpenseItemRecord(name: "Beer", amountMinor: 400, assigneeIds: [bob])
         let draft = draft(items: [beer])

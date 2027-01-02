@@ -59,8 +59,6 @@ struct ExpenseItemsSection: View {
     /// Lists the items of an expense that is only mine, so ones it already has can be seen and fixed.
     var showsItemsWithoutPeople = false
 
-    static let scrollId = "expense-items"
-
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var participantIds: [UUID] { participants.map(\.userId) }
@@ -251,7 +249,6 @@ struct ExpenseItemsSection: View {
                         .foregroundStyle(.red)
                 }
             }
-            .id(Self.scrollId)
         }
 
         Section {

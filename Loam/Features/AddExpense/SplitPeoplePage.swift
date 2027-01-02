@@ -1,9 +1,33 @@
 import SwiftUI
 
-/// Who is in an expense: search and tick people. Sections of the host's form; the host owns the
-/// paywall and add-friend sheets, since a sheet attached to a list row is torn down when the row reloads.
-/// `PaidByRow` picks who paid, and `ExpenseItemsSection` shows how it is split between them.
-struct SplitPeopleSections: View {
+/// Keep the order stable as people are ticked. Existing participants who aren't connections
+/// can still be removed and reselected, even while the directory is loading.
+struct SplitPeopleChoices {
+    let partners: [SplitPartnerOption]
+
+    init(myUserId: UUID, available: [SplitPartnerOption], recent: [SplitPartnerOption], retained: Set<UUID>) {
+        let availableIds = Set(available.map(\.userId))
+        let missing = retained.subtracting(availableIds).subtracting([myUserId])
+            .map { SplitPartnerOption(userId: $0, displayName: SplitPartnerOption.displayName(for: $0)) }
+            .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+        var seen: Set<UUID> = [myUserId]
+        partners = (recent.filter { availableIds.contains($0.userId) } + available + missing)
+            .filter { seen.insert($0.userId).inserted }
+    }
+
+    static let inlineLimit = 5
+    var showsSearch: Bool { partners.count > Self.inlineLimit }
+
+    func matching(_ query: String) -> [SplitPartnerOption] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return partners }
+        return partners.filter { $0.displayName.localizedStandardContains(term) }
+    }
+}
+
+/// A short list fits under the field. Longer lists scroll below a stationary search field.
+/// The host owns the paywall and add-friend sheets so a row reload can't tear them down.
+struct SplitPeopleDropdown: View {
     let myUserId: UUID
     let availablePartners: [SplitPartnerOption]
     /// Recent split partners for quick-select (must already exclude the current user).
@@ -11,8 +35,6 @@ struct SplitPeopleSections: View {
     /// Participants the expense already has, so someone deselected can be added back on a later visit
     /// even when they aren't in `availablePartners`.
     var keptPartnerIds: Set<UUID> = []
-    /// The expense can't be saved without a partner (edit-split / propose-edit flows), so say so while nobody is ticked.
-    var requiresPartner: Bool = false
     /// Off on someone else's expense, whose owner can't accept a friend only the viewer has.
     var allowsAddingFriends = true
     @Binding var selectedPartnerUserIds: Set<UUID>
@@ -22,159 +44,87 @@ struct SplitPeopleSections: View {
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var partnerSearchText = ""
     @FocusState private var isSearchFocused: Bool
-    /// Existing participants missing from `availablePartners` when the form
-    /// opened: connections load asynchronously, and a co-participant may not
-    /// be connected to the person editing. They stay listed, even after being
-    /// deselected, so they can be removed and added back.
-    @State private var retainedPartnerIds: Set<UUID> = []
-
-    private var isSplit: Bool { !selectedPartnerUserIds.isEmpty }
-
-    /// Current user is never selectable in the picker UI.
-    private var selectablePartners: [SplitPartnerOption] {
-        availablePartners.filter { $0.userId != myUserId } + unlistedPartners
-    }
-
-    /// Selected or retained people without a row in `availablePartners`. Dropping them
-    /// would reset the payer and the prefilled shares. Named here rather than when
-    /// retained, since names can load after the form opens.
-    private var unlistedPartners: [SplitPartnerOption] {
-        let availableIds = Set(availablePartners.map(\.userId))
-        return selectedPartnerUserIds.union(retainedPartnerIds).union(keptPartnerIds)
-            .filter { $0 != myUserId && !availableIds.contains($0) }
-            .map { SplitPartnerOption(userId: $0, displayName: SplitPartnerOption.displayName(for: $0)) }
-            .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
-    }
-
-    private var normalizedSearch: String {
-        partnerSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var isSearching: Bool { !normalizedSearch.isEmpty }
-
-    private func matchesSearch(_ partner: SplitPartnerOption) -> Bool {
-        !isSearching || partner.displayName.localizedCaseInsensitiveContains(normalizedSearch)
-    }
-
-    /// Searching only filters these two lists, so nothing swaps places under the field.
-    private var recent: [SplitPartnerOption] {
-        let selectableIds = Set(selectablePartners.map(\.userId))
-        return recentPartners.filter { selectableIds.contains($0.userId) }
-    }
-
-    private var others: [SplitPartnerOption] {
-        let recentIds = Set(recent.map(\.userId))
-        return selectablePartners.filter { !recentIds.contains($0.userId) }
-    }
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 48
 
     var body: some View {
-        Group {
-            if selectablePartners.isEmpty {
-                emptyState
-            } else {
-                Section {
-                    FieldTileStack {
-                        searchField
+        let choices = SplitPeopleChoices(
+            myUserId: myUserId, available: availablePartners, recent: recentPartners,
+            retained: keptPartnerIds.union(selectedPartnerUserIds)
+        )
+        let shown = choices.matching(partnerSearchText)
+        let showsSearch = choices.showsSearch || !partnerSearchText.isEmpty
+        VStack(spacing: FieldTileMetrics.spacing) {
+            if showsSearch {
+                HStack(spacing: FieldTileMetrics.spacing) {
+                    searchField
+                    if allowsAddingFriends {
+                        addButton.labelStyle(.iconOnly)
+                            .frame(width: FieldTileMetrics.searchHeight, height: FieldTileMetrics.searchHeight)
+                            .background(HomeTheme.surface, in: Circle())
                     }
-                    .onAppear {
-                        if retainedPartnerIds.isEmpty {
-                            retainedPartnerIds = Set(unlistedPartners.map(\.userId))
-                        }
+                }
+            }
+
+            VStack(spacing: 0) {
+                if choices.partners.isEmpty {
+                    if allowsAddingFriends {
+                        Text("Add a friend to split this expense with.")
+                            .foregroundStyle(HomeTheme.secondary)
+                            .padding(.top, FieldTileMetrics.verticalPadding)
                     }
+                } else if shown.isEmpty {
+                    Text("No people match “\(partnerSearchText.trimmingCharacters(in: .whitespacesAndNewlines))”.")
+                        .foregroundStyle(HomeTheme.secondary)
+                        .padding(.vertical, FieldTileMetrics.verticalPadding)
+                } else if shown.count > SplitPeopleChoices.inlineLimit {
+                    ScrollView {
+                        LazyVStack(spacing: 0) { partnerRows(shown) }
+                    }
+                    .frame(height: min(320, max(48, rowHeight) * 4.5))
+                    .scrollDismissesKeyboard(.interactively)
+                    .id(partnerSearchText)
+                } else {
+                    partnerRows(shown)
                 }
-
-                peopleSections
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var peopleSections: some View {
-        let shownRecent = recent.filter(matchesSearch)
-        let shownOthers = others.filter(matchesSearch)
-
-        if !shownRecent.isEmpty {
-            Section {
-                partnerRows(shownRecent)
-            } header: {
-                Text("Recent")
-            } footer: {
-                if shownOthers.isEmpty {
-                    peopleFooter
+                if !showsSearch, allowsAddingFriends {
+                    if !shown.isEmpty { Divider() }
+                    addButton.labelStyle(.iconAndText)
                 }
             }
-        }
+            .padding(.horizontal, HomeTheme.rowPadding)
+            .frame(maxWidth: .infinity)
+            .background(HomeTheme.surface, in: HomeTheme.cardShape)
+            .clipShape(HomeTheme.cardShape)
 
-        if !shownOthers.isEmpty {
-            Section {
-                partnerRows(shownOthers)
-            } header: {
-                // Without a "Recent" group the screen's title already says who these are.
-                if !recent.isEmpty {
-                    Text("Others")
-                }
-            } footer: {
-                peopleFooter
-            }
-        }
-
-        if shownRecent.isEmpty, shownOthers.isEmpty {
-            Section {
-                Text("No people match “\(normalizedSearch)”.")
-                    .foregroundStyle(.secondary)
-                    .formCardRow()
+            if !allowsAddingFriends {
+                Text("You can suggest friends you share with the expense owner.")
+                    .font(.footnote)
+                    .foregroundStyle(HomeTheme.secondary)
             }
         }
     }
 
     private func partnerRows(_ partners: [SplitPartnerOption]) -> some View {
         ForEach(partners) { partner in
-            partnerRow(partner)
-                .dividerStartsAfterLeading()
-                .formCardRow(fillsHeight: true, hasMark: true)
-        }
-    }
-
-    private var emptyState: some View {
-        Section {
-            VStack(spacing: 16) {
-                Text(allowsAddingFriends
-                    ? "Add a friend to split this expense with."
-                    : "You can suggest friends you share with the expense owner.")
-                    .foregroundStyle(HomeTheme.secondary)
-                    .multilineTextAlignment(.center)
-                if allowsAddingFriends {
-                    Button(action: addFriend) {
-                        Label("Add a friend", systemImage: "person.badge.plus")
-                            .labelStyle(.iconAndText)
-                            .fontWeight(.semibold)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .buttonBorderShape(.capsule)
-                    .tint(HomeTheme.accentFill)
-                }
+            if partner.id != partners.first?.id {
+                Divider().padding(.leading, ListMark.size + ListMark.spacing)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 32)
-            .listRowBackground(Color.clear)
+            partnerRow(partner)
         }
     }
 
-    private func addFriend() {
-        LoamFeedback.tap()
-        Keyboard.dismiss()
-        showsAddFriend = true
-    }
-
-    @ViewBuilder
-    private var peopleFooter: some View {
-        if requiresPartner, !isSplit {
-            Text("Select at least one person to share this expense with.")
+    private var addButton: some View {
+        Button {
+            LoamFeedback.tap()
+            Keyboard.dismiss()
+            showsAddFriend = true
+        } label: {
+            Label("Add a friend", systemImage: "person.badge.plus")
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .contentShape(Rectangle())
         }
-        if !allowsAddingFriends {
-            Text("You can suggest friends you share with the expense owner.")
-        }
+        .buttonStyle(LoamPressStyle())
+        .foregroundStyle(HomeTheme.accent)
     }
 
     private var searchField: some View {
@@ -201,7 +151,6 @@ struct SplitPeopleSections: View {
         }
         .padding(.horizontal, FieldTileMetrics.horizontalPadding)
         .padding(.vertical, FieldTileMetrics.verticalPadding)
-        // Lower than the people under it: with nothing but a line of text, the same height looks taller.
         .frame(minHeight: FieldTileMetrics.searchHeight)
         .background(HomeTheme.surface, in: HomeTheme.cardShape)
         .overlay { HomeTheme.cardShape.strokeBorder(HomeTheme.accent, lineWidth: isSearchFocused ? 2 : 0) }
@@ -212,26 +161,24 @@ struct SplitPeopleSections: View {
     private func partnerRow(_ partner: SplitPartnerOption) -> some View {
         let isSelected = selectedPartnerUserIds.contains(partner.userId)
         return Button {
-            togglePartner(partner.userId)
+            togglePartner(partner)
         } label: {
             HStack(spacing: 12) {
                 ListMark(.person(partner.userId, name: partner.displayName))
 
-                Text(partner.displayName)
-                    .foregroundStyle(.primary)
-
-                Spacer(minLength: 0)
-
-                // Same marker as Friends. Picking one on Free opens the paywall (see `togglePartner`).
-                if partner.isPlaceholder {
-                    Text("No account")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(partner.displayName).foregroundStyle(.primary)
+                    if partner.isPlaceholder {
+                        Text("No account").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 SelectionCircle(isSelected: isSelected)
             }
-            .fieldTileHeight()
+            .padding(.vertical, 6)
+            .frame(minHeight: max(48, rowHeight))
             .contentShape(Rectangle())
         }
         .buttonStyle(LoamPressStyle())
@@ -248,11 +195,11 @@ struct SplitPeopleSections: View {
             && !selectedPartnerUserIds.contains(partner.userId)
     }
 
-    private func togglePartner(_ userId: UUID) {
-        guard userId != myUserId else { return }
+    private func togglePartner(_ partner: SplitPartnerOption) {
+        let userId = partner.userId
         if selectedPartnerUserIds.contains(userId) {
             LoamMotion.animate { _ = selectedPartnerUserIds.remove(userId) }
-        } else if let partner = availablePartners.first(where: { $0.userId == userId }), needsPro(partner) {
+        } else if needsPro(partner) {
             showsPaywall = true
         } else {
             LoamMotion.animate { _ = selectedPartnerUserIds.insert(userId) }
@@ -271,31 +218,7 @@ struct SelectionCircle: View {
     }
 }
 
-/// Leads from the People page back to the form, where who paid and how to split wait. Shown once someone is picked,
-/// since going back doesn't say that there is more to choose.
-struct SplitNextButton: View {
-    let onTap: () -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        Button {
-            LoamFeedback.tap()
-            Keyboard.dismiss()
-            onTap()
-            dismiss()
-        } label: {
-            Text("Choose how to split")
-        }
-        .buttonStyle(.loamPrimary)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .adaptiveColumn(maxWidth: AdaptiveLayout.formColumnWidth)
-        .background(HomeTheme.background)
-    }
-}
-
-/// Who paid, under the people an expense is split between and above how it is split. Shown once there is someone to
-/// split with. Picks from everyone in the split.
+/// The payer picker beside the people field.
 struct PaidByRow: View {
     @Binding var draft: ItemSplitDraft
     let myUserId: UUID
@@ -323,63 +246,18 @@ struct PaidByRow: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            ListRow(Text("Paid by"), mark: ListMark(.person(payer.wrappedValue, name: name)), value: name) {
+            HStack(spacing: 8) {
+                FieldTileLabel(title: "Paid by") { Text(name) }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(HomeTheme.tertiary)
             }
+            .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            .fieldTileSurface()
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Paid by")
         .accessibilityValue(name)
         .sensoryFeedback(.selection, trigger: payer.wrappedValue)
-        .formCardRow(hasMark: true)
-    }
-}
-
-/// The sheets `SplitPeopleSections` asks for, attached to the host's form, and the button that adds a friend.
-private struct SplitPeopleSheets: ViewModifier {
-    let allowsAddingFriends: Bool
-    @Binding var selectedPartnerUserIds: Set<UUID>
-    @Binding var showsPaywall: Bool
-    @Binding var showsAddFriend: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .scrollDismissesKeyboard(.interactively)
-            .toolbar {
-                if allowsAddingFriends {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button {
-                            LoamFeedback.tap()
-                            Keyboard.dismiss()
-                            showsAddFriend = true
-                        } label: {
-                            Label("Add a friend", systemImage: "person.badge.plus")
-                        }
-                        .tint(HomeTheme.text)
-                    }
-                }
-            }
-            .proPaywall(isPresented: $showsPaywall, source: "split_expense")
-            .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
-                selectedPartnerUserIds.insert(friend.userId)
-            }
-    }
-}
-
-extension View {
-    func splitPeopleSheets(
-        allowsAddingFriends: Bool = true,
-        selectedPartnerUserIds: Binding<Set<UUID>>,
-        showsPaywall: Binding<Bool>,
-        showsAddFriend: Binding<Bool>
-    ) -> some View {
-        modifier(SplitPeopleSheets(
-            allowsAddingFriends: allowsAddingFriends,
-            selectedPartnerUserIds: selectedPartnerUserIds,
-            showsPaywall: showsPaywall,
-            showsAddFriend: showsAddFriend
-        ))
     }
 }

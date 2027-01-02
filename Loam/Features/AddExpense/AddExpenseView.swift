@@ -22,7 +22,7 @@ struct AddExpenseView: View {
 
     @State private var step: AddExpenseStep = .amount
     @State private var form: ExpenseForm
-    /// Set after a receipt scan or picking people, to bring what comes next into view once the details are showing.
+    /// Bring the split into view after scanning a receipt on the amount step.
     @State private var scrollTarget: String?
     private static let splitScrollId = "expense-split"
     @State private var editedItem: ItemEditorTarget?
@@ -94,6 +94,12 @@ struct AddExpenseView: View {
             isShown = false
             amountFocused = false
         }
+        .onChange(of: form.amountMinor) { _, total in
+            if form.split.isSplit, let userId = authSession.userId {
+                let people = form.split.participants(myUserId: userId)
+                form.split.fillRemainder(totalMinor: total, among: people)
+            }
+        }
         // The amount step's buttons sit right above the keyboard, where it would cover them.
         .hidesFloatingKeyboardButton(step == .amount)
         // Without the keypad the amount and the buttons would drop, and climb back for the next digit.
@@ -134,7 +140,7 @@ struct AddExpenseView: View {
     private var detailsForm: some View {
         Form {
             Section {
-                FieldTileStack(endsGroup: !canShowSplitRow) {
+                FieldTileStack(endsGroup: true) {
                     // Without a title the expense is named after its merchant, so the prompt shows that name.
                     FloatingLabelField(title: "Title", text: $form.title, prompt: ExpenseName.trimmed(form.merchant))
                         .textInputAutocapitalization(.sentences)
@@ -175,22 +181,18 @@ struct AddExpenseView: View {
             if let userId = authSession.userId {
                 if canShowSplitRow {
                     Section {
-                        NavigationLink {
+                        SplitSummaryLink(draft: form.split, userId: userId, totalMinor: form.amountMinor, editing: $form) { edit in
                             ExpensePeoplePage(
-                                userId: userId,
-                                partners: splitPartners,
+                                userId: userId, partners: splitPartners,
                                 keptPartnerIds: Set(existingExpense?.shares.map(\.userId) ?? []).subtracting([userId]),
-                                selectedPartnerIds: $form.split.partnerIds,
-                                onNext: { scrollTarget = Self.splitScrollId }
+                                totalMinor: edit.wrappedValue.amountMinor, currencyCode: edit.wrappedValue.currencyCode, draft: edit.split,
+                                onScanned: { applyScan($0, to: edit) }, onScanFailure: { errorMessage = $0 },
+                                scanId: edit.wrappedValue.scanId,
+                                isScanning: $isScanning, scanTask: $scanTask, scanNote: edit.wrappedValue.scanNote
                             )
-                            .disabled(isSaving)
-                        } label: {
-                            ListRow("People", symbol: splitRowSystemImage, value: splitSummaryText)
                         }
-                        .formCardRow(hasMark: true)
+                        .disabled(isSaving || isScanning)
                         .id(Self.splitScrollId)
-                    } header: {
-                        Text("split-noun", comment: "Section title for how an expense is divided; a noun, unlike the Split button")
                     } footer: {
                         if !isSplit, !form.showsSoloItems, !form.split.items.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
@@ -199,27 +201,25 @@ struct AddExpenseView: View {
                             }
                         }
                     }
-
-                    if isSplit {
-                        Section { PaidByRow(draft: $form.split, myUserId: userId, partners: splitPartners) }
-                    }
                 }
 
-                ExpenseItemsSection(
-                    totalMinor: form.amountMinor,
-                    currencyCode: form.currencyCode,
-                    myUserId: userId,
-                    participants: itemParticipants,
-                    draft: $form.split,
-                    editedItem: $editedItem,
-                    onScanned: applyScan,
-                    onScanFailure: { errorMessage = $0 },
-                    scanId: form.scanId,
-                    isScanning: $isScanning,
-                    scanTask: $scanTask,
-                    scanNote: form.scanNote,
-                    showsItemsWithoutPeople: form.showsSoloItems
-                )
+                if !isSplit, form.showsSoloItems {
+                    ExpenseItemsSection(
+                        totalMinor: form.amountMinor,
+                        currencyCode: form.currencyCode,
+                        myUserId: userId,
+                        participants: itemParticipants,
+                        draft: $form.split,
+                        editedItem: $editedItem,
+                        onScanned: applyScan,
+                        onScanFailure: { errorMessage = $0 },
+                        scanId: form.scanId,
+                        isScanning: $isScanning,
+                        scanTask: $scanTask,
+                        scanNote: form.scanNote,
+                        showsItemsWithoutPeople: true
+                    )
+                }
             }
 
             if FeatureFlags.places {
@@ -256,8 +256,7 @@ struct AddExpenseView: View {
             participants: itemParticipants
         )
         .onAppear {
-            // Never wipe partners while editing — Release has no partner picker, and clearing
-            // would demote shared expenses to personal on Save.
+            // Clearing partners during an edit would turn a shared expense into a personal one.
             if !isEditing,
                isSplit,
                !SplitPartnerOption.isSplitAvailable(usesRemoteBackend: SupabaseConfig.isConfigured) {
@@ -308,7 +307,7 @@ struct AddExpenseView: View {
                 }
             }
 
-            ToolbarItem(placement: .confirmationAction) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     Task { await save() }
                 } label: {
@@ -357,36 +356,25 @@ struct AddExpenseView: View {
     }
 
     private var canShowSplitRow: Bool {
-        authSession.userId != nil && (SupabaseConfig.isConfigured || !splitPartners.isEmpty)
+        // An existing shared expense stays editable even if its participants aren't in the directory.
+        authSession.userId != nil && (SupabaseConfig.isConfigured || !splitPartners.isEmpty || existingExpense?.isShared == true || isSplit)
     }
 
-    private var splitSummaryText: String {
-        // Counts everyone on the expense, including people who are no longer friends.
-        let partnerIds = form.split.partnerIds
-        guard !partnerIds.isEmpty else { return String(localized: "Not split") }
-        if partnerIds.count == 1, let partnerId = partnerIds.first {
-            return String(localized: "With \(SplitPartnerOption.displayName(for: partnerId))")
-        }
-        let count = partnerIds.count
-        return String(localized: "\(count) people")
-    }
-
-    private var splitRowSystemImage: String {
-        if let userId = authSession.userId, let paidByUserId = form.split.paidBy, paidByUserId != userId {
-            return "arrow.trianglehead.pull"
-        }
-        return "arrow.trianglehead.branch"
-    }
-
-    /// Fills the form from a scanned receipt and opens the items, ready to be given out.
+    /// A scan from the amount step opens Details. A scan in Items stays in the editor.
     private func applyScan(_ receipt: ParsedReceipt) {
-        let omitted = form.fill(from: receipt)
+        applyScan(receipt, to: $form)
+    }
+
+    private func applyScan(_ receipt: ParsedReceipt, to target: Binding<ExpenseForm>) {
+        let omitted = target.wrappedValue.fill(from: receipt)
         if omitted > 0 {
             errorMessage = String(localized: "An expense can have at most 100 items. Left out from the receipt: \(omitted)")
         }
         amountFocused = false
-        step = .details
-        scrollTarget = ExpenseItemsSection.scrollId
+        if step == .amount {
+            step = .details
+            scrollTarget = Self.splitScrollId
+        }
     }
 
     private func focusAmountField() async {
