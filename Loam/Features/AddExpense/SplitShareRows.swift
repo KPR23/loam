@@ -39,9 +39,8 @@ struct SplitShareField: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name)
                         .foregroundStyle(isFocused ? HomeTheme.accent : HomeTheme.text)
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        .lineLimit(equivalent != nil || isPlaceholder || stacked ? 1 : 2)
                         .accessibilityHidden(true)
-                    if isPlaceholder { Text("No account").font(.caption).foregroundStyle(.secondary) }
                     if let equivalent {
                         Text(equivalent)
                             .font(.footnote)
@@ -49,6 +48,8 @@ struct SplitShareField: View {
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
+                    } else if isPlaceholder {
+                        Text("No account").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
             }

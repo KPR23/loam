@@ -227,12 +227,13 @@ struct SplitDirectory: View {
                 Text(partner.displayName)
                     .font(.footnote.weight(picked ? .semibold : .regular))
                     .foregroundStyle(picked ? HomeTheme.accent : HomeTheme.text)
-                    .lineLimit(2)
+                    .lineLimit(partner.isPlaceholder ? 1 : 2)
                 if partner.isPlaceholder {
                     HStack(spacing: 5) {
                         if needsPro(partner) { Image(systemName: "lock.fill") }
                         Text("No account")
                     }
+                    .lineLimit(1)
                     .font(.caption2)
                     .foregroundStyle(HomeTheme.secondary)
                 }
@@ -301,8 +302,9 @@ struct SplitDirectory: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(partner.displayName).foregroundStyle(.primary)
+                        .lineLimit(partner.isPlaceholder ? 1 : 2)
                     if partner.isPlaceholder {
-                        Text("No account").font(.caption).foregroundStyle(.secondary)
+                        Text("No account").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -482,7 +484,7 @@ struct PaidByRow: View {
         let name = options.first { $0.userId == payer.wrappedValue }?.name ?? String(localized: "Someone")
         Menu {
             Picker("Paid by", selection: payer) {
-                ForEach(options, id: \.userId) { Text($0.name).tag($0.userId) }
+                ForEach(options, id: \.userId) { Text($0.name).lineLimit(2).tag($0.userId) }
             }
             .pickerStyle(.inline)
             .labelsHidden()

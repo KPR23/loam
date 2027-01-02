@@ -133,6 +133,7 @@ struct ExpenseItemsSection: View {
         return Section {
             ForEach(participants) { person in
                 let isSharing = sharing.contains(person.userId)
+                let noAccount = directory?.isPlaceholder(person.id) == true
                 Button {
                     LoamFeedback.selection()
                     LoamMotion.animate {
@@ -147,13 +148,16 @@ struct ExpenseItemsSection: View {
                         SelectableAvatar(userId: person.userId, name: person.name, isSelected: isSharing, isDimmed: !isSharing)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(person.name)
+                                .lineLimit(noAccount ? 1 : 2)
                                 .foregroundStyle(isSharing ? .primary : .secondary)
-                            if directory?.isPlaceholder(person.id) == true {
-                                Text("No account").font(.caption).foregroundStyle(.secondary)
+                            if noAccount {
+                                Text("No account").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                         }
                         Spacer()
                         Text(format(amounts[person.userId] ?? 0))
+                            .lineLimit(1)
+                            .layoutPriority(1)
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .foregroundStyle(.secondary)
@@ -340,9 +344,10 @@ struct ExpenseItemsSection: View {
             title
                 .font(.system(.body, design: .rounded))
                 .foregroundStyle(HomeTheme.text)
-                .lineLimit(2)
+                .lineLimit(canAssign ? 1 : 2)
             if canAssign {
                 names(of: sharing)
+                    .lineLimit(1)
                     .font(.system(.caption, design: .rounded))
                     .foregroundStyle(HomeTheme.secondary)
             }
@@ -386,9 +391,11 @@ struct ExpenseItemsSection: View {
             ForEach(shares, id: \.userId) { share in
                 HStack(spacing: 12) {
                     ListMark(.person(share.userId, name: name(of: share.userId)))
-                    Text(name(of: share.userId))
+                    Text(name(of: share.userId)).lineLimit(2)
                     Spacer()
                     Text(format(share.amountMinor))
+                        .lineLimit(1)
+                        .layoutPriority(1)
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .foregroundStyle(.secondary)
