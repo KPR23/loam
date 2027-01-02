@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct ProfileDeveloperView: View {
+    @AppStorage(AddPersonPlacement.key) private var addPlacement = AddPersonPlacement.toolbar
     @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.screen
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -80,6 +81,11 @@ struct ProfileDeveloperView: View {
                         Text("List with shares").tag(SplitPeopleStyle.list)
                         Text("Avatar strip").tag(SplitPeopleStyle.avatars)
                         Text("Separate screen").tag(SplitPeopleStyle.screen)
+                    }
+                    if peopleStyle == .screen {
+                        Picker("Add person button", selection: $addPlacement) {
+                            Text("Navigation bar").tag(AddPersonPlacement.toolbar)
+                        }
                     }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
                     Button("Clear expenses I created", role: .destructive) {

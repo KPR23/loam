@@ -41,6 +41,7 @@ struct SplitDirectory: View {
     @Binding var showsAddFriend: Bool
     private(set) var showsSelected = false
     private(set) var usesAvatars = false
+    var standalone = false
 
     var avatarStrip: Self {
         var copy = includingSelected
@@ -64,7 +65,20 @@ struct SplitDirectory: View {
 
     var body: some View {
         let matches = choices.matching(partnerSearchText).filter { showsSelected || !selected.contains($0.id) }
-        if usesAvatars {
+        if standalone {
+            VStack(spacing: 0) {
+                if choices.showsSearch || !partnerSearchText.isEmpty {
+                    searchField.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
+                }
+                List { rows(matches) }
+                    .contentMargins(.top, 4, for: .scrollContent)
+                    .scrollContentBackground(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
+            }
+            .onChange(of: showsAddFriend) { _, shown in
+                if shown { partnerSearchText = "" }
+            }
+        } else if usesAvatars {
             avatars(matches)
         } else {
             rows(matches)
@@ -73,7 +87,7 @@ struct SplitDirectory: View {
 
     @ViewBuilder
     private func rows(_ matches: [SplitPartnerOption]) -> some View {
-        if choices.showsSearch || !partnerSearchText.isEmpty {
+        if !standalone && (choices.showsSearch || !partnerSearchText.isEmpty) {
             searchField.formCardRow(fillsHeight: true)
         }
         if matches.isEmpty && !partnerSearchText.isEmpty {
@@ -86,9 +100,9 @@ struct SplitDirectory: View {
                 .dividerStartsAfterLeading()
                 .formCardRow(fillsHeight: true, hasMark: true)
         }
-        if allowsAddingFriends {
+        if !standalone && allowsAddingFriends {
             addButton.labelStyle(.iconAndText).formCardRow(fillsHeight: true)
-        } else {
+        } else if !allowsAddingFriends {
             Text("You can suggest friends you share with the expense owner.")
                 .font(.footnote)
                 .foregroundStyle(HomeTheme.secondary)
@@ -258,6 +272,11 @@ struct SplitDirectory: View {
     }
 }
 
+enum AddPersonPlacement: String {
+    static let key = "splitAddPersonPlacement"
+    case toolbar
+}
+
 /// Keep membership local until Save so cancelling never resets a payer or a typed share.
 struct SplitPeopleSelection: View {
     let choices: SplitPeopleChoices
@@ -275,22 +294,40 @@ struct SplitPeopleSelection: View {
         _selected = State(initialValue: saved.wrappedValue)
     }
 
+    #if DEBUG
+    @AppStorage(AddPersonPlacement.key) private var placement = AddPersonPlacement.toolbar
+    #else
+    private let placement = AddPersonPlacement.toolbar
+    #endif
+
+    private func addPerson() {
+        LoamFeedback.tap()
+        Keyboard.dismiss()
+        showsAddFriend = true
+    }
+
     var body: some View {
-        List {
-            SplitDirectory(
-                choices: choices, allowsAddingFriends: allowsAddingFriends, selected: $selected,
-                showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend
-            ).includingSelected
-        }
-        .scrollContentBackground(.hidden)
+        SplitDirectory(
+            choices: choices, allowsAddingFriends: allowsAddingFriends, selected: $selected,
+            showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend, standalone: true
+        )
+        .includingSelected
         .background(HomeTheme.background.ignoresSafeArea())
-        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Choose people")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
+            }
+            if allowsAddingFriends && placement == .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add person", systemImage: "person.badge.plus", action: addPerson)
+                        .labelStyle(.iconOnly)
+                }
+                if #available(iOS 26.0, *) {
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save") {

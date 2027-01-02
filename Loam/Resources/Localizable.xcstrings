@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Navigation bar": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Górny pasek"
+          }
+        }
+      }
+    },
+    "Add person button": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przycisk „Dodaj osobę”"
+          }
+        }
+      }
+    },
     "Separate screen": {
       "localizations": {
         "pl": {
