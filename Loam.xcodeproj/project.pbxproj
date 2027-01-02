@@ -42,6 +42,7 @@
 		191B04124AAAB00289C6631A /* OnboardingSplitPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9084B4E031E8FBBF01EF74AD /* OnboardingSplitPreview.swift */; };
 		195E659B1D43367ECC6BD4E1 /* ExpensePeoplePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61AE6E21D2F2FBE3413A032F /* ExpensePeoplePage.swift */; };
 		1C9DA7DD2EDEEC62CC1AFBD1 /* SplitwiseImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5180AC1D90E25905D0E230B /* SplitwiseImporter.swift */; };
+		1D728FCDACEDED865EBA769F /* OfflineNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35CB74228F48F7FDC82A9AE1 /* OfflineNotice.swift */; };
 		1E6625748450AFAB3A0A5CF1 /* MessagesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2E16B109CB8335C8B88355 /* MessagesViewController.swift */; };
 		1F6F7286C26EF03B8F4C20D7 /* SpendingPeriodReader+Words.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179B3F65C3FAECA1A7EC283A /* SpendingPeriodReader+Words.swift */; };
 		1F773CF0A1FB5908D798406C /* ExpenseRepositoryFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E1012DBC07DE41C99246EE9 /* ExpenseRepositoryFactory.swift */; };
@@ -511,6 +512,7 @@
 		3503DF18D70C53D65E9FAC9A /* ExpenseCategoryPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseCategoryPicker.swift; sourceTree = "<group>"; };
 		3523881F8550123FB1A37D83 /* LoamMessages.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LoamMessages.entitlements; sourceTree = "<group>"; };
 		35296FD22D1BD3F0869BC3D7 /* EndToEndTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndToEndTests.swift; sourceTree = "<group>"; };
+		35CB74228F48F7FDC82A9AE1 /* OfflineNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineNotice.swift; sourceTree = "<group>"; };
 		36B6A5FF55581F3D03EFA693 /* PagedFetchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PagedFetchTests.swift; sourceTree = "<group>"; };
 		37F89A9A6ADFC660229AF4A6 /* ExpenseLocationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseLocationPicker.swift; sourceTree = "<group>"; };
 		38A6B1F3FF6967DADF72F0E5 /* AuthSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSession.swift; sourceTree = "<group>"; };
@@ -1388,6 +1390,7 @@
 				05706E000FCC890A47AF659A /* LocalExpenseRepository.swift */,
 				9D7E51743FCDD76EA3759058 /* NotificationRepository.swift */,
 				4C65FF793CC9C8F96FB743FD /* OfflineCache.swift */,
+				35CB74228F48F7FDC82A9AE1 /* OfflineNotice.swift */,
 				ED56CB91CA01F972935203F5 /* OfflineSnapshot.swift */,
 				BF33338B97AD2BBF6A5B0EBC /* PagedFetch.swift */,
 				72FC1BCC482B08F9CD4F45A4 /* PendingChanges.swift */,
@@ -1965,6 +1968,7 @@
 				514AFFF39E9DD40030D67CC9 /* NotificationSettingsView.swift in Sources */,
 				006BA94A06023367A24591DB /* NumericFieldBehavior.swift in Sources */,
 				A1DE2E876D6F44DEF0CA76D6 /* OfflineCache.swift in Sources */,
+				1D728FCDACEDED865EBA769F /* OfflineNotice.swift in Sources */,
 				43441B7AD60EC51E994C095C /* OfflineSnapshot.swift in Sources */,
 				D7C69C5FB551ECA0A3CE7633 /* OnDeviceCategoryModel.swift in Sources */,
 				41C570966A565461EF4D2C22 /* OnDeviceSpendingQuestionModel.swift in Sources */,
