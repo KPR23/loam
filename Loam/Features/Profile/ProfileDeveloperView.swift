@@ -78,6 +78,7 @@ struct ProfileDeveloperView: View {
                 Section("Developer") {
                     Picker("Split people picker", selection: $peopleStyle) {
                         Text("List with shares").tag(SplitPeopleStyle.list)
+                        Text("Avatar strip").tag(SplitPeopleStyle.avatars)
                     }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
                     Button("Clear expenses I created", role: .destructive) {

@@ -83,6 +83,7 @@ struct ExpensePeoplePage: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .padding(.bottom, FieldTileMetrics.spacing)
+                if peopleStyle == .avatars { directory.avatarStrip }
                 if draft.isSplit {
                     PaidByRow(draft: $draft, myUserId: userId, creatorId: creatorId, partners: partners)
                 }

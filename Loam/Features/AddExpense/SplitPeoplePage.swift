@@ -28,6 +28,7 @@ struct SplitPeopleChoices {
 enum SplitPeopleStyle: String {
     static let key = "splitPeopleStyle"
     case list
+    case avatars
 }
 
 /// Selected people already have a row with their share. Keep the rest in the same Form.
@@ -38,6 +39,13 @@ struct SplitDirectory: View {
     @Binding var showsPaywall: Bool
     @Binding var showsAddFriend: Bool
     private(set) var showsSelected = false
+    private(set) var usesAvatars = false
+
+    var avatarStrip: Self {
+        var copy = includingSelected
+        copy.usesAvatars = true
+        return copy
+    }
 
     func isPlaceholder(_ id: UUID) -> Bool {
         choices.partners.first { $0.id == id }?.isPlaceholder == true
@@ -55,6 +63,15 @@ struct SplitDirectory: View {
 
     var body: some View {
         let matches = choices.matching(partnerSearchText).filter { showsSelected || !selected.contains($0.id) }
+        if usesAvatars {
+            avatars(matches)
+        } else {
+            rows(matches)
+        }
+    }
+
+    @ViewBuilder
+    private func rows(_ matches: [SplitPartnerOption]) -> some View {
         if choices.showsSearch || !partnerSearchText.isEmpty {
             searchField.formCardRow(fillsHeight: true)
         }
@@ -76,6 +93,72 @@ struct SplitDirectory: View {
                 .foregroundStyle(HomeTheme.secondary)
                 .formCardRow()
         }
+    }
+
+    @ViewBuilder
+    private func avatars(_ matches: [SplitPartnerOption]) -> some View {
+        if choices.showsSearch || !partnerSearchText.isEmpty { searchField }
+        HStack(spacing: 8) {
+            if allowsAddingFriends {
+                addButton.labelStyle(.iconOnly)
+                    .frame(width: 48, height: 48)
+                    .background(HomeTheme.surface, in: Circle())
+            }
+            if matches.isEmpty {
+                Group {
+                    if partnerSearchText.isEmpty {
+                        Text("Add a friend to split this expense with.")
+                    } else {
+                        Text("No people match “\(partnerSearchText.trimmingCharacters(in: .whitespacesAndNewlines))”.")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 8) {
+                        ForEach(matches) { avatar($0) }
+                    }
+                }
+                .id(partnerSearchText)
+                .scrollIndicators(.hidden)
+            }
+        }
+        if !allowsAddingFriends {
+            Text("You can suggest friends you share with the expense owner.")
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+        }
+    }
+
+    private func avatar(_ partner: SplitPartnerOption) -> some View {
+        let picked = selected.contains(partner.id)
+        return Button {
+            togglePartner(partner)
+        } label: {
+            VStack(spacing: 5) {
+                SelectableAvatar(userId: partner.id, name: partner.displayName, isSelected: picked, size: 44)
+                Text(partner.displayName)
+                    .font(.footnote.weight(picked ? .semibold : .regular))
+                    .foregroundStyle(picked ? HomeTheme.accent : HomeTheme.text)
+                    .lineLimit(2)
+                if partner.isPlaceholder {
+                    HStack(spacing: 5) {
+                        if needsPro(partner) { Image(systemName: "lock.fill") }
+                        Text("No account")
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(HomeTheme.secondary)
+                }
+            }
+            .frame(width: 88)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LoamPressStyle())
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: picked)
     }
 
     private var addButton: some View {

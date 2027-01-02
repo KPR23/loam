@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Avatar strip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasek awatarów"
+          }
+        }
+      }
+    },
     "Add person": {
       "localizations": {
         "pl": {
