@@ -42,6 +42,7 @@ struct SplitDirectory: View {
     private(set) var showsSelected = false
     private(set) var usesAvatars = false
     var standalone = false
+    var pinnedAdd: (() -> Void)?
 
     var avatarStrip: Self {
         var copy = includingSelected
@@ -69,6 +70,24 @@ struct SplitDirectory: View {
             VStack(spacing: 0) {
                 if choices.showsSearch || !partnerSearchText.isEmpty {
                     searchField.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
+                }
+                if let pinnedAdd {
+                    Button(action: pinnedAdd) {
+                        HStack(spacing: ListMark.spacing) {
+                            Image(systemName: "plus")
+                                .font(.body.weight(.semibold))
+                                .frame(width: ListMark.size, height: ListMark.size)
+                                .background(HomeTheme.accent.opacity(0.12), in: Circle())
+                            Text("Add person")
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .padding(.horizontal, HomeTheme.rowPadding)
+                        .background(HomeTheme.surface, in: HomeTheme.cardShape)
+                    }
+                    .buttonStyle(LoamPressStyle())
+                    .foregroundStyle(HomeTheme.accent)
+                    .padding(.horizontal, 20)
+                    .padding(.top, FieldTileMetrics.spacing)
                 }
                 List { rows(matches) }
                     .contentMargins(.top, 4, for: .scrollContent)
@@ -275,6 +294,7 @@ struct SplitDirectory: View {
 enum AddPersonPlacement: String {
     static let key = "splitAddPersonPlacement"
     case toolbar
+    case row
 }
 
 /// Keep membership local until Save so cancelling never resets a payer or a typed share.
@@ -309,7 +329,8 @@ struct SplitPeopleSelection: View {
     var body: some View {
         SplitDirectory(
             choices: choices, allowsAddingFriends: allowsAddingFriends, selected: $selected,
-            showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend, standalone: true
+            showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend, standalone: true,
+            pinnedAdd: allowsAddingFriends && placement == .row ? addPerson : nil
         )
         .includingSelected
         .background(HomeTheme.background.ignoresSafeArea())

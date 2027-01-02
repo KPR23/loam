@@ -85,6 +85,7 @@ struct ProfileDeveloperView: View {
                     if peopleStyle == .screen {
                         Picker("Add person button", selection: $addPlacement) {
                             Text("Navigation bar").tag(AddPersonPlacement.toolbar)
+                            Text("Above contacts").tag(AddPersonPlacement.row)
                         }
                     }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
