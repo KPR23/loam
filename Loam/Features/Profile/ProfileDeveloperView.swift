@@ -86,6 +86,7 @@ struct ProfileDeveloperView: View {
                     if peopleStyle == .screen {
                         Picker("Split layout", selection: $splitLayout) {
                             Text("Summary card").tag(SplitLayout.summary)
+                            Text("Quick selection").tag(SplitLayout.quick)
                         }
                         Picker("Add person button", selection: $addPlacement) {
                             Text("Navigation bar").tag(AddPersonPlacement.toolbar)

@@ -41,7 +41,14 @@ struct SplitDirectory: View {
     @Binding var showsAddFriend: Bool
     private(set) var showsSelected = false
     private(set) var usesAvatars = false
+    private(set) var openAllPeople: (() -> Void)?
     var standalone = false
+
+    func quickSelection(openAll: @escaping () -> Void) -> Self {
+        var copy = includingSelected
+        copy.openAllPeople = openAll
+        return copy
+    }
     var pinnedAdd: (() -> Void)?
 
     var avatarStrip: Self {
@@ -66,7 +73,9 @@ struct SplitDirectory: View {
 
     var body: some View {
         let matches = choices.matching(partnerSearchText).filter { showsSelected || !selected.contains($0.id) }
-        if standalone {
+        if let openAllPeople {
+            shortcuts(openAllPeople)
+        } else if standalone {
             VStack(spacing: 0) {
                 if choices.showsSearch || !partnerSearchText.isEmpty {
                     searchField.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
@@ -163,6 +172,38 @@ struct SplitDirectory: View {
             Text("You can suggest friends you share with the expense owner.")
                 .font(.footnote)
                 .foregroundStyle(HomeTheme.secondary)
+        }
+    }
+
+    /// Keep the full picker in reach while scrolling recent contacts and existing participants.
+    private func shortcuts(_ openAll: @escaping () -> Void) -> some View {
+        let recent = choices.partners.prefix(5)
+        let others = choices.partners.dropFirst(5).filter { selected.contains($0.id) }
+        return HStack(alignment: .top, spacing: 8) {
+            if !recent.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 8) {
+                        ForEach(Array(recent) + others) { avatar($0) }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+            Button(action: openAll) {
+                VStack(spacing: 5) {
+                    Image(systemName: "person.2.fill")
+                        .frame(width: 44, height: 44)
+                        .background(HomeTheme.accent.opacity(0.12), in: Circle())
+                    Text("All people")
+                        .font(.footnote.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                }
+                .frame(width: 88)
+                .padding(.vertical, 6)
+                .contentShape(Rectangle())
+            }
+            .foregroundStyle(HomeTheme.accent)
+            .buttonStyle(LoamPressStyle())
+            .accessibilityIdentifier("split-people")
         }
     }
 

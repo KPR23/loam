@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "All people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie osoby"
+          }
+        }
+      }
+    },
+    "Quick selection": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szybki wybór"
+          }
+        }
+      }
+    },
     "Change people": {
       "localizations": {
         "pl": {

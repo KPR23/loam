@@ -3,6 +3,7 @@ import SwiftUI
 enum SplitLayout: String {
     static let key = "splitLayout"
     case summary
+    case quick
 }
 
 /// The entire split lives here. The expense form pushes it, while Edit split presents it directly.
@@ -91,18 +92,43 @@ struct ExpensePeoplePage: View {
                 if peopleStyle == .screen {
                     switch layout {
                     case .summary: summaryCard
+                    case .quick: quickSelection
                     }
                 } else {
                     total.frame(maxWidth: .infinity, alignment: .leading)
                     if peopleStyle == .avatars { directory.avatarStrip }
                 }
-                if draft.isSplit {
-                    PaidByRow(draft: $draft, myUserId: userId, creatorId: creatorId, partners: partners)
+                if draft.isSplit && !(peopleStyle == .screen && layout == .quick) {
+                    payer
                 }
                 if let error = controlsError {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }
             }
+        }
+    }
+
+    private var payer: some View {
+        PaidByRow(draft: $draft, myUserId: userId, creatorId: creatorId, partners: partners)
+    }
+
+    private var quickSelection: some View {
+        VStack(spacing: FieldTileMetrics.spacing) {
+            FieldTilePair {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Total").font(.footnote).foregroundStyle(HomeTheme.secondary)
+                    Text(totalText)
+                        .font(.system(.title2, design: .rounded, weight: .semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+                .padding(.vertical, 6)
+                .fieldTileSurface()
+                if draft.isSplit { payer }
+            }
+            directory.quickSelection(openAll: choosePeople)
         }
     }
 
