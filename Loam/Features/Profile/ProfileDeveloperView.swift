@@ -2,10 +2,10 @@
 import SwiftUI
 
 enum ExpenseDetailsVariant: String {
-    case basic, tiles
+    case basic, tiles, context, combined
 
     static let key = "expenseDetailsVariant"
-    static let initial = Self.tiles
+    static let initial = Self.basic
 }
 
 struct ProfileDeveloperView: View {
@@ -86,6 +86,8 @@ struct ProfileDeveloperView: View {
                     Picker("Expense details", selection: $detailsVariant) {
                         Text("Basic").tag(ExpenseDetailsVariant.basic)
                         Text("Action tiles").tag(ExpenseDetailsVariant.tiles)
+                        Text("Spending context").tag(ExpenseDetailsVariant.context)
+                        Text("Tiles and context").tag(ExpenseDetailsVariant.combined)
                     }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
                     Button("Clear expenses I created", role: .destructive) {

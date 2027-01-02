@@ -29,9 +29,11 @@ struct ExpenseDetailSheet: View {
 
     #if DEBUG
     @AppStorage(ExpenseDetailsVariant.key) var variant = ExpenseDetailsVariant.initial
-    var showsTiles: Bool { variant == .tiles }
+    var showsTiles: Bool { variant == .tiles || variant == .combined }
+    var showsContext: Bool { variant == .context || variant == .combined }
     #else
-    var showsTiles: Bool { true }
+    var showsTiles: Bool { false }
+    var showsContext: Bool { false }
     #endif
 
     @State var addingNote = false
@@ -251,6 +253,7 @@ struct ExpenseDetailSheet: View {
                 }
 
                 if showsTiles { suggestions }
+                if showsContext { spendingContext }
             }
             .contentMargins(.top, 4, for: .scrollContent)
             .scrollContentBackground(.hidden)

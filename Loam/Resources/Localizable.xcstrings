@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Similar expenses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podobne wydatki"
+          }
+        }
+      }
+    },
+    "Tiles and context": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kafelki i kontekst"
+          }
+        }
+      }
+    },
+    "Spending context": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontekst wydatku"
+          }
+        }
+      }
+    },
     "New expense": {
       "localizations": {
         "pl": {

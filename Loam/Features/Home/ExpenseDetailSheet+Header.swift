@@ -242,4 +242,67 @@ extension ExpenseDetailSheet {
         }
         .buttonStyle(LoamPressStyle())
     }
+
+    @ViewBuilder
+    var spendingContext: some View {
+        if let myUserId, pendingActions == nil, expenseStore.currentUserId == myUserId,
+           expenseStore.hasLoadedPeriod, expenseStore.period == DatePeriod(from: expense.spentAt) {
+            let summary = expenseStore.summary
+            if summary.unconvertedCount == 0,
+               let slice = summary.categoryBreakdown.first(where: { $0.category == viewerCategory }) {
+                let total = Money(amountMinor: slice.amountMinor, currencyCode: summary.totalMine.currencyCode)
+                Section {
+                    LabeledContent {
+                        Text(MoneyFormatter.string(from: total)).fontWeight(.semibold).monospacedDigit()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(viewerCategory.displayName)
+                            Text(expenseStore.period == .currentMonth ? String(localized: "This month") : expenseStore.period.headerTitle())
+                                .font(.footnote)
+                                .foregroundStyle(HomeTheme.secondary)
+                        }
+                    }
+                }
+                .listCardRow()
+            }
+            let similar = recentExpenses(for: myUserId)
+            if !similar.isEmpty {
+                Section {
+                    ForEach(similar) { other in
+                        similarRow(other, userId: myUserId)
+                    }
+                } header: {
+                    markSectionHeader("Similar expenses")
+                }
+                .listRowCard()
+            }
+        }
+    }
+
+    private func recentExpenses(for userId: UUID) -> [ExpenseRecord] {
+        let merchant = ExpenseName.trimmed(expense.merchant)?.lowercased()
+        let category = viewerCategory
+        let currentID = expense.id
+        return Array(expenseStore.expenses.filter { other in
+            guard other.id != currentID, other.acceptedShareMinor(for: userId) > 0 else { return false }
+            return other.spendCategory(for: userId) == category
+                || (merchant != nil && ExpenseName.trimmed(other.merchant)?.lowercased() == merchant)
+        }.sorted { $0.spentAt > $1.spentAt }.prefix(3))
+    }
+
+    private func similarRow(_ other: ExpenseRecord, userId: UUID) -> some View {
+        let category = other.spendCategory(for: userId)
+        return ListRowLayout {
+            ListMark(.icon(category.systemImage, color: category.color))
+        } content: {
+            Text(other.displayTitle).font(.system(.body, design: .rounded))
+            Text(DaySectionTitle.string(for: other.spentAt, showsYearOutsideCurrent: true))
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+        } trailing: {
+            Text(MoneyFormatter.string(from: other.share(for: userId)))
+                .font(.system(.body, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+        }
+    }
 }

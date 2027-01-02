@@ -737,6 +737,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             XCTAssertTrue(row.waitForExistence(timeout: 5), "The AI-corrected Żabka expense is missing. On screen: \(test.labelsOnScreen)")
             row.tap()
             test.settle(1.5)
+            try test.capture("wallet-overview")
             test.app.swipeUp()
             test.settle(1)
             try test.capture("wallet-title-details")
