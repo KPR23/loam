@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Large header": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duży nagłówek"
+          }
+        }
+      }
+    },
     "Similar expenses": {
       "localizations": {
         "pl": {

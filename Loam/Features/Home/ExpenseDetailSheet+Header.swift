@@ -1,12 +1,20 @@
 import SwiftUI
 
 extension ExpenseDetailSheet {
+    private var largeHeader: Bool {
+        #if DEBUG
+        variant == .largeHeader
+        #else
+        false
+        #endif
+    }
+
     var header: some View {
         VStack(spacing: 0) {
-            CategoryIconTile(systemImage: viewerCategory.systemImage, color: viewerCategory.color, size: 64)
+            CategoryIconTile(systemImage: viewerCategory.systemImage, color: viewerCategory.color, size: largeHeader ? 104 : 64)
 
             Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
-                .font(.system(.largeTitle, design: .rounded).bold())
+                .font(largeHeader ? .system(size: 52, weight: .bold, design: .rounded) : .system(.largeTitle, design: .rounded).bold())
                 .monospacedDigit()
                 .strikethrough(expense.isRefunded)
                 .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
@@ -30,6 +38,7 @@ extension ExpenseDetailSheet {
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 16)
+        .padding(.vertical, largeHeader ? 32 : 0)
     }
 
     /// Someone who accepted another person's expense files it where they like, so for them the category is a button.
