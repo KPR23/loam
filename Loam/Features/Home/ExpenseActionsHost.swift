@@ -89,7 +89,7 @@ private struct ExpenseActionsHost: ViewModifier {
                     onSplit: isOwner(of: expense) ? { presentOverDetail(.split(expense)) } : nil,
                     onDelete: isOwner(of: expense) && !authSession.isTryingDemo ? { delete(expense, mode: $0) } : nil,
                     onProposeEdit: canPropose(expense) ? { presentOverDetail(.proposeEdit(expense)) } : nil,
-                    onMarkRefunded: canMarkRefund(expense) ? { markRefundedFromDetail(expense) } : nil,
+                    onMarkRefunded: canMarkRefund(expense) ? { markRefundedFromDetail(expense, refunded: $0) } : nil,
                     pendingActions: pendingActions(for: expense)
                 )
                 .sheet(item: $detailSheet) { ExpenseActionSheetContent(sheet: $0) }
@@ -117,12 +117,9 @@ private struct ExpenseActionsHost: ViewModifier {
         Task { await expenseStore.deleteWithUndo(id: expense.id, userId: userId, recurringMode: mode) }
     }
 
-    private func markRefundedFromDetail(_ expense: ExpenseRecord) {
+    private func markRefundedFromDetail(_ expense: ExpenseRecord, refunded: Bool) {
         guard let userId = authSession.userId else { return }
-        let latest = expenseStore.knownExpense(id: expense.id) ?? expense
-        Task {
-            await expenseStore.markRefunded(id: latest.id, refunded: !latest.isRefunded, userId: userId)
-        }
+        Task { await expenseStore.markRefunded(id: expense.id, refunded: refunded, userId: userId) }
     }
 
     private func actionSheet(for action: ExpenseActionRequest) -> ExpenseActionSheet? {

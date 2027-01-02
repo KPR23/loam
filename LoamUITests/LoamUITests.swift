@@ -98,6 +98,9 @@ final class LoamUITests: XCTestCase {
         let row = expenseRow(containing: "Groceries")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
+        let actions = app.navigationBars["Details"].buttons["Expense actions"]
+        XCTAssertTrue(actions.waitForExistence(timeout: 5))
+        actions.tap()
         let edit = app.buttons["Edit"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 5))
         edit.tap()
@@ -272,7 +275,10 @@ final class LoamUITests: XCTestCase {
         cancelButton.tap()
         dinner.tap()
         XCTAssertTrue(app.navigationBars["Details"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Expense actions"].exists, "The demo lets people delete an expense from its details")
+        app.navigationBars["Details"].buttons["Expense actions"].tap()
+        XCTAssertTrue(app.buttons["Edit split"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Delete"].exists, "The demo lets people delete an expense from its details")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
         cancelButton.tap()
         // Scrolling shrank the tab bar to the open tab, and a tap on that brings the others back.
         tab("Expenses").tap()

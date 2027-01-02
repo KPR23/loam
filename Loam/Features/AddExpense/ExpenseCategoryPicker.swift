@@ -4,8 +4,8 @@ import UIKit
 /// Category control that keeps per-category colors (native Menu alone would tint with the app accent).
 struct ExpenseCategoryPicker: View {
     enum Style {
-        /// Capsule under the amount on the expense's details.
-        case capsule
+        /// The value of a row among the expense's details.
+        case row
         /// Tile that sits among the text fields when adding, editing or suggesting changes.
         case field
         /// Compact chip for the amount step bottom bar.
@@ -28,8 +28,8 @@ struct ExpenseCategoryPicker: View {
 
     var body: some View {
         switch style {
-        case .capsule:
-            capsule
+        case .row:
+            row
         case .field:
             field
         case .chip:
@@ -37,21 +37,18 @@ struct ExpenseCategoryPicker: View {
         }
     }
 
-    private var capsule: some View {
+    private var row: some View {
         menuLabel {
-            HStack(spacing: 8) {
+            HStack(spacing: 5) {
                 Text(category.displayName)
-                    .font(.system(.subheadline, design: .rounded).weight(.medium))
-                    .foregroundStyle(HomeTheme.text)
+                    .font(.body)
+                    .foregroundStyle(HomeTheme.secondary)
                 chevron
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .frame(minHeight: 36)
-            .background(HomeTheme.surface, in: Capsule())
-            // 44 pt to tap, though it looks smaller.
-            .padding(.vertical, 4)
+            // 44 pt to tap without making the row taller than its neighbours.
+            .padding(.vertical, 12)
             .contentShape(Rectangle())
+            .padding(.vertical, -12)
         }
         .accessibilityLabel("Category")
         .accessibilityValue(category.displayName)

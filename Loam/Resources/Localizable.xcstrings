@@ -14984,16 +14984,6 @@
         }
       }
     },
-    "Rate that day": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kurs z tego dnia"
-          }
-        }
-      }
-    },
     "Your share in %@": {
       "localizations": {
         "pl": {
@@ -15010,26 +15000,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "W %@"
-          }
-        }
-      }
-    },
-    "Today’s rate": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dzisiejszy kurs"
-          }
-        }
-      }
-    },
-    "Refund": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwrot"
           }
         }
       }
