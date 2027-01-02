@@ -926,6 +926,8 @@ private struct MissingSampleData: Error, CustomStringConvertible {
 private extension ScreenshotTestCase {
     func openProfileRow(_ title: String) {
         let row = app.buttons[title].firstMatch
+        // The list builds a row below the screen only once it is scrolled to.
+        if !row.waitForExistence(timeout: 2) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "\(title) row is missing")
         app.tapClearOfAskBar(row)
         settle(1.5)
