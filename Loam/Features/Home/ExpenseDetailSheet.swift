@@ -33,6 +33,8 @@ struct ExpenseDetailSheet: View {
     @State var changesEvent: ActivityEvent?
     @State var historyState: HistoryState = .loading
     @State var respondingProposalId: UUID?
+    enum MenuConfirmation { case refund, delete }
+    @State var requestedConfirmation: MenuConfirmation?
     @State var confirmRefund = false
     @State var confirmDelete = false
     /// The last version the store had, shown while an expense an edit moved out

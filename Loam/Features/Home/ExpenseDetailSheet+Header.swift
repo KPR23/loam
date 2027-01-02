@@ -66,12 +66,15 @@ extension ExpenseDetailSheet {
                 if expense.isRefunded {
                     Button("Undo refund", systemImage: "arrow.uturn.forward") { onMarkRefunded(false) }
                 } else {
-                    Button("Mark as refund", systemImage: "arrow.uturn.backward") { confirmRefund = true }
+                    Button("Mark as refund", systemImage: "arrow.uturn.backward") {
+                        guard !expense.isRefunded else { return }
+                        requestedConfirmation = .refund
+                    }
                 }
             }
             if onDelete != nil {
                 Divider()
-                Button(role: .destructive, action: { confirmDelete = true }) {
+                Button(role: .destructive, action: { requestedConfirmation = .delete }) {
                     DestructiveMenuLabel(title: "Delete", systemImage: "trash")
                 }
             }
@@ -80,6 +83,12 @@ extension ExpenseDetailSheet {
         }
         .tint(HomeTheme.text)
         .accessibilityLabel("Expense actions")
+        .afterMenuDismissal($requestedConfirmation) { request in
+            switch request {
+            case .refund: confirmRefund = !expense.isRefunded
+            case .delete: confirmDelete = true
+            }
+        }
         .confirmationDialog("Mark as refund?", isPresented: $confirmRefund, titleVisibility: .visible) {
             Button("Mark as refund") {
                 guard !expense.isRefunded else { return }
@@ -92,7 +101,9 @@ extension ExpenseDetailSheet {
             onDelete?(mode)
         }
         .onChange(of: expense.isRefunded) { _, refunded in
-            if refunded { confirmRefund = false }
+            guard refunded else { return }
+            if requestedConfirmation == .refund { requestedConfirmation = nil }
+            confirmRefund = false
         }
     }
 
