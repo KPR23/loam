@@ -172,13 +172,17 @@ final class LoamUITests: XCTestCase {
 
         tab("Profile").tap()
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Profile")
-        app.tapClearOfAskBar(app.buttons["Settings"].firstMatch)
+        // Debug builds put Developer first, which can leave a row below the screen, where the list hasn't built it yet.
+        let settingsRow = app.buttons["Settings"].firstMatch
+        if !settingsRow.waitForExistence(timeout: 2) { app.swipeUp() }
+        app.tapClearOfAskBar(settingsRow)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "Missing on Settings, which keeps the tab bar")
         app.navigationBars["Settings"].buttons.firstMatch.tap()
 
         // The Apple Pay pages hide the tab bar, so they hide the Ask Loam bar too.
         let applePayRow = app.buttons["Auto-add Apple Pay payments"].firstMatch
+        if !applePayRow.waitForExistence(timeout: 2) { app.swipeDown() }
         XCTAssertTrue(applePayRow.waitForExistence(timeout: 5))
         app.tapClearOfAskBar(applePayRow)
         XCTAssertTrue(app.navigationBars["Apple Pay"].waitForExistence(timeout: 5))
