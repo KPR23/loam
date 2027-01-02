@@ -165,6 +165,7 @@ private struct ItemEditorSheet: View {
             LoamMotion.animate(onPick)
         } label: {
             ListRow(title, mark: mark) { SelectionCircle(isSelected: isPicked) }
+                .lineLimit(2)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: isPicked)

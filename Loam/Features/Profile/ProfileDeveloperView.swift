@@ -2,6 +2,9 @@
 import SwiftUI
 
 struct ProfileDeveloperView: View {
+    @AppStorage(SplitLayout.key) private var splitLayout = SplitLayout.payerFirst
+    @AppStorage(AddPersonPlacement.key) private var addPlacement = AddPersonPlacement.secondary
+    @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.screen
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @State private var showClearAllExpensesConfirm = false
@@ -75,6 +78,22 @@ struct ProfileDeveloperView: View {
                 }
 
                 Section("Developer") {
+                    Picker("Split people picker", selection: $peopleStyle) {
+                        Text("List with shares").tag(SplitPeopleStyle.list)
+                        Text("Avatar strip").tag(SplitPeopleStyle.avatars)
+                        Text("Separate screen").tag(SplitPeopleStyle.screen)
+                    }
+                    if peopleStyle == .screen {
+                        Picker("Split layout", selection: $splitLayout) {
+                            Text("Payer and total").tag(SplitLayout.payerFirst)
+                            Text("Pinned total").tag(SplitLayout.pinned)
+                        }
+                        Picker("Add person button", selection: $addPlacement) {
+                            Text("Button below search").tag(AddPersonPlacement.secondary)
+                            Text("Above contacts").tag(AddPersonPlacement.row)
+                            Text("Bottom of screen").tag(AddPersonPlacement.bottom)
+                        }
+                    }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
                     Button("Clear expenses I created", role: .destructive) {
                         showClearAllExpensesConfirm = true

@@ -27,7 +27,7 @@ extension View {
     }
 }
 
-private extension UITextField {
+extension UITextField {
     var isNumeric: Bool { keyboardType == .decimalPad || keyboardType == .numberPad }
 
     /// The editor inside a text field clips to one line of text, which cuts off the selection handle that hangs

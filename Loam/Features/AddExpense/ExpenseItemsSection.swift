@@ -58,8 +58,7 @@ struct ExpenseItemsSection: View {
 
     /// Lists the items of an expense that is only mine, so ones it already has can be seen and fixed.
     var showsItemsWithoutPeople = false
-
-    static let scrollId = "expense-items"
+    var directory: SplitDirectory?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -98,13 +97,17 @@ struct ExpenseItemsSection: View {
 
             switch draft.mode {
             case .equal: equalSection
-            case .percentages: percentagesSection
-            case .amounts: amountsSection
-            case .items: itemsSection
+            case .percentages, .amounts: shareFields
+            case .items:
+                itemsSection
             }
-            if showsPerPerson { perPersonSection }
-        } else if showsItemsWithoutPeople {
-            itemsSection
+            if draft.mode == .items {
+                if !draft.items.isEmpty, totalMinor > 0, !overTotal { perPersonSection }
+                if let directory { Section { directory.includingSelected } }
+            }
+        } else {
+            if directory != nil { equalSection }
+            if showsItemsWithoutPeople { itemsSection }
         }
     }
 
@@ -113,6 +116,7 @@ struct ExpenseItemsSection: View {
             get: { draft.mode },
             set: { mode in
                 LoamFeedback.selection()
+                Keyboard.dismiss()
                 LoamMotion.animate {
                     draft.setMode(mode, totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId)
                 }
@@ -129,16 +133,31 @@ struct ExpenseItemsSection: View {
         return Section {
             ForEach(participants) { person in
                 let isSharing = sharing.contains(person.userId)
+                let noAccount = directory?.isPlaceholder(person.id) == true
                 Button {
                     LoamFeedback.selection()
-                    LoamMotion.animate { draft.toggleEqual(userId: person.userId, participants: participantIds) }
+                    LoamMotion.animate {
+                        if canRemove(person), isSharing, draft.payer(myUserId: myUserId) != person.id {
+                            draft.partnerIds.remove(person.id)
+                        } else {
+                            draft.toggleEqual(userId: person.id, participants: participantIds)
+                        }
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         SelectableAvatar(userId: person.userId, name: person.name, isSelected: isSharing, isDimmed: !isSharing)
-                        Text(person.name)
-                            .foregroundStyle(isSharing ? .primary : .secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(person.name)
+                                .lineLimit(noAccount ? 1 : 2)
+                                .foregroundStyle(isSharing ? .primary : .secondary)
+                            if noAccount {
+                                Text("No account").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                        }
                         Spacer()
                         Text(format(amounts[person.userId] ?? 0))
+                            .lineLimit(1)
+                            .layoutPriority(1)
                             .monospacedDigit()
                             .contentTransition(.numericText())
                             .foregroundStyle(.secondary)
@@ -147,74 +166,84 @@ struct ExpenseItemsSection: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(!canAssign)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isSharing ? .isSelected : [])
                 .dividerStartsAfterLeading()
                 .formCardRow(fillsHeight: true, hasMark: true)
-            }
-        } footer: {
-            Text("Tap someone to leave them out.")
-        }
-    }
-
-    // MARK: - Percent
-
-    /// A whole percentage of the amount per person, which has to come to 100.
-    private var percentagesSection: some View {
-        Section {
-            ForEach(participants) { person in
-                PercentageRow(
-                    person: person,
-                    percentage: Binding(
-                        get: { draft.percentages[person.userId] },
-                        set: { draft.setPercentage($0, for: person.userId, among: participantIds) }
-                    )
-                )
-                .dividerStartsAfterLeading()
-                .formCardRow(hasMark: true)
-            }
-        } footer: {
-            if draft.completePercentages(participants: participantIds) == nil {
-                Text("Percentage shares must total 100%.")
-                    .foregroundStyle(.red)
-            }
-        }
-    }
-
-    // MARK: - Amounts
-
-    /// A figure per person, for when the bill isn't worth listing: it has to add up to the total.
-    @ViewBuilder
-    private var amountsSection: some View {
-        let entered = participantIds.reduce(0) { $0 + (draft.exactAmounts[$1] ?? 0) }
-        Section {
-            ForEach(participants) { person in
-                AmountRow(
-                    person: person,
-                    currencyCode: currencyCode,
-                    minor: Binding(
-                        get: { draft.exactAmounts[person.userId] },
-                        set: { draft.exactAmounts[person.userId] = $0 }
-                    )
-                )
-                .dividerStartsAfterLeading()
-                .formCardRow(hasMark: true)
-            }
-        } footer: {
-            if totalMinor > 0, entered != totalMinor {
-                if entered > totalMinor {
-                    Text("\(format(entered - totalMinor)) over the total")
-                        .foregroundStyle(.red)
-                } else {
-                    Text("\(format(totalMinor - entered)) left to assign")
-                        .foregroundStyle(.red)
+                .swipeActions {
+                    if canRemove(person) {
+                        Button("Remove", role: .destructive) { draft.partnerIds.remove(person.id) }
+                    }
                 }
-            } else if totalMinor > 0, participantIds.contains(where: { draft.exactAmounts[$0] == nil }) {
-                // The total matches, yet an empty field still blocks saving.
-                Text("Enter an amount for every person.")
-                    .foregroundStyle(.red)
+            }
+            directory
+        } footer: {
+            if directory == nil { Text("Tap someone to leave them out.") }
+        }
+    }
+
+    private func canRemove(_ person: ItemParticipant) -> Bool {
+        directory != nil && person.id != myUserId && person.id != creatorId
+    }
+
+    // MARK: - Amounts and percentages
+
+    private var shareFields: some View {
+        let isPercentage = draft.mode == .percentages
+        let showAmounts = isPercentage && totalMinor > 0 && draft.completePercentages(participants: participantIds) != nil
+        let equivalents = showAmounts ? Dictionary(uniqueKeysWithValues: shares.map { ($0.userId, format($0.amountMinor)) }) : [:]
+        return Section {
+            FieldTileStack {
+                VStack(spacing: FieldTileMetrics.spacing) {
+                    ForEach(participants) { person in
+                        SplitShareField(
+                            person: person, currencyCode: currencyCode,
+                            isPercentage: isPercentage, equivalent: equivalents[person.userId],
+                            value: shareBinding(for: person.userId, isPercentage: isPercentage),
+                            remove: canRemove(person) ? { _ = draft.partnerIds.remove(person.id) } : nil,
+                            isPlaceholder: directory?.isPlaceholder(person.id) == true
+                        )
+                    }
+                }
+                .id(draft.mode)
+                .selectsAllOnFocus()
+                .fieldNote(shareNote)
+            }
+            directory
+        }
+    }
+
+    private func shareBinding(for id: UUID, isPercentage: Bool) -> Binding<Int?> {
+        if isPercentage {
+            return Binding(
+                get: { draft.percentages[id] },
+                set: { draft.setPercentage($0, for: id, among: participantIds) }
+            )
+        }
+        return Binding(
+            get: { draft.exactAmounts[id] },
+            set: { draft.setAmount($0, for: id, totalMinor: totalMinor, among: participantIds) }
+        )
+    }
+
+    /// What still stands in the way, if anything.
+    private var shareNote: Text? {
+        if draft.mode == .amounts, totalMinor > 0 {
+            let entered = participantIds.compactMap { draft.exactAmounts[$0] }
+            let rest = totalMinor - entered.reduce(0, +)
+            if rest < 0 { return Text("\(format(-rest)) over the total").foregroundColor(.red) }
+            if rest > 0 { return Text("\(format(rest)) left to assign").foregroundColor(.red) }
+            // The total matches, yet an empty field still blocks saving.
+            if rest == 0, participantIds.contains(where: { draft.exactAmounts[$0] == nil }) {
+                return Text("Enter an amount for every person.").foregroundColor(.red)
             }
         }
+        // A saved item can still block confirmation when an uneven split reopens in Amounts.
+        if let error = draft.validationError(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId) {
+            return Text(error).foregroundColor(.red)
+        }
+        return nil
     }
 
     // MARK: - Items
@@ -255,7 +284,6 @@ struct ExpenseItemsSection: View {
                         .foregroundStyle(.red)
                 }
             }
-            .id(Self.scrollId)
         }
 
         Section {
@@ -316,9 +344,10 @@ struct ExpenseItemsSection: View {
             title
                 .font(.system(.body, design: .rounded))
                 .foregroundStyle(HomeTheme.text)
-                .lineLimit(2)
+                .lineLimit(canAssign ? 1 : 2)
             if canAssign {
                 names(of: sharing)
+                    .lineLimit(1)
                     .font(.system(.caption, design: .rounded))
                     .foregroundStyle(HomeTheme.secondary)
             }
@@ -357,25 +386,16 @@ struct ExpenseItemsSection: View {
 
     // MARK: - Per person
 
-    /// Equal and amounts rows already say what everyone pays, so the summary is for the other two.
-    private var showsPerPerson: Bool {
-        guard totalMinor > 0 else { return false }
-        switch draft.mode {
-        case .equal, .amounts: return false
-        case .percentages: return draft.completePercentages(participants: participantIds) != nil
-        // Until there is an item everyone pays the same, which needs no list.
-        case .items: return !draft.items.isEmpty && !overTotal
-        }
-    }
-
     private var perPersonSection: some View {
         Section("Per person") {
             ForEach(shares, id: \.userId) { share in
                 HStack(spacing: 12) {
                     ListMark(.person(share.userId, name: name(of: share.userId)))
-                    Text(name(of: share.userId))
+                    Text(name(of: share.userId)).lineLimit(2)
                     Spacer()
                     Text(format(share.amountMinor))
+                        .lineLimit(1)
+                        .layoutPriority(1)
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .foregroundStyle(.secondary)

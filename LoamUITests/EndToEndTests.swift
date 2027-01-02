@@ -67,6 +67,62 @@ final class EndToEndTests: XCTestCase {
         checkExpenseDetailsFromBalance()
     }
 
+    func testRetypingSuggestedZeroKeepsItWhenAnotherShareChanges() {
+        signIn(as: "Julia")
+        openSplit(amount: "42", title: "Keep typed shares")
+        choosePartner("Philip")
+        let fields = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH %@", "split-share-"))
+        let first = fields.element(boundBy: 0)
+        let second = fields.element(boundBy: 1)
+        for (method, total) in [("Percent", "100"), ("Amounts", "42")] {
+            app.segmentedControls.buttons[method].firstMatch.tap()
+            wait(for: second, "Missing share fields")
+            first.tap()
+            first.typeText(total)
+            let zero = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "0"), object: second)
+            wait(for: [zero], timeout: 5)
+            second.tap()
+            second.typeText("0")
+            first.tap()
+            first.typeText("20")
+            XCTAssertEqual(second.value as? String, "0")
+            XCTAssertFalse(app.navigationBars["Split"].buttons["Done"].isEnabled)
+        }
+    }
+
+    func testCancellingAnInvalidSplitDiscardsTheEdits() {
+        signIn(as: "Julia")
+        openSplit(amount: "42", title: "Discard this split")
+        choosePartner("Philip")
+        app.segmentedControls.buttons["Percent"].firstMatch.tap()
+        let fields = app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH %@", "split-share-"))
+        let first = fields.element(boundBy: 0)
+        let second = fields.element(boundBy: 1)
+        wait(for: second, "Missing percentage fields")
+        first.tap()
+        first.typeText("30")
+        let remaining = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "70"), object: second)
+        wait(for: [remaining], timeout: 5)
+        // Passing through a field without typing leaves its share a suggestion.
+        second.tap()
+        first.tap()
+        first.typeText("40")
+        let refilled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "60"), object: second)
+        wait(for: [refilled], timeout: 5)
+        let bar = app.navigationBars["Split"]
+        XCTAssertTrue(bar.buttons["Done"].isEnabled)
+        second.tap()
+        second.typeText("50")
+        wait(for: app.staticTexts["Percentage shares must total 100%."], "No explanation for an invalid split")
+        XCTAssertFalse(bar.buttons["Done"].isEnabled)
+        bar.buttons["Cancel"].tap()
+        let summary = app.buttons["expense-split"].firstMatch
+        wait(for: summary, "Cancel didn't return to Details")
+        summary.tap()
+        wait(for: app.buttons["split-people"].firstMatch, "The split didn't reopen")
+        XCTAssertFalse(app.buttons["Paid by"].firstMatch.exists, "Cancel kept the selection")
+    }
+
     // MARK: - Steps
 
     /// A relaunch always starts signed out, since each test account keeps its own session.
@@ -87,7 +143,7 @@ final class EndToEndTests: XCTestCase {
         XCTAssertTrue(app.waitForMainTabs(firstTabTitle: "Expenses", timeout: 30), "No main tabs after signing in as \(name)")
     }
 
-    private func addSplitExpense(amount: String, title: String, with friend: String) {
+    private func openSplit(amount: String, title: String) {
         let add = app.buttons.matching(NSPredicate(format: "label IN %@", ["Add expense", "Add an expense"])).firstMatch
         wait(for: add, "No way to add an expense")
         add.tap()
@@ -101,13 +157,29 @@ final class EndToEndTests: XCTestCase {
         titleField.tap()
         titleField.typeText(title)
 
-        let people = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "People")).firstMatch
-        for _ in 0..<3 where !people.isHittable { app.swipeUp() }
-        people.tap()
+        let split = app.buttons["expense-split"].firstMatch
+        for _ in 0..<3 where !split.isHittable { app.swipeUp() }
+        split.tap()
+        wait(for: app.buttons["split-people"].firstMatch, "Missing people button")
+    }
+
+    private func choosePartner(_ friend: String) {
+        app.buttons["split-people"].firstMatch.tap()
+        let bar = app.navigationBars["Choose people"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
         let partner = app.buttons[friend].firstMatch
         wait(for: partner, "\(friend) isn't offered to split with")
         partner.tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertFalse(bar.buttons["Save"].exists)
+        XCTAssertFalse(bar.buttons["Cancel"].exists)
+        bar.buttons.firstMatch.tap()
+        wait(for: app.buttons["Paid by"].firstMatch, "The split editor didn't open")
+    }
+
+    private func addSplitExpense(amount: String, title: String, with friend: String) {
+        openSplit(amount: amount, title: title)
+        choosePartner(friend)
+        app.navigationBars["Split"].buttons["Done"].tap()
         app.navigationBars.buttons["Save"].tap()
         wait(for: element(containing: title), "The saved expense never showed")
     }

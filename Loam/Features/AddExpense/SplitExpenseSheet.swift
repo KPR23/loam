@@ -10,26 +10,11 @@ struct SplitExpenseSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: ItemSplitDraft
-    @State private var editedItem: ItemEditorTarget?
     @State private var isSaving = false
-    @State private var showsPaywall = false
-    @State private var showsAddFriend = false
     @State private var errorMessage: String?
 
     private var splitPartners: [SplitPartnerOption] {
         SplitPartnerOption.selectable(for: myUserId, connections: connectionStore.connections, authSession: authSession)
-    }
-
-    private var participants: [ItemParticipant] {
-        ItemParticipant.list(draft.participants(myUserId: myUserId), myUserId: myUserId, partners: splitPartners)
-    }
-
-    private var recentSplitPartners: [SplitPartnerOption] {
-        SplitPartnerOption.recent(
-            available: splitPartners,
-            myUserId: myUserId,
-            seedingFrom: expenseStore.expenses
-        )
     }
 
     init(expense: ExpenseRecord, myUserId: UUID) {
@@ -40,42 +25,15 @@ struct SplitExpenseSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                SplitPeopleSections(
-                    myUserId: myUserId,
-                    availablePartners: splitPartners,
-                    recentPartners: recentSplitPartners,
-                    keptPartnerIds: Set(expense.shares.map(\.userId)).subtracting([myUserId]),
-                    requiresPartner: true,
-                    selectedPartnerUserIds: $draft.partnerIds,
-                    showsPaywall: $showsPaywall,
-                    showsAddFriend: $showsAddFriend
-                )
-
-                if draft.isSplit {
-                    Section { PaidByRow(draft: $draft, myUserId: myUserId, partners: splitPartners) }
-                }
-
-                ExpenseItemsSection(
-                    totalMinor: expense.amountMinor,
-                    currencyCode: expense.currency,
-                    myUserId: myUserId,
-                    participants: participants,
-                    draft: $draft,
-                    editedItem: $editedItem
-                )
-            }
-            .listSectionSpacing(FieldTileMetrics.spacing)
-            .scrollContentBackground(.hidden)
-            .readableContentWidth(AdaptiveLayout.formColumnWidth)
-            .background(HomeTheme.background.ignoresSafeArea())
-            .task { await connectionStore.refresh(userId: myUserId) }
-            .splitPeopleSheets(
-                selectedPartnerUserIds: $draft.partnerIds,
-                showsPaywall: $showsPaywall,
-                showsAddFriend: $showsAddFriend
+            ExpensePeoplePage(
+                userId: myUserId,
+                partners: splitPartners,
+                keptPartnerIds: Set(expense.shares.map(\.userId)).subtracting([myUserId]),
+                requiresPartner: true,
+                totalMinor: expense.amountMinor,
+                currencyCode: expense.currency,
+                draft: $draft
             )
-            .itemEditor($editedItem, draft: $draft, totalMinor: expense.amountMinor, currencyCode: expense.currency, participants: participants)
             .disabled(isSaving)
             .interactiveDismissDisabled(isSaving)
             .navigationTitle(expense.isShared ? "Edit split" : "Split expense")
@@ -86,7 +44,7 @@ struct SplitExpenseSheet: View {
                         .tint(HomeTheme.text)
                         .disabled(isSaving)
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         Task { await save() }
                     } label: {

@@ -1,6 +1,140 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Suggested people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proponowane osoby"
+          }
+        }
+      }
+    },
+    "Pinned total": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypięta kwota"
+          }
+        }
+      }
+    },
+    "Button below search": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przycisk pod wyszukiwarką"
+          }
+        }
+      }
+    },
+
+
+
+    "Payer and total": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Płatnik i kwota"
+          }
+        }
+      }
+    },
+    "Split layout": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Układ podziału"
+          }
+        }
+      }
+    },
+    "Bottom of screen": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dół ekranu"
+          }
+        }
+      }
+    },
+    "Above contacts": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nad kontaktami"
+          }
+        }
+      }
+    },
+
+    "Add person button": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przycisk „Dodaj osobę”"
+          }
+        }
+      }
+    },
+    "Separate screen": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osobny ekran"
+          }
+        }
+      }
+    },
+    "Avatar strip": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasek awatarów"
+          }
+        }
+      }
+    },
+    "Add person": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj osobę"
+          }
+        }
+      }
+    },
+    "List with shares": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista z udziałami"
+          }
+        }
+      }
+    },
+    "Split people picker": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybór osób do podziału"
+          }
+        }
+      }
+    },
     "A code connects you with a real person, so it takes an account.": {
       "localizations": {
         "pl": {
@@ -1890,6 +2024,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wydatek %@ został zaakceptowany automatycznie"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "comment": "People in a split followed by the split method",
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
           }
         }
       }
@@ -4224,16 +4369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wybierz z biblioteki"
-          }
-        }
-      }
-    },
-    "Choose how to split": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wybierz sposób podziału"
           }
         }
       }
@@ -8982,6 +9117,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Szukaj na mapie"
+          }
+        }
+      }
+    },
+    "Choose people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybierz osoby"
+          }
+        }
+      }
+    },
+    "Hide people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwiń listę osób"
           }
         }
       }
@@ -15299,7 +15454,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dotknij osoby, aby ją pominąć."
+            "value": "Stuknij osobę, żeby pominąć ją w podziale."
           }
         }
       }

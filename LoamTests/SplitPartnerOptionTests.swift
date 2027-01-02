@@ -152,3 +152,62 @@ final class FreePlanTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode(SplitPartnerOption.self, from: saved).isFreePlaceholder)
     }
 }
+
+final class SplitPeopleChoicesTests: XCTestCase {
+    private let me = SplitPartnerOption(userId: TestUser.alice, displayName: "Alice")
+    private let bob = SplitPartnerOption(userId: TestUser.bob, displayName: "Bob")
+    private let carol = SplitPartnerOption(userId: TestUser.carol, displayName: "Carol", isPlaceholder: true)
+
+    func testTicksDontReorderOrDuplicatePeopleAndRecentDoesntGrantAccess() {
+        let stranger = SplitPartnerOption(userId: UUID(), displayName: "Dan")
+        let selections: [Set<UUID>] = [[], [bob.id], [bob.id, carol.id]]
+        for selected in selections {
+            let choices = SplitPeopleChoices(
+                myUserId: me.id, available: [me, bob, carol], recent: [stranger, carol, me], retained: selected
+            )
+            XCTAssertEqual(choices.partners, [carol, bob])
+            XCTAssertFalse(choices.showsSearch)
+        }
+    }
+
+    func testRetainedPeopleAreSelectableBeforeConnectionsLoadAndNamedAfterwards() {
+        let retained: Set<UUID> = [me.id, bob.id]
+        let loading = SplitPeopleChoices(myUserId: me.id, available: [], recent: [], retained: retained)
+        XCTAssertEqual(loading.partners.map(\.id), [bob.id])
+        let loaded = SplitPeopleChoices(myUserId: me.id, available: [bob], recent: [], retained: retained)
+        XCTAssertEqual(loaded.partners, [bob])
+    }
+
+    func testOnlyAddingAnotherPersonWithoutAnAccountNeedsPro() {
+        var first = carol
+        first.isFreePlaceholder = true
+        let another = SplitPartnerOption(userId: UUID(), displayName: "Dan", isPlaceholder: true, isFreePlaceholder: false)
+        XCTAssertFalse(SplitPeopleChoices.needsPro(bob, selected: [], isPro: false))
+        XCTAssertFalse(SplitPeopleChoices.needsPro(first, selected: [], isPro: false))
+        XCTAssertTrue(SplitPeopleChoices.needsPro(another, selected: [], isPro: false))
+        XCTAssertFalse(SplitPeopleChoices.needsPro(another, selected: [another.id], isPro: false))
+        XCTAssertFalse(SplitPeopleChoices.needsPro(another, selected: [], isPro: true))
+    }
+
+    func testFrequentChoicesStayWithinTheDirectoryAndBreakTiesByRecency() {
+        let choices = SplitPeopleChoices(myUserId: me.id, available: [bob, carol], recent: [carol], retained: [])
+        let expense = sharedExpense(900, shares: [
+            ExpenseShareRecord(userId: me.id, amountMinor: 300),
+            ExpenseShareRecord(userId: bob.id, amountMinor: 300),
+            ExpenseShareRecord(userId: UUID(), amountMinor: 300),
+        ])
+        XCTAssertEqual(choices.frequent(in: []), [carol, bob])
+        XCTAssertEqual(choices.frequent(in: [expense]), [bob, carol])
+    }
+
+    func testLongListSearchIgnoresCaseAndSurroundingSpaces() {
+        let friends = ["Ola", "Julia", "Anna Kowalska", "Anna Nowak", "Philip", "Paweł"].map {
+            SplitPartnerOption(userId: UUID(), displayName: $0)
+        }
+        let choices = SplitPeopleChoices(myUserId: me.id, available: friends, recent: [friends[3]], retained: [])
+        XCTAssertTrue(choices.showsSearch)
+        XCTAssertEqual(choices.matching("  ANNa "), [friends[3], friends[2]])
+        XCTAssertTrue(choices.matching("Nobody").isEmpty)
+        XCTAssertEqual(choices.matching("  "), choices.partners)
+    }
+}

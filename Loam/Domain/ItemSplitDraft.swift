@@ -36,6 +36,9 @@ struct ItemSplitDraft: Equatable, Sendable {
     var exactAmounts: [UUID: Int] = [:]
     /// What each person pays in `.percentages` mode, as whole percentages of the amount.
     var percentages: [UUID: Int] = [:]
+    /// Only suggestions can absorb a remainder. A typed zero is as deliberate as any other amount.
+    private var typedAmounts: Set<UUID> = []
+    private var typedPercentages: Set<UUID> = []
     /// True after the member picks a way to split that has no items. Reopening an uneven split
     /// in Amounts leaves this false so a title-only save can keep the stored items.
     var clearsItemsOnSave = false
@@ -269,8 +272,8 @@ struct ItemSplitDraft: Equatable, Sendable {
         )
     }
 
-    /// Changes how the expense is split. Amounts and percentages start from the split as it stands. Going
-    /// back to one finds what was typed there, unless the split was changed in another mode since.
+    /// Start from the current split. After edits in another mode, refresh suggestions but keep
+    /// any shares the member explicitly entered here.
     mutating func setMode(_ newMode: Mode, totalMinor: Int, myUserId: UUID, creatorId: UUID? = nil) {
         guard newMode != mode else { return }
         if let enteredAtModeStart, enteredAtModeStart != entered(totalMinor: totalMinor) {
@@ -281,13 +284,17 @@ struct ItemSplitDraft: Equatable, Sendable {
             let people = participants(myUserId: myUserId, creatorId: creatorId)
             let current = Dictionary(uniqueKeysWithValues: shares(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId).map { ($0.userId, $0.amountMinor) })
             if newMode == .amounts {
-                exactAmounts = current
+                let typed = exactAmounts.filter { typedAmounts.contains($0.key) }
+                exactAmounts = current.merging(typed) { _, entered in entered }
             } else {
+                let typed = percentages.filter { typedPercentages.contains($0.key) }
                 percentages = wholePercentages(of: current, total: totalMinor, participants: people, paidBy: payer(myUserId: myUserId))
+                    .merging(typed) { _, entered in entered }
             }
         }
         clearsItemsOnSave = newMode != .items && !(newMode == .amounts && amountsKeepItems)
         mode = newMode
+        fillRemainder(totalMinor: totalMinor, among: participants(myUserId: myUserId, creatorId: creatorId))
         enteredAtModeStart = entered(totalMinor: totalMinor)
     }
 
@@ -300,13 +307,47 @@ struct ItemSplitDraft: Equatable, Sendable {
         return Dictionary(uniqueKeysWithValues: participants.map { ($0, rounded[$0] ?? 0) })
     }
 
-    /// Sets one person's percentage. With two people the other share is what's left of 100, so 30 on
-    /// one makes the other 70. It is written here, not through the other person's field, so the two
-    /// can't set each other off. Three or more people keep their own values.
+    /// Recalculate only the last untouched share, regardless of which row was edited first.
+    /// Keep a cleared field empty for typing. It can take the rest on a later edit to another row.
+    mutating func setAmount(_ minor: Int?, for userId: UUID, totalMinor: Int, among participants: [UUID]) {
+        exactAmounts[userId] = minor
+        guard minor != nil else {
+            typedAmounts.remove(userId)
+            return
+        }
+        typedAmounts.insert(userId)
+        Self.fill(&exactAmounts, to: totalMinor, keeping: typedAmounts, among: participants)
+    }
+
     mutating func setPercentage(_ value: Int?, for userId: UUID, among participants: [UUID]) {
-        let value = value.map { min(max($0, 0), 100) }
-        percentages[userId] = value
-        guard participants.count == 2, let other = participants.first(where: { $0 != userId }) else { return }
-        percentages[other] = 100 - (value ?? 0)
+        percentages[userId] = value.map { min(max($0, 0), 100) }
+        guard value != nil else {
+            typedPercentages.remove(userId)
+            return
+        }
+        typedPercentages.insert(userId)
+        Self.fill(&percentages, to: 100, keeping: typedPercentages, among: participants)
+    }
+
+    /// Refresh the suggested share when someone joins or the expense total changes.
+    mutating func fillRemainder(totalMinor: Int, among participants: [UUID]) {
+        switch mode {
+        case .amounts: Self.fill(&exactAmounts, to: totalMinor, keeping: typedAmounts, among: participants)
+        case .percentages: Self.fill(&percentages, to: 100, keeping: typedPercentages, among: participants)
+        case .equal, .items: break
+        }
+    }
+
+    /// Keep a typed overage visible for validation without giving anyone a negative share.
+    private static func fill(_ values: inout [UUID: Int], to total: Int, keeping typed: Set<UUID>, among participants: [UUID]) {
+        guard total > 0, participants.count > 1 else { return }
+        let remaining = participants.filter { !typed.contains($0) }
+        guard remaining.count == 1, let last = remaining.first else { return }
+        var rest = total
+        for id in participants where id != last {
+            guard let value = values[id], value >= 0 else { return }
+            rest = max(0, rest - value)
+        }
+        values[last] = rest
     }
 }

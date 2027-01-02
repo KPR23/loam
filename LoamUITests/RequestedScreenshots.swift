@@ -125,20 +125,20 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.app.textFields["Amount"].typeText("42")
             test.app.buttons["Add details"].tap()
             test.settle(1)
-            let people = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "People")).firstMatch
-            for _ in 0..<3 where !people.isHittable { test.app.swipeUp() }
-            XCTAssertTrue(people.isHittable, "The People row is missing")
-            people.tap()
-            test.settle(1.5)
+            test.openSplitEditor()
             try test.capture("expense-people")
-            test.app.buttons["Philip"].firstMatch.tap()
-            let next = test.app.buttons["Choose how to split"].firstMatch
-            XCTAssertTrue(next.waitForExistence(timeout: 5), "Nothing leads on after picking someone")
-            test.settle(1)
+            try test.selectPhilip(capturePicker: true)
             try test.capture("expense-people-picked")
-            next.tap()
-            XCTAssertTrue(test.app.buttons["Paid by"].firstMatch.waitForExistence(timeout: 5), "The split isn't in view")
-            test.settle(1.5)
+
+            test.app.segmentedControls.buttons["Amounts"].firstMatch.tap()
+            let fields = test.app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH %@", "split-share-"))
+            XCTAssertTrue(fields.element(boundBy: 1).waitForExistence(timeout: 5))
+            fields.element(boundBy: 0).tap()
+            fields.element(boundBy: 0).typeText("15")
+            let remainder = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "27"), object: fields.element(boundBy: 1))
+            test.wait(for: [remainder], timeout: 5)
+            try test.capture("expense-people-amounts")
+            test.leaveSplitEditor()
             try test.capture("expense-people-next")
             // Back to the amount, which has the button that closes the form.
             test.app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -153,14 +153,8 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.app.textFields["Amount"].typeText("42")
             test.app.buttons["Add details"].tap()
             test.settle(1)
-            let people = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "People")).firstMatch
-            for _ in 0..<3 where !people.isHittable { test.app.swipeUp() }
-            people.tap()
-            let philip = test.app.buttons["Philip"].firstMatch
-            XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
-            philip.tap()
-            test.app.navigationBars.buttons.element(boundBy: 0).tap()
-            test.settle(1)
+            test.openSplitEditor()
+            try test.selectPhilip()
             let paidBy = test.app.buttons["Paid by"].firstMatch
             XCTAssertTrue(paidBy.waitForExistence(timeout: 5), "Paid by is missing from the form")
             try test.capture("paid-by")
@@ -169,7 +163,8 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             try test.capture("paid-by-menu")
             test.app.buttons["Philip"].firstMatch.tap()
             test.settle(1)
-            XCTAssertEqual(paidBy.value as? String, "Philip")
+            XCTAssertTrue((paidBy.value as? String)?.hasPrefix("Philip") == true)
+            test.leaveSplitEditor()
             test.app.navigationBars.buttons.element(boundBy: 0).tap()
             test.settle(1)
             test.closeForm()
@@ -179,18 +174,19 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
         "number-selection": { test in
             let row = try test.ownSplitExpenseRow()
             test.openMenu(of: row).tap()
+            test.openSplitEditor()
             let percent = test.app.segmentedControls.buttons["Percent"].firstMatch
             XCTAssertTrue(percent.waitForExistence(timeout: 5), "Percent is missing")
             for (method, name) in [("Percent", "number-selection-percent"), ("Amounts", "number-selection-amount")] {
                 let segment = test.app.segmentedControls.buttons[method].firstMatch
-                test.scrollToUpperPart(segment)
                 segment.tap()
                 test.settle(1)
-                let fields = test.app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH %@", "0"))
+                let fields = test.app.textFields.matching(NSPredicate(format: "identifier BEGINSWITH %@", "split-share-"))
                 fields.element(boundBy: 0).tap()
                 test.settle(1.5)
                 try test.capture(name)
             }
+            test.leaveSplitEditor()
             test.closeForm()
             test.settle(1)
         },
@@ -650,9 +646,9 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.settle(1.5)
             // The form first: a sheet opened over one that was already switched to dark and back stops responding.
             test.chooseExpenseAction(["Edit"])
-            test.app.swipeUp()
-            test.settle(1)
+            test.openSplitEditor()
             try test.capture("expense-items-edit")
+            test.leaveSplitEditor()
             test.closeSheet(titled: ["Edit expense"])
 
             test.app.swipeUp()
@@ -668,14 +664,8 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.app.textFields["Amount"].typeText("66")
             test.app.buttons["Add details"].tap()
             test.settle(1)
-            let people = test.app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "People")).firstMatch
-            for _ in 0..<3 where !people.isHittable { test.app.swipeUp() }
-            people.tap()
-            let philip = test.app.buttons["Philip"].firstMatch
-            XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
-            philip.tap()
-            test.app.buttons["Choose how to split"].firstMatch.tap()
-            test.settle(1.5)
+            test.openSplitEditor()
+            try test.selectPhilip()
             test.app.segmentedControls.buttons["Items"].firstMatch.tap()
             test.settle(1)
             try test.capture("expense-items-empty")
@@ -696,10 +686,11 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
                     test.settle(1)
                     try test.capture("expense-items-sheet")
                 }
-                test.app.navigationBars.buttons["Done"].firstMatch.tap()
+                test.app.navigationBars["New item"].buttons["Done"].tap()
                 test.settle(1)
             }
             try test.capture("expense-items-list")
+            test.leaveSplitEditor()
             test.app.navigationBars.buttons.element(boundBy: 0).tap()
             test.settle(1)
             test.closeForm()
@@ -714,7 +705,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
                 test.scrollClearOfBars(row)
                 row.tap()
                 test.chooseExpenseAction(["Edit"])
-                test.scrollToUpperPart(test.app.segmentedControls.buttons["Equally"].firstMatch)
+                test.openSplitEditor()
                 for method in methods {
                     let segment = test.app.segmentedControls.buttons[method].firstMatch
                     XCTAssertTrue(segment.waitForExistence(timeout: 5), "\(method) is missing")
@@ -722,6 +713,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
                     test.settle(1)
                     try test.capture(row == own ? "split-\(method.lowercased())" : "split-items-warning")
                 }
+                test.leaveSplitEditor()
                 test.closeSheet(titled: ["Edit expense"])
                 test.closeSheet(titled: ["Details"])
             }
@@ -1002,15 +994,39 @@ private extension ScreenshotTestCase {
         }
     }
 
-    /// Scrolls a form until this control is near the top, with what follows it in view. A swipe can carry a long form
-    /// past it. The control may not exist until it scrolls in.
-    func scrollToUpperPart(_ control: XCUIElement) {
-        for _ in 0..<8 where !control.exists || control.frame.midY > app.frame.height * 0.35 {
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-            settle(0.5)
+    func openSplitEditor() {
+        let split = app.buttons["expense-split"].firstMatch
+        _ = split.waitForExistence(timeout: 2)
+        for _ in 0..<3 where !split.isHittable { app.swipeUp() }
+        XCTAssertTrue(split.isHittable, "The split summary is missing")
+        split.tap()
+        XCTAssertTrue(app.navigationBars["Split"].waitForExistence(timeout: 5))
+        settle(1)
+    }
+
+    func selectPhilip(capturePicker: Bool = false) throws {
+        app.buttons["split-people"].firstMatch.tap()
+        let bar = app.navigationBars["Choose people"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        let philip = app.buttons["Philip"].firstMatch
+        XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
+        philip.tap()
+        if capturePicker {
+            settle(1)
+            try capture("expense-people-picker")
         }
+        XCTAssertFalse(bar.buttons["Save"].exists)
+        XCTAssertFalse(bar.buttons["Cancel"].exists)
+        bar.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["Paid by"].firstMatch.waitForExistence(timeout: 5))
+        settle(1)
+    }
+
+    func leaveSplitEditor() {
+        let done = app.navigationBars["Split"].buttons["Done"]
+        XCTAssertTrue(done.isEnabled)
+        done.tap()
+        settle(1)
     }
 
     /// Opens the details of ownSplitExpenseRow(), then one of its actions, which stacks over the details.
