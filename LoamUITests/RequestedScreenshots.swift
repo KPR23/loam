@@ -581,6 +581,9 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
         "refund-confirm": { test in
             let row = try test.ownSplitExpenseRow()
             row.tap()
+            let menu = test.app.navigationBars["Details"].buttons["Expense actions"]
+            XCTAssertTrue(menu.waitForExistence(timeout: 5))
+            menu.tap()
             let refund = test.app.buttons["Mark as refund"].firstMatch
             XCTAssertTrue(refund.waitForExistence(timeout: 5), "The Refund button is missing")
             refund.tap()
@@ -1021,9 +1024,10 @@ private extension ScreenshotTestCase {
 
     /// Picks an action from the open expense details; its sheet stacks over them.
     func chooseExpenseAction(_ labels: [String]) {
+        let menu = app.navigationBars["Details"].buttons["Expense actions"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
         let action = app.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
-        // The actions scroll away with the top of the details, and the list may then drop them.
-        if !action.waitForExistence(timeout: 3) || !action.isHittable { app.swipeDown() }
         XCTAssertTrue(action.waitForExistence(timeout: 5), "None of \(labels) is in the expense details")
         action.tap()
         settle(1.5)

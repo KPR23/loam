@@ -15,7 +15,7 @@ struct ExpenseDetailSheet: View {
     var onSplit: (() -> Void)?
     var onDelete: ((RecurringDeletionMode?) -> Void)?
     var onProposeEdit: (() -> Void)?
-    var onMarkRefunded: (() -> Void)?
+    var onMarkRefunded: ((Bool) -> Void)?
     var pendingActions: ExpenseDetailPendingActions?
 
     @EnvironmentObject var authSession: AuthSession
@@ -27,22 +27,16 @@ struct ExpenseDetailSheet: View {
     @AppStorage(AppPreferences.defaultCurrencyKey) var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @Environment(\.dismiss) private var dismiss
 
-    /// The height of what the sheet holds, bar included. Nil until it is laid out.
-    @State private var fittedHeight: CGFloat?
-    @State private var fittedSheet = FittedSheet()
-    @State private var hasOpened = false
-    /// Only how the sheet opens; `fittedSheet` sizes it from then on.
-    @State private var openingDetent = PresentationDetent.height(ExpenseDetailSheet.openingHeight)
-    /// How tall the last expense was, a close guess for the next one.
-    private static var openingHeight: CGFloat = 480
     @State private var recurringRule: RecurringRuleRecord?
     @State var history: [ActivityEvent] = []
     @State var isReverting = false
     @State var changesEvent: ActivityEvent?
     @State var historyState: HistoryState = .loading
     @State var respondingProposalId: UUID?
+    enum MenuConfirmation { case refund, delete }
+    @State var requestedConfirmation: MenuConfirmation?
     @State var confirmRefund = false
-    @State private var confirmDelete = false
+    @State var confirmDelete = false
     /// The last version the store had, shown while an expense an edit moved out
     /// of the loaded month is loaded back.
     @State private var lastKnownExpense: ExpenseRecord?
@@ -57,7 +51,7 @@ struct ExpenseDetailSheet: View {
         onSplit: (() -> Void)? = nil,
         onDelete: ((RecurringDeletionMode?) -> Void)? = nil,
         onProposeEdit: (() -> Void)? = nil,
-        onMarkRefunded: (() -> Void)? = nil,
+        onMarkRefunded: ((Bool) -> Void)? = nil,
         pendingActions: ExpenseDetailPendingActions? = nil
     ) {
         self.initialExpense = expense
@@ -158,7 +152,7 @@ struct ExpenseDetailSheet: View {
     }
 
     var hasActions: Bool {
-        canEdit || canSplit || canProposeEdit || onMarkRefunded != nil
+        canEdit || canSplit || canProposeEdit || onMarkRefunded != nil || onDelete != nil
     }
 
     /// Settlement flip lands on whoever paid the merchant, not necessarily the creator.
@@ -177,16 +171,12 @@ struct ExpenseDetailSheet: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(spacing: 24) {
-                        header
-                        actions
-                    }
-                    .frame(maxWidth: .infinity)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                    header
+                        .frame(maxWidth: .infinity)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
-                // The header already ends in its own space.
-                .listSectionSpacing(24)
+                .listSectionSpacing(FieldTileMetrics.groupSpacing)
 
                 if !proposals.isEmpty {
                     statusSection
@@ -248,37 +238,16 @@ struct ExpenseDetailSheet: View {
                     || (historyState == .failed && (expense.version ?? 1) > 1) {
                     historySection
                 }
+
             }
             .contentMargins(.top, 4, for: .scrollContent)
-            .onContentHeight { height in
-                fittedHeight = height
-                if hasOpened { fit() }
-            }
             .scrollContentBackground(.hidden)
             .background(HomeTheme.background.ignoresSafeArea())
             .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if let onDelete {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Menu {
-                            Button(role: .destructive) {
-                                confirmDelete = true
-                            } label: {
-                                DestructiveMenuLabel(title: "Delete", systemImage: "trash")
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                        }
-                        .tint(HomeTheme.text)
-                        .accessibilityLabel("Expense actions")
-                        .expenseDeleteDialog(
-                            isPresented: $confirmDelete,
-                            expense: expense,
-                            onEditSplit: onSplit,
-                            onDelete: onDelete
-                        )
-                    }
+                if hasActions {
+                    ToolbarItem(placement: .topBarLeading) { actionsMenu }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     SheetCloseButton { dismiss() }
@@ -324,30 +293,8 @@ struct ExpenseDetailSheet: View {
         .sheet(item: $changesEvent) { event in
             ExpenseChangesSheet(event: event, viewerId: myUserId)
         }
-        .background { FittedSheet.Finder(sheet: fittedSheet) }
-        .presentationDetents(fitsContent ? [openingDetent, .large] : [.large])
-        .task {
-            // Resizing the sheet while it slides in makes it pop up instead.
-            try? await Task.sleep(for: .seconds(0.6))
-            hasOpened = true
-            fit()
-        }
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-    }
-
-    // MARK: - Size
-
-    /// The sheet is as tall as what it shows, up to the whole screen. Dragging it up still opens it whole.
-    /// An expense waiting for an answer always takes the whole screen, with its buttons at the bottom.
-    private var fitsContent: Bool {
-        guard pendingActions == nil, #available(iOS 18, *) else { return false }
-        return true
-    }
-
-    private func fit() {
-        guard fitsContent, let fittedHeight else { return }
-        Self.openingHeight = fittedHeight
-        fittedSheet.fit(fittedHeight)
     }
 
     /// Rows with a mark start closer to the edge than rows of text, and the list moves their header along. This puts
@@ -438,20 +385,4 @@ struct ExpenseDetailSheet: View {
     .environmentObject(ExpenseStore())
     .environmentObject(ActivityStore())
     .environmentObject(ConnectionStore())
-}
-
-private extension View {
-    /// Reports how tall a list's content is together with the bar above it.
-    @ViewBuilder
-    func onContentHeight(_ action: @escaping (CGFloat) -> Void) -> some View {
-        if #available(iOS 18, *) {
-            onScrollGeometryChange(for: CGFloat.self) { geometry in
-                (geometry.contentSize.height + geometry.contentInsets.top).rounded()
-            } action: { _, height in
-                if height > 100 { action(height) }
-            }
-        } else {
-            self
-        }
-    }
 }

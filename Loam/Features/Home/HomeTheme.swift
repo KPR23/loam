@@ -189,3 +189,25 @@ enum UnseenHighlight {
     }
 }
 #endif
+
+extension View {
+    /// On iOS 26 a menu shrinks back into its button. Presenting a dialog from that
+    /// button during the transition can leave the button visible under the popover.
+    /// SwiftUI Menu has no dismissal callback, so allow time for the animation.
+    @MainActor
+    func afterMenuDismissal<Request: Equatable>(
+        _ request: Binding<Request?>,
+        perform: @escaping @MainActor (Request) -> Void
+    ) -> some View {
+        let pending = request.wrappedValue
+        return task(id: pending) { @MainActor in
+            guard let pending else { return }
+            if #available(iOS 26, *) {
+                try? await Task.sleep(for: .milliseconds(350))
+            }
+            guard !Task.isCancelled, request.wrappedValue == pending else { return }
+            request.wrappedValue = nil
+            perform(pending)
+        }
+    }
+}

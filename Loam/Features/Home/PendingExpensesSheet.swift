@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum PendingBulkDeclineTarget: Identifiable {
+private enum PendingBulkDeclineTarget: Identifiable, Equatable {
     case all
     /// `fromHeader` tells the sender's "For all" menu from the toolbar menu.
     case creator(id: UUID, name: String, fromHeader: Bool)
@@ -39,6 +39,7 @@ struct PendingExpensesSheet: View {
     @State private var expensePendingProposeEdit: ExpenseRecord?
     /// A proposal stacked over the detail screen, which stays underneath.
     @State private var detailProposeEdit: ExpenseRecord?
+    @State private var requestedDecline: PendingBulkDeclineTarget?
     @State private var bulkDeclineTarget: PendingBulkDeclineTarget?
     @State private var isProcessingBulk = false
 
@@ -120,6 +121,7 @@ struct PendingExpensesSheet: View {
                     SheetCloseButton { dismiss() }
                 }
             }
+            .afterMenuDismissal($requestedDecline) { bulkDeclineTarget = $0 }
             .onChange(of: expenses.count) { _, count in
                 if count == 0 {
                     dismiss()
@@ -183,7 +185,7 @@ struct PendingExpensesSheet: View {
                     Task { await performBulkAccept(creatorId: nil, withTrust: false) }
                 }
                 Button(role: .destructive) {
-                    bulkDeclineTarget = .all
+                    requestedDecline = .all
                 } label: {
                     DestructiveMenuLabel(title: "Decline everything", systemImage: "xmark")
                 }
@@ -210,7 +212,7 @@ struct PendingExpensesSheet: View {
             Task { await performBulkAccept(creatorId: creatorId, withTrust: true) }
         }
         Button(role: .destructive) {
-            bulkDeclineTarget = .creator(id: creatorId, name: creatorName, fromHeader: fromHeader)
+            requestedDecline = .creator(id: creatorId, name: creatorName, fromHeader: fromHeader)
         } label: {
             DestructiveMenuLabel(title: "Decline all from \(creatorName)", systemImage: "xmark")
         }

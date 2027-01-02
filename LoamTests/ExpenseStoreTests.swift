@@ -197,6 +197,11 @@ final class ExpenseStoreTests: LocalStorageTestCase { // swiftlint:disable:this 
         XCTAssertTrue(refunded.isRefunded)
         XCTAssertEqual(store.summary.totalMine.amountMinor, 0)
 
+        // A confirmation opened before another device refunded the expense may still arrive.
+        await store.markRefunded(id: expense.id, refunded: true, userId: me)
+        XCTAssertEqual(try XCTUnwrap(store.expenses.first).refundedAt, refunded.refundedAt)
+        XCTAssertEqual(store.expenses.first?.version, refunded.version)
+
         do {
             try await store.update(
                 expenseId: expense.id,
