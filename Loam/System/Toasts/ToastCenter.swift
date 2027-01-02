@@ -11,6 +11,7 @@ struct Toast: Identifiable {
     /// A button on the trailing edge, such as Undo or Retry.
     struct Action {
         let title: String
+        var feedbackSymbol = "arrow.clockwise.circle.fill"
         let perform: @MainActor () -> Void
     }
 
@@ -56,7 +57,7 @@ struct Toast: Identifiable {
         Toast(
             style: .success,
             message: message,
-            action: Action(title: String(localized: "Undo"), perform: undo),
+            action: Action(title: String(localized: "Undo"), feedbackSymbol: "arrow.uturn.backward.circle.fill", perform: undo),
             duration: actionDuration,
             onExpire: commit
         )
@@ -77,9 +78,11 @@ final class ToastCenter: ObservableObject {
     /// Says that the month on screen is still being updated. Any other toast shows over it.
     @Published private(set) var updating: Toast?
 
+    /// Only the visual stays for a beat. The action has already run and can no longer expire.
+    @Published private(set) var activated: Toast?
     private var expiry: Task<Void, Never>?
 
-    var visible: Toast? { current ?? updating }
+    var visible: Toast? { current ?? activated ?? updating }
 
     func setUpdating(_ isUpdating: Bool) {
         guard isUpdating != (updating != nil) else { return }
@@ -109,11 +112,18 @@ final class ToastCenter: ObservableObject {
 
     /// The action was tapped: it runs instead of the expiry.
     func performAction(of id: Toast.ID) {
-        guard let toast = current, toast.id == id else { return }
+        guard let toast = current, toast.id == id, let action = toast.action else { return }
         expiry?.cancel()
+        activated = toast
         current = nil
+        // Schedule first: the action itself may show a new toast, cancelling this animation.
+        expiry = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(440))
+            guard !Task.isCancelled, self?.activated?.id == id else { return }
+            self?.activated = nil
+        }
         LoamFeedback.leave()
-        toast.action?.perform()
+        action.perform()
     }
 
     /// Swiped or tapped away, or timed out.
@@ -129,6 +139,7 @@ final class ToastCenter: ObservableObject {
     func expireCurrent() {
         expiry?.cancel()
         expiry = nil
+        if activated != nil { activated = nil }
         guard let toast = current else { return }
         current = nil
         toast.onExpire?()

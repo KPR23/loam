@@ -19,6 +19,9 @@ final class ToastSurroundings: ObservableObject {
         var bottomSafeArea: CGFloat = 0
     }
 
+    /// A toast rests where the expanded Ask Loam bar is.
+    @Published var coversAskBar = false
+
     weak var appWindow: UIWindow?
     private let bars = NSMapTable<NSUUID, UIView>.strongToWeakObjects()
     /// In the order they appeared. Published, so a toast moves as soon as the tab bar minimizes under it.
@@ -66,6 +69,10 @@ private struct ToastSurroundingsKey: EnvironmentKey {
     static let defaultValue: ToastSurroundings? = nil
 }
 
+extension EnvironmentValues {
+    @Entry var toastCoversAskBar = false
+}
+
 private extension EnvironmentValues {
     var toastSurroundings: ToastSurroundings? {
         get { self[ToastSurroundingsKey.self] }
@@ -75,14 +82,15 @@ private extension EnvironmentValues {
 
 /// Shows toasts over one app window and lets the bars in it say where they are.
 struct ToastHost: ViewModifier {
-    let center: ToastCenter
+    @ObservedObject var center: ToastCenter
     let colorScheme: ColorScheme?
     let tint: Color
-    @State private var surroundings = ToastSurroundings()
+    @StateObject private var surroundings = ToastSurroundings()
 
     func body(content: Content) -> some View {
         content
             .environment(\.toastSurroundings, surroundings)
+            .environment(\.toastCoversAskBar, center.visible != nil && surroundings.coversAskBar)
             .background(
                 ToastWindowInstaller(center: center, surroundings: surroundings) { onFrameChange in
                     ToastOverlay(center: center, surroundings: surroundings, onFrameChange: onFrameChange)

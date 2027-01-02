@@ -8,72 +8,86 @@ struct ToastOverlay: View {
     /// so touches elsewhere pass through.
     let onFrameChange: (Toast.ID, CGRect?) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Large text and an action under it make the card several times taller.
+
+    /// A tall card gets its own surface. Keep that decision until it leaves, even if removing the
+    /// accessory gives the text just enough extra width to fit on a single line again.
+    @State private var oversizedID: Toast.ID?
     @State private var toastHeight = ToastPlacement.usualToastHeight
+    @State private var expandedAccessory: ExpandedAccessory?
+
+    private struct ExpandedAccessory: Equatable {
+        let frame: CGRect
+        let area: CGRect
+    }
 
     var body: some View {
         GeometryReader { proxy in
-            // Looks again while a toast is up, so it moves when a sheet under it opens or closes. The reading happens
-            // right here: SwiftUI can skip a nested closure that doesn't use the timeline's date.
+            // Recheck the front sheet and keyboard while the card is visible.
             TimelineView(.animation(minimumInterval: 0.1, paused: center.visible == nil)) { _ in
+                let area = proxy.frame(in: .global)
                 let reading = surroundings.read()
-                toasts(
-                    bottomPadding: ToastPlacement.bottomPadding(
-                        in: proxy.frame(in: .global), around: reading, toastHeight: toastHeight
-                    ),
-                    takesPlaceOfBar: ToastPlacement.takesPlaceOfBar(reading)
+                let bar = ToastPlacement.accessoryFrame(in: area, around: reading)
+                let measured = bar.map { ExpandedAccessory(frame: $0, area: area) }
+                // The place stays the same while the accessory moves into the tab bar and back.
+                let cached = !reading.isOverSheet && expandedAccessory?.area == area ? expandedAccessory?.frame : nil
+                let restingFrame = bar ?? cached
+                let padding = ToastPlacement.bottomPadding(
+                    in: area, around: reading, toastHeight: toastHeight,
+                    clearsAccessory: needsRoomAboveAccessory, expandedAccessory: restingFrame
                 )
-            }
-        }
-    }
-
-    private func toasts(bottomPadding: CGFloat, takesPlaceOfBar: Bool) -> some View {
-        VStack {
-            Spacer(minLength: 0)
-            // Stacked, so a replaced card leaves in place while the next one arrives over it.
-            ZStack(alignment: .bottom) {
-                if let toast = center.visible {
-                    ToastCard(
-                        toast: toast,
-                        shownAt: center.shownAt,
-                        duration: center.currentDuration
-                    ) {
-                        center.performAction(of: toast.id)
+                let coversAskBar = center.visible != nil
+                    && ToastPlacement.coversAskBar(accessory: restingFrame, toastBottom: area.maxY - padding)
+                toasts(coversAskBar: coversAskBar, availableHeight: area.height - padding)
+                    .frame(maxWidth: restingFrame?.width ?? min(480, max(0, area.width - 40)))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, padding)
+                    .offset(x: (restingFrame?.midX ?? area.midX) - area.midX)
+                    .onChange(of: measured, initial: true) { _, value in
+                        if let value { expandedAccessory = value }
                     }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { toastHeight = $0 }
-                    .modifier(ToastSwipe { center.dismiss(toast.id) })
-                    .background(
-                        GeometryReader { proxy in
-                            Color.clear
-                                .onAppear { onFrameChange(toast.id, proxy.frame(in: .global)) }
-                                .onChange(of: proxy.frame(in: .global)) { _, frame in onFrameChange(toast.id, frame) }
-                        }
-                    )
-                    // A replaced card can leave after the next one arrives, so each clears only its own frame.
-                    .onDisappear { onFrameChange(toast.id, nil) }
-                    .id(toast.id)
-                    .transition(reduceMotion ? Self.fade : takesPlaceOfBar ? Self.coverAndReveal : Self.growAndDissolve)
-                }
+                    .onChange(of: coversAskBar, initial: true) { _, value in
+                        surroundings.coversAskBar = value
+                    }
             }
         }
-        // As wide as the tab bar and the Ask Loam bar.
-        .padding(.horizontal, 20)
-        .padding(.bottom, bottomPadding)
-        .frame(maxWidth: 520)
-        .frame(maxWidth: .infinity)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.22), value: center.visible?.id)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: bottomPadding)
     }
 
-    /// Over the Ask Loam bar it keeps its size, or the bar would stick out around it. It blurs into the bar and back.
-    private static let coverAndReveal = AnyTransition.asymmetric(
-        insertion: .modifier(active: ToastMotion(blur: 6), identity: ToastMotion())
-            .combined(with: .opacity)
-            .animation(.easeOut(duration: 0.25)),
-        removal: .modifier(active: ToastMotion(blur: 8), identity: ToastMotion())
-            .combined(with: .opacity)
-            .animation(.easeInOut(duration: 0.4))
-    )
+    private var needsRoomAboveAccessory: Bool {
+        guard let toast = center.visible else { return false }
+        return oversizedID == toast.id
+    }
+
+    private func toasts(coversAskBar: Bool, availableHeight: CGFloat) -> some View {
+        ZStack(alignment: .bottom) {
+            if let toast = center.visible {
+                ToastCard(
+                    toast: toast,
+                    isActivated: center.activated?.id == toast.id,
+                    shownAt: center.shownAt,
+                    duration: center.currentDuration,
+                    availableHeight: availableHeight
+                ) {
+                    center.performAction(of: toast.id)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    toastHeight = height
+                    if height > ToastPlacement.usualToastHeight { oversizedID = toast.id }
+                }
+                .modifier(ToastSwipe { center.dismiss(toast.id) })
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { onFrameChange(toast.id, proxy.frame(in: .global)) }
+                            .onChange(of: proxy.frame(in: .global)) { _, frame in onFrameChange(toast.id, frame) }
+                    }
+                )
+                .onDisappear { onFrameChange(toast.id, nil) }
+                .id(toast.id)
+                .transition(reduceMotion || coversAskBar ? Self.fade : Self.growAndDissolve)
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: center.visible?.id)
+    }
 
     /// Grows in place with a little settle, and shrinks away in place. It never moves down, over what is under it.
     private static let growAndDissolve = AnyTransition.asymmetric(

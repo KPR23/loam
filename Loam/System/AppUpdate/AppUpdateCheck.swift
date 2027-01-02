@@ -69,7 +69,7 @@ extension Toast {
         Toast(
             style: .info,
             message: String(localized: "A new version of Loam is available."),
-            action: Action(title: String(localized: "Update"), perform: open),
+            action: Action(title: String(localized: "Update"), feedbackSymbol: "arrow.up.right.circle.fill", perform: open),
             duration: actionDuration,
             // Nothing to commit; a toast with an expiry is what draws the ring.
             onExpire: {}

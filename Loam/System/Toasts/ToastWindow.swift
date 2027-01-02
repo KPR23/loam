@@ -13,7 +13,7 @@ struct ToastWindowInstaller<Content: View>: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: ToastAnchorView<Content>, context: Context) {
-        uiView.update(visibleToast: center.visible?.id, makeContent: content)
+        uiView.update(visibleToast: center.visible?.id, acceptsTouches: center.activated == nil, makeContent: content)
     }
 
     static func dismantleUIView(_ uiView: ToastAnchorView<Content>, coordinator: ()) {
@@ -44,13 +44,13 @@ final class ToastAnchorView<Content: View>: UIView {
         installIfNeeded()
     }
 
-    func update(visibleToast: Toast.ID?, makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
+    func update(visibleToast: Toast.ID?, acceptsTouches: Bool, makeContent: @escaping (_ onFrameChange: @escaping (Toast.ID, CGRect?) -> Void) -> Content) {
         self.makeContent = makeContent
         installIfNeeded()
         host?.rootView = content()
         guard let toastWindow else { return }
         hideWork?.cancel()
-        toastWindow.visibleToast = visibleToast
+        toastWindow.visibleToast = acceptsTouches ? visibleToast : nil
         if visibleToast != nil {
             toastWindow.isHidden = false
         } else {
