@@ -200,6 +200,65 @@ final class OfflineSyncTests: LocalStorageTestCase { // swiftlint:disable:this t
         XCTAssertEqual(relaunchedSync.pendingChanges(for: me).count, 1)
     }
 
+    func testTheHistoryKeepsAChangeTheServerCertainlyLacks() async {
+        let expense = sharedExpense(1000, shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 500), ExpenseShareRecord(userId: partner, amountMinor: 500)
+        ])
+        func previews() -> [ExpenseHistoryWrites.Preview.Kind] {
+            sync.historyWrites(for: expense.id, userId: me, staged: nil).previews.map(\.kind)
+        }
+        let server = SlowExpenseRepository()
+        await server.configure(failing: [.create], failure: .cannotConnectToHost)
+        sync.makeExpenseRepository = { server }
+
+        _ = try? await sync.submit(.saveExpense(expense, isNew: true, rule: nil), userId: me, failureEvent: "test")
+        XCTAssertEqual(previews(), [.shared], "The first attempt never left the device")
+        await sync.flush(userId: me)
+        XCTAssertEqual(previews(), [.shared], "Nor did the retry")
+        XCTAssertEqual(sync.changes.first?.mayHaveBeenSent, true)
+
+        await server.configure(failing: [.create], failure: .networkConnectionLost)
+        await sync.flush(userId: me)
+        XCTAssertEqual(previews(), [], "The server may have saved it")
+        await server.configure(failing: [.create], failure: .cannotConnectToHost)
+        await sync.flush(userId: me)
+        XCTAssertEqual(previews(), [], "A later failure doesn't settle the earlier one")
+
+        // The write goes through and only the version read after it fails.
+        await server.configure(failing: [.fetchByIds], failure: .cannotConnectToHost)
+        await sync.flush(userId: me)
+        XCTAssertEqual(previews(), [], "Saved, so the history itself lists it")
+    }
+
+    func testTheHistoryKeepsAnEditWhoseCreateHadAlreadyArrived() async throws {
+        var expense = sharedExpense(1000, shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 500), ExpenseShareRecord(userId: partner, amountMinor: 500)
+        ])
+        func previews() -> [ExpenseHistoryWrites.Preview.Kind] {
+            sync.historyWrites(for: expense.id, userId: me, staged: nil).previews.map(\.kind)
+        }
+        let server = SlowExpenseRepository()
+        sync.makeExpenseRepository = { server }
+        await server.configure(droppingAnswer: [.create])
+        _ = try await sync.submit(.saveExpense(expense, isNew: true, rule: nil), userId: me, failureEvent: "test")
+        expense.title = "Dinner"
+        sync.enqueue(.saveExpense(expense, isNew: false, rule: nil), userId: me)
+        XCTAssertEqual(previews(), [.edited])
+
+        // The create is refused as a repeat, then the edit that follows can't connect.
+        await server.configure(failing: [.update], failure: .cannotConnectToHost)
+        await sync.flush(userId: me)
+        XCTAssertEqual(previews(), [.edited])
+        // Here the edit isn't even tried.
+        await server.configure(failing: [.fetchByIds])
+        await sync.flush(userId: me)
+        XCTAssertEqual(previews(), [.edited])
+
+        await server.configure(droppingAnswer: [.update])
+        await sync.flush(userId: me)
+        XCTAssertEqual(previews(), [], "The server may have saved the edit")
+    }
+
     func testTheDemoStartingMidSyncLeavesTheRestInTheQueue() async throws {
         let store = makeStore()
         online = false
@@ -338,6 +397,7 @@ final class OfflineSyncTests: LocalStorageTestCase { // swiftlint:disable:this t
 
         await store.respondToShare(expenseId: expense.id, userId: me, action: .accept)
         XCTAssertEqual(store.expenses.first?.shareStatus(for: me), .accepted)
+        XCTAssertEqual(store.historyWrites(for: expense.id, userId: me).previews.map(\.kind), [.accepted])
 
         // The creator changes the amounts before the answer syncs.
         expense.amountMinor = 2000
@@ -351,6 +411,7 @@ final class OfflineSyncTests: LocalStorageTestCase { // swiftlint:disable:this t
         await store.refresh(userId: me)
 
         XCTAssertEqual(sync.notice?.kind, .failed)
+        XCTAssertTrue(store.historyWrites(for: expense.id, userId: me).previews.isEmpty)
         let stored = try await repository.fetchExpenses(ids: [expense.id])
         XCTAssertEqual(stored.first?.shareStatus(for: me), .pending)
     }

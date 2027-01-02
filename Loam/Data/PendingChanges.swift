@@ -83,6 +83,27 @@ struct PendingChangeEntry: Codable, Hashable, Identifiable, Sendable {
     var wasInterrupted: Bool?
     /// The server may already have this change: a send was tried and no answer settled it.
     var mayHaveBeenSent: Bool?
+    /// A refund and its undo can fold into a no-op. Older queues lack this hint.
+    enum RefundState: String, Codable, Sendable { case refunded, notRefunded }
+    var originalRefundState: RefundState?
+    /// What the server certainly lacks even though a send was tried, for the history only: all of it, when the
+    /// device never got through, or just the newest edit, when an earlier version of this may be there.
+    enum Unsaved: String, Codable, Sendable { case everything, newestEdit }
+    var unsaved: Unsaved?
+
+    /// Whether the server may already have all of it.
+    var mayBeSaved: Bool { unsaved == nil && (mayHaveBeenSent == true || wasInterrupted == true) }
+
+    /// It now carries an edit the server can't have yet, unless that edit is being sent right now.
+    mutating func tookInEdit(beingSent: Bool) {
+        if beingSent {
+            unsaved = nil
+            mayHaveBeenSent = true
+        } else if mayBeSaved {
+            unsaved = .newestEdit
+        }
+        wasInterrupted = nil
+    }
 }
 
 enum PendingChangeError: LocalizedError {
@@ -122,9 +143,7 @@ extension PendingChange {
         case let .saveExpense(expense, isNew, rule):
             if let index = waitingSave, case let .saveExpense(_, wasNew, earlierRule) = queue[index].change {
                 queue[index].change = .saveExpense(expense, isNew: wasNew, rule: earlierRule ?? rule)
-                // It now carries an edit the server can't have yet.
-                queue[index].wasInterrupted = nil
-                if let mayHaveBeenSent { queue[index].mayHaveBeenSent = mayHaveBeenSent }
+                queue[index].tookInEdit(beingSent: mayHaveBeenSent == true)
                 return queue
             }
             // The create on its way to the server makes this an edit of it.
@@ -154,15 +173,20 @@ extension PendingChange {
                 guard entry.id != sendingId, case let .respondToShare(old, _) = entry.change else { return false }
                 return old.id == expense.id
             }
-            queue.append(PendingChangeEntry(change: change))
-        case let .markRefunded(expense, _):
+            queue.append(PendingChangeEntry(change: change, mayHaveBeenSent: mayHaveBeenSent))
+        case let .markRefunded(expense, refunded):
             // Keep mark_expense_refunded as its own step after any waiting save, so the
             // save payload never has to carry refunded_at (edits are blocked while refunded).
+            var refund = PendingChangeEntry(change: change, mayHaveBeenSent: mayHaveBeenSent)
+            refund.originalRefundState = refunded ? .notRefunded : .refunded
             queue.removeAll { entry in
-                guard entry.id != sendingId, case let .markRefunded(old, _) = entry.change else { return false }
-                return old.id == expense.id
+                guard entry.id != sendingId, case let .markRefunded(old, _) = entry.change, old.id == expense.id else { return false }
+                refund.originalRefundState = entry.originalRefundState
+                if entry.mayHaveBeenSent == true || entry.wasInterrupted == true { refund.mayHaveBeenSent = true }
+                refund.unsaved = entry.unsaved
+                return true
             }
-            queue.append(PendingChangeEntry(change: change))
+            queue.append(refund)
         case .repayment:
             queue.append(PendingChangeEntry(change: change))
         }
@@ -289,10 +313,15 @@ final class OfflineSync: ObservableObject {
     var isActive: @MainActor () -> Bool = { UIApplication.shared.applicationState != .background }
 
     private var userId: UUID?
-    private var sendingId: UUID?
+    private var sendingEntry: PendingChangeEntry?
+    private var sendingId: UUID? { sendingEntry?.id }
     /// Changes being sent right now, outside the queue. Each is also written to the device
     /// (`inFlightKey`), so one cut off by iOS ending the app is sent again on the next launch.
-    private var inFlight: [UUID: (userId: UUID, entry: PendingChangeEntry)] = [:]
+    @Published private var inFlight: [UUID: (userId: UUID, entry: PendingChangeEntry)] = [:]
+    /// How far the queued change being sent got, which tells what a failure means for it. A write the server
+    /// refused counts as not written.
+    private enum SendProgress { case notWritten, writing, written }
+    private var sendProgress = SendProgress.notWritten
     private var flushTask: Task<Int, Never>?
     /// Accounts signed out in this launch; their late saves must not make them current again.
     private var signedOutIds: Set<UUID> = []
@@ -301,6 +330,15 @@ final class OfflineSync: ObservableObject {
     private var savedVersions: [UUID: Int] = [:]
 
     var pendingExpenseIds: Set<UUID> { Set(changes.compactMap(\.change.expenseId)) }
+
+    /// Read-only, so rendering a history never loads or switches the active account's queue.
+    func historyWrites(for expenseId: UUID, userId: UUID, staged: ExpenseRecord?) -> ExpenseHistoryWrites {
+        let sending = inFlight.values.filter { $0.userId == userId && $0.entry.change.expenseId == expenseId }.map(\.entry)
+        var queued = self.userId == userId ? changes.filter { $0.change.expenseId == expenseId } : []
+        // Use the flags from before this attempt marked the entry as possibly delivered.
+        if let sendingEntry, queued.first?.id == sendingEntry.id { queued[0] = sendingEntry }
+        return ExpenseHistoryWrites(queued: queued, sending: sending, sendingId: sendingId, staged: staged)
+    }
 
     func pendingChanges(for userId: UUID) -> [PendingChange] {
         load(userId)
@@ -418,7 +456,7 @@ final class OfflineSync: ObservableObject {
         isSyncing = true
         defer {
             isSyncing = false
-            sendingId = nil
+            sendingEntry = nil
             // Once everything is sent, later edits start from the version the screens loaded.
             if changes.isEmpty { savedVersions = [:] }
         }
@@ -427,9 +465,11 @@ final class OfflineSync: ObservableObject {
         var failures: [String] = []
         // The demo can start mid-send, and the rest must not go to its storage.
         while isEnabled(), self.userId == userId, let entry = changes.first {
-            sendingId = entry.id
+            sendingEntry = entry
             // Saved before the send: iOS can end the app after the server got it and before it answers.
             changes[0].mayHaveBeenSent = true
+            changes[0].unsaved = nil
+            sendProgress = .notWritten
             persist(userId)
             do {
                 try await send(entry, userId: userId)
@@ -463,6 +503,9 @@ final class OfflineSync: ObservableObject {
         } else if Connectivity.isOfflineError(error) {
             changes[0].retryingSince = nil
         }
+        if sendProgress == .notWritten || (sendProgress == .writing && Connectivity.neverReachedServer(error)) {
+            changes[0].unsaved = entry.mayBeSaved ? nil : entry.unsaved ?? .everything
+        }
         persist(userId)
     }
 
@@ -490,7 +533,9 @@ final class OfflineSync: ObservableObject {
                   current.currency.uppercased() == expense.currency.uppercased() else { throw PendingChangeError.changedBeforeSync }
         }
         do {
+            sendProgress = .writing
             try await change.send(to: expenses, makeBalanceRepository(), userId: userId)
+            sendProgress = .written
         } catch let error as PostgrestError where error.code == "23505" && change.expenseId == nil {
             // Another attempt with the same operation id saved the repayment at the same moment.
             return
@@ -503,13 +548,17 @@ final class OfflineSync: ObservableObject {
             OfflineSnapshot.apply(.saveExpense(single, isNew: true, rule: nil), userId: userId)
             throw PendingChangeError.repeatNotSaved
         } catch where PendingChange.isConflict(error) {
+            sendProgress = .notWritten
             guard let expenseId = change.expenseId,
                   let current = try await expenses.fetchExpenses(ids: [expenseId]).first else { throw error }
             switch Self.resolve(change, against: current, userId: userId, wasInterrupted: entry.wasInterrupted == true) {
             case .alreadySaved:
                 savedVersions[expenseId] = current.version
                 return
-            case let .resend(edited): try await expenses.update(edited)
+            case let .resend(edited):
+                sendProgress = .writing
+                try await expenses.update(edited)
+                sendProgress = .written
             case .refused: throw error
             }
         }
@@ -581,6 +630,11 @@ final class OfflineSync: ObservableObject {
             return .sent
         } catch where Self.shouldRetryLater(error) {
             enqueue(change, userId: userId, retrying: true)
+            if Connectivity.neverReachedServer(error), self.userId == userId,
+               let index = changes.lastIndex(where: { $0.change == change }) {
+                changes[index].unsaved = .everything
+                persist(userId)
+            }
             return .kept
         }
     }

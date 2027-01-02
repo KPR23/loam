@@ -41,6 +41,7 @@ extension ExpenseStore {
             lastError = UserFacingError.message(for: error)
             return false
         }
+        if currentUserId == userId { historyRevision += 1 }
         await refreshUnlessSwitched(userId: userId)
         return true
     }

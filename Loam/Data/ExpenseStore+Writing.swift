@@ -62,7 +62,7 @@ extension ExpenseStore {
         if !reloads { changedInBackground = true }
         guard isSent else { return expense.id }
 
-        if expense.isShared { await ExpenseActivity.record(.shared, expense: expense, userId: userId, recipients: expense.participants(besides: userId)) }
+        if expense.isShared { await recordActivity(.shared, expense: expense, userId: userId, recipients: expense.participants(besides: userId)) }
         if reloads {
             await showSaved(change, userId: userId)
         } else {
@@ -102,9 +102,9 @@ extension ExpenseStore {
             // An edit that moved months must also leave the old month's saved copy, or it shows twice.
             if movedMonth, sync.isEnabled() { OfflineSnapshot.apply(.deleteExpense(original, recurringMode: nil), userId: userId) }
             let participants = updated.participants(besides: userId)
-            await ExpenseActivity.record(.edited, expense: updated, userId: userId, recipients: participants)
+            await recordActivity(.edited, expense: updated, userId: userId, recipients: participants)
             for removed in Set(original.participants(besides: userId)).subtracting(participants) {
-                await ExpenseActivity.record(.participantRemoved, expense: original, userId: userId, recipients: [removed])
+                await recordActivity(.participantRemoved, expense: original, userId: userId, recipients: [removed])
             }
         }
 
@@ -131,14 +131,16 @@ extension ExpenseStore {
         if expense.isRefunded == refunded { return }
         expense.refundedAt = refunded ? Date() : nil
         do {
-            _ = try await submit(.markRefunded(expense, refunded: refunded), userId: userId, failureEvent: "expense.refund_failed")
+            let sent = try await submit(.markRefunded(expense, refunded: refunded), userId: userId, failureEvent: "expense.refund_failed")
+            if sent {
+                await recordActivity(
+                    refunded ? .refunded : .refundUndone, expense: expense, userId: userId, recipients: expense.participants(besides: userId)
+                )
+            }
         } catch {
             lastError = UserFacingError.message(for: error)
             return
         }
-        await ExpenseActivity.record(
-            refunded ? .refunded : .refundUndone, expense: expense, userId: userId, recipients: expense.participants(besides: userId)
-        )
         await refreshUnlessSwitched(userId: userId)
         LoamFeedback.success()
     }
@@ -219,7 +221,7 @@ extension ExpenseStore {
         // Sent or saved to send: the expense may sit in a month that isn't loaded, so no reload would drop it.
         ExpenseSpotlight.remove(expenseId: expense.id)
         guard isSent else { return }
-        await ExpenseActivity.record(.deleted, expense: expense, userId: userId, recipients: expense.participants(besides: userId))
+        await recordActivity(.deleted, expense: expense, userId: userId, recipients: expense.participants(besides: userId))
         if expense.isRecurring, recurringMode != nil { await rescheduleRecurringReminders(userId: userId) }
     }
 

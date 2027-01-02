@@ -4,6 +4,20 @@ extension ExpenseDetailSheet {
     @ViewBuilder
     var historySection: some View {
         Section {
+            ForEach(Array(pendingHistory.previews.reversed())) { preview in
+                ListRowLayout {
+                    ListMark(.icon("clock", color: HomeTheme.secondary))
+                } content: {
+                    Text(preview.title)
+                        .font(.system(.subheadline, design: .rounded))
+                    Text("Not synced yet")
+                        .font(.caption)
+                        .foregroundStyle(HomeTheme.secondary)
+                } trailing: {
+                    EmptyView()
+                }
+                .accessibilityElement(children: .combine)
+            }
             if !history.isEmpty {
                 ForEach(Array(history.reversed())) { event in
                     historyRow(event)
@@ -17,7 +31,7 @@ extension ExpenseDetailSheet {
             } else if historyState == .failed {
                 Text("History isn't available right now.")
                     .foregroundStyle(HomeTheme.secondary)
-            } else {
+            } else if pendingHistory.previews.isEmpty {
                 Text("No history yet.")
                     .foregroundStyle(HomeTheme.secondary)
             }
@@ -87,21 +101,49 @@ extension ExpenseDetailSheet {
         if await expenseStore.revertWalletCorrection(id: expense.id, userId: myUserId, field: field) {
             LoamFeedback.success()
         }
-        await loadHistory()
     }
 
-    func loadHistory() async {
-        guard let myUserId else { return }
+    struct HistoryRequest: Equatable {
+        let userId: UUID?
+        let expense: ExpenseRecord
+        let proposalIds: [UUID]
+        let revision: Int
+        let writes: ExpenseHistoryWrites
+        let online: Bool
+    }
+
+    func loadHistory(_ request: HistoryRequest) async {
+        guard let userId = request.userId, !Task.isCancelled else { return }
+        pendingHistory.follow(request.writes)
+        guard !request.writes.isSending else { return }
+        guard request.online else {
+            historyState = .failed
+            return
+        }
         if history.isEmpty { historyState = .loading }
         do {
-            let events = try await activityStore.history(forExpense: expense.id, userId: myUserId)
+            let events = try await activityStore.history(forExpense: request.expense.id, userId: userId)
             guard !Task.isCancelled else { return }
+            pendingHistory = request.writes
             history = events
             historyState = .loaded
         } catch {
             // A newer load replaces a cancelled one.
             guard !Task.isCancelled else { return }
             historyState = .failed
+        }
+    }
+}
+
+private extension ExpenseHistoryWrites.Preview {
+    var title: LocalizedStringKey {
+        switch kind {
+        case .shared: "Expense split"
+        case .accepted: "Accepted"
+        case .rejected: "Declined"
+        case .refunded: "You marked this as a refund"
+        case .refundUndone: "You undid the refund"
+        case .edited: "You edited a shared expense"
         }
     }
 }
