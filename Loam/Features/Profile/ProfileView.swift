@@ -111,6 +111,20 @@ struct ProfileView: View {
                 // A little more room than between the rows below, so the header stands on its own.
                 .listSectionSpacing(28)
 
+                #if DEBUG
+                // First, so it is at hand while checking a build. It can clear every expense, and the demo allows no deleting.
+                if !authSession.isTryingDemo {
+                    Section {
+                        NavigationLink {
+                            ProfileDeveloperView()
+                        } label: {
+                            ListRow("Developer", symbol: "hammer")
+                        }
+                    }
+                    .listRowCard()
+                }
+                #endif
+
                 ProUpgradeSection()
 
                 if authSession.deletionPending {
@@ -162,20 +176,6 @@ struct ProfileView: View {
                 .listRowCard()
 
                 if authSession.isTryingDemo { LeaveDemoSection() } else { SignOutSection() }
-
-                #if DEBUG
-                // It can clear every expense, and the demo allows no deleting.
-                if !authSession.isTryingDemo {
-                    Section {
-                        NavigationLink {
-                            ProfileDeveloperView()
-                        } label: {
-                            ListRow("Developer", symbol: "hammer")
-                        }
-                    }
-                    .listRowCard()
-                }
-                #endif
 
                 // Dev and RC builds only: which branch and commit this is, so it's clear what is installed.
                 if let stamp = BuildStamp.current {
