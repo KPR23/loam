@@ -1,12 +1,20 @@
 import SwiftUI
 
 extension ExpenseDetailSheet {
+    private var largeHeader: Bool {
+        #if DEBUG
+        variant == .largeHeader
+        #else
+        false
+        #endif
+    }
+
     var header: some View {
         VStack(spacing: 0) {
-            CategoryIconTile(systemImage: viewerCategory.systemImage, color: viewerCategory.color, size: 64)
+            CategoryIconTile(systemImage: viewerCategory.systemImage, color: viewerCategory.color, size: largeHeader ? 104 : 64)
 
             Text(MoneyFormatter.string(from: expense.isShared ? myShare : expense.money))
-                .font(.system(.largeTitle, design: .rounded).bold())
+                .font(largeHeader ? .system(size: 52, weight: .bold, design: .rounded) : .system(.largeTitle, design: .rounded).bold())
                 .monospacedDigit()
                 .strikethrough(expense.isRefunded)
                 .foregroundStyle(expense.isRefunded ? HomeTheme.tertiary : HomeTheme.text)
@@ -30,6 +38,7 @@ extension ExpenseDetailSheet {
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 16)
+        .padding(.vertical, largeHeader ? 32 : 0)
     }
 
     /// Someone who accepted another person's expense files it where they like, so for them the category is a button.
@@ -191,6 +200,118 @@ extension ExpenseDetailSheet {
                         .font(.footnote)
                 }
             }
+        }
+    }
+}
+
+extension ExpenseDetailSheet {
+    var canOfferRepeat: Bool {
+        canEdit && isOwner && !expense.isRecurring && !expense.isShared
+    }
+
+    private var canRepeat: Bool {
+        canOfferRepeat && (subscriptions.isPro || (recurringCount ?? FreePlan.recurringExpenses) < FreePlan.recurringExpenses)
+    }
+
+    @ViewBuilder
+    var suggestions: some View {
+        let split = canSplit && !expense.isShared
+        let note = canEdit && ExpenseName.trimmed(expense.note) == nil
+        if split || note || canRepeat {
+            Section {
+                FieldTilePair {
+                    if split, let onSplit {
+                        suggestion("Split", symbol: expense.sharedSplitSystemImage(for: myUserId), action: onSplit)
+                    }
+                    if note {
+                        suggestion("Add note", symbol: "note.text") { addingNote = true }
+                    }
+                    if canRepeat {
+                        suggestion("Repeat", symbol: "repeat") { repeatingExpense = true }
+                    }
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            .listSectionSpacing(FieldTileMetrics.groupSpacing)
+        }
+    }
+
+    private func suggestion(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).foregroundStyle(HomeTheme.accent)
+                Text(title)
+                    .font(.system(.footnote, design: .rounded).weight(.medium))
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .fieldTileSurface()
+        }
+        .buttonStyle(LoamPressStyle())
+    }
+
+    @ViewBuilder
+    var spendingContext: some View {
+        if let myUserId, pendingActions == nil, expenseStore.currentUserId == myUserId,
+           expenseStore.hasLoadedPeriod, expenseStore.period == DatePeriod(from: expense.spentAt) {
+            let summary = expenseStore.summary
+            if summary.unconvertedCount == 0,
+               let slice = summary.categoryBreakdown.first(where: { $0.category == viewerCategory }) {
+                let total = Money(amountMinor: slice.amountMinor, currencyCode: summary.totalMine.currencyCode)
+                Section {
+                    LabeledContent {
+                        Text(MoneyFormatter.string(from: total)).fontWeight(.semibold).monospacedDigit()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(viewerCategory.displayName)
+                            Text(expenseStore.period == .currentMonth ? String(localized: "This month") : expenseStore.period.headerTitle())
+                                .font(.footnote)
+                                .foregroundStyle(HomeTheme.secondary)
+                        }
+                    }
+                }
+                .listCardRow()
+            }
+            let similar = recentExpenses(for: myUserId)
+            if !similar.isEmpty {
+                Section {
+                    ForEach(similar) { other in
+                        similarRow(other, userId: myUserId)
+                    }
+                } header: {
+                    markSectionHeader("Similar expenses")
+                }
+                .listRowCard()
+            }
+        }
+    }
+
+    private func recentExpenses(for userId: UUID) -> [ExpenseRecord] {
+        let merchant = ExpenseName.trimmed(expense.merchant)?.lowercased()
+        let category = viewerCategory
+        let currentID = expense.id
+        return Array(expenseStore.expenses.filter { other in
+            guard other.id != currentID, other.acceptedShareMinor(for: userId) > 0 else { return false }
+            return other.spendCategory(for: userId) == category
+                || (merchant != nil && ExpenseName.trimmed(other.merchant)?.lowercased() == merchant)
+        }.sorted { $0.spentAt > $1.spentAt }.prefix(3))
+    }
+
+    private func similarRow(_ other: ExpenseRecord, userId: UUID) -> some View {
+        let category = other.spendCategory(for: userId)
+        return ListRowLayout {
+            ListMark(.icon(category.systemImage, color: category.color))
+        } content: {
+            Text(other.displayTitle).font(.system(.body, design: .rounded))
+            Text(DaySectionTitle.string(for: other.spentAt, showsYearOutsideCurrent: true))
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+        } trailing: {
+            Text(MoneyFormatter.string(from: other.share(for: userId)))
+                .font(.system(.body, design: .rounded).weight(.semibold))
+                .monospacedDigit()
         }
     }
 }

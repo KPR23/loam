@@ -1,7 +1,15 @@
 #if DEBUG
 import SwiftUI
 
+enum ExpenseDetailsVariant: String {
+    case basic, tiles, context, combined, largeHeader
+
+    static let key = "expenseDetailsVariant"
+    static let initial = Self.basic
+}
+
 struct ProfileDeveloperView: View {
+    @AppStorage(ExpenseDetailsVariant.key) private var detailsVariant = ExpenseDetailsVariant.initial
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @State private var showClearAllExpensesConfirm = false
@@ -75,6 +83,13 @@ struct ProfileDeveloperView: View {
                 }
 
                 Section("Developer") {
+                    Picker("Expense details", selection: $detailsVariant) {
+                        Text("Basic").tag(ExpenseDetailsVariant.basic)
+                        Text("Action tiles").tag(ExpenseDetailsVariant.tiles)
+                        Text("Spending context").tag(ExpenseDetailsVariant.context)
+                        Text("Tiles and context").tag(ExpenseDetailsVariant.combined)
+                        Text("Large header").tag(ExpenseDetailsVariant.largeHeader)
+                    }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
                     Button("Clear expenses I created", role: .destructive) {
                         showClearAllExpensesConfirm = true

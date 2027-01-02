@@ -1,6 +1,96 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Large header": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duży nagłówek"
+          }
+        }
+      }
+    },
+    "Similar expenses": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podobne wydatki"
+          }
+        }
+      }
+    },
+    "Tiles and context": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kafelki i kontekst"
+          }
+        }
+      }
+    },
+    "Spending context": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontekst wydatku"
+          }
+        }
+      }
+    },
+    "New expense": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowy wydatek"
+          }
+        }
+      }
+    },
+    "Add note": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj notatkę"
+          }
+        }
+      }
+    },
+    "Action tiles": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kafelki akcji"
+          }
+        }
+      }
+    },
+    "Basic": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podstawowy"
+          }
+        }
+      }
+    },
+    "Expense details": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szczegóły wydatku"
+          }
+        }
+      }
+    },
     "A code connects you with a real person, so it takes an account.": {
       "localizations": {
         "pl": {

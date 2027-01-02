@@ -27,6 +27,19 @@ struct ExpenseDetailSheet: View {
     @AppStorage(AppPreferences.defaultCurrencyKey) var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @Environment(\.dismiss) private var dismiss
 
+    #if DEBUG
+    @AppStorage(ExpenseDetailsVariant.key) var variant = ExpenseDetailsVariant.initial
+    var showsTiles: Bool { variant == .tiles || variant == .combined }
+    var showsContext: Bool { variant == .context || variant == .combined }
+    #else
+    var showsTiles: Bool { false }
+    var showsContext: Bool { false }
+    #endif
+
+    @State var addingNote = false
+    @State var repeatingExpense = false
+    @State var recurringCount: Int?
+    @ObservedObject var subscriptions = SubscriptionStore.shared
     @State private var recurringRule: RecurringRuleRecord?
     @State var history: [ActivityEvent] = []
     @State var isReverting = false
@@ -239,6 +252,8 @@ struct ExpenseDetailSheet: View {
                     historySection
                 }
 
+                if showsTiles { suggestions }
+                if showsContext { spendingContext }
             }
             .contentMargins(.top, 4, for: .scrollContent)
             .scrollContentBackground(.hidden)
@@ -292,6 +307,16 @@ struct ExpenseDetailSheet: View {
         }
         .sheet(item: $changesEvent) { event in
             ExpenseChangesSheet(event: event, viewerId: myUserId)
+        }
+        .sheet(isPresented: $addingNote) {
+            AddExpenseView(existingExpense: expense, focusNote: true)
+        }
+        .sheet(isPresented: $repeatingExpense) {
+            AddExpenseView(repeating: expense)
+        }
+        .task(id: repeatingExpense) {
+            guard showsTiles, !repeatingExpense, canOfferRepeat, !subscriptions.isPro, let myUserId else { return }
+            recurringCount = await expenseStore.activeRecurringCount(userId: myUserId)
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
