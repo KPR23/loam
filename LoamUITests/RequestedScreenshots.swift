@@ -128,8 +128,6 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.openSplitEditor()
             try test.capture("expense-people")
             test.selectPhilip()
-            try test.capture("expense-people-open")
-            test.closePeopleDropdown()
             try test.capture("expense-people-picked")
 
             test.app.segmentedControls.buttons["Amounts"].firstMatch.tap()
@@ -157,7 +155,6 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.settle(1)
             test.openSplitEditor()
             test.selectPhilip()
-            test.closePeopleDropdown()
             let paidBy = test.app.buttons["Paid by"].firstMatch
             XCTAssertTrue(paidBy.waitForExistence(timeout: 5), "Paid by is missing from the form")
             try test.capture("paid-by")
@@ -669,7 +666,6 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.settle(1)
             test.openSplitEditor()
             test.selectPhilip()
-            test.closePeopleDropdown()
             test.app.segmentedControls.buttons["Items"].firstMatch.tap()
             test.settle(1)
             try test.capture("expense-items-empty")
@@ -1007,18 +1003,10 @@ private extension ScreenshotTestCase {
     }
 
     func selectPhilip() {
-        app.buttons["People"].firstMatch.tap()
         let philip = app.buttons["Philip"].firstMatch
         XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
         philip.tap()
         XCTAssertTrue(app.buttons["Paid by"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Add a friend"].firstMatch.exists, "The first tick closed the dropdown")
-        settle(1)
-    }
-
-    func closePeopleDropdown() {
-        app.buttons["People"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Add a friend"].firstMatch.waitForNonExistence(timeout: 5))
         settle(1)
     }
 

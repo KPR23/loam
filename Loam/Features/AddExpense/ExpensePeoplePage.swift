@@ -22,7 +22,11 @@ struct ExpensePeoplePage: View {
     @EnvironmentObject private var connectionStore: ConnectionStore
     @State private var showsPaywall = false
     @State private var showsAddFriend = false
-    @State private var expandsPeople = false
+    #if DEBUG
+    @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.list
+    #else
+    private let peopleStyle = SplitPeopleStyle.list
+    #endif
     @State private var retainedPartnerIds: Set<UUID> = []
     @State private var editedItem: ItemEditorTarget?
     /// Items that keep an expense with nobody else from being saved have to be in view to be fixed. They stay listed
@@ -41,7 +45,7 @@ struct ExpensePeoplePage: View {
                 participants: participants, draft: $draft, editedItem: $editedItem,
                 onScanned: onScanned, onScanFailure: onScanFailure, scanId: scanId,
                 isScanning: isScanning, scanTask: scanTask, scanNote: scanNote,
-                showsItemsWithoutPeople: showsSoloItems
+                showsItemsWithoutPeople: showsSoloItems, directory: peopleStyle == .list ? directory : nil
             )
         }
         .listSectionSpacing(FieldTileMetrics.spacing)
@@ -54,7 +58,6 @@ struct ExpensePeoplePage: View {
         .proPaywall(isPresented: $showsPaywall, source: "split_expense")
         .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
             draft.partnerIds.insert(friend.userId)
-            expandsPeople = false
         }
         .itemEditor($editedItem, draft: $draft, totalMinor: totalMinor, currencyCode: currencyCode, participants: participants)
         .onChange(of: !requiresPartner && draft.soloItemsNeedFixing(totalMinor: totalMinor), initial: true) { _, needsFixing in
@@ -80,21 +83,26 @@ struct ExpensePeoplePage: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .padding(.bottom, FieldTileMetrics.spacing)
-                if let error = controlsError {
-                    fields.fieldNote(Text(error).foregroundColor(.red))
-                } else {
-                    fields
+                if draft.isSplit {
+                    PaidByRow(draft: $draft, myUserId: userId, creatorId: creatorId, partners: partners)
                 }
-                if expandsPeople {
-                    SplitPeopleDropdown(
-                        myUserId: userId, availablePartners: partners,
-                        recentPartners: SplitPartnerOption.recent(available: partners, myUserId: userId, seedingFrom: expenseStore.expenses),
-                        keptPartnerIds: keptPartnerIds.union(retainedPartnerIds), allowsAddingFriends: allowsAddingFriends,
-                        selectedPartnerUserIds: $draft.partnerIds, showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend
-                    )
+                if let error = controlsError {
+                    Text(error).font(.footnote).foregroundStyle(.red)
                 }
             }
         }
+    }
+
+    private var directory: SplitDirectory {
+        SplitDirectory(
+            choices: SplitPeopleChoices(
+                myUserId: userId, available: partners,
+                recent: SplitPartnerOption.recent(available: partners, myUserId: userId, seedingFrom: expenseStore.expenses),
+                retained: keptPartnerIds.union(retainedPartnerIds).union(draft.partnerIds)
+            ),
+            allowsAddingFriends: allowsAddingFriends, selected: $draft.partnerIds,
+            showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend
+        )
     }
 
     /// The share fields and item list already explain their own errors.
@@ -105,54 +113,6 @@ struct ExpensePeoplePage: View {
         return validationError
     }
 
-    private var fields: some View {
-        let names = peopleValue
-        return FieldTilePair {
-            Button {
-                LoamFeedback.selection()
-                Keyboard.dismiss()
-                LoamMotion.animate { expandsPeople.toggle() }
-            } label: {
-                HStack(spacing: 8) {
-                    FieldTileLabel(title: "People") {
-                        if !draft.isSplit {
-                            Text("Choose")
-                        } else if participants.count == 2 {
-                            Text(names)
-                        } else {
-                            ViewThatFits(in: .horizontal) {
-                                Text(names)
-                                Text("\(participants.count) people")
-                            }
-                        }
-                    }
-                    Image(systemName: expandsPeople ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(HomeTheme.secondary)
-                }
-                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
-                .fieldTileSurface(isFocused: expandsPeople)
-            }
-            .buttonStyle(LoamPressStyle())
-            .accessibilityLabel("People")
-            .accessibilityValue(names)
-            .accessibilityHint(expandsPeople ? "Hide people" : "Choose people")
-
-            if draft.isSplit {
-                PaidByRow(draft: $draft, myUserId: userId, creatorId: creatorId, partners: partners)
-            }
-        }
-    }
-
-    private var peopleValue: String {
-        guard draft.isSplit else { return String(localized: "Not split") }
-        let people = participants
-        guard people.count <= 4 else { return String(localized: "\(people.count) people") }
-        let others = people.filter { $0.userId != userId }
-        if others.count == 1, let other = others.first { return other.name }
-        let names = ItemParticipant.shortNames(of: others)
-        return others.compactMap { names[$0.userId] }.formatted(.list(type: .and))
-    }
 }
 
 /// A scan can change the total, merchant and date as well as the split. Stage the whole form

@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct ProfileDeveloperView: View {
+    @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.list
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
     @State private var showClearAllExpensesConfirm = false
@@ -75,6 +76,9 @@ struct ProfileDeveloperView: View {
                 }
 
                 Section("Developer") {
+                    Picker("Split people picker", selection: $peopleStyle) {
+                        Text("List with shares").tag(SplitPeopleStyle.list)
+                    }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)
                     Button("Clear expenses I created", role: .destructive) {
                         showClearAllExpensesConfirm = true

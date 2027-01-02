@@ -58,6 +58,7 @@ struct ExpenseItemsSection: View {
 
     /// Lists the items of an expense that is only mine, so ones it already has can be seen and fixed.
     var showsItemsWithoutPeople = false
+    var directory: SplitDirectory?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -97,11 +98,16 @@ struct ExpenseItemsSection: View {
             switch draft.mode {
             case .equal: equalSection
             case .percentages, .amounts: shareFields
-            case .items: itemsSection
+            case .items:
+                itemsSection
             }
-            if draft.mode == .items, !draft.items.isEmpty, totalMinor > 0, !overTotal { perPersonSection }
-        } else if showsItemsWithoutPeople {
-            itemsSection
+            if draft.mode == .items {
+                if !draft.items.isEmpty, totalMinor > 0, !overTotal { perPersonSection }
+                if let directory { Section { directory.includingSelected } }
+            }
+        } else {
+            if directory != nil { equalSection }
+            if showsItemsWithoutPeople { itemsSection }
         }
     }
 
@@ -129,12 +135,23 @@ struct ExpenseItemsSection: View {
                 let isSharing = sharing.contains(person.userId)
                 Button {
                     LoamFeedback.selection()
-                    LoamMotion.animate { draft.toggleEqual(userId: person.userId, participants: participantIds) }
+                    LoamMotion.animate {
+                        if canRemove(person), isSharing, draft.payer(myUserId: myUserId) != person.id {
+                            draft.partnerIds.remove(person.id)
+                        } else {
+                            draft.toggleEqual(userId: person.id, participants: participantIds)
+                        }
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         SelectableAvatar(userId: person.userId, name: person.name, isSelected: isSharing, isDimmed: !isSharing)
-                        Text(person.name)
-                            .foregroundStyle(isSharing ? .primary : .secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(person.name)
+                                .foregroundStyle(isSharing ? .primary : .secondary)
+                            if directory?.isPlaceholder(person.id) == true {
+                                Text("No account").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
                         Text(format(amounts[person.userId] ?? 0))
                             .monospacedDigit()
@@ -145,14 +162,25 @@ struct ExpenseItemsSection: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(!canAssign)
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(isSharing ? .isSelected : [])
                 .dividerStartsAfterLeading()
                 .formCardRow(fillsHeight: true, hasMark: true)
+                .swipeActions {
+                    if canRemove(person) {
+                        Button("Remove", role: .destructive) { draft.partnerIds.remove(person.id) }
+                    }
+                }
             }
+            directory
         } footer: {
-            Text("Tap someone to leave them out.")
+            if directory == nil { Text("Tap someone to leave them out.") }
         }
+    }
+
+    private func canRemove(_ person: ItemParticipant) -> Bool {
+        directory != nil && person.id != myUserId && person.id != creatorId
     }
 
     // MARK: - Amounts and percentages
@@ -168,7 +196,9 @@ struct ExpenseItemsSection: View {
                         SplitShareField(
                             person: person, currencyCode: currencyCode,
                             isPercentage: isPercentage, equivalent: equivalents[person.userId],
-                            value: shareBinding(for: person.userId, isPercentage: isPercentage)
+                            value: shareBinding(for: person.userId, isPercentage: isPercentage),
+                            remove: canRemove(person) ? { _ = draft.partnerIds.remove(person.id) } : nil,
+                            isPlaceholder: directory?.isPlaceholder(person.id) == true
                         )
                     }
                 }
@@ -176,6 +206,7 @@ struct ExpenseItemsSection: View {
                 .selectsAllOnFocus()
                 .fieldNote(shareNote)
             }
+            directory
         }
     }
 

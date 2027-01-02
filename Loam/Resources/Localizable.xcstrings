@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add person": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj osobę"
+          }
+        }
+      }
+    },
+    "List with shares": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista z udziałami"
+          }
+        }
+      }
+    },
+    "Split people picker": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wybór osób do podziału"
+          }
+        }
+      }
+    },
     "A code connects you with a real person, so it takes an account.": {
       "localizations": {
         "pl": {

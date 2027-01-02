@@ -25,91 +25,56 @@ struct SplitPeopleChoices {
     }
 }
 
-/// A short list fits under the field. Longer lists scroll below a stationary search field.
-/// The host owns the paywall and add-friend sheets so a row reload can't tear them down.
-struct SplitPeopleDropdown: View {
-    let myUserId: UUID
-    let availablePartners: [SplitPartnerOption]
-    /// Recent split partners for quick-select (must already exclude the current user).
-    var recentPartners: [SplitPartnerOption] = []
-    /// Participants the expense already has, so someone deselected can be added back on a later visit
-    /// even when they aren't in `availablePartners`.
-    var keptPartnerIds: Set<UUID> = []
-    /// Off on someone else's expense, whose owner can't accept a friend only the viewer has.
-    var allowsAddingFriends = true
-    @Binding var selectedPartnerUserIds: Set<UUID>
+enum SplitPeopleStyle: String {
+    static let key = "splitPeopleStyle"
+    case list
+}
+
+/// Selected people already have a row with their share. Keep the rest in the same Form.
+struct SplitDirectory: View {
+    let choices: SplitPeopleChoices
+    let allowsAddingFriends: Bool
+    @Binding var selected: Set<UUID>
     @Binding var showsPaywall: Bool
     @Binding var showsAddFriend: Bool
+    private(set) var showsSelected = false
+
+    func isPlaceholder(_ id: UUID) -> Bool {
+        choices.partners.first { $0.id == id }?.isPlaceholder == true
+    }
+
+    var includingSelected: Self {
+        var copy = self
+        copy.showsSelected = true
+        return copy
+    }
 
     @EnvironmentObject private var subscriptions: SubscriptionStore
     @State private var partnerSearchText = ""
     @FocusState private var isSearchFocused: Bool
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 48
 
     var body: some View {
-        let choices = SplitPeopleChoices(
-            myUserId: myUserId, available: availablePartners, recent: recentPartners,
-            retained: keptPartnerIds.union(selectedPartnerUserIds)
-        )
-        let shown = choices.matching(partnerSearchText)
-        let showsSearch = choices.showsSearch || !partnerSearchText.isEmpty
-        VStack(spacing: FieldTileMetrics.spacing) {
-            if showsSearch {
-                HStack(spacing: FieldTileMetrics.spacing) {
-                    searchField
-                    if allowsAddingFriends {
-                        addButton.labelStyle(.iconOnly)
-                            .frame(width: FieldTileMetrics.searchHeight, height: FieldTileMetrics.searchHeight)
-                            .background(HomeTheme.surface, in: Circle())
-                    }
-                }
-            }
-
-            VStack(spacing: 0) {
-                if choices.partners.isEmpty {
-                    if allowsAddingFriends {
-                        Text("Add a friend to split this expense with.")
-                            .foregroundStyle(HomeTheme.secondary)
-                            .padding(.top, FieldTileMetrics.verticalPadding)
-                    }
-                } else if shown.isEmpty {
-                    Text("No people match “\(partnerSearchText.trimmingCharacters(in: .whitespacesAndNewlines))”.")
-                        .foregroundStyle(HomeTheme.secondary)
-                        .padding(.vertical, FieldTileMetrics.verticalPadding)
-                } else if shown.count > SplitPeopleChoices.inlineLimit {
-                    ScrollView {
-                        LazyVStack(spacing: 0) { partnerRows(shown) }
-                    }
-                    .frame(height: min(320, max(48, rowHeight) * 4.5))
-                    .scrollDismissesKeyboard(.interactively)
-                    .id(partnerSearchText)
-                } else {
-                    partnerRows(shown)
-                }
-                if !showsSearch, allowsAddingFriends {
-                    if !shown.isEmpty { Divider() }
-                    addButton.labelStyle(.iconAndText)
-                }
-            }
-            .padding(.horizontal, HomeTheme.rowPadding)
-            .frame(maxWidth: .infinity)
-            .background(HomeTheme.surface, in: HomeTheme.cardShape)
-            .clipShape(HomeTheme.cardShape)
-
-            if !allowsAddingFriends {
-                Text("You can suggest friends you share with the expense owner.")
-                    .font(.footnote)
-                    .foregroundStyle(HomeTheme.secondary)
-            }
+        let matches = choices.matching(partnerSearchText).filter { showsSelected || !selected.contains($0.id) }
+        if choices.showsSearch || !partnerSearchText.isEmpty {
+            searchField.formCardRow(fillsHeight: true)
         }
-    }
-
-    private func partnerRows(_ partners: [SplitPartnerOption]) -> some View {
-        ForEach(partners) { partner in
-            if partner.id != partners.first?.id {
-                Divider().padding(.leading, ListMark.size + ListMark.spacing)
-            }
+        if matches.isEmpty && !partnerSearchText.isEmpty {
+            Text("No people match “\(partnerSearchText.trimmingCharacters(in: .whitespacesAndNewlines))”.")
+                .foregroundStyle(HomeTheme.secondary)
+                .formCardRow()
+        }
+        ForEach(matches) { partner in
             partnerRow(partner)
+                .dividerStartsAfterLeading()
+                .formCardRow(fillsHeight: true, hasMark: true)
+        }
+        if allowsAddingFriends {
+            addButton.labelStyle(.iconAndText).formCardRow(fillsHeight: true)
+        } else {
+            Text("You can suggest friends you share with the expense owner.")
+                .font(.footnote)
+                .foregroundStyle(HomeTheme.secondary)
+                .formCardRow()
         }
     }
 
@@ -119,7 +84,7 @@ struct SplitPeopleDropdown: View {
             Keyboard.dismiss()
             showsAddFriend = true
         } label: {
-            Label("Add a friend", systemImage: "person.badge.plus")
+            Label("Add person", systemImage: "person.badge.plus")
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .contentShape(Rectangle())
         }
@@ -159,12 +124,12 @@ struct SplitPeopleDropdown: View {
     }
 
     private func partnerRow(_ partner: SplitPartnerOption) -> some View {
-        let isSelected = selectedPartnerUserIds.contains(partner.userId)
+        let isSelected = selected.contains(partner.userId)
         return Button {
             togglePartner(partner)
         } label: {
             HStack(spacing: 12) {
-                ListMark(.person(partner.userId, name: partner.displayName))
+                SelectableAvatar(userId: partner.id, name: partner.displayName, isSelected: isSelected, isDimmed: !isSelected)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(partner.displayName).foregroundStyle(.primary)
@@ -175,10 +140,10 @@ struct SplitPeopleDropdown: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                SelectionCircle(isSelected: isSelected)
+                if needsPro(partner) { Image(systemName: "lock.fill").foregroundStyle(HomeTheme.secondary) }
             }
             .padding(.vertical, 6)
-            .frame(minHeight: max(48, rowHeight))
+            .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(LoamPressStyle())
@@ -192,17 +157,19 @@ struct SplitPeopleDropdown: View {
     /// they're already part of) but can't be added to one.
     private func needsPro(_ partner: SplitPartnerOption) -> Bool {
         partner.isPlaceholder && partner.isFreePlaceholder != true && !subscriptions.isPro
-            && !selectedPartnerUserIds.contains(partner.userId)
+            && !selected.contains(partner.userId)
     }
 
     private func togglePartner(_ partner: SplitPartnerOption) {
+        Keyboard.dismiss()
         let userId = partner.userId
-        if selectedPartnerUserIds.contains(userId) {
-            LoamMotion.animate { _ = selectedPartnerUserIds.remove(userId) }
+        if selected.contains(userId) {
+            LoamMotion.animate { _ = selected.remove(userId) }
         } else if needsPro(partner) {
             showsPaywall = true
         } else {
-            LoamMotion.animate { _ = selectedPartnerUserIds.insert(userId) }
+            partnerSearchText = ""
+            LoamMotion.animate { _ = selected.insert(userId) }
         }
     }
 }

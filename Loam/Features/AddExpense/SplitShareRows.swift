@@ -8,6 +8,8 @@ struct SplitShareField: View {
     let isPercentage: Bool
     let equivalent: String?
     @Binding var value: Int?
+    var remove: (() -> Void)?
+    var isPlaceholder = false
 
     @State private var isFocused = false
     @State private var editingText: String?
@@ -21,13 +23,25 @@ struct SplitShareField: View {
             : AnyLayout(HStackLayout(spacing: 8))
         layout {
             HStack(spacing: ListMark.spacing) {
-                ListMark(.person(person.userId, name: person.name))
-                    .accessibilityHidden(true)
+                if let remove {
+                    Button(action: remove) {
+                        SelectableAvatar(userId: person.id, name: person.name, isSelected: true)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Remove")
+                    .accessibilityValue(person.name)
+                } else {
+                    ListMark(.person(person.userId, name: person.name))
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name)
                         .foregroundStyle(isFocused ? HomeTheme.accent : HomeTheme.text)
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         .accessibilityHidden(true)
+                    if isPlaceholder { Text("No account").font(.caption).foregroundStyle(.secondary) }
                     if let equivalent {
                         Text(equivalent)
                             .font(.footnote)
@@ -39,6 +53,8 @@ struct SplitShareField: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { isFocused = true }
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 number
@@ -53,7 +69,6 @@ struct SplitShareField: View {
         .padding(.trailing, FieldTileMetrics.horizontalPadding)
         .padding(.vertical, FieldTileMetrics.verticalPadding)
         .fieldTileSurface(isFocused: isFocused)
-        .onTapGesture { isFocused = true }
         .onChange(of: isFocused) { _, focused in
             if focused { LoamFeedback.selection() } else { editingText = nil }
         }
