@@ -220,6 +220,35 @@ final class UpdatingToastTests: XCTestCase {
         XCTAssertEqual(center.currentDuration, 4)
     }
 
+    func testUndoRunsOnceBeforeItsAnimationEndsAndCannotCommit() {
+        var calls = 0
+        let toast = Toast.undoable("Deleted", undo: { calls += 1 }, commit: { XCTFail("Already undone") })
+        center.show(toast)
+
+        center.performAction(of: toast.id)
+        XCTAssertEqual(calls, 1)
+        XCTAssertNil(center.current)
+        XCTAssertEqual(center.activated?.id, toast.id)
+        XCTAssertEqual(center.visible?.id, toast.id)
+
+        center.performAction(of: toast.id)
+        center.expireCurrent()
+        XCTAssertEqual(calls, 1)
+        XCTAssertNil(center.visible)
+    }
+
+    func testNewToastFromActionInterruptsTheAnimation() {
+        let next = Toast.success("Saved")
+        let retry = Toast.error("Failed", action: Toast.Action(title: "Retry") { [center] in center.show(next) })
+        center.show(retry)
+
+        center.performAction(of: retry.id)
+
+        XCTAssertNil(center.activated)
+        XCTAssertEqual(center.current?.id, next.id)
+        XCTAssertEqual(center.visible?.id, next.id)
+    }
+
     func testItCanBeSwipedAway() throws {
         center.setUpdating(true)
 
@@ -267,23 +296,32 @@ final class ToastPlacementTests: XCTestCase {
     }
 
     func testItTakesThePlaceOfTheAskLoamBar() {
-        // 22 points of content centered in a 48-point bar that starts at 700, so a 56-point toast reaches 4 points past it.
+        // 22 points of content centered in the native 48-point glass.
         let bar = CGRect(x: 21, y: 713, width: 351, height: 22)
-        XCTAssertEqual(area.maxY - padding(bar: bar), 752)
+        let bottom = area.maxY - padding(bar: bar)
+        XCTAssertEqual(bottom, 748)
+        let accessory = ToastPlacement.accessoryFrame(in: area, around: .init(bar: bar))
+        XCTAssertTrue(ToastPlacement.coversAskBar(accessory: accessory, toastBottom: bottom))
+        XCTAssertFalse(ToastPlacement.coversAskBar(accessory: accessory, toastBottom: bottom - 56))
+        XCTAssertFalse(ToastPlacement.coversAskBar(accessory: nil, toastBottom: bottom))
     }
 
-    func testItSitsAboveABarTooWideToCover() {
+    func testItMatchesTheAccessoryBesideAnIPadSidebar() {
         let area = CGRect(x: 0, y: 24, width: 1024, height: 1000)
-        let bar = CGRect(x: 100, y: 913, width: 824, height: 22)
-        XCTAssertEqual(area.maxY - padding(in: area, bar: bar), 892)
+        let bar = CGRect(x: 300, y: 913, width: 700, height: 22)
+        let glass = ToastPlacement.accessoryFrame(in: area, around: .init(bar: bar))
+        XCTAssertEqual(glass, CGRect(x: 300, y: 900, width: 700, height: 48))
+        XCTAssertEqual(area.maxY - padding(in: area, bar: bar), 948)
     }
 
-    func testItFollowsTheAskLoamBarIntoTheMinimizedTabBar() {
-        // The frame is still the one from before the bar slid in.
-        let reading = ToastSurroundings.Reading(
-            bar: CGRect(x: 21, y: 713, width: 351, height: 22), isBarInTabBar: true, windowBottom: 852, bottomSafeArea: 34
+    func testToastKeepsItsExpandedAccessoryPositionAfterTheBarMinimizes() {
+        let expanded = ToastSurroundings.Reading(bar: CGRect(x: 21, y: 713, width: 351, height: 22))
+        let minimized = ToastSurroundings.Reading(isBarInTabBar: true)
+        let frame = ToastPlacement.accessoryFrame(in: area, around: expanded)
+        XCTAssertEqual(
+            ToastPlacement.bottomPadding(in: area, around: minimized, expandedAccessory: frame),
+            ToastPlacement.bottomPadding(in: area, around: expanded)
         )
-        XCTAssertEqual(ToastPlacement.bottomPadding(in: area, around: reading), 50)
     }
 
     func testABarBehindTheKeyboardDoesNotRaiseIt() {

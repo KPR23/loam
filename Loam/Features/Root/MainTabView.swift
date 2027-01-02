@@ -313,7 +313,6 @@ struct MainTabView: View {
                     .tabViewSidebarBottomBar { sidebarAddButton }
                     .tabBarMinimizeBehavior(.onScrollDown)
                     #if ASK_LOAM
-                    // Sits above the tab bar and slides into it while the bar is minimized.
                     .askLoamBar(isShown: showsAskBar) { showAsk = true }
                     #endif
             } else {
@@ -328,7 +327,6 @@ struct MainTabView: View {
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
                 #if ASK_LOAM
-                // Sits above the tab bar and slides into it while the bar is minimized.
                 .askLoamBar(isShown: showsAskBar) { showAsk = true }
                 #endif
             }

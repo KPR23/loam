@@ -2,47 +2,41 @@ import SwiftUI
 
 struct ToastCard: View {
     let toast: Toast
+    let isActivated: Bool
     let shownAt: Date
     let duration: TimeInterval
+    let availableHeight: CGFloat
     let onAction: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var scaledIconSize: CGFloat = 36
-
-    /// The gap around the icon: the same on its left, top and bottom.
-    private let inset: CGFloat = 10
-
-    private var isDark: Bool { colorScheme == .dark }
-
-    private var iconSize: CGFloat { min(scaledIconSize, 56) }
-
-    /// Concentric with the round icon: a capsule while the text fits beside it, and the same corners when it's taller.
-    private var card: RoundedRectangle { RoundedRectangle(cornerRadius: iconSize / 2 + inset, style: .continuous) }
+    @ScaledMetric(relativeTo: .subheadline) private var scaledIconSize: CGFloat = 21
+    @ScaledMetric(relativeTo: .subheadline) private var lineHeight: CGFloat = 19
 
     var body: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                // Large text: the message gets the full width and the action sits under it.
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .top, spacing: 10) {
                         icon
                         message
                     }
                     actionButton
                 }
             } else {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     icon
                     message
                     actionButton
                 }
             }
         }
-        .padding(.leading, inset)
-        // With an action, its button mirrors the icon: the same gap to the right edge as the icon's to the left.
-        .padding(.trailing, toast.action == nil ? 20 : inset)
-        .padding(.vertical, inset)
-        .modifier(ToastSurface(shape: card, isDark: isDark))
+        .padding(.leading, 16)
+        .padding(.trailing, toast.action == nil ? 16 : 10)
+        .padding(.vertical, toast.action == nil ? 8 : 2)
+        .frame(minHeight: ToastPlacement.usualToastHeight)
+        .foregroundStyle(HomeTheme.text)
+        .modifier(ToastActionFeedback(isActivated: isActivated, symbol: toast.action?.feedbackSymbol, tint: HomeTheme.accent))
+        .background { surface }
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(toast.message)
         .accessibilityAddTraits(.isStaticText)
@@ -51,29 +45,34 @@ struct ToastCard: View {
                 Button(action.title, action: onAction)
             }
         }
+        .accessibilityHidden(isActivated)
     }
 
     private var icon: some View {
         Group {
             if toast.style == .progress {
-                ProgressView()
-                    .tint(toast.style.tint)
+                ProgressView().tint(toast.style.tint)
             } else {
                 Image(systemName: toast.style.symbolName)
-                    .font(.system(size: iconSize * 0.44, weight: .semibold))
+                    .font(.system(size: min(scaledIconSize, 32), weight: .medium))
                     .foregroundStyle(toast.style.tint)
             }
         }
-            .frame(width: iconSize, height: iconSize)
-            .background(toast.style.tint.opacity(isDark ? 0.22 : 0.14), in: Circle())
-            .accessibilityHidden(true)
+        .frame(minWidth: 22)
+        .accessibilityHidden(true)
+    }
+
+    /// Leave space for the action when the keyboard and accessibility text share a short screen.
+    private var messageLines: Int {
+        guard dynamicTypeSize.isAccessibilitySize else { return 3 }
+        let otherContent = toast.action == nil ? 16 : max(44, lineHeight + 14) + 10
+        return min(6, max(1, Int((availableHeight - otherContent) / lineHeight)))
     }
 
     private var message: some View {
         Text(toast.message)
             .font(.subheadline.weight(.medium))
-            .foregroundStyle(HomeTheme.text)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 6 : 3)
+            .lineLimit(messageLines)
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -87,38 +86,68 @@ struct ToastCard: View {
                     if toast.onExpire != nil {
                         ToastCountdown(shownAt: shownAt, duration: duration)
                     }
-                    Text(action.title)
-                        .font(.subheadline.weight(.semibold))
+                    Text(action.title).font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(HomeTheme.accent)
-                .padding(.horizontal, 14)
-                // As tall as the icon, so the two ends of the toast match.
-                .frame(height: iconSize)
-                .background(HomeTheme.accent.opacity(isDark ? 0.22 : 0.12), in: Capsule())
-                // The tap area reaches past the button to 44 points.
-                .contentShape(Rectangle().inset(by: -6))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 7)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(LoamPressStyle())
+            .layoutPriority(1)
+        }
+    }
+
+    @ViewBuilder
+    private var surface: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        // Its own glass all along: borrowing the accessory's swapped the background on every scroll.
+        if #available(iOS 26, *) {
+            Color.clear.glassEffect(.regular, in: shape)
+        } else {
+            shape.fill(.regularMaterial)
+                .shadow(color: .black.opacity(0.07), radius: 4, y: 1)
         }
     }
 }
 
-/// White in light mode and a step lighter than cards in dark mode, with an outline and a shadow: a toast often lies
-/// on cards of its own color, which would otherwise run into it.
-private struct ToastSurface: ViewModifier {
-    let shape: RoundedRectangle
-    let isDark: Bool
-
-    private var fill: Color { isDark ? Color(UIColor(hex: 0x3A3D46)) : .white }
+/// The message recedes and the action's symbol springs into the same glass. The original
+/// contents still determine the size, so neither the surface nor the tab bar has to move.
+private struct ToastActionFeedback: ViewModifier {
+    let isActivated: Bool
+    let symbol: String?
+    let tint: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
-            .background {
-                shape.fill(fill)
-                    .shadow(color: .black.opacity(isDark ? 0.3 : 0.08), radius: 3, y: 1)
-                    .shadow(color: .black.opacity(isDark ? 0.5 : 0.2), radius: 20, y: 8)
+            .opacity(isActivated ? 0 : 1)
+            .scaleEffect(isActivated && !reduceMotion ? 0.88 : 1)
+            .blur(radius: isActivated && !reduceMotion ? 3 : 0)
+            .animation(.easeOut(duration: 0.14), value: isActivated)
+            .overlay {
+                if let symbol {
+                    Circle()
+                        .strokeBorder(tint.opacity(0.35), lineWidth: 2)
+                        .frame(width: 34, height: 34)
+                        .scaleEffect(isActivated ? 1.38 : 0.55)
+                        .opacity(isActivated ? 0 : 1)
+                        .animation(.easeOut(duration: 0.38), value: isActivated)
+                        .opacity(isActivated && !reduceMotion ? 1 : 0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    Image(systemName: symbol)
+                        .font(.system(size: 28, weight: .medium))
+                        .foregroundStyle(tint)
+                        .scaleEffect(isActivated || reduceMotion ? 1 : 0.45)
+                        .rotationEffect(.degrees(isActivated || reduceMotion ? 0 : 32))
+                        .opacity(isActivated ? 1 : 0)
+                        .animation(reduceMotion ? .easeInOut(duration: 0.16) : .spring(duration: 0.32, bounce: 0.28), value: isActivated)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
-            .overlay(shape.strokeBorder(Color.primary.opacity(isDark ? 0.16 : 0.08), lineWidth: 1))
     }
 }
 
@@ -126,14 +155,16 @@ private struct ToastSurface: ViewModifier {
 private struct ToastCountdown: View {
     let shownAt: Date
     let duration: TimeInterval
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+        TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 1.0 / 30)) { context in
             let elapsed = context.date.timeIntervalSince(shownAt)
             let remaining = max(0, 1 - elapsed / max(duration, 0.1))
             ZStack {
                 Circle()
-                    .stroke(HomeTheme.accent.opacity(0.25), lineWidth: 2)
+                    .stroke(lineWidth: 2)
+                    .opacity(0.25)
                 Circle()
                     .trim(from: 0, to: remaining)
                     .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round))
@@ -148,10 +179,10 @@ private struct ToastCountdown: View {
 extension Toast.Style {
     var symbolName: String {
         switch self {
-        case .success: "checkmark"
-        case .error: "exclamationmark"
+        case .success: "checkmark.circle.fill"
+        case .error: "exclamationmark.circle.fill"
         case .warning: "exclamationmark.triangle.fill"
-        case .info: "info"
+        case .info: "info.circle.fill"
         case .progress: "arrow.triangle.2.circlepath"
         }
     }
