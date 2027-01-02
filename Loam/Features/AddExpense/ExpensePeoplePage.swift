@@ -3,6 +3,7 @@ import SwiftUI
 enum SplitLayout: String {
     static let key = "splitLayout"
     case payerFirst
+    case pinned
 }
 
 /// The entire split lives here. The expense form pushes it, while Edit split presents it directly.
@@ -47,7 +48,7 @@ struct ExpensePeoplePage: View {
 
     var body: some View {
         Form {
-            controls
+            if !pinsTotal || draft.isSplit || controlsError != nil { controls }
             ExpenseItemsSection(
                 totalMinor: totalMinor, currencyCode: currencyCode, myUserId: userId, creatorId: creatorId,
                 participants: participants, draft: $draft, editedItem: $editedItem,
@@ -55,6 +56,7 @@ struct ExpensePeoplePage: View {
                 isScanning: isScanning, scanTask: scanTask, scanNote: scanNote,
                 showsItemsWithoutPeople: showsSoloItems, directory: peopleStyle == .list ? directory : nil
             )
+            if pinsTotal { suggestedPeople }
         }
         .navigationDestination(isPresented: $showsPeople) {
             SplitPeopleSelection(choices: directory.choices, allowsAddingFriends: allowsAddingFriends, selected: $draft.partnerIds)
@@ -64,6 +66,9 @@ struct ExpensePeoplePage: View {
         .scrollContentBackground(.hidden)
         .readableContentWidth(AdaptiveLayout.formColumnWidth)
         .background(HomeTheme.background.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if pinsTotal { pinnedTotal }
+        }
         .keepsFieldsClearOfKeyboardButton()
         .scrollDismissesKeyboard(.interactively)
         .proPaywall(isPresented: $showsPaywall, source: "split_expense")
@@ -98,6 +103,8 @@ struct ExpensePeoplePage: View {
                         }
                         peopleField
                         shortcuts
+                    case .pinned:
+                        if draft.isSplit { payer }
                     }
                 } else {
                     amountRow
@@ -109,6 +116,49 @@ struct ExpensePeoplePage: View {
                 }
             }
         }
+    }
+
+    private var pinsTotal: Bool { peopleStyle == .screen && layout == .pinned }
+
+    @ViewBuilder
+    private var suggestedPeople: some View {
+        let options = directory
+        let people = options.choices.frequent(in: expenseStore.expenses).filter { !draft.partnerIds.contains($0.id) }
+        if !people.isEmpty {
+            Section("Suggested people") {
+                options.quickSelection(people, asRows: true)
+            }
+        }
+    }
+
+    private var pinnedTotal: some View {
+        FieldTilePair {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Total").font(.footnote).foregroundStyle(HomeTheme.secondary)
+                SplitTotal(value: totalText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: choosePeople) {
+                HStack(spacing: 8) {
+                    Image(systemName: "person.2")
+                    if draft.isSplit {
+                        Text("\(participants.count) people")
+                    } else {
+                        Text("Choose people")
+                    }
+                    Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                }
+                .font(.body.weight(.medium))
+                .foregroundStyle(HomeTheme.accent)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(LoamPressStyle())
+            .accessibilityIdentifier("split-people")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.bar)
     }
 
     private var payer: some View {

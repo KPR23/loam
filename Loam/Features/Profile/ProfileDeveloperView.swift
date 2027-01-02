@@ -86,6 +86,7 @@ struct ProfileDeveloperView: View {
                     if peopleStyle == .screen {
                         Picker("Split layout", selection: $splitLayout) {
                             Text("Payer and total").tag(SplitLayout.payerFirst)
+                            Text("Pinned total").tag(SplitLayout.pinned)
                         }
                         Picker("Add person button", selection: $addPlacement) {
                             Text("Button below search").tag(AddPersonPlacement.secondary)

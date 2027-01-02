@@ -56,13 +56,15 @@ struct SplitDirectory: View {
     private(set) var showsSelected = false
     private(set) var usesAvatars = false
     private(set) var suggestions: [SplitPartnerOption]?
+    private(set) var suggestsRows = false
     var standalone = false
     var pinnedAdd: (() -> Void)?
     var secondaryAdd: (() -> Void)?
 
-    func quickSelection(_ people: [SplitPartnerOption]) -> Self {
+    func quickSelection(_ people: [SplitPartnerOption], asRows: Bool = false) -> Self {
         var copy = includingSelected
         copy.suggestions = people
+        copy.suggestsRows = asRows
         return copy
     }
 
@@ -89,7 +91,15 @@ struct SplitDirectory: View {
     var body: some View {
         let matches = choices.matching(partnerSearchText).filter { showsSelected || !selected.contains($0.id) }
         if let suggestions {
-            shortcuts(suggestions)
+            if suggestsRows {
+                ForEach(suggestions) { partner in
+                    partnerRow(partner)
+                        .dividerStartsAfterLeading()
+                        .formCardRow(fillsHeight: true, hasMark: true)
+                }
+            } else {
+                shortcuts(suggestions)
+            }
         } else if standalone {
             VStack(spacing: 0) {
                 pinnedControls
@@ -334,7 +344,11 @@ struct SplitDirectory: View {
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if needsPro(partner) { Image(systemName: "lock.fill").foregroundStyle(HomeTheme.secondary) }
+                if needsPro(partner) {
+                    Image(systemName: "lock.fill").foregroundStyle(HomeTheme.secondary)
+                } else if suggestsRows {
+                    Image(systemName: "plus.circle").foregroundStyle(HomeTheme.accent)
+                }
             }
             .padding(.vertical, 6)
             .frame(minHeight: 48)

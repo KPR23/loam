@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Suggested people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proponowane osoby"
+          }
+        }
+      }
+    },
+    "Pinned total": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przypięta kwota"
+          }
+        }
+      }
+    },
     "Button below search": {
       "localizations": {
         "pl": {
