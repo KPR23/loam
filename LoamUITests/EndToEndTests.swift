@@ -64,6 +64,7 @@ final class EndToEndTests: XCTestCase {
         openBalances()
         wait(for: element(containing: "Paid you"), "Philip's page didn't stay open")
         wait(for: element(containing: "awaiting acceptance"), "Philip's page kept the old balance")
+        checkExpenseDetailsFromBalance()
     }
 
     // MARK: - Steps
@@ -113,6 +114,20 @@ final class EndToEndTests: XCTestCase {
 
     private func openBalances() {
         app.mainTab("Balances").tap()
+    }
+
+    /// An unanswered purchase in the person's history still opens the owner's regular detail sheet.
+    private func checkExpenseDetailsFromBalance() {
+        let taxi = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "E2E taxi")).firstMatch
+        wait(for: taxi, "The pending expense isn't actionable in Philip's history")
+        app.tapClearOfAskBar(taxi)
+        let details = app.navigationBars["Details"]
+        wait(for: details.buttons["Expense actions"], "The owner's expense actions are missing")
+        let share = element(containing: "Your share of")
+        wait(for: share, "No share breakdown in the details")
+        XCTAssertTrue(share.label.contains("20"), "Opened another expense instead of the 20 taxi ride")
+        details.buttons["Close"].tap()
+        wait(for: taxi, "Closing details didn't return to Philip's history")
     }
 
     /// The sheet's button has the same label as the one that opened it, which is now behind the sheet.
