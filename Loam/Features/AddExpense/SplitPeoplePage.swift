@@ -43,13 +43,14 @@ struct SplitDirectory: View {
     private(set) var usesAvatars = false
     private(set) var openAllPeople: (() -> Void)?
     var standalone = false
+    var pinnedAdd: (() -> Void)?
+    var secondaryAdd: (() -> Void)?
 
     func quickSelection(openAll: @escaping () -> Void) -> Self {
         var copy = includingSelected
         copy.openAllPeople = openAll
         return copy
     }
-    var pinnedAdd: (() -> Void)?
 
     var avatarStrip: Self {
         var copy = includingSelected
@@ -77,27 +78,7 @@ struct SplitDirectory: View {
             shortcuts(openAllPeople)
         } else if standalone {
             VStack(spacing: 0) {
-                if choices.showsSearch || !partnerSearchText.isEmpty {
-                    searchField.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 4)
-                }
-                if let pinnedAdd {
-                    Button(action: pinnedAdd) {
-                        HStack(spacing: ListMark.spacing) {
-                            Image(systemName: "plus")
-                                .font(.body.weight(.semibold))
-                                .frame(width: ListMark.size, height: ListMark.size)
-                                .background(HomeTheme.accent.opacity(0.12), in: Circle())
-                            Text("Add person")
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .padding(.horizontal, HomeTheme.rowPadding)
-                        .background(HomeTheme.surface, in: HomeTheme.cardShape)
-                    }
-                    .buttonStyle(LoamPressStyle())
-                    .foregroundStyle(HomeTheme.accent)
-                    .padding(.horizontal, 20)
-                    .padding(.top, FieldTileMetrics.spacing)
-                }
+                pinnedControls
                 List { rows(matches) }
                     .contentMargins(.top, 4, for: .scrollContent)
                     .scrollContentBackground(.hidden)
@@ -111,6 +92,35 @@ struct SplitDirectory: View {
         } else {
             rows(matches)
         }
+    }
+
+    private var pinnedControls: some View {
+        VStack(spacing: 8) {
+            if choices.showsSearch || !partnerSearchText.isEmpty { searchField }
+            if let secondaryAdd {
+                Button("Add person", systemImage: "plus", action: secondaryAdd)
+                    .buttonStyle(.loamSecondary)
+            } else if let pinnedAdd {
+                Button(action: pinnedAdd) {
+                    HStack(spacing: ListMark.spacing) {
+                        Image(systemName: "plus")
+                            .font(.body.weight(.semibold))
+                            .frame(width: ListMark.size, height: ListMark.size)
+                            .background(HomeTheme.accent.opacity(0.12), in: Circle())
+                        Text("Add person")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .padding(.horizontal, HomeTheme.rowPadding)
+                    .background(HomeTheme.surface, in: HomeTheme.cardShape)
+                }
+                .buttonStyle(LoamPressStyle())
+                .foregroundStyle(HomeTheme.accent)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        // The list supplies the other half of the gap until it scrolls.
+        .padding(.bottom, 4)
     }
 
     @ViewBuilder
@@ -334,6 +344,7 @@ struct SplitDirectory: View {
 
 enum AddPersonPlacement: String {
     static let key = "splitAddPersonPlacement"
+    case secondary
     case toolbar
     case row
     case bottom
@@ -357,9 +368,9 @@ struct SplitPeopleSelection: View {
     }
 
     #if DEBUG
-    @AppStorage(AddPersonPlacement.key) private var placement = AddPersonPlacement.toolbar
+    @AppStorage(AddPersonPlacement.key) private var placement = AddPersonPlacement.secondary
     #else
-    private let placement = AddPersonPlacement.toolbar
+    private let placement = AddPersonPlacement.secondary
     #endif
 
     private func addPerson() {
@@ -402,7 +413,8 @@ struct SplitPeopleSelection: View {
         SplitDirectory(
             choices: choices, allowsAddingFriends: allowsAddingFriends, selected: $selected,
             showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend, standalone: true,
-            pinnedAdd: allowsAddingFriends && placement == .row ? addPerson : nil
+            pinnedAdd: allowsAddingFriends && placement == .row ? addPerson : nil,
+            secondaryAdd: allowsAddingFriends && placement == .secondary ? addPerson : nil
         )
         .includingSelected
         .background(HomeTheme.background.ignoresSafeArea())

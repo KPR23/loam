@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Button below search": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Przycisk pod wyszukiwarką"
+          }
+        }
+      }
+    },
     "All people": {
       "localizations": {
         "pl": {

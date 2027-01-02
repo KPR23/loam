@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ProfileDeveloperView: View {
     @AppStorage(SplitLayout.key) private var splitLayout = SplitLayout.summary
-    @AppStorage(AddPersonPlacement.key) private var addPlacement = AddPersonPlacement.toolbar
+    @AppStorage(AddPersonPlacement.key) private var addPlacement = AddPersonPlacement.secondary
     @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.screen
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var expenseStore: ExpenseStore
@@ -89,6 +89,7 @@ struct ProfileDeveloperView: View {
                             Text("Quick selection").tag(SplitLayout.quick)
                         }
                         Picker("Add person button", selection: $addPlacement) {
+                            Text("Button below search").tag(AddPersonPlacement.secondary)
                             Text("Navigation bar").tag(AddPersonPlacement.toolbar)
                             Text("Above contacts").tag(AddPersonPlacement.row)
                             Text("Next to Save").tag(AddPersonPlacement.bottom)
