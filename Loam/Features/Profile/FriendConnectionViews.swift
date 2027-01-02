@@ -64,7 +64,7 @@ struct FriendsView: View {
     private var emptyState: some View {
         LoamEmptyState(
             title: String(localized: "No friends yet"),
-            message: String(localized: "Friends only see expenses you share with them. People without an account are tracked by you alone."),
+            message: String(localized: "Friends see only what you share with them."),
             illustration: .emptyFriends
         ) {
             Button {
@@ -148,7 +148,7 @@ struct FriendsView: View {
             Text(connectionStore.connections.isEmpty ? "Friends" : "Friends (\(connectionStore.connections.count))")
         } footer: {
             if connectionStore.connections.isEmpty {
-                Text("Friends only see expenses you share with them. People without an account are tracked by you alone.")
+                Text("Friends see only what you share with them.")
             }
         }
         .listRowCard()

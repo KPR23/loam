@@ -31,7 +31,7 @@ struct DefaultCurrencySettingsView: View {
                     .buttonStyle(.plain)
                 }
             } footer: {
-                Text("New expenses use this currency. Existing expenses keep the currency they were added in; totals convert them at the exchange rate of the day they were spent.")
+                Text("Existing expenses keep their currency.")
             }
             .listCardRow()
         }
@@ -61,8 +61,6 @@ struct TimeZoneSettingsView: View {
         List {
             Section {
                 timeZoneRow(identifier: "", title: String(localized: "Device time zone"), subtitle: TimeZone.current.localizedName(for: .standard, locale: .current) ?? TimeZone.current.identifier)
-            } footer: {
-                Text("Used for calendar dates and recurring expenses.")
             }
             .listCardRow()
 

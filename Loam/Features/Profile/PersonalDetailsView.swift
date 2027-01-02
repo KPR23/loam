@@ -46,11 +46,10 @@ struct PersonalDetailsView: View {
                         .autocorrectionDisabled()
                         .submitLabel(.done)
                         .onSubmit { if canSave { save() } }
-                        .fieldNote("Friends see it on shared expenses.")
                     ReadOnlyFieldTile(title: "E-mail", value: authSession.email ?? String(localized: "Not provided"))
                         .fieldNote(authSession.usesDemoMode
                             ? "You’re using a local demo account."
-                            : "Comes from your Apple Account and may be a private relay address.")
+                            : "From your Apple Account.")
                 }
             }
             Section {

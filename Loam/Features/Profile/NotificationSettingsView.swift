@@ -18,8 +18,6 @@ struct NotificationSettingsView: View {
                 }
             } header: {
                 Text("Notify me about")
-            } footer: {
-                Text("These match what appears in your Activity tab. Your own actions never notify you.")
             }
             .listRowCard()
             .disabled(pushStore.permission != .allowed || pushStore.preferencesState != .loaded)
@@ -55,8 +53,6 @@ struct NotificationSettingsView: View {
         case .notDetermined:
             Section {
                 Button("Allow notifications") { Task { await pushStore.requestPermission() } }
-            } footer: {
-                Text("Loam asks iOS for permission the first time. You can change it later.")
             }
             .listCardRow()
         case .denied:
@@ -66,8 +62,6 @@ struct NotificationSettingsView: View {
                 Button("Open iOS Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                 }
-            } footer: {
-                Text("Turn on Allow Notifications in iOS Settings to hear about activity. Your choices below are kept.")
             }
             .listCardRow()
         case .allowed, .unknown:

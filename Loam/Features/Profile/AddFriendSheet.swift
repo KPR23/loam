@@ -249,7 +249,7 @@ struct AddFriendSheet: View {
                 .textInputAutocapitalization(.words)
                 .submitLabel(.done)
                 .onSubmit { Task { await addWithoutAccount() } }
-                .fieldNote("They appear in your friends like anyone else, and every expense you split with them is accepted right away.")
+                .fieldNote("Expenses with them are accepted right away.")
             primaryButton("Add") { Task { await addWithoutAccount() } }
                 .disabled(trimmedName.isEmpty)
         }

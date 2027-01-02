@@ -26,8 +26,6 @@ struct AppSettingsView: View {
             if !authSession.usesDemoMode {
                 Section {
                     AutoAcceptExpensesToggle()
-                } footer: {
-                    Text("Accept every expense a friend shares with you automatically, without reviewing it first.")
                 }
                 .listRowCard()
             }
@@ -36,7 +34,7 @@ struct AppSettingsView: View {
                 Section {
                     ReceiptAIToggle(userId: userId)
                 } footer: {
-                    Text("Receipt photos are sent to Loam's server and read by Google's Gemini model.")
+                    Text("Receipt photos are read by Google Gemini.")
                 }
                 .listRowCard()
             }
@@ -45,7 +43,7 @@ struct AppSettingsView: View {
                 Section {
                     SmartApplePayToggle()
                 } footer: {
-                    Text("Apple Pay payments pick a category from your past choices and Apple's on-device model, and tidy the shop's name. Turn off to keep the name from Wallet and a category from keywords only.")
+                    Text("Picks a category and tidies the shop’s name.")
                 }
                 .listRowCard()
             }
@@ -60,15 +58,7 @@ struct AppSettingsView: View {
                     CrashReportsToggle()
                 }
             } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    if !authSession.isTryingDemo { AppLockFooter() }
-                    if analyticsUserId(authSession) != nil {
-                        Text("The usage analytics setting does not control subscription events sent by RevenueCat to PostHog, or the demo counts, which have no account or device ID.")
-                    }
-                    if Telemetry.isCrashReportingAvailable {
-                        Text("Crash reports can include an installation ID.")
-                    }
-                }
+                if !authSession.isTryingDemo { AppLockFooter() }
             }
             .listRowCard()
         }
@@ -231,10 +221,6 @@ private struct AppLockFooter: View {
     var body: some View {
         if appLock.method == .unavailable {
             Text("Set a passcode in iOS Settings to lock Loam.")
-        } else if appLock.method == .passcode {
-            Text("Ask for your iPhone passcode whenever you open Loam.")
-        } else {
-            Text("Ask for \(appLock.method.title) whenever you open Loam.")
         }
     }
 }

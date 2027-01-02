@@ -113,14 +113,4 @@ struct ExpenseForm {
             endDate: repeatSchedule.endDate
         )
     }
-
-    var repeatNote: String {
-        let schedule = (repeatSchedule.description ?? "").lowercased()
-        var text = String(localized: "Creates a recurring expense like a subscription. Repeats \(schedule), starting from the date above.")
-        if let endDate = repeatSchedule.endDate {
-            let end = endDate.formattedInAppTimeZone(.init(date: .abbreviated, time: .omitted))
-            text += " " + String(localized: "Ends on \(end).")
-        }
-        return text
-    }
 }
