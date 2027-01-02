@@ -133,7 +133,19 @@ begin
     perform pg_temp.add(s, pg_temp.this_month(1), 8000, 'shopping', 'Gift for Ola''s sister', ola, 8000);
     -- Split ones and private ones, so the line under the total has something to compare with.
     perform pg_temp.respond(p, pg_temp.add(s, pg_temp.this_month(3), 9600, 'groceries', 'Groceries', p, 4800), 'accept');
-    perform pg_temp.add(s, pg_temp.this_month(4), 6900, 'dining', 'Brunch with Ola', ola, 3450);
+    -- Edited an hour after it was split, so its history has changes to open. Ola's share stays
+    -- the same, which keeps her automatic accept below the edit.
+    e := pg_temp.add(s, pg_temp.this_month(4), 5200, 'dining', 'Brunch', ola, 2600);
+    reset role;
+    update public.activity_event set occurred_at = occurred_at - interval '1 hour' where expense_id = e;
+    update public.expense_share set responded_at = responded_at - interval '1 hour' where expense_id = e;
+    set local role authenticated;
+    perform set_config('request.jwt.claim.sub', s::text, true);
+    perform public.save_expense(jsonb_build_object(
+      'id', e, 'amount_minor', 6900, 'currency', 'PLN', 'category', 'dining', 'title', 'Brunch with Ola',
+      'spent_at', pg_temp.this_month(4), 'paid_by', s,
+      'shares', jsonb_build_array(jsonb_build_object('user_id', s, 'amount_minor', 4300),
+                                  jsonb_build_object('user_id', ola, 'amount_minor', 2600))), 1);
     perform pg_temp.add(s, pg_temp.this_month(1), 3500, 'transport', 'Bus pass');
     -- Philip paid in full for you once.
     perform pg_temp.respond(s, pg_temp.add(p, pg_temp.this_month(2), 5200, 'dining', 'Your pizza', s, 5200), 'accept');
