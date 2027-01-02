@@ -90,9 +90,8 @@ struct ProfileDeveloperView: View {
                         }
                         Picker("Add person button", selection: $addPlacement) {
                             Text("Button below search").tag(AddPersonPlacement.secondary)
-                            Text("Navigation bar").tag(AddPersonPlacement.toolbar)
                             Text("Above contacts").tag(AddPersonPlacement.row)
-                            Text("Next to Save").tag(AddPersonPlacement.bottom)
+                            Text("Bottom of screen").tag(AddPersonPlacement.bottom)
                         }
                     }
                     Toggle("Unlock all app icons", isOn: $appIcons.unlocksAllIcons)

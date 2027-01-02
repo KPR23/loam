@@ -165,10 +165,14 @@ final class EndToEndTests: XCTestCase {
 
     private func choosePartner(_ friend: String) {
         app.buttons["split-people"].firstMatch.tap()
+        let bar = app.navigationBars["Choose people"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
         let partner = app.buttons[friend].firstMatch
         wait(for: partner, "\(friend) isn't offered to split with")
         partner.tap()
-        app.navigationBars["Choose people"].buttons["Save"].tap()
+        XCTAssertFalse(bar.buttons["Save"].exists)
+        XCTAssertFalse(bar.buttons["Cancel"].exists)
+        bar.buttons.firstMatch.tap()
         wait(for: app.buttons["Paid by"].firstMatch, "The split editor didn't open")
     }
 

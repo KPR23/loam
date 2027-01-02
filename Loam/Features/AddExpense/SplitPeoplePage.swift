@@ -347,28 +347,17 @@ struct SplitDirectory: View {
 enum AddPersonPlacement: String {
     static let key = "splitAddPersonPlacement"
     case secondary
-    case toolbar
     case row
     case bottom
 }
 
-/// Keep membership local until Save so cancelling never resets a payer or a typed share.
+/// Edits belong to the parent split draft. Back keeps them and cancelling the split discards them.
 struct SplitPeopleSelection: View {
     let choices: SplitPeopleChoices
     let allowsAddingFriends: Bool
-    @Binding var saved: Set<UUID>
-    @State private var selected: Set<UUID>
+    @Binding var selected: Set<UUID>
     @State private var showsPaywall = false
     @State private var showsAddFriend = false
-    @Environment(\.dismiss) private var dismiss
-
-    init(choices: SplitPeopleChoices, allowsAddingFriends: Bool, saved: Binding<Set<UUID>>) {
-        self.choices = choices
-        self.allowsAddingFriends = allowsAddingFriends
-        _saved = saved
-        _selected = State(initialValue: saved.wrappedValue)
-    }
-
     #if DEBUG
     @AppStorage(AddPersonPlacement.key) private var placement = AddPersonPlacement.secondary
     #else
@@ -381,36 +370,6 @@ struct SplitPeopleSelection: View {
         showsAddFriend = true
     }
 
-    private var usesBottomBar: Bool { allowsAddingFriends && placement == .bottom }
-
-    private func save() {
-        saved = selected
-        dismiss()
-    }
-
-    private var bottomBar: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { actions.fixedSize(horizontal: true, vertical: false) }
-            VStack(spacing: 8) { actions }
-        }
-        .controlSize(.large)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
-    }
-
-    @ViewBuilder
-    private var actions: some View {
-        Button(action: addPerson) {
-            Label("Add person", systemImage: "plus").labelStyle(.iconAndText)
-        }
-        .buttonStyle(.bordered)
-        Button(action: save) { Text("Save") }
-            .fontWeight(.semibold)
-            .buttonStyle(.borderedProminent)
-    }
-
     var body: some View {
         SplitDirectory(
             choices: choices, allowsAddingFriends: allowsAddingFriends, selected: $selected,
@@ -420,29 +379,18 @@ struct SplitPeopleSelection: View {
         )
         .includingSelected
         .background(HomeTheme.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) { if usesBottomBar { bottomBar } }
-        .navigationTitle("Choose people")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden()
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-            if allowsAddingFriends && placement == .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add person", systemImage: "person.badge.plus", action: addPerson)
-                        .labelStyle(.iconOnly)
-                }
-                if #available(iOS 26.0, *) {
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                }
-            }
-            if !usesBottomBar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: save) { Text("Save") }.fontWeight(.semibold)
-                }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if allowsAddingFriends && placement == .bottom {
+                Button("Add person", systemImage: "plus", action: addPerson)
+                    .buttonStyle(.loamSecondary)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                    .background(.bar)
             }
         }
+        .navigationTitle("Choose people")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarRole(.editor)
         .proPaywall(isPresented: $showsPaywall, source: "split_expense")
         .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
             selected.insert(friend.userId)

@@ -61,12 +61,12 @@
         }
       }
     },
-    "Next to Save": {
+    "Bottom of screen": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Obok „Zapisz”"
+            "value": "Dół ekranu"
           }
         }
       }
@@ -81,16 +81,7 @@
         }
       }
     },
-    "Navigation bar": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Górny pasek"
-          }
-        }
-      }
-    },
+
     "Add person button": {
       "localizations": {
         "pl": {

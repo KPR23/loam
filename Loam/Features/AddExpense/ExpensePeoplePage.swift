@@ -58,7 +58,7 @@ struct ExpensePeoplePage: View {
             )
         }
         .navigationDestination(isPresented: $showsPeople) {
-            SplitPeopleSelection(choices: directory.choices, allowsAddingFriends: allowsAddingFriends, saved: $draft.partnerIds)
+            SplitPeopleSelection(choices: directory.choices, allowsAddingFriends: allowsAddingFriends, selected: $draft.partnerIds)
         }
         .listSectionSpacing(FieldTileMetrics.spacing)
         .contentMargins(.top, 8, for: .scrollContent)

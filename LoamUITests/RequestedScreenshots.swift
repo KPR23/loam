@@ -1004,6 +1004,8 @@ private extension ScreenshotTestCase {
 
     func selectPhilip(capturePicker: Bool = false) throws {
         app.buttons["split-people"].firstMatch.tap()
+        let bar = app.navigationBars["Choose people"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
         let philip = app.buttons["Philip"].firstMatch
         XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
         philip.tap()
@@ -1011,7 +1013,9 @@ private extension ScreenshotTestCase {
             settle(1)
             try capture("expense-people-picker")
         }
-        app.navigationBars["Choose people"].buttons["Save"].tap()
+        XCTAssertFalse(bar.buttons["Save"].exists)
+        XCTAssertFalse(bar.buttons["Cancel"].exists)
+        bar.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["Paid by"].firstMatch.waitForExistence(timeout: 5))
         settle(1)
     }
