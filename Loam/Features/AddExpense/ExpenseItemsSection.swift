@@ -153,7 +153,7 @@ struct ExpenseItemsSection: View {
                 .formCardRow(fillsHeight: true, hasMark: true)
             }
         } footer: {
-            Text("Tap someone to leave them out. Use Items when everyone had something different.")
+            Text("Tap someone to leave them out.")
         }
     }
 
@@ -209,8 +209,10 @@ struct ExpenseItemsSection: View {
                     Text("\(format(totalMinor - entered)) left to assign")
                         .foregroundStyle(.red)
                 }
-            } else {
-                Text("Write what each person owes. The amounts have to add up to the expense total.")
+            } else if totalMinor > 0, participantIds.contains(where: { draft.exactAmounts[$0] == nil }) {
+                // The total matches, yet an empty field still blocks saving.
+                Text("Enter an amount for every person.")
+                    .foregroundStyle(.red)
             }
         }
     }
@@ -279,8 +281,6 @@ struct ExpenseItemsSection: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !canAssign {
                     Text("Add people to split the items between them.")
-                } else if draft.items.isEmpty {
-                    Text("Add what's on the receipt, then pick who had each item.")
                 }
                 if let scanNote {
                     Text(verbatim: scanNote)

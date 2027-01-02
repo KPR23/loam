@@ -25,8 +25,6 @@ struct CategorySettingsView: View {
                 } label: {
                     ListRow("Reorder", symbol: "arrow.up.arrow.down")
                 }
-            } footer: {
-                Text("The order you pick categories in, on every screen.")
             }
             .listRowCard()
 
@@ -100,9 +98,9 @@ struct CategorySettingsView: View {
                 Text("Built-in")
             } footer: {
                 if authSession.isTryingDemo {
-                    Text("Names, icons and colors you change here last until you leave the demo.")
+                    Text("Changes last until you leave the demo.")
                 } else {
-                    Text("Swipe to remove a category from the list you pick from. Expenses already in it keep it. Names, icons and colors you change here show up on this device.")
+                    Text("Past expenses keep a removed category.")
                 }
             }
             .listRowCard()

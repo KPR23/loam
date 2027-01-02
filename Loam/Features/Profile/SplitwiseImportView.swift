@@ -60,8 +60,6 @@ struct SplitwiseImportView: View {
                 Button { showsImporter = true } label: {
                     ListRow("Choose another file", symbol: "doc.badge.plus")
                 }
-            } footer: {
-                Text("Everyone in the file is added as a person without an account, so nobody gets notifications.")
             }
             .listRowCard()
 
@@ -91,7 +89,7 @@ struct SplitwiseImportView: View {
                 } footer: {
                     Text(hasDuplicateTargets(export: export, involved: involved)
                          ? "Two people are matched to the same person. Pick a different one."
-                         : "We matched names to your friends where we could. Friends with an account get the expenses to accept, so they receive a notification; people without an account get them right away.")
+                         : "Friends with an account have to accept the expenses.")
                 }
                 .listCardRow()
 
@@ -100,7 +98,7 @@ struct SplitwiseImportView: View {
                 } header: {
                     Text("Summary")
                 } footer: {
-                    Text("Expenses you already have (same day, amount and shares) are skipped, so importing again doesn’t duplicate anything. Also skipped: expenses paid by more than one person, expenses that don’t involve you and currencies Loam doesn’t support.")
+                    Text("Duplicates, unsupported currencies and expenses paid by several people are skipped.")
                 }
                 .listCardRow()
             }

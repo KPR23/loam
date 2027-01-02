@@ -111,16 +111,6 @@
         }
       }
     },
-    "Names, icons and colors you change here last until you leave the demo.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nazwy, ikony i kolory zmienione tutaj obowiązują do wyjścia z demo."
-          }
-        }
-      }
-    },
     "Add an expense in seconds": {
       "localizations": {
         "pl": {
@@ -1187,16 +1177,6 @@
         }
       }
     },
-    "What people you added and others owe each other. The other person records repayments.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rozliczenia między osobami, które dodajesz, a innymi. Spłatę zapisuje ta druga osoba."
-          }
-        }
-      }
-    },
     "You can suggest friends you share with the expense owner.": {
       "localizations": {
         "pl": {
@@ -1960,16 +1940,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Po zapisaniu wydatku ekran główny przechodzi do miesiąca, którego dotyczy."
-          }
-        }
-      }
-    },
-    "Apple Pay payments pick a category from your past choices and Apple's on-device model, and tidy the shop's name. Turn off to keep the name from Wallet and a category from keywords only.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Płatności Apple Pay wybierają kategorię na podstawie Twoich wcześniejszych wyborów i modelu Apple na urządzeniu oraz porządkują nazwę sklepu. Wyłącz, aby zachować nazwę z Portfela i kategorię dobieraną tylko po słowach kluczowych."
           }
         }
       }
@@ -3062,16 +3032,6 @@
         }
       }
     },
-    "Accept every expense a friend shares with you automatically, without reviewing it first.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatycznie akceptuj każdy wydatek udostępniony przez znajomego, bez wcześniejszego przeglądania."
-          }
-        }
-      }
-    },
     "Accept everything": {
       "localizations": {
         "pl": {
@@ -3513,42 +3473,12 @@
         }
       }
     },
-    "Add what's on the receipt, then pick who had each item.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dodaj to, co jest na paragonie, i wybierz, kto co miał."
-          }
-        }
-      }
-    },
     "Add people to split the items between them.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Dodaj osoby, aby podzielić pozycje między nie."
-          }
-        }
-      }
-    },
-    "The rest is what the items don't cover, like a tip.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reszta to kwota, której nie ma w pozycjach, np. napiwek."
-          }
-        }
-      }
-    },
-    "Tap someone to leave them out. Use Items when everyone had something different.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stuknij osobę, aby ją pominąć. Wybierz „Pozycje”, gdy każdy miał coś innego."
           }
         }
       }
@@ -3632,26 +3562,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import już trwa."
-          }
-        }
-      }
-    },
-    "Crash reports can include an installation ID.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Raporty awarii mogą zawierać identyfikator instalacji."
-          }
-        }
-      }
-    },
-    "The usage analytics setting does not control subscription events sent by RevenueCat to PostHog, or the demo counts, which have no account or device ID.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ustawienie analityki użycia nie steruje wysyłaniem zdarzeń subskrypcji z RevenueCat do PostHog ani licznikami demo, które nie mają identyfikatora konta ani urządzenia."
           }
         }
       }
@@ -3792,26 +3702,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zastosuj zmiany"
-          }
-        }
-      }
-    },
-    "Ask for %@ whenever you open Loam.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pytaj o %@ przy każdym otwarciu Loam."
-          }
-        }
-      }
-    },
-    "Ask for your iPhone passcode whenever you open Loam.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pytaj o kod iPhone’a przy każdym otwarciu Loam."
           }
         }
       }
@@ -4890,16 +4780,6 @@
         }
       }
     },
-    "Creates a recurring expense like a subscription. Repeats %@, starting from the date above.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tworzy cykliczny wydatek, np. subskrypcję. Powtarza się %@, począwszy od daty powyżej."
-          }
-        }
-      }
-    },
     "Credit card": {
       "localizations": {
         "pl": {
@@ -5938,16 +5818,6 @@
         }
       }
     },
-    "Everyone in the file is added as a person without an account, so nobody gets notifications.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wszyscy z pliku zostaną dodani jako osoby bez konta, więc nikt nie dostanie powiadomień."
-          }
-        }
-      }
-    },
     "Exact shares must total the expense amount.": {
       "localizations": {
         "pl": {
@@ -6050,16 +5920,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wasze wydatki, które wciąż czekają na odpowiedź, zostaną odrzucone, a pozostałe zostaną w Twojej historii."
-          }
-        }
-      }
-    },
-    "Expenses you already have (same day, amount and shares) are skipped, so importing again doesn’t duplicate anything. Also skipped: expenses paid by more than one person, expenses that don’t involve you and currencies Loam doesn’t support.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wydatki, które już masz (ten sam dzień, kwota i udziały), są pomijane, więc ponowny import niczego nie zduplikuje. Pomijane są też wydatki opłacone przez więcej niż jedną osobę, wydatki, które Cię nie dotyczą, oraz waluty nieobsługiwane przez Loam."
           }
         }
       }
@@ -6250,26 +6110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Znajomi (%lld)"
-          }
-        }
-      }
-    },
-    "Friends only see expenses you share with them. People without an account are tracked by you alone.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znajomi widzą tylko wydatki, które z nimi dzielisz. Osoby bez konta prowadzisz tylko Ty."
-          }
-        }
-      }
-    },
-    "Friends see it on shared expenses.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Znajomi widzą ją przy wspólnych wydatkach."
           }
         }
       }
@@ -7180,16 +7020,6 @@
         }
       }
     },
-    "Loam asks iOS for permission the first time. You can change it later.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Za pierwszym razem Loam poprosi iOS o pozwolenie. Możesz to później zmienić."
-          }
-        }
-      }
-    },
     "Loam can't save payments in %@ yet. Tap to add it in złoty, euros or dollars.": {
       "localizations": {
         "pl": {
@@ -7606,16 +7436,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nowa kategoria"
-          }
-        }
-      }
-    },
-    "New expenses use this currency. Existing expenses keep the currency they were added in; totals convert them at the exchange rate of the day they were spent.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nowe wydatki używają tej waluty. Istniejące wydatki zachowują walutę, w której je dodano; sumy przeliczają je po kursie z dnia wydatku."
           }
         }
       }
@@ -8300,16 +8120,6 @@
         }
       }
     },
-    "Pay with Apple Pay and the expense adds itself. Set up in a minute.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Płacisz przez Apple Pay, a wydatek dodaje się sam. Konfiguracja zajmuje minutę."
-          }
-        }
-      }
-    },
     "Pay with Apple Pay.\nLoam adds the expense automatically.": {
       "localizations": {
         "pl": {
@@ -8606,16 +8416,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Przeczytaj politykę prywatności"
-          }
-        }
-      }
-    },
-    "Receipt photos are sent to Loam's server and read by Google's Gemini model.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zdjęcia paragonów trafiają na serwer Loam i są odczytywane przez model Gemini od Google."
           }
         }
       }
@@ -9955,16 +9755,6 @@
         }
       }
     },
-    "Swipe to remove a category from the list you pick from. Expenses already in it keep it. Names, icons and colors you change here show up on this device.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przesuń, aby usunąć kategorię z listy wyboru. Wydatki, które już ją mają, zachowają ją. Nazwy, ikony i kolory zmienione tutaj są widoczne na tym urządzeniu."
-          }
-        }
-      }
-    },
     "Switch back to your main account before deleting it.": {
       "localizations": {
         "pl": {
@@ -10365,16 +10155,6 @@
         }
       }
     },
-    "The order you pick categories in, on every screen.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kolejność, w jakiej wybierasz kategorie, na każdym ekranie."
-          }
-        }
-      }
-    },
     "The photo of the receipt is sent securely to Loam's server and read by Google's Gemini model. Loam doesn't keep it; Google may keep it for a limited time to detect abuse. You can change this in Settings.": {
       "localizations": {
         "pl": {
@@ -10451,26 +10231,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie ma czego rozliczać w ten sposób. %@"
-          }
-        }
-      }
-    },
-    "These match what appears in your Activity tab. Your own actions never notify you.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To samo, co widzisz w karcie Aktywność. Twoje własne działania nigdy nie wysyłają powiadomień."
-          }
-        }
-      }
-    },
-    "They appear in your friends like anyone else, and every expense you split with them is accepted right away.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pojawi się wśród Twoich znajomych jak każdy inny, a każdy wydatek podzielony z tą osobą zostanie od razu zaakceptowany."
           }
         }
       }
@@ -10965,16 +10725,6 @@
         }
       }
     },
-    "Turn on Allow Notifications in iOS Settings to hear about activity. Your choices below are kept.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Włącz „Zezwalaj na powiadomienia” w Ustawieniach iOS, aby dowiadywać się o aktywności. Twoje wybory poniżej zostaną zachowane."
-          }
-        }
-      }
-    },
     "Turn on notifications": {
       "localizations": {
         "pl": {
@@ -11195,16 +10945,6 @@
         }
       }
     },
-    "Used for calendar dates and recurring expenses.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Używana do dat w kalendarzu i wydatków cyklicznych."
-          }
-        }
-      }
-    },
     "Utilities": {
       "localizations": {
         "pl": {
@@ -11291,16 +11031,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nie udało się połączyć z usługą statusu usuwania. Zapisane potwierdzenie jest bezpieczne; spróbuj ponownie za chwilę."
-          }
-        }
-      }
-    },
-    "We matched names to your friends where we could. Friends with an account get the expenses to accept, so they receive a notification; people without an account get them right away.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tam, gdzie się dało, dopasowaliśmy imiona do Twoich znajomych. Znajomi z kontem dostaną wydatki do akceptacji, więc otrzymają powiadomienie; osoby bez konta dostaną je od razu."
           }
         }
       }
@@ -11411,16 +11141,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Z: %@"
-          }
-        }
-      }
-    },
-    "Write what each person owes. The amounts have to add up to the expense total.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisz, ile wisi każda osoba. Kwoty muszą dawać razem kwotę wydatku."
           }
         }
       }
@@ -14270,16 +13990,6 @@
         }
       }
     },
-    "Comes from your Apple Account and may be a private relay address.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pochodzi z Konta Apple i może być prywatnym adresem przekierowania."
-          }
-        }
-      }
-    },
     "Scissors": {
       "localizations": {
         "pl": {
@@ -15500,6 +15210,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wydatek „%@” został zapisany bez powtarzania. Loam Free obejmuje 2 cykliczne wydatki."
+          }
+        }
+      }
+    },
+    "Receipt photos are read by Google Gemini.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdjęcia paragonów odczytuje Google Gemini."
+          }
+        }
+      }
+    },
+    "Picks a category and tidies the shop’s name.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dobiera kategorię i porządkuje nazwę sklepu."
+          }
+        }
+      }
+    },
+    "Past expenses keep a removed category.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dawne wydatki zachowują usuniętą kategorię."
+          }
+        }
+      }
+    },
+    "Changes last until you leave the demo.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmiany znikną po wyjściu z demo."
+          }
+        }
+      }
+    },
+    "Existing expenses keep their currency.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wcześniejsze wydatki zachowują swoją walutę."
+          }
+        }
+      }
+    },
+    "From your Apple Account.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z Twojego konta Apple."
+          }
+        }
+      }
+    },
+    "Expenses with them are accepted right away.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatki z tą osobą są od razu zaakceptowane."
+          }
+        }
+      }
+    },
+    "Friends see only what you share with them.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajomi widzą tylko to, co im udostępnisz."
+          }
+        }
+      }
+    },
+    "Friends with an account have to accept the expenses.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znajomi z kontem muszą zaakceptować wydatki."
+          }
+        }
+      }
+    },
+    "Duplicates, unsupported currencies and expenses paid by several people are skipped.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikaty, nieobsługiwane waluty i wydatki opłacone przez kilka osób są pomijane."
+          }
+        }
+      }
+    },
+    "The other person records repayments.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spłaty zapisuje druga osoba."
+          }
+        }
+      }
+    },
+    "Tap someone to leave them out.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dotknij osoby, aby ją pominąć."
+          }
+        }
+      }
+    },
+    "What the items don’t cover, like a tip.": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To, czego nie obejmują pozycje, np. napiwek."
           }
         }
       }

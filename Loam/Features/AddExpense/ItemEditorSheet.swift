@@ -155,7 +155,7 @@ private struct ItemEditorSheet: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if let perPerson { perPerson }
-                if isRest { Text("The rest is what the items don't cover, like a tip.") }
+                if isRest { Text("What the items don’t cover, like a tip.") }
             }
         }
     }

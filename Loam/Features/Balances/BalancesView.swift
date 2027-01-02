@@ -170,7 +170,7 @@ struct BalancesView: View {
             } header: {
                 sectionHeader(String(localized: "People without an account"))
             } footer: {
-                Text("What people you added and others owe each other. The other person records repayments.")
+                Text("The other person records repayments.")
             }
             .listRowCard()
         }

@@ -87,8 +87,6 @@ private struct ApplePaySection: View {
             NavigationLink { ApplePayAutomationView() } label: {
                 ListRow("Auto-add Apple Pay payments", symbol: "wave.3.right")
             }
-        } footer: {
-            Text("Pay with Apple Pay and the expense adds itself. Set up in a minute.")
         }
         .listRowCard()
     }

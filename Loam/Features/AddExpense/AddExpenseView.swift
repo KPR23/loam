@@ -189,7 +189,6 @@ struct AddExpenseView: View {
                             VStack(spacing: FieldTileMetrics.spacing) {
                                 RepeatOptionFields(schedule: $form.repeatSchedule, startDate: form.spentAt)
                             }
-                            .fieldNote(Text(form.repeatNote))
                         }
                     }
 
