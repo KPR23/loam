@@ -98,11 +98,10 @@ struct ExpenseItemsSection: View {
 
             switch draft.mode {
             case .equal: equalSection
-            case .percentages: percentagesSection
-            case .amounts: amountsSection
+            case .percentages, .amounts: shareFields
             case .items: itemsSection
             }
-            if showsPerPerson { perPersonSection }
+            if draft.mode == .items, !draft.items.isEmpty, totalMinor > 0, !overTotal { perPersonSection }
         } else if showsItemsWithoutPeople {
             itemsSection
         }
@@ -113,6 +112,7 @@ struct ExpenseItemsSection: View {
             get: { draft.mode },
             set: { mode in
                 LoamFeedback.selection()
+                Keyboard.dismiss()
                 LoamMotion.animate {
                     draft.setMode(mode, totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId)
                 }
@@ -157,64 +157,60 @@ struct ExpenseItemsSection: View {
         }
     }
 
-    // MARK: - Percent
+    // MARK: - Amounts and percentages
 
-    /// A whole percentage of the amount per person, which has to come to 100.
-    private var percentagesSection: some View {
-        Section {
-            ForEach(participants) { person in
-                PercentageRow(
-                    person: person,
-                    percentage: Binding(
-                        get: { draft.percentages[person.userId] },
-                        set: { draft.setPercentage($0, for: person.userId, among: participantIds) }
-                    )
-                )
-                .dividerStartsAfterLeading()
-                .formCardRow(hasMark: true)
-            }
-        } footer: {
-            if draft.completePercentages(participants: participantIds) == nil {
-                Text("Percentage shares must total 100%.")
-                    .foregroundStyle(.red)
+    private var shareFields: some View {
+        let isPercentage = draft.mode == .percentages
+        let showAmounts = isPercentage && totalMinor > 0 && draft.completePercentages(participants: participantIds) != nil
+        let equivalents = showAmounts ? Dictionary(uniqueKeysWithValues: shares.map { ($0.userId, format($0.amountMinor)) }) : [:]
+        return Section {
+            FieldTileStack {
+                VStack(spacing: FieldTileMetrics.spacing) {
+                    ForEach(participants) { person in
+                        SplitShareField(
+                            person: person, currencyCode: currencyCode,
+                            isPercentage: isPercentage, equivalent: equivalents[person.userId],
+                            value: shareBinding(for: person.userId, isPercentage: isPercentage)
+                        )
+                    }
+                }
+                .id(draft.mode)
+                .selectsAllOnFocus()
+                .fieldNote(shareNote)
             }
         }
     }
 
-    // MARK: - Amounts
+    private func shareBinding(for id: UUID, isPercentage: Bool) -> Binding<Int?> {
+        if isPercentage {
+            return Binding(
+                get: { draft.percentages[id] },
+                set: { draft.setPercentage($0, for: id, among: participantIds) }
+            )
+        }
+        return Binding(
+            get: { draft.exactAmounts[id] },
+            set: { draft.setAmount($0, for: id, totalMinor: totalMinor, among: participantIds) }
+        )
+    }
 
-    /// A figure per person, for when the bill isn't worth listing: it has to add up to the total.
-    @ViewBuilder
-    private var amountsSection: some View {
-        let entered = participantIds.reduce(0) { $0 + (draft.exactAmounts[$1] ?? 0) }
-        Section {
-            ForEach(participants) { person in
-                AmountRow(
-                    person: person,
-                    currencyCode: currencyCode,
-                    minor: Binding(
-                        get: { draft.exactAmounts[person.userId] },
-                        set: { draft.exactAmounts[person.userId] = $0 }
-                    )
-                )
-                .dividerStartsAfterLeading()
-                .formCardRow(hasMark: true)
-            }
-        } footer: {
-            if totalMinor > 0, entered != totalMinor {
-                if entered > totalMinor {
-                    Text("\(format(entered - totalMinor)) over the total")
-                        .foregroundStyle(.red)
-                } else {
-                    Text("\(format(totalMinor - entered)) left to assign")
-                        .foregroundStyle(.red)
-                }
-            } else if totalMinor > 0, participantIds.contains(where: { draft.exactAmounts[$0] == nil }) {
-                // The total matches, yet an empty field still blocks saving.
-                Text("Enter an amount for every person.")
-                    .foregroundStyle(.red)
+    /// What still stands in the way, if anything.
+    private var shareNote: Text? {
+        if draft.mode == .amounts, totalMinor > 0 {
+            let entered = participantIds.compactMap { draft.exactAmounts[$0] }
+            let rest = totalMinor - entered.reduce(0, +)
+            if rest < 0 { return Text("\(format(-rest)) over the total").foregroundColor(.red) }
+            if rest > 0 { return Text("\(format(rest)) left to assign").foregroundColor(.red) }
+            // The total matches, yet an empty field still blocks saving.
+            if rest == 0, participantIds.contains(where: { draft.exactAmounts[$0] == nil }) {
+                return Text("Enter an amount for every person.").foregroundColor(.red)
             }
         }
+        // A saved item can still block confirmation when an uneven split reopens in Amounts.
+        if let error = draft.validationError(totalMinor: totalMinor, myUserId: myUserId, creatorId: creatorId) {
+            return Text(error).foregroundColor(.red)
+        }
+        return nil
     }
 
     // MARK: - Items
@@ -356,17 +352,6 @@ struct ExpenseItemsSection: View {
     }
 
     // MARK: - Per person
-
-    /// Equal and amounts rows already say what everyone pays, so the summary is for the other two.
-    private var showsPerPerson: Bool {
-        guard totalMinor > 0 else { return false }
-        switch draft.mode {
-        case .equal, .amounts: return false
-        case .percentages: return draft.completePercentages(participants: participantIds) != nil
-        // Until there is an item everyone pays the same, which needs no list.
-        case .items: return !draft.items.isEmpty && !overTotal
-        }
-    }
 
     private var perPersonSection: some View {
         Section("Per person") {

@@ -335,18 +335,21 @@ extension View {
     /// A line about a field, close under it and in line with its text, so the two read as one.
     func fieldNote(_ note: LocalizedStringKey) -> some View { fieldNote(Text(note)) }
 
-    func fieldNote(_ note: Text) -> some View {
+    /// Without a note the row stays the same view, so a field being typed in keeps its focus.
+    func fieldNote(_ note: Text?) -> some View {
         VStack(alignment: .leading, spacing: FieldTileMetrics.noteSpacing) {
             self
-            note
-                .font(.footnote)
-                .foregroundStyle(HomeTheme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            if let note {
+                note
+                    .font(.footnote)
+                    .foregroundStyle(HomeTheme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            }
         }
         // Further from the next field than from its own.
-        .padding(.bottom, FieldTileMetrics.noteSpacing)
+        .padding(.bottom, note == nil ? 0 : FieldTileMetrics.noteSpacing)
     }
 
     /// The rounded background of a field tile, with an accent ring while it is being edited.
