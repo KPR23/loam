@@ -127,7 +127,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.settle(1)
             test.openSplitEditor()
             try test.capture("expense-people")
-            test.selectPhilip()
+            try test.selectPhilip(capturePicker: true)
             try test.capture("expense-people-picked")
 
             test.app.segmentedControls.buttons["Amounts"].firstMatch.tap()
@@ -154,7 +154,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.app.buttons["Add details"].tap()
             test.settle(1)
             test.openSplitEditor()
-            test.selectPhilip()
+            try test.selectPhilip()
             let paidBy = test.app.buttons["Paid by"].firstMatch
             XCTAssertTrue(paidBy.waitForExistence(timeout: 5), "Paid by is missing from the form")
             try test.capture("paid-by")
@@ -665,7 +665,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.app.buttons["Add details"].tap()
             test.settle(1)
             test.openSplitEditor()
-            test.selectPhilip()
+            try test.selectPhilip()
             test.app.segmentedControls.buttons["Items"].firstMatch.tap()
             test.settle(1)
             try test.capture("expense-items-empty")
@@ -1002,10 +1002,16 @@ private extension ScreenshotTestCase {
         settle(1)
     }
 
-    func selectPhilip() {
+    func selectPhilip(capturePicker: Bool = false) throws {
+        app.buttons["split-people"].firstMatch.tap()
         let philip = app.buttons["Philip"].firstMatch
         XCTAssertTrue(philip.waitForExistence(timeout: 5), "Seeded friend 'Philip' is missing")
         philip.tap()
+        if capturePicker {
+            settle(1)
+            try capture("expense-people-picker")
+        }
+        app.navigationBars["Choose people"].buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Paid by"].firstMatch.waitForExistence(timeout: 5))
         settle(1)
     }

@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Separate screen": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osobny ekran"
+          }
+        }
+      }
+    },
     "Avatar strip": {
       "localizations": {
         "pl": {

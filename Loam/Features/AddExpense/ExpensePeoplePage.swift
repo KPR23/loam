@@ -20,12 +20,13 @@ struct ExpensePeoplePage: View {
 
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var connectionStore: ConnectionStore
+    @State private var showsPeople = false
     @State private var showsPaywall = false
     @State private var showsAddFriend = false
     #if DEBUG
-    @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.list
+    @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.screen
     #else
-    private let peopleStyle = SplitPeopleStyle.list
+    private let peopleStyle = SplitPeopleStyle.screen
     #endif
     @State private var retainedPartnerIds: Set<UUID> = []
     @State private var editedItem: ItemEditorTarget?
@@ -47,6 +48,9 @@ struct ExpensePeoplePage: View {
                 isScanning: isScanning, scanTask: scanTask, scanNote: scanNote,
                 showsItemsWithoutPeople: showsSoloItems, directory: peopleStyle == .list ? directory : nil
             )
+        }
+        .navigationDestination(isPresented: $showsPeople) {
+            SplitPeopleSelection(choices: directory.choices, allowsAddingFriends: allowsAddingFriends, saved: $draft.partnerIds)
         }
         .listSectionSpacing(FieldTileMetrics.spacing)
         .contentMargins(.top, 8, for: .scrollContent)
@@ -84,6 +88,7 @@ struct ExpensePeoplePage: View {
                     .minimumScaleFactor(0.5)
                     .padding(.bottom, FieldTileMetrics.spacing)
                 if peopleStyle == .avatars { directory.avatarStrip }
+                if peopleStyle == .screen { peopleLink }
                 if draft.isSplit {
                     PaidByRow(draft: $draft, myUserId: userId, creatorId: creatorId, partners: partners)
                 }
@@ -92,6 +97,30 @@ struct ExpensePeoplePage: View {
                 }
             }
         }
+    }
+
+    private var peopleLink: some View {
+        Button {
+            Keyboard.dismiss()
+            showsPeople = true
+        } label: {
+            HStack(spacing: 8) {
+                FieldTileLabel(title: "People") {
+                    if draft.isSplit {
+                        Text("\(participants.count) people")
+                    } else {
+                        Text("Choose")
+                    }
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(HomeTheme.secondary)
+            }
+            .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            .fieldTileSurface()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("split-people")
     }
 
     private var directory: SplitDirectory {

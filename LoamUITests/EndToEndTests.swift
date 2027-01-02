@@ -119,7 +119,7 @@ final class EndToEndTests: XCTestCase {
         let summary = app.buttons["expense-split"].firstMatch
         wait(for: summary, "Cancel didn't return to Details")
         summary.tap()
-        wait(for: app.buttons["Add person"].firstMatch, "The split didn't reopen")
+        wait(for: app.buttons["split-people"].firstMatch, "The split didn't reopen")
         XCTAssertFalse(app.buttons["Paid by"].firstMatch.exists, "Cancel kept the selection")
     }
 
@@ -160,13 +160,15 @@ final class EndToEndTests: XCTestCase {
         let split = app.buttons["expense-split"].firstMatch
         for _ in 0..<3 where !split.isHittable { app.swipeUp() }
         split.tap()
-        wait(for: app.buttons["Add person"].firstMatch, "Missing people list")
+        wait(for: app.buttons["split-people"].firstMatch, "Missing people button")
     }
 
     private func choosePartner(_ friend: String) {
+        app.buttons["split-people"].firstMatch.tap()
         let partner = app.buttons[friend].firstMatch
         wait(for: partner, "\(friend) isn't offered to split with")
         partner.tap()
+        app.navigationBars["Choose people"].buttons["Save"].tap()
         wait(for: app.buttons["Paid by"].firstMatch, "The split editor didn't open")
     }
 

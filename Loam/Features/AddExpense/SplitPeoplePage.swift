@@ -29,6 +29,7 @@ enum SplitPeopleStyle: String {
     static let key = "splitPeopleStyle"
     case list
     case avatars
+    case screen
 }
 
 /// Selected people already have a row with their share. Keep the rest in the same Form.
@@ -253,6 +254,55 @@ struct SplitDirectory: View {
         } else {
             partnerSearchText = ""
             LoamMotion.animate { _ = selected.insert(userId) }
+        }
+    }
+}
+
+/// Keep membership local until Save so cancelling never resets a payer or a typed share.
+struct SplitPeopleSelection: View {
+    let choices: SplitPeopleChoices
+    let allowsAddingFriends: Bool
+    @Binding var saved: Set<UUID>
+    @State private var selected: Set<UUID>
+    @State private var showsPaywall = false
+    @State private var showsAddFriend = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(choices: SplitPeopleChoices, allowsAddingFriends: Bool, saved: Binding<Set<UUID>>) {
+        self.choices = choices
+        self.allowsAddingFriends = allowsAddingFriends
+        _saved = saved
+        _selected = State(initialValue: saved.wrappedValue)
+    }
+
+    var body: some View {
+        List {
+            SplitDirectory(
+                choices: choices, allowsAddingFriends: allowsAddingFriends, selected: $selected,
+                showsPaywall: $showsPaywall, showsAddFriend: $showsAddFriend
+            ).includingSelected
+        }
+        .scrollContentBackground(.hidden)
+        .background(HomeTheme.background.ignoresSafeArea())
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Choose people")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden()
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    saved = selected
+                    dismiss()
+                }
+                .fontWeight(.semibold)
+            }
+        }
+        .proPaywall(isPresented: $showsPaywall, source: "split_expense")
+        .addFriendSheet(isPresented: $showsAddFriend, offersFollowUps: false) { friend in
+            selected.insert(friend.userId)
         }
     }
 }
