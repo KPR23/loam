@@ -374,7 +374,7 @@ private enum ActivityRequestKind {
 
 // MARK: - Rows
 
-private struct ActivityRow: View {
+struct ActivityRow: View {
     let event: ActivityEvent
     let headline: AttributedString
     let caption: String
