@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct ProfileDeveloperView: View {
+    @AppStorage(SplitLayout.key) private var splitLayout = SplitLayout.summary
     @AppStorage(AddPersonPlacement.key) private var addPlacement = AddPersonPlacement.toolbar
     @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.screen
     @EnvironmentObject private var authSession: AuthSession
@@ -83,6 +84,9 @@ struct ProfileDeveloperView: View {
                         Text("Separate screen").tag(SplitPeopleStyle.screen)
                     }
                     if peopleStyle == .screen {
+                        Picker("Split layout", selection: $splitLayout) {
+                            Text("Summary card").tag(SplitLayout.summary)
+                        }
                         Picker("Add person button", selection: $addPlacement) {
                             Text("Navigation bar").tag(AddPersonPlacement.toolbar)
                             Text("Above contacts").tag(AddPersonPlacement.row)

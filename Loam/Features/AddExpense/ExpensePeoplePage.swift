@@ -1,5 +1,10 @@
 import SwiftUI
 
+enum SplitLayout: String {
+    static let key = "splitLayout"
+    case summary
+}
+
 /// The entire split lives here. The expense form pushes it, while Edit split presents it directly.
 struct ExpensePeoplePage: View {
     let userId: UUID
@@ -24,8 +29,10 @@ struct ExpensePeoplePage: View {
     @State private var showsPaywall = false
     @State private var showsAddFriend = false
     #if DEBUG
+    @AppStorage(SplitLayout.key) private var layout = SplitLayout.summary
     @AppStorage(SplitPeopleStyle.key) private var peopleStyle = SplitPeopleStyle.screen
     #else
+    private let layout = SplitLayout.summary
     private let peopleStyle = SplitPeopleStyle.screen
     #endif
     @State private var retainedPartnerIds: Set<UUID> = []
@@ -81,14 +88,14 @@ struct ExpensePeoplePage: View {
     private var controls: some View {
         Section {
             FieldTileStack {
-                Text(MoneyFormatter.string(from: Money(amountMinor: totalMinor, currencyCode: currencyCode)))
-                    .font(.system(.title2, design: .rounded, weight: .semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .padding(.bottom, FieldTileMetrics.spacing)
-                if peopleStyle == .avatars { directory.avatarStrip }
-                if peopleStyle == .screen { peopleLink }
+                if peopleStyle == .screen {
+                    switch layout {
+                    case .summary: summaryCard
+                    }
+                } else {
+                    total.frame(maxWidth: .infinity, alignment: .leading)
+                    if peopleStyle == .avatars { directory.avatarStrip }
+                }
                 if draft.isSplit {
                     PaidByRow(draft: $draft, myUserId: userId, creatorId: creatorId, partners: partners)
                 }
@@ -99,28 +106,68 @@ struct ExpensePeoplePage: View {
         }
     }
 
-    private var peopleLink: some View {
-        Button {
-            Keyboard.dismiss()
-            showsPeople = true
-        } label: {
-            HStack(spacing: 8) {
-                FieldTileLabel(title: "People") {
+    private var totalText: String {
+        MoneyFormatter.string(from: Money(amountMinor: totalMinor, currencyCode: currencyCode))
+    }
+
+    private var total: some View {
+        Text(totalText)
+            .font(.system(.largeTitle, design: .rounded, weight: .bold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.55)
+    }
+
+    private func choosePeople() {
+        Keyboard.dismiss()
+        showsPeople = true
+    }
+
+    private var summaryCard: some View {
+        Button(action: choosePeople) {
+            VStack(alignment: .leading, spacing: 12) {
+                total
+                HStack(spacing: 10) {
                     if draft.isSplit {
-                        Text("\(participants.count) people")
+                        participantFaces
+                        Text(peopleSummary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     } else {
-                        Text("Choose")
+                        Label("Choose people", systemImage: "person.2.badge.plus")
+                            .labelStyle(.iconAndText)
+                            .foregroundStyle(HomeTheme.accent)
                     }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(HomeTheme.secondary)
                 }
-                Image(systemName: "chevron.forward")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(HomeTheme.secondary)
             }
-            .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            .foregroundStyle(HomeTheme.text)
+            .padding(FieldTileMetrics.horizontalPadding)
             .fieldTileSurface()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LoamPressStyle())
+        .accessibilityLabel(draft.isSplit ? "Change people" : "Choose people")
+        .accessibilityValue(Text(verbatim: [peopleSummary, totalText].joined(separator: ", ")))
         .accessibilityIdentifier("split-people")
+    }
+
+    private var participantFaces: some View {
+        HStack(spacing: -9) {
+            ForEach(participants.prefix(3)) { person in
+                AvatarView(userId: person.id, size: 32, name: person.name)
+                    .overlay { Circle().strokeBorder(HomeTheme.surface, lineWidth: 2) }
+            }
+        }
+    }
+
+    private var peopleSummary: String {
+        let people = participants
+        guard people.count <= 3 else { return String(localized: "\(people.count) people") }
+        let names = ItemParticipant.shortNames(of: people)
+        return people.compactMap { names[$0.id] }.formatted(.list(type: .and))
     }
 
     private var directory: SplitDirectory {

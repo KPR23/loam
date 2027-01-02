@@ -1,6 +1,36 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Change people": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmień osoby"
+          }
+        }
+      }
+    },
+    "Summary card": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karta podsumowania"
+          }
+        }
+      }
+    },
+    "Split layout": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Układ podziału"
+          }
+        }
+      }
+    },
     "Next to Save": {
       "localizations": {
         "pl": {
