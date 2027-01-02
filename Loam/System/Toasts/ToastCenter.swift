@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// One message at the bottom of the screen: an error, a missing or offline state, or a change that can still be undone.
-/// Plain confirmations of what the person just saw happen get no toast.
+/// Plain confirmations of what the person just saw happen get no toast, except for an added expense,
+/// whose form closes at once.
 struct Toast: Identifiable {
     enum Style {
         case success, error, warning, info, progress
@@ -81,6 +82,8 @@ final class ToastCenter: ObservableObject {
     /// Only the visual stays for a beat. The action has already run and can no longer expire.
     @Published private(set) var activated: Toast?
     private var expiry: Task<Void, Never>?
+    /// Grows with every `show`, also one that only keeps the same words up, which leaves the toast's ID as it was.
+    private(set) var showCount = 0
 
     var visible: Toast? { current ?? activated ?? updating }
 
@@ -90,6 +93,7 @@ final class ToastCenter: ObservableObject {
     }
 
     func show(_ toast: Toast) {
+        showCount += 1
         if toast.style == .error { ReviewPrompt.standard.recordError() }
         // The same words again, such as repeated offline refreshes, keep the toast already up.
         if let current, current.message == toast.message, current.style == toast.style,

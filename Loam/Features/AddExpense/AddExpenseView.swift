@@ -34,8 +34,6 @@ struct AddExpenseView: View {
     @State private var recurringCount: Int?
     /// Drives the amount's entrance each time the Add tab is shown. A sheet brings its own motion, so it starts shown.
     @State private var isShown: Bool
-    /// A tab has no dismiss animation of its own, so a saved expense gets a short checkmark before the tab closes.
-    @State private var showsSavedConfirmation = false
     @FocusState private var amountFocused: Bool
 
     private var isEditing: Bool { existingExpense != nil }
@@ -96,7 +94,6 @@ struct AddExpenseView: View {
             isShown = false
             amountFocused = false
         }
-        .overlay { savedConfirmation }
         // The amount step's buttons sit right above the keyboard, where it would cover them.
         .hidesFloatingKeyboardButton(step == .amount)
         // Without the keypad the amount and the buttons would drop, and climb back for the next digit.
@@ -114,27 +111,6 @@ struct AddExpenseView: View {
             form: $form, isShown: isShown, isScanning: isScanning, focus: $amountFocused,
             onAddNow: { Task { await save() } }, onNext: { step = .details }
         )
-    }
-
-    /// Covers the form while the keyboard drops, then the tab hands over to Expenses.
-    @ViewBuilder
-    private var savedConfirmation: some View {
-        ZStack {
-            if showsSavedConfirmation {
-                HomeTheme.background
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-            }
-            if showsSavedConfirmation {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 76, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(HomeTheme.accentFill)
-                    .transition(.scale(scale: 0.5).combined(with: .opacity))
-                    .accessibilityLabel("Expense added")
-            }
-        }
-        .allowsHitTesting(showsSavedConfirmation)
     }
 
     // MARK: - Details step
@@ -444,6 +420,7 @@ struct AddExpenseView: View {
         }
 
         let draft = form.draft(money: money, userId: userId)
+        let toastsBeforeSave = ToastCenter.shared.showCount
         do {
             if let existingExpense {
                 try await expenseStore.update(existingExpense.id, .details(draft), userId: userId, undoable: true)
@@ -458,18 +435,24 @@ struct AddExpenseView: View {
             }
             LoamFeedback.success()
             let createdSplit = existingExpense == nil && isSplit
-            if isTab {
-                Keyboard.dismiss()
-                withAnimation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.35)) {
-                    showsSavedConfirmation = true
-                }
-                try? await Task.sleep(for: .milliseconds(700))
-            }
+            if isTab { Keyboard.dismiss() }
             close(saved: true)
+            confirmAdded(unlessToastSince: toastsBeforeSave)
             // A friend's answer is what notifications are for, so ask once the first split is out.
             if createdSplit, !authSession.isTryingDemo { await PushNotificationStore.shared.requestPermissionInContext(trigger: "shared_expense") }
         } catch {
             errorMessage = UserFacingError.message(for: error)
+        }
+    }
+
+    /// A message from the save itself, such as being offline, says more than this one.
+    private func confirmAdded(unlessToastSince before: Int) {
+        guard !isEditing else { return }
+        Task {
+            // Shown while the keyboard and the form are still leaving, the toast starts mid-screen and drops into place.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard ToastCenter.shared.showCount == before else { return }
+            ToastCenter.shared.show(.success(String(localized: "Expense added")))
         }
     }
 }
