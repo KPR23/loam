@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Next to Save": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obok „Zapisz”"
+          }
+        }
+      }
+    },
     "Above contacts": {
       "localizations": {
         "pl": {

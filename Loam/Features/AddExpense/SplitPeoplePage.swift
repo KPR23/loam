@@ -295,6 +295,7 @@ enum AddPersonPlacement: String {
     static let key = "splitAddPersonPlacement"
     case toolbar
     case row
+    case bottom
 }
 
 /// Keep membership local until Save so cancelling never resets a payer or a typed share.
@@ -326,6 +327,36 @@ struct SplitPeopleSelection: View {
         showsAddFriend = true
     }
 
+    private var usesBottomBar: Bool { allowsAddingFriends && placement == .bottom }
+
+    private func save() {
+        saved = selected
+        dismiss()
+    }
+
+    private var bottomBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { actions.fixedSize(horizontal: true, vertical: false) }
+            VStack(spacing: 8) { actions }
+        }
+        .controlSize(.large)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button(action: addPerson) {
+            Label("Add person", systemImage: "plus").labelStyle(.iconAndText)
+        }
+        .buttonStyle(.bordered)
+        Button(action: save) { Text("Save") }
+            .fontWeight(.semibold)
+            .buttonStyle(.borderedProminent)
+    }
+
     var body: some View {
         SplitDirectory(
             choices: choices, allowsAddingFriends: allowsAddingFriends, selected: $selected,
@@ -334,6 +365,7 @@ struct SplitPeopleSelection: View {
         )
         .includingSelected
         .background(HomeTheme.background.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) { if usesBottomBar { bottomBar } }
         .navigationTitle("Choose people")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
@@ -350,12 +382,10 @@ struct SplitPeopleSelection: View {
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 }
             }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
-                    saved = selected
-                    dismiss()
+            if !usesBottomBar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: save) { Text("Save") }.fontWeight(.semibold)
                 }
-                .fontWeight(.semibold)
             }
         }
         .proPaywall(isPresented: $showsPaywall, source: "split_expense")
