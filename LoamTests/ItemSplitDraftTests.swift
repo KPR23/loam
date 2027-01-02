@@ -397,15 +397,13 @@ final class ItemSplitDraftTests: XCTestCase { // swiftlint:disable:this type_bod
         let both = [me, bob]
         draft.setPercentage(30, for: me, among: both)
         XCTAssertEqual(draft.percentages, [me: 30, bob: 70])
-        // Editing the other side fills the first back in; nothing loops or drifts.
         draft.setPercentage(45, for: bob, among: both)
-        XCTAssertEqual(draft.percentages, [me: 55, bob: 45])
-        // An empty field is 0, and the other person gets everything.
+        XCTAssertEqual(draft.percentages, [me: 30, bob: 45], "Both shares were entered by hand")
+        XCTAssertNotNil(draft.validationError(totalMinor: 1000, myUserId: me))
         draft.setPercentage(nil, for: me, among: both)
-        XCTAssertEqual(draft.percentages, [bob: 100])
-        // Out of range is held to 0...100.
-        draft.setPercentage(250, for: me, among: both)
-        XCTAssertEqual(draft.percentages, [me: 100, bob: 0])
+        XCTAssertEqual(draft.percentages, [bob: 45])
+        draft.setPercentage(250, for: bob, among: both)
+        XCTAssertEqual(draft.percentages, [me: 0, bob: 100])
         XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
     }
 
@@ -414,6 +412,9 @@ final class ItemSplitDraftTests: XCTestCase { // swiftlint:disable:this type_bod
         draft.setMode(.percentages, totalMinor: 1000, myUserId: me)
         draft.setPercentage(40, for: me, among: people)
         XCTAssertEqual(draft.percentages, [me: 40, bob: 33, carol: 33])
+        draft.setPercentage(25, for: carol, among: people)
+        XCTAssertEqual(draft.percentages, [me: 40, bob: 35, carol: 25])
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
     }
 
     func testOpeningAnUnevenSplitWithItemsAndNoWholePercentagesReopensInAmounts() {
@@ -489,5 +490,82 @@ final class ItemSplitDraftTests: XCTestCase { // swiftlint:disable:this type_bod
         let people = ["Anna Kowalska", "Anna Klein", "Anna Kowal", "Anna"].map { ItemParticipant(userId: UUID(), name: $0) }
         let names = ItemParticipant.shortNames(of: people)
         XCTAssertEqual(people.map { names[$0.userId] }, ["Anna Kowals.", "Anna Kl.", "Anna Kowal", "Anna"])
+    }
+}
+
+extension ItemSplitDraftTests {
+    func testAmountsFillTheOtherShareInMinorUnitsFromEitherSide() {
+        for first in [me, bob] {
+            var draft = ItemSplitDraft()
+            draft.partnerIds = [bob]
+            draft.setMode(.amounts, totalMinor: 6601, myUserId: me)
+            let other = first == me ? bob : me
+            draft.setAmount(2450, for: first, totalMinor: 6601, among: [me, bob])
+            XCTAssertEqual(draft.exactAmounts, [first: 2450, other: 4151])
+            draft.setAmount(2451, for: first, totalMinor: 6601, among: [me, bob])
+            XCTAssertEqual(draft.exactAmounts, [first: 2451, other: 4150])
+            XCTAssertNil(draft.validationError(totalMinor: 6601, myUserId: me))
+            draft.setAmount(0, for: other, totalMinor: 6601, among: [me, bob])
+            draft.setAmount(3000, for: first, totalMinor: 6601, among: [me, bob])
+            XCTAssertEqual(draft.exactAmounts, [first: 3000, other: 0])
+            XCTAssertNotNil(draft.validationError(totalMinor: 6601, myUserId: me))
+        }
+    }
+
+    func testAmountsFillOnlyTheLastUntouchedShareAndHandleOverages() {
+        var draft = draft()
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        draft.setAmount(550, for: carol, totalMinor: 1000, among: people)
+        XCTAssertEqual(draft.exactAmounts, [me: 334, bob: 333, carol: 550])
+        draft.setAmount(451, for: me, totalMinor: 1000, among: people)
+        XCTAssertEqual(draft.exactAmounts, [me: 451, bob: 0, carol: 550])
+        XCTAssertNotNil(draft.validationError(totalMinor: 1000, myUserId: me))
+        draft.setAmount(449, for: me, totalMinor: 1000, among: people)
+        XCTAssertEqual(draft.exactAmounts, [me: 449, bob: 1, carol: 550])
+        XCTAssertNil(draft.validationError(totalMinor: 1000, myUserId: me))
+        draft.setAmount(nil, for: me, totalMinor: 1000, among: people)
+        XCTAssertNil(draft.exactAmounts[me])
+        XCTAssertNotNil(draft.validationError(totalMinor: 1000, myUserId: me))
+    }
+
+    func testAmountsProtectManualSharesAcrossModeTotalAndParticipantChanges() {
+        var draft = draft()
+        draft.setMode(.amounts, totalMinor: 1000, myUserId: me)
+        draft.setAmount(200, for: bob, totalMinor: 1000, among: people)
+        draft.setAmount(101, for: carol, totalMinor: 1000, among: people)
+        draft.setMode(.equal, totalMinor: 1000, myUserId: me)
+        draft.toggleEqual(userId: bob, participants: people)
+        draft.setMode(.amounts, totalMinor: 1100, myUserId: me)
+        XCTAssertEqual(draft.exactAmounts, [me: 799, bob: 200, carol: 101])
+        draft.partnerIds.remove(carol)
+        draft.fillRemainder(totalMinor: 900, among: [me, bob])
+        XCTAssertEqual(draft.exactAmounts[me], 700)
+        XCTAssertNil(draft.validationError(totalMinor: 900, myUserId: me))
+        draft.partnerIds.insert(carol)
+        draft.fillRemainder(totalMinor: 900, among: people)
+        XCTAssertEqual(draft.exactAmounts, [me: 599, bob: 200, carol: 101])
+    }
+}
+
+extension ItemSplitDraftTests {
+    func testPercentageResultsKeepTheRemainderAndCurrencyFormattingForLargeTotals() {
+        let total = Money.maxTypedMinor
+        var draft = ItemSplitDraft()
+        draft.partnerIds = [bob]
+        draft.setMode(.percentages, totalMinor: total, myUserId: me)
+        draft.setPercentage(25, for: bob, among: [me, bob])
+        XCTAssertNil(draft.validationError(totalMinor: total, requiresPartner: true, myUserId: me))
+        let shares = amounts(draft.shares(totalMinor: total, myUserId: me))
+        XCTAssertEqual(shares, [me: 750_000_000, bob: 249_999_999])
+        let locale = Locale(identifier: "en_US")
+        for code in AppPreferences.supportedCurrencies {
+            let money = Money(amountMinor: shares[bob] ?? 0, currencyCode: code)
+            let editable = MoneyFormatter.editableAmount(from: money)
+            XCTAssertEqual(editable, "2499999,99")
+            XCTAssertEqual(Money(majorString: editable, currencyCode: code), money)
+            let result = MoneyFormatter.string(from: money, locale: locale)
+            let expected = ["USD": "$2,499,999.99", "PLN": "2,499,999.99 zł", "EUR": "2,499,999.99 €"]
+            XCTAssertEqual(result, expected[code] ?? "2,499,999.99 \(code)")
+        }
     }
 }
