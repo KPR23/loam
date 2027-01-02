@@ -13,6 +13,7 @@ struct PersonBalanceView: View {
 
     @EnvironmentObject private var authSession: AuthSession
     @EnvironmentObject private var balanceStore: BalanceStore
+    @EnvironmentObject private var expenseStore: ExpenseStore
     @ObservedObject private var exchangeRates = ExchangeRateStore.shared
     @AppStorage(AppPreferences.defaultCurrencyKey) private var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @Environment(\.scenePhase) private var scenePhase
@@ -22,6 +23,8 @@ struct PersonBalanceView: View {
     @State private var historyRequest = 0
     @State private var loadError: String?
     @State private var showsRepayment = false
+    @State private var openingExpenseId: UUID?
+    @State private var selectedExpense: ExpenseRecord?
     @State private var hasStarted = false
     @State private var listHeight: CGFloat = 0
     @State private var headerHeight: CGFloat = 0
@@ -115,6 +118,20 @@ struct PersonBalanceView: View {
         .sheet(isPresented: $showsRepayment) {
             RepaymentSheet(balances: balances, defaultCurrency: defaultCurrency, rates: exchangeRates.rates)
         }
+        .expenseActionsHost(selectedExpense: $selectedExpense)
+        .task(id: openingExpenseId) {
+            guard let id = openingExpenseId, let userId = authSession.userId else { return }
+            // A purchase may predate the month loaded on Expenses. A later tap wins the lookup.
+            let expense = await expenseStore.fetchExpense(id: id, userId: userId)
+            guard !Task.isCancelled, openingExpenseId == id, authSession.userId == userId else { return }
+            openingExpenseId = nil
+            if let expense {
+                selectedExpense = expense
+            } else {
+                ToastCenter.shared.show(.warning(String(localized: "This expense was deleted or you no longer have access to it.")))
+            }
+        }
+        .onDisappear { openingExpenseId = nil }
     }
 
     // MARK: - Header
@@ -127,6 +144,7 @@ struct PersonBalanceView: View {
             if !balances.isEmpty {
                 Button {
                     LoamFeedback.tap()
+                    openingExpenseId = nil
                     showsRepayment = true
                 } label: {
                     Text("Record repayment")
@@ -240,7 +258,19 @@ struct PersonBalanceView: View {
             ForEach(monthGroups, id: \.month) { group in
                 Section {
                     ForEach(group.entries) { entry in
-                        BalanceHistoryRow(entry: entry)
+                        if entry.kind == .purchase {
+                            Button {
+                                LoamFeedback.tap()
+                                openingExpenseId = entry.id
+                            } label: {
+                                BalanceHistoryRow(entry: entry)
+                            }
+                            .buttonStyle(.plain)
+                            .hoverEffect(.highlight)
+                            .accessibilityHint("Opens the expense")
+                        } else {
+                            BalanceHistoryRow(entry: entry)
+                        }
                     }
                 } header: {
                     Text(DatePeriod.monthTitle(for: group.month))
@@ -318,6 +348,7 @@ private struct BalanceHistoryRow: View {
             mark
         } content: {
             Text(entry.displayTitle)
+                .multilineTextAlignment(.leading)
                 .font(.system(.body, design: .rounded))
                 .foregroundStyle(HomeTheme.text)
                 .lineLimit(2)
