@@ -2084,6 +2084,16 @@
         }
       }
     },
+    "%@: accepted automatically": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: zaakceptowano automatycznie"
+          }
+        }
+      }
+    },
     "%@'s expense was accepted automatically": {
       "localizations": {
         "pl": {
@@ -12031,6 +12041,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Twój wydatek został zaakceptowany automatycznie"
+          }
+        }
+      }
+    },
+    "Your share was accepted automatically": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twój udział został zaakceptowany automatycznie"
           }
         }
       }

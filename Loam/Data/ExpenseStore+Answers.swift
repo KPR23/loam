@@ -65,7 +65,7 @@ extension ExpenseStore {
                 .respondToShare(expense, action: answer), userId: userId, failureEvent: "expense.share_response_failed"
             )
             guard isSent else { continue }
-            await ExpenseActivity.record(answer == .reject ? .rejected : .accepted, expense: expense, userId: userId, recipients: [expense.createdBy])
+            await recordActivity(answer == .reject ? .rejected : .accepted, expense: expense, userId: userId, recipients: [expense.createdBy])
         }
         if action != .reject { AppIconStore.shared.refreshSoon() }
     }
@@ -77,7 +77,7 @@ extension ExpenseStore {
         try await LoamErrorCapture.withCapture("expense.edit_proposal_create_failed") {
             try await repository.createEditProposal(proposal)
         }
-        await ExpenseActivity.record(.proposalCreated, expense: expense, userId: userId, recipients: [expense.createdBy])
+        await recordActivity(.proposalCreated, expense: expense, userId: userId, recipients: [expense.createdBy])
         RecentSplitPartners.record(proposal.shares.map(\.userId).filter { $0 != userId }, for: userId)
         await refreshUnlessSwitched(userId: userId)
     }
@@ -100,7 +100,7 @@ extension ExpenseStore {
             return
         }
         if let expense, let proposal {
-            await ExpenseActivity.record(accept ? .proposalAccepted : .proposalRejected, expense: expense, userId: userId, recipients: [proposal.proposedBy])
+            await recordActivity(accept ? .proposalAccepted : .proposalRejected, expense: expense, userId: userId, recipients: [proposal.proposedBy])
         }
         // Answered, even if the reload below can't fetch the list again.
         // Accepting one edit withdraws the others waiting on the same expense.

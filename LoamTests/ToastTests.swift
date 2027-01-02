@@ -86,6 +86,7 @@ final class UndoableChangeTests: LocalStorageTestCase {
 
         try await store.update(expenseId: expense.id, amountMinor: 1200, category: .dining, note: nil, spentAt: Date(), userId: me, paidBy: me, partnerUserIds: [], undoable: true)
         XCTAssertEqual(store.expenses.first?.amountMinor, 1200)
+        XCTAssertTrue(store.historyWrites(for: expense.id, userId: me).previews.isEmpty, "A personal edit has no history row")
         let unsaved = try await savedExpense(id: expense.id)
         XCTAssertEqual(unsaved?.amountMinor, 1000, "Saved before Undo ran out")
 
@@ -103,11 +104,93 @@ final class UndoableChangeTests: LocalStorageTestCase {
 
         try await store.applySplit(to: expense.id, userId: me, paidBy: me, partnerUserIds: [partner], undoable: true)
         XCTAssertEqual(store.expenses.first?.isShared, true)
+        XCTAssertEqual(store.historyWrites(for: expense.id, userId: me).previews.map(\.kind), [.edited])
 
         try tapUndo()
+        XCTAssertTrue(store.historyWrites(for: expense.id, userId: me).previews.isEmpty)
         await store.settleStagedChanges()
         await store.refresh(userId: me)
         XCTAssertEqual(store.expenses.first?.isShared, false)
+    }
+
+    func testSplitPreviewIsReplacedByOneSavedHistoryRow() async throws {
+        let store = ExpenseStore()
+        try await store.addPersonal(amountMinor: 1000, category: .dining, note: nil, spentAt: Date(), userId: me)
+        let expense = try XCTUnwrap(store.expenses.first)
+        let activity = ActivityStore()
+        let revision = store.historyRevision
+
+        try await store.applySplit(to: expense.id, userId: me, paidBy: me, partnerUserIds: [partner], undoable: true)
+        XCTAssertEqual(store.historyWrites(for: expense.id, userId: me).previews.map(\.kind), [.edited])
+        let before = try await activity.history(forExpense: expense.id, userId: me)
+        XCTAssertTrue(before.isEmpty)
+
+        await store.settleStagedChanges()
+        XCTAssertGreaterThan(store.historyRevision, revision)
+        XCTAssertTrue(store.historyWrites(for: expense.id, userId: me).previews.isEmpty)
+        let after = try await activity.history(forExpense: expense.id, userId: me)
+        XCTAssertEqual(after.map(\.kind), [.edited])
+    }
+
+    func testHistoryFoldsOfflineEditsAndHidesAmbiguousSends() {
+        let shared = sharedExpense(1000, shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 500),
+            ExpenseShareRecord(userId: partner, amountMinor: 500)
+        ])
+        var edited = shared
+        edited.title = "Dinner"
+        let create = PendingChangeEntry(change: .saveExpense(shared, isNew: true, rule: nil))
+        let folded = ExpenseHistoryWrites(queued: [create], staged: edited)
+        XCTAssertEqual(folded.previews.map(\.kind), [.shared])
+        let edit = PendingChangeEntry(change: .saveExpense(edited, isNew: false, rule: nil))
+        let sending = ExpenseHistoryWrites(sending: [edit], staged: edited)
+        XCTAssertTrue(sending.isSending)
+        XCTAssertEqual(sending.previews.map(\.kind), [.edited])
+        let retry = PendingChange.enqueue(edit.change, into: [], retrying: true)
+        let waiting = ExpenseHistoryWrites(queued: retry)
+        XCTAssertTrue(waiting.previews.isEmpty)
+        XCTAssertNotEqual(waiting, ExpenseHistoryWrites(), "Draining a retry still has to reload history")
+    }
+
+    func testASentChangeStaysInTheHistoryUntilItLoads() {
+        let expense = sharedExpense(1000, shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 500),
+            ExpenseShareRecord(userId: partner, amountMinor: 500)
+        ])
+        let edit = PendingChangeEntry(change: .saveExpense(expense, isNew: false, rule: nil))
+        var shown = ExpenseHistoryWrites(staged: expense)
+        shown.follow(ExpenseHistoryWrites())
+        XCTAssertTrue(shown.previews.isEmpty, "Undo removes the row at once")
+
+        shown.follow(ExpenseHistoryWrites(sending: [edit]))
+        shown.follow(ExpenseHistoryWrites())
+        XCTAssertEqual(shown.previews.map(\.kind), [.edited], "Saved, but the history that lists it hasn't loaded")
+        // Nor after the next attempt to load it.
+        shown.follow(ExpenseHistoryWrites())
+        XCTAssertEqual(shown.previews.map(\.kind), [.edited])
+    }
+
+    func testAnEditAfterAnUnansweredSendShowsInTheHistory() {
+        var expense = sharedExpense(1000, shares: [
+            ExpenseShareRecord(userId: me, amountMinor: 500),
+            ExpenseShareRecord(userId: partner, amountMinor: 500)
+        ])
+        let unanswered = PendingChange.enqueue(.saveExpense(expense, isNew: true, rule: nil), into: [], retrying: true)
+        XCTAssertTrue(ExpenseHistoryWrites(queued: unanswered).previews.isEmpty)
+        expense.title = "Dinner"
+        let edited = PendingChange.enqueue(.saveExpense(expense, isNew: false, rule: nil), into: unanswered)
+        XCTAssertEqual(edited.first?.mayHaveBeenSent, true, "Deleting it still has to reach the server")
+        XCTAssertEqual(ExpenseHistoryWrites(queued: edited).previews.map(\.kind), [.edited], "The server may already list the split")
+    }
+
+    func testPersonalRefundAndItsUndoBeforeSyncLeaveNoHistoryPreview() {
+        let expense = personalExpense(1000)
+        let refund = PendingChange.enqueue(.markRefunded(expense, refunded: true), into: [])
+        XCTAssertEqual(ExpenseHistoryWrites(queued: refund).previews.map(\.kind), [.refunded])
+        let undone = PendingChange.enqueue(.markRefunded(expense, refunded: false), into: refund)
+        XCTAssertTrue(ExpenseHistoryWrites(queued: undone).previews.isEmpty)
+        let markedAgain = PendingChange.enqueue(.markRefunded(expense, refunded: true), into: undone)
+        XCTAssertEqual(ExpenseHistoryWrites(queued: markedAgain).previews.map(\.kind), [.refunded])
     }
 
     func testAnotherEditSavesTheOneWaitingOnUndoFirst() async throws {

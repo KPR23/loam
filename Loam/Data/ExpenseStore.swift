@@ -29,6 +29,9 @@ final class ExpenseStore: ObservableObject {
     /// Bumps whenever a delete, edit or split is staged, undone or saved, so an open search can refresh.
     @Published private(set) var searchRevision = 0
 
+    /// A share answer can already look accepted when its history row is finally written.
+    @Published var historyRevision = 0
+
     /// Keeps changes made offline until they sync, and knows the backend; tests use their own.
     var sync: OfflineSync = .shared
     /// Files the member's share of other people's expenses under their own categories once it is

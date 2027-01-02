@@ -15,6 +15,7 @@ actor SlowExpenseRepository: ExpenseRepository {
     private var latency: Duration = .zero
     private var hanging: Set<Method> = []
     private var failing: Set<Method> = []
+    private var failure = URLError.Code.networkConnectionLost
     /// Fails the answer after the write went through, as a connection dropping mid-save does.
     private var droppingAnswer: Set<Method> = []
     /// Served instead of demo storage for every month, for lists too large to seed one by one.
@@ -41,12 +42,14 @@ actor SlowExpenseRepository: ExpenseRepository {
         latency: Duration = .zero,
         hanging: Set<Method> = [],
         failing: Set<Method> = [],
+        failure: URLError.Code = .networkConnectionLost,
         droppingAnswer: Set<Method> = [],
         fixedMonth: [ExpenseRecord]? = nil
     ) {
         self.latency = latency
         self.hanging = hanging
         self.failing = failing
+        self.failure = failure
         self.droppingAnswer = droppingAnswer
         self.fixedMonth = fixedMonth
         calls = []
@@ -58,7 +61,7 @@ actor SlowExpenseRepository: ExpenseRepository {
         calls.append("\(method.rawValue)@\(Int(elapsed))")
         if hanging.contains(method) { try await Task.sleep(for: .seconds(3600)) }
         try await Task.sleep(for: latency)
-        if failing.contains(method) { throw URLError(.networkConnectionLost) }
+        if failing.contains(method) { throw URLError(failure) }
     }
 
     private func answer(_ method: Method) throws {

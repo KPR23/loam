@@ -336,7 +336,11 @@ final class ExpenseStoreTests: LocalStorageTestCase { // swiftlint:disable:this 
 
         let partnerStore = ExpenseStore()
         await partnerStore.refresh(userId: partner)
+        let revision = partnerStore.historyRevision
         await partnerStore.respondToShare(expenseId: expenseId, userId: partner, action: .accept)
+        XCTAssertGreaterThan(partnerStore.historyRevision, revision, "The optimistic status alone can predate the history row")
+        let history = try await ActivityStore().history(forExpense: expenseId, userId: partner)
+        XCTAssertEqual(history.last?.kind, .accepted)
 
         await creatorStore.refresh(userId: me)
         let accepted = try XCTUnwrap(creatorStore.expenses.first)

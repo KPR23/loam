@@ -508,6 +508,33 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             test.app.swipeDown()
             test.settle(1)
         },
+        // Needs `Scenario: paid-for-others`: an edited split, and one whose share Ola accepted automatically. No
+        // swipes: with animations off, as in UI tests, one on a details sheet as tall as the screen made it disappear.
+        "expense-history": { test in
+            func open(_ title: String) {
+                let row = test.app.buttons.containing(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 10), "\(title) is missing; use `Scenario: paid-for-others`")
+                test.scrollClearOfBars(row)
+                row.tap()
+                test.settle(1.5)
+            }
+            open("Brunch with Ola")
+            // The changes first: a sheet opened over one that was already switched to dark and back stops responding.
+            let changes = test.app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Changed:")).firstMatch
+            XCTAssertTrue(changes.waitForExistence(timeout: 5), "The edit is missing from the history")
+            changes.tap()
+            XCTAssertTrue(test.app.navigationBars["Changes"].waitForExistence(timeout: 5), "The changes didn't open")
+            test.settle(1)
+            try test.capture("expense-changes")
+            test.closeSheet(titled: ["Changes"])
+            try test.capture("expense-history")
+            test.closeSheet(titled: ["Details"])
+            open("Gift for Ola's sister")
+            XCTAssertTrue(test.app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "accepted automatically")).firstMatch
+                .waitForExistence(timeout: 5), "The automatic accept is missing from the history")
+            try test.capture("expense-auto-accept")
+            test.closeSheet(titled: ["Details"])
+        },
         // Needs `Scenario: shared-with-stranger`: Philip split with you and with Zosia, who has no account
         // and is only Philip's friend.
         "shared-with-stranger": { test in

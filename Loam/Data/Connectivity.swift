@@ -44,6 +44,19 @@ final class Connectivity: ObservableObject {
         return false
     }
 
+    /// True when the request failed before it could leave the device. A lost connection or a timeout doesn't
+    /// count: the server may have acted on the request and only its answer went missing.
+    nonisolated static func neverReachedServer(_ error: Error) -> Bool {
+        if let urlError = error as? URLError { return unsentCodes.contains(urlError.code) }
+        guard let underlying = (error as NSError).userInfo[NSUnderlyingErrorKey] as? Error else { return false }
+        return neverReachedServer(underlying)
+    }
+
+    private nonisolated static let unsentCodes: Set<URLError.Code> = [
+        .notConnectedToInternet, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed,
+        .dataNotAllowed, .internationalRoamingOff, .callIsActive
+    ]
+
     private nonisolated static let offlineCodes: Set<URLError.Code> = [
         .notConnectedToInternet,
         .networkConnectionLost,

@@ -23,6 +23,8 @@ struct ExpenseDetailSheet: View {
     @EnvironmentObject var activityStore: ActivityStore
     /// Names everyone on the expense, so the sheet updates when they load.
     @EnvironmentObject private var connectionStore: ConnectionStore
+    @ObservedObject private var offlineSync = OfflineSync.shared
+    @ObservedObject private var connectivity = Connectivity.shared
     @ObservedObject private var exchangeRates = ExchangeRateStore.shared
     @AppStorage(AppPreferences.defaultCurrencyKey) var defaultCurrency = AppPreferences.fallbackCurrencyCode
     @Environment(\.dismiss) private var dismiss
@@ -37,6 +39,7 @@ struct ExpenseDetailSheet: View {
     private static var openingHeight: CGFloat = 480
     @State private var recurringRule: RecurringRuleRecord?
     @State var history: [ActivityEvent] = []
+    @State var pendingHistory = ExpenseHistoryWrites()
     @State var isReverting = false
     @State var changesEvent: ActivityEvent?
     @State var historyState: HistoryState = .loading
@@ -85,15 +88,13 @@ struct ExpenseDetailSheet: View {
         return expenseStore.visibleProposals(forExpense: expense.id, userId: myUserId)
     }
 
-    /// Changes whenever something the history could show has changed.
-    private var historyReloadKey: String {
-        let responses = expense.shares
-            .map { "\($0.userId.uuidString):\($0.status.rawValue):\($0.category?.rawValue ?? ""):\($0.customCategory?.id.uuidString ?? "")" }
-            .sorted()
-            .joined(separator: ",")
-        let proposalIds = proposals.map(\.id.uuidString).joined(separator: ",")
-        let refunded = expense.refundedAt?.timeIntervalSince1970 ?? 0
-        return "\(expense.id)|\(expense.version ?? 0)|\(responses)|\(proposalIds)|\(refunded)"
+    /// Observe the queue directly. A retry can finish without a month reload or a version change.
+    private var historyRequest: HistoryRequest {
+        let writes = myUserId.map { expenseStore.historyWrites(for: expense.id, userId: $0) } ?? ExpenseHistoryWrites()
+        return HistoryRequest(
+            userId: myUserId, expense: expense, proposalIds: proposals.map(\.id),
+            revision: expenseStore.historyRevision, writes: writes, online: !offlineSync.isEnabled() || connectivity.isOnline
+        )
     }
 
     var myShare: Money {
@@ -174,6 +175,7 @@ struct ExpenseDetailSheet: View {
     }
 
     var body: some View {
+        let request = historyRequest
         NavigationStack {
             List {
                 Section {
@@ -239,7 +241,7 @@ struct ExpenseDetailSheet: View {
                 }
                 // A personal expense has history once Wallet AI corrected it or it was refunded,
                 // so a failed load is shown when it has changed since it was saved.
-                if expense.isShared || expense.isRefunded
+                if expense.isShared || expense.isRefunded || !pendingHistory.previews.isEmpty
                     || history.contains(where: {
                         $0.kind.isWalletCorrection
                             || $0.kind == .refunded
@@ -317,8 +319,8 @@ struct ExpenseDetailSheet: View {
             .task(id: DatePeriod(from: expense.spentAt)) {
                 await ExchangeRateStore.shared.ensureRates(for: DatePeriod(from: expense.spentAt))
             }
-            .task(id: historyReloadKey) {
-                await loadHistory()
+            .task(id: request) {
+                await loadHistory(request)
             }
         }
         .sheet(item: $changesEvent) { event in
