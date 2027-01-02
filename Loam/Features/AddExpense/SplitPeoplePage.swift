@@ -15,6 +15,20 @@ struct SplitPeopleChoices {
             .filter { seen.insert($0.userId).inserted }
     }
 
+    /// A stable sort preserves recency for ties and never introduces a contact outside the directory.
+    func frequent(in expenses: [ExpenseRecord]) -> [SplitPartnerOption] {
+        var counts: [UUID: Int] = [:]
+        for expense in expenses where expense.isShared {
+            for share in expense.shares { counts[share.userId, default: 0] += 1 }
+        }
+        let ranked = partners.sorted { counts[$0.id, default: 0] > counts[$1.id, default: 0] }
+        return Array(ranked.prefix(5))
+    }
+
+    static func needsPro(_ partner: SplitPartnerOption, selected: Set<UUID>, isPro: Bool) -> Bool {
+        partner.isPlaceholder && partner.isFreePlaceholder != true && !isPro && !selected.contains(partner.id)
+    }
+
     static let inlineLimit = 5
     var showsSearch: Bool { partners.count > Self.inlineLimit }
 
@@ -41,14 +55,14 @@ struct SplitDirectory: View {
     @Binding var showsAddFriend: Bool
     private(set) var showsSelected = false
     private(set) var usesAvatars = false
-    private(set) var openAllPeople: (() -> Void)?
+    private(set) var suggestions: [SplitPartnerOption]?
     var standalone = false
     var pinnedAdd: (() -> Void)?
     var secondaryAdd: (() -> Void)?
 
-    func quickSelection(openAll: @escaping () -> Void) -> Self {
+    func quickSelection(_ people: [SplitPartnerOption]) -> Self {
         var copy = includingSelected
-        copy.openAllPeople = openAll
+        copy.suggestions = people
         return copy
     }
 
@@ -74,8 +88,8 @@ struct SplitDirectory: View {
 
     var body: some View {
         let matches = choices.matching(partnerSearchText).filter { showsSelected || !selected.contains($0.id) }
-        if let openAllPeople {
-            shortcuts(openAllPeople)
+        if let suggestions {
+            shortcuts(suggestions)
         } else if standalone {
             VStack(spacing: 0) {
                 pinnedControls
@@ -185,36 +199,46 @@ struct SplitDirectory: View {
         }
     }
 
-    /// Keep the full picker in reach while scrolling recent contacts and existing participants.
-    private func shortcuts(_ openAll: @escaping () -> Void) -> some View {
-        let recent = choices.partners.prefix(5)
-        let others = choices.partners.dropFirst(5).filter { selected.contains($0.id) }
-        return HStack(alignment: .top, spacing: 8) {
-            if !recent.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 8) {
-                        ForEach(Array(recent) + others) { avatar($0) }
+    @ViewBuilder
+    private func shortcuts(_ people: [SplitPartnerOption]) -> some View {
+        if !people.isEmpty {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(people) { partner in
+                        shortcut(partner)
                     }
                 }
-                .scrollIndicators(.hidden)
             }
-            Button(action: openAll) {
-                VStack(spacing: 5) {
-                    Image(systemName: "person.2.fill")
-                        .frame(width: 44, height: 44)
-                        .background(HomeTheme.accent.opacity(0.12), in: Circle())
-                    Text("All people")
-                        .font(.footnote.weight(.semibold))
-                        .multilineTextAlignment(.center)
-                }
-                .frame(width: 88)
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
-            }
-            .foregroundStyle(HomeTheme.accent)
-            .buttonStyle(LoamPressStyle())
-            .accessibilityIdentifier("split-people")
+            .scrollIndicators(.hidden)
         }
+    }
+
+    private func shortcut(_ partner: SplitPartnerOption) -> some View {
+        let picked = selected.contains(partner.id)
+        return Button {
+            togglePartner(partner)
+        } label: {
+            HStack(spacing: 8) {
+                SelectableAvatar(userId: partner.id, name: partner.displayName, isSelected: picked, size: 28)
+                Text(partner.displayName)
+                    .font(.subheadline)
+                    .lineLimit(1)
+                    .frame(maxWidth: 140)
+                if needsPro(partner) {
+                    Image(systemName: "lock.fill").font(.caption)
+                } else if partner.isPlaceholder {
+                    Image(systemName: "person.crop.circle.badge.questionmark").accessibilityLabel("No account")
+                }
+            }
+            .padding(.leading, 8)
+            .padding(.trailing, 12)
+            .frame(minHeight: 44)
+            .background(picked ? HomeTheme.accent.opacity(0.12) : HomeTheme.surface, in: Capsule())
+            .foregroundStyle(picked ? HomeTheme.accent : HomeTheme.text)
+        }
+        .buttonStyle(LoamPressStyle())
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: picked)
     }
 
     private func avatar(_ partner: SplitPartnerOption) -> some View {
@@ -326,8 +350,7 @@ struct SplitDirectory: View {
     /// Free includes the first person without an account. Others stay listed (and stay in splits
     /// they're already part of) but can't be added to one.
     private func needsPro(_ partner: SplitPartnerOption) -> Bool {
-        partner.isPlaceholder && partner.isFreePlaceholder != true && !subscriptions.isPro
-            && !selected.contains(partner.userId)
+        SplitPeopleChoices.needsPro(partner, selected: selected, isPro: subscriptions.isPro)
     }
 
     private func togglePartner(_ partner: SplitPartnerOption) {
@@ -409,13 +432,27 @@ struct SelectionCircle: View {
     }
 }
 
-/// The payer picker beside the people field.
+struct SplitTotal: View {
+    let value: String
+
+    var body: some View {
+        Text(value)
+            .font(.system(.title2, design: .rounded, weight: .semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .layoutPriority(1)
+    }
+}
+
 struct PaidByRow: View {
     @Binding var draft: ItemSplitDraft
     let myUserId: UUID
     /// The expense's creator, when it is someone else.
     var creatorId: UUID?
     let partners: [SplitPartnerOption]
+
+    var total: String?
 
     private var payer: Binding<UUID> {
         Binding(get: { draft.payer(myUserId: myUserId) }, set: { draft.paidBy = $0 })
@@ -438,17 +475,22 @@ struct PaidByRow: View {
             .labelsHidden()
         } label: {
             HStack(spacing: 8) {
+                if total != nil {
+                    AvatarView(userId: payer.wrappedValue, size: ListMark.size, name: name)
+                }
                 FieldTileLabel(title: "Paid by") { Text(name) }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(HomeTheme.tertiary)
+                if let total { SplitTotal(value: total) }
             }
-            .padding(.horizontal, FieldTileMetrics.horizontalPadding)
+            .padding(.leading, total == nil ? FieldTileMetrics.horizontalPadding : HomeTheme.rowPadding)
+            .padding(.trailing, FieldTileMetrics.horizontalPadding)
             .fieldTileSurface()
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Paid by")
-        .accessibilityValue(name)
+        .accessibilityValue([name, total].compactMap { $0 }.joined(separator: ", "))
         .sensoryFeedback(.selection, trigger: payer.wrappedValue)
     }
 }

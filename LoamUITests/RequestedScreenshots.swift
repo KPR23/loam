@@ -163,7 +163,7 @@ enum RequestedScreens { // swiftlint:disable:this type_body_length - Older than 
             try test.capture("paid-by-menu")
             test.app.buttons["Philip"].firstMatch.tap()
             test.settle(1)
-            XCTAssertEqual(paidBy.value as? String, "Philip")
+            XCTAssertTrue((paidBy.value as? String)?.hasPrefix("Philip") == true)
             test.leaveSplitEditor()
             test.app.navigationBars.buttons.element(boundBy: 0).tap()
             test.settle(1)

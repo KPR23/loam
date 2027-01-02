@@ -178,6 +178,28 @@ final class SplitPeopleChoicesTests: XCTestCase {
         XCTAssertEqual(loaded.partners, [bob])
     }
 
+    func testOnlyAddingAnotherPersonWithoutAnAccountNeedsPro() {
+        var first = carol
+        first.isFreePlaceholder = true
+        let another = SplitPartnerOption(userId: UUID(), displayName: "Dan", isPlaceholder: true, isFreePlaceholder: false)
+        XCTAssertFalse(SplitPeopleChoices.needsPro(bob, selected: [], isPro: false))
+        XCTAssertFalse(SplitPeopleChoices.needsPro(first, selected: [], isPro: false))
+        XCTAssertTrue(SplitPeopleChoices.needsPro(another, selected: [], isPro: false))
+        XCTAssertFalse(SplitPeopleChoices.needsPro(another, selected: [another.id], isPro: false))
+        XCTAssertFalse(SplitPeopleChoices.needsPro(another, selected: [], isPro: true))
+    }
+
+    func testFrequentChoicesStayWithinTheDirectoryAndBreakTiesByRecency() {
+        let choices = SplitPeopleChoices(myUserId: me.id, available: [bob, carol], recent: [carol], retained: [])
+        let expense = sharedExpense(900, shares: [
+            ExpenseShareRecord(userId: me.id, amountMinor: 300),
+            ExpenseShareRecord(userId: bob.id, amountMinor: 300),
+            ExpenseShareRecord(userId: UUID(), amountMinor: 300),
+        ])
+        XCTAssertEqual(choices.frequent(in: []), [carol, bob])
+        XCTAssertEqual(choices.frequent(in: [expense]), [bob, carol])
+    }
+
     func testLongListSearchIgnoresCaseAndSurroundingSpaces() {
         let friends = ["Ola", "Julia", "Anna Kowalska", "Anna Nowak", "Philip", "Paweł"].map {
             SplitPartnerOption(userId: UUID(), displayName: $0)
