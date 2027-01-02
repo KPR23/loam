@@ -68,6 +68,7 @@ Instructions for any coding agent. README.md describes the app, its setup and re
 
 - Every user-facing string must be localizable and translated into Polish in `Loam/Resources/Localizable.xcstrings`; `scripts/check-localizations.py` fails CI otherwise. See `docs/localization.md` for the patterns.
 - A change applies to both English and Polish unless the owner asks to change the wording in one language.
+- Put design work on a PR right away, as a draft while the owner is choosing, so nothing exists only as local changes. When there are several solutions to choose between, commit each one separately, with an option in Developer settings to switch between them on the phone. Once the owner picks, remove the other options and the switch before merging.
 - Show design work as real changes in the app's code, with screenshots (light and dark) or a phone build, never generated images or mockups.
 - For a bigger design change, look up references (Mobbin, if connected) and offer about 3 directions for the owner to choose from before shipping one.
 - No header over a section whose only control has its own label, and none that repeats its first row's label. Tell separate functions apart with a larger gap instead (`FieldTileMetrics.groupSpacing`). The expense form keeps "Split" over People: it names the group of People, Paid by and the split method.
