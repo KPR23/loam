@@ -19,8 +19,11 @@ extension ExpenseDetailSheet {
                 .accessibilityElement(children: .combine)
             }
             if !history.isEmpty {
-                ForEach(Array(history.reversed())) { event in
-                    historyRow(event)
+                ForEach(ExpenseHistoryEntry.entries(events: history, expense: expense).reversed()) { entry in
+                    switch entry {
+                    case let .event(event): historyRow(event)
+                    case let .automaticAccept(_, userId, date): automaticAcceptRow(userId: userId, date: date)
+                    }
                 }
             } else if historyState == .loading {
                 HStack {
@@ -41,15 +44,34 @@ extension ExpenseDetailSheet {
         .listRowCard()
     }
 
+    private func automaticAcceptRow(userId: UUID, date: Date) -> some View {
+        ListRowLayout {
+            ListMark(.icon("checkmark.circle.fill", color: ActivityEventKind.autoAccepted.tint))
+        } content: {
+            Text(userId == myUserId
+                ? String(localized: "Your share was accepted automatically")
+                : String(localized: "\(shareLabel(for: userId)): accepted automatically"))
+                .font(.system(.subheadline, design: .rounded))
+            historyDate(date)
+        } trailing: {
+            EmptyView()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func historyDate(_ date: Date) -> some View {
+        Text(date.formattedInAppTimeZone(.init(date: .abbreviated, time: .shortened)))
+            .font(.caption)
+            .foregroundStyle(HomeTheme.secondary)
+    }
+
     private func historyRow(_ event: ActivityEvent) -> some View {
         ListRowLayout {
             ListMark(.icon(event.symbolName, color: event.kind.tint))
         } content: {
             Text(event.sentence(viewerId: myUserId ?? event.actorId))
                 .font(.system(.subheadline, design: .rounded))
-            Text(event.occurredAt.formattedInAppTimeZone(.init(date: .abbreviated, time: .shortened)))
-                .font(.caption)
-                .foregroundStyle(HomeTheme.secondary)
+            historyDate(event.occurredAt)
             if let summary = event.changeSummary {
                 Button {
                     changesEvent = event
