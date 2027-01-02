@@ -13,6 +13,8 @@ struct AddExpenseView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private let focusNote: Bool
+    private let startsSeries: Bool
     /// When set, the form edits this expense instead of creating a new one.
     private let existingExpense: ExpenseRecord?
     /// Set when the form is a tab rather than a sheet: Cancel and Save call it with whether the expense was saved,
@@ -43,14 +45,31 @@ struct AddExpenseView: View {
     init(
         existingExpense: ExpenseRecord? = nil,
         partner: SplitPartnerOption? = nil,
+        focusNote: Bool = false,
+        repeating source: ExpenseRecord? = nil,
         onClose: ((_ saved: Bool) -> Void)? = nil
     ) {
+        self.focusNote = focusNote
+        self.startsSeries = source != nil
         self.existingExpense = existingExpense
         self.onClose = onClose
         _isShown = State(initialValue: onClose == nil)
         if let existingExpense {
             _form = State(initialValue: ExpenseForm(editing: existingExpense))
             // Editing is one form with the amount and category included, so there is no amount step.
+            _step = State(initialValue: .details)
+        } else if let source {
+            var draft = ExpenseForm()
+            draft.amountText = MoneyFormatter.editableAmount(from: source.money)
+            draft.currencyCode = source.currency
+            draft.category = source.spendCategory
+            draft.title = source.title ?? ""
+            draft.merchant = source.merchant ?? ""
+            // Start with the next charge so saving never defaults to duplicating today's payment.
+            let nextCharge = AppPreferences.calendar.date(byAdding: .month, value: 1, to: source.spentAt)
+            draft.spentAt = max(draft.spentAt, nextCharge ?? draft.spentAt)
+            draft.repeatSchedule.select(.monthly)
+            _form = State(initialValue: draft)
             _step = State(initialValue: .details)
         } else {
             _form = State(initialValue: ExpenseForm(partner: partner))
@@ -102,6 +121,7 @@ struct AddExpenseView: View {
     }
 
     private var navigationTitle: String {
+        if startsSeries { return String(localized: "New expense") }
         if isEditing { return String(localized: "Edit expense") }
         return step == .amount ? String(localized: "Add expense") : String(localized: "Details")
     }
@@ -144,7 +164,7 @@ struct AddExpenseView: View {
                         .autocorrectionDisabled()
 
                     // A scan skips the amount step, and a receipt from abroad says its total but not its currency.
-                    if isEditing || form.hasScannedReceipt {
+                    if isEditing || startsSeries || form.hasScannedReceipt {
                         FieldTilePair {
                             AmountFieldTile(text: $form.amountText)
                             MenuFieldTile(title: "Currency", value: form.currencyCode) {
@@ -157,6 +177,9 @@ struct AddExpenseView: View {
                         DateFieldTile(title: "Date", date: $form.spentAt)
                         ExpenseCategoryPicker(category: $form.category, style: .field)
                     } else {
+                        if startsSeries {
+                            ExpenseCategoryPicker(category: $form.category, style: .field)
+                        }
                         FieldTilePair {
                             DateFieldTile(title: "Date", date: $form.spentAt)
                             RepeatFieldTile(schedule: $form.repeatSchedule, canStart: canStartRepeating) { showsPaywall = true }
@@ -267,7 +290,7 @@ struct AddExpenseView: View {
     }
 
     private var noteField: some View {
-        FloatingLabelField(title: "Note", label: "Note (optional)", text: $form.note, axis: .vertical)
+        FloatingLabelField(title: "Note", label: "Note (optional)", text: $form.note, axis: .vertical, focusesOnAppear: focusNote)
             .lineLimit(1...3)
     }
 
@@ -292,7 +315,7 @@ struct AddExpenseView: View {
 
         case .details:
             ToolbarItem(placement: .topBarLeading) {
-                if isEditing {
+                if isEditing || startsSeries {
                     cancelButton
                         .tint(HomeTheme.text)
                         .disabled(isSaving)
@@ -315,7 +338,7 @@ struct AddExpenseView: View {
                     SavingActionLabel(title: "Save", isSaving: isSaving)
                 }
                 .fontWeight(.semibold)
-                .disabled(isSaving || isScanning || (isEditing && form.amountMinor <= 0))
+                .disabled(isSaving || isScanning || ((isEditing || startsSeries) && form.amountMinor <= 0))
             }
         }
     }
@@ -395,7 +418,9 @@ struct AddExpenseView: View {
         guard !Task.isCancelled else { return }
         amountFocused = true
     }
+}
 
+extension AddExpenseView {
     private func save() async {
         guard !isSaving, !isScanning else { return }
         guard let userId = authSession.userId else {

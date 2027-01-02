@@ -194,3 +194,52 @@ extension ExpenseDetailSheet {
         }
     }
 }
+
+extension ExpenseDetailSheet {
+    var canOfferRepeat: Bool {
+        canEdit && isOwner && !expense.isRecurring && !expense.isShared
+    }
+
+    private var canRepeat: Bool {
+        canOfferRepeat && (subscriptions.isPro || (recurringCount ?? FreePlan.recurringExpenses) < FreePlan.recurringExpenses)
+    }
+
+    @ViewBuilder
+    var suggestions: some View {
+        let split = canSplit && !expense.isShared
+        let note = canEdit && ExpenseName.trimmed(expense.note) == nil
+        if split || note || canRepeat {
+            Section {
+                FieldTilePair {
+                    if split, let onSplit {
+                        suggestion("Split", symbol: expense.sharedSplitSystemImage(for: myUserId), action: onSplit)
+                    }
+                    if note {
+                        suggestion("Add note", symbol: "note.text") { addingNote = true }
+                    }
+                    if canRepeat {
+                        suggestion("Repeat", symbol: "repeat") { repeatingExpense = true }
+                    }
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            .listSectionSpacing(FieldTileMetrics.groupSpacing)
+        }
+    }
+
+    private func suggestion(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).foregroundStyle(HomeTheme.accent)
+                Text(title)
+                    .font(.system(.footnote, design: .rounded).weight(.medium))
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
+            .fieldTileSurface()
+        }
+        .buttonStyle(LoamPressStyle())
+    }
+}

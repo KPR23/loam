@@ -1,6 +1,56 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "New expense": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowy wydatek"
+          }
+        }
+      }
+    },
+    "Add note": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dodaj notatkę"
+          }
+        }
+      }
+    },
+    "Action tiles": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kafelki akcji"
+          }
+        }
+      }
+    },
+    "Basic": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podstawowy"
+          }
+        }
+      }
+    },
+    "Expense details": {
+      "localizations": {
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Szczegóły wydatku"
+          }
+        }
+      }
+    },
     "A code connects you with a real person, so it takes an account.": {
       "localizations": {
         "pl": {
