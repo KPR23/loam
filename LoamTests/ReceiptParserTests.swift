@@ -385,3 +385,21 @@ final class ReceiptParserTests: XCTestCase {
         XCTAssertEqual(draft.mode, .items)
     }
 }
+
+final class ScanRenewalTests: XCTestCase {
+    func testMonthlyResetIncludesLeapDayAndStartsANewPeriodAtMidnight() throws {
+        let february = try Date("2028-02-01T00:00:00Z", strategy: .iso8601)
+        let march = try Date("2028-03-01T00:00:00Z", strategy: .iso8601)
+
+        XCTAssertEqual(ScanRenewal.nextReset(after: february.addingTimeInterval(-1), monthly: true), february)
+        XCTAssertEqual(ScanRenewal.nextReset(after: february, monthly: true), march)
+    }
+
+    func testDailyResetUsesUTCMidnightAcrossNewYear() throws {
+        let evening = try Date("2026-12-31T19:00:00Z", strategy: .iso8601)
+        let midnight = try Date("2027-01-01T00:00:00Z", strategy: .iso8601)
+
+        XCTAssertEqual(ScanRenewal.nextReset(after: evening, monthly: false), midnight)
+        XCTAssertEqual(ScanRenewal.nextReset(after: midnight, monthly: false), midnight.addingTimeInterval(86_400))
+    }
+}

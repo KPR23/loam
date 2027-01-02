@@ -2194,7 +2194,7 @@
       }
     },
     "%@/%@": {
-      "comment": "A price and how often it's billed, e.g. 99,99 zł/year",
+      "comment": "A price and billing period, e.g. 99,99 zł/year, or plan usage as used/limit, e.g. 1/2",
       "localizations": {
         "pl": {
           "stringUnit": {
@@ -15164,42 +15164,12 @@
         }
       }
     },
-    "%lld of ∞": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld z ∞"
-          }
-        }
-      }
-    },
     "You've reached the AI scan limit, so this receipt was read on your phone.": {
       "localizations": {
         "pl": {
           "stringUnit": {
             "state": "translated",
             "value": "Limit skanów AI został osiągnięty, więc paragon został odczytany na telefonie."
-          }
-        }
-      }
-    },
-    "One expense counts as one scan, however many photos it takes. Scans reset every day.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeden wydatek to jeden skan, bez względu na liczbę zdjęć. Limit skanów odnawia się codziennie."
-          }
-        }
-      }
-    },
-    "Entering a friend’s code is always free. One expense counts as one scan, however many photos it takes, and scans reset on the 1st of the month.": {
-      "localizations": {
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wpisanie kodu znajomego jest zawsze darmowe. Jeden wydatek to jeden skan, bez względu na liczbę zdjęć, a limit odnawia się 1. dnia miesiąca."
           }
         }
       }
@@ -15340,6 +15310,162 @@
           "stringUnit": {
             "state": "translated",
             "value": "To, czego nie obejmują pozycje, np. napiwek."
+          }
+        }
+      }
+    },
+    "Scans reset in %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Scans reset in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Scans reset in %lld days"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld dzień"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld dni"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld dni"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld dnia"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Scans reset in %lld hours": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Scans reset in %lld hour"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Scans reset in %lld hours"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld godzinę"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld godziny"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld godzin"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld godziny"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Scans reset in %lld minutes": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Scans reset in %lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Scans reset in %lld minutes"
+                }
+              }
+            }
+          }
+        },
+        "pl": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld minutę"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld minuty"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld minut"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Limit skanów odnowi się za %lld minuty"
+                }
+              }
+            }
           }
         }
       }

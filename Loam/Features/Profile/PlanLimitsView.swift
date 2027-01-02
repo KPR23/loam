@@ -6,7 +6,7 @@ struct PlanLimitsRow: View {
         NavigationLink {
             PlanLimitsView()
         } label: {
-            ListRow("Plan limits", symbol: "chart.bar")
+            ListRow("Plan limits", symbol: "gauge.with.dots.needle.67percent")
         }
     }
 }
@@ -19,23 +19,17 @@ private struct PlanLimitsView: View {
     @EnvironmentObject private var expenseStore: ExpenseStore
     @State private var recurringCount: Int?
     @State private var scans: ReceiptRemoteReader.Allowance?
+    @State private var isScanAllowanceStale = false
     @State private var showsPaywall = false
 
     var body: some View {
         List {
             Section {
-                InfoRow("People", value: usage(connectionStore.connections.count, of: FreePlan.people))
-                InfoRow("Repeating expenses", value: recurringCount.map { usage($0, of: FreePlan.recurringExpenses) } ?? "–")
+                limitRow("People", count: connectionStore.connections.count, limit: FreePlan.people)
+                limitRow("Repeating expenses", count: recurringCount, limit: FreePlan.recurringExpenses)
                 if let scans {
-                    InfoRow(
-                        scans.monthly ? "AI receipt scans this month" : "AI receipt scans today",
-                        value: String(localized: "\(scans.used) of \(scans.allowed)", comment: "How much of a plan limit is used, e.g. 1 of 2")
-                    )
+                    scanLimitRow(scans)
                 }
-            } footer: {
-                Text(subscriptions.isPro
-                    ? "One expense counts as one scan, however many photos it takes. Scans reset every day."
-                    : "Entering a friend’s code is always free. One expense counts as one scan, however many photos it takes, and scans reset on the 1st of the month.")
             }
             .listRowCard()
 
@@ -51,6 +45,7 @@ private struct PlanLimitsView: View {
         }
         .readableContentWidth()
         .listStyle(.insetGrouped)
+        .listSectionSpacing(12)
         .scrollContentBackground(.hidden)
         .background(HomeTheme.background)
         .navigationTitle("Plan limits")
@@ -63,10 +58,104 @@ private struct PlanLimitsView: View {
         }
     }
 
-    /// "1 of 2" on Free, "5 of ∞" on Pro. Joining codes can take a free account past a limit, which then shows the count alone.
-    private func usage(_ used: Int, of limit: Int) -> String {
-        if subscriptions.isPro { return String(localized: "\(used) of ∞", comment: "How much is used of a feature the plan doesn't limit") }
-        guard used <= limit else { return "\(used)" }
-        return String(localized: "\(used) of \(limit)", comment: "How much of a plan limit is used, e.g. 1 of 2")
+    private func scanLimitRow(_ allowance: ReceiptRemoteReader.Allowance) -> some View {
+        TimelineView(.everyMinute) { context in
+            let reset = ScanRenewal.nextReset(after: context.date, monthly: allowance.monthly)
+            VStack(alignment: .leading, spacing: 6) {
+                PlanLimitUsage(
+                    label: allowance.monthly ? "AI receipt scans this month" : "AI receipt scans today",
+                    value: usage(allowance.used, of: allowance.allowed),
+                    fraction: fractionUsed(allowance.used, of: allowance.allowed)
+                )
+                Text(ScanRenewal.message(until: reset, from: context.date, monthly: allowance.monthly))
+                    .font(.footnote)
+                    .foregroundStyle(HomeTheme.secondary)
+            }
+            .onChange(of: reset) { previousReset, _ in
+                if previousReset <= context.date {
+                    isScanAllowanceStale = true
+                }
+            }
+        }
+        // A request that fails keeps the row and tries again, for as long as the page is open.
+        .task(id: isScanAllowanceStale) {
+            while isScanAllowanceStale, !Task.isCancelled {
+                if let fresh = await ReceiptRemoteReader.allowance() {
+                    scans = fresh
+                    isScanAllowanceStale = false
+                } else {
+                    try? await Task.sleep(for: .seconds(30))
+                }
+            }
+        }
+    }
+
+    private func limitRow(_ label: LocalizedStringKey, count: Int?, limit: Int) -> some View {
+        PlanLimitUsage(
+            label: label,
+            value: usage(count, of: subscriptions.isPro ? nil : limit),
+            fraction: subscriptions.isPro ? nil : count.flatMap { fractionUsed($0, of: limit) }
+        )
+    }
+
+    private func fractionUsed(_ used: Int, of limit: Int) -> Double? {
+        guard limit > 0 else { return nil }
+        return min(1, max(0, Double(used) / Double(limit)))
+    }
+
+    private func usage(_ used: Int?, of limit: Int?) -> String {
+        let count = used?.formatted() ?? "–"
+        let capacity = limit?.formatted() ?? "∞"
+        return String(localized: "\(count)/\(capacity)", comment: "Plan usage as used/limit, e.g. 1/2 or 5/∞ when unlimited")
+    }
+}
+
+private struct PlanLimitUsage: View {
+    let label: LocalizedStringKey
+    let value: String
+    let fraction: Double?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            InfoRow(label, value: value)
+            if let fraction {
+                GeometryReader { proxy in
+                    Capsule().fill(HomeTheme.text.opacity(0.12))
+                        .overlay(alignment: .leading) {
+                            Capsule()
+                                .fill(fillColor(for: fraction))
+                                .frame(width: proxy.size.width * fraction)
+                        }
+                }
+                .frame(height: 4)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func fillColor(for fraction: Double) -> Color {
+        guard fraction >= 0.9 else { return HomeTheme.secondary }
+        return Color(uiColor: UIColor(hex: colorScheme == .dark ? 0xFF805C : 0xD84924))
+    }
+}
+
+enum ScanRenewal {
+    /// The server counts calendar days and months in UTC, independent of the member's time zone.
+    static func nextReset(after date: Date, monthly: Bool) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar.dateInterval(of: monthly ? .month : .day, for: date)?.end ?? date
+    }
+
+    static func message(until reset: Date, from date: Date, monthly: Bool) -> LocalizedStringKey {
+        let seconds = reset.timeIntervalSince(date)
+        if monthly && seconds >= 86_400 {
+            return "Scans reset in \(Int(ceil(seconds / 86_400))) days"
+        }
+        if seconds >= 3_600 {
+            return "Scans reset in \(Int(ceil(seconds / 3_600))) hours"
+        }
+        return "Scans reset in \(max(1, Int(ceil(seconds / 60)))) minutes"
     }
 }
